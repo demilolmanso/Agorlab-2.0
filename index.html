@@ -35,8 +35,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#eee;font-f
 #castR{left:50%;background:linear-gradient(to right,rgba(10,4,1,.5),rgba(10,4,1,0) 75%)}
 #castL{left:0;background:linear-gradient(to left,rgba(10,4,1,.5),rgba(10,4,1,0) 75%)}
 .leaf{position:absolute;left:50%;top:0;width:var(--pw);height:100%;transform-origin:left center;transform-style:preserve-3d;pointer-events:none}
-.f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;background:var(--paper);pointer-events:none}
-.f.b{transform:rotateY(180deg)}
+/* Nitidez: la cara se rasteriza en grande (S veces) y se achica con transform, así el zoom 3D no estira una textura chica */
+.f{position:absolute;left:0;top:0;width:calc(100%*var(--S,3));height:calc(100%*var(--S,3));transform-origin:0 0;transform:scale(calc(1/var(--S,3)));backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;background:var(--paper);pointer-events:none}
+.f.b{transform:translateX(var(--pw)) rotateY(180deg) scale(calc(1/var(--S,3)))}
 .f img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
 .f::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(to right,rgba(38,20,8,.36),rgba(38,20,8,.1) 7%,transparent 20%)}
 .f.b::after{background:linear-gradient(to left,rgba(38,20,8,.36),rgba(38,20,8,.1) 7%,transparent 20%)}
@@ -615,6 +616,8 @@ $('#bZoom').onclick=e=>{zoomOn=!zoomOn;setLean();e.currentTarget.style.backgroun
 
 /* ================= REVISTA ================= */
 const IM=window.__IM,faces=[];
+// factor de nitidez: 3x en pantallas normales, 2x en celu o pantallas retina (para cuidar la memoria)
+document.getElementById('book').style.setProperty('--S',(matchMedia('(pointer:coarse)').matches||devicePixelRatio>=2)?2:3);
 // En celulares (pantalla táctil) se achican a 1200 px al cargar para no agotar la memoria; en compu van a 1738 px completos
 const coarse=matchMedia('(pointer:coarse)').matches;
 for(let i=0;i<IM.length;i+=2)faces.push([0,1].map(j=>`<img ${coarse?'':`src="${IM[i+j]}"`} data-i="${i+j}" alt="Página ${i+j+1} de la revista Agorlab, Número Cero" draggable="false">`));
