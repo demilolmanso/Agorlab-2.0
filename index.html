@@ -34,6 +34,19 @@ h1{margin:0;font-weight:800;font-size:clamp(48px,14vw,120px);letter-spacing:-.04
 .opt small{display:block;margin-top:6px;font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#9b9ba4}
 .rec{display:none;position:absolute;top:-9px;right:12px;background:var(--c);color:#111;font-weight:800;font-size:10.5px;letter-spacing:.05em;padding:4px 9px;border-radius:99px}
 .opt.r .rec{display:block}
+.cc{position:relative;width:min(1000px,100vw);margin-top:6px;perspective:2500px;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent)}
+.cc.dg{cursor:grabbing}
+.ring{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.cd{--c:#fff;position:absolute;left:50%;top:10%;width:var(--w);height:var(--w);margin-left:calc(var(--w)/-2);display:block;text-decoration:none;color:inherit;-webkit-user-drag:none}
+.cd:focus-visible{outline:3px solid var(--y);outline-offset:4px;border-radius:14px}
+.in{position:relative;display:block;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#26262c,#141417 75%);border:1px solid #ffffff22;border-left:6px solid var(--c);border-radius:12px;box-shadow:0 14px 34px #000a;transition:background .15s;animation:rise .85s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*.08s)}
+.in::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--sh,0);pointer-events:none}
+.cd:hover .in{background:radial-gradient(ellipse at 50% 30%,#303038,#1a1a1e 75%)}
+.in svg{display:block;width:100%;height:100%;pointer-events:none}
+.g{filter:drop-shadow(0 0 6px var(--c))}
+@keyframes rise{from{opacity:0;transform:translateY(70px)}}
+@media (max-height:700px){.lead{display:none}.sig{width:70px;height:44px}}
+@media (prefers-reduced-motion:reduce){.in{animation:none}}
 </style>
 </head>
 <body>
@@ -43,19 +56,22 @@ h1{margin:0;font-weight:800;font-size:clamp(48px,14vw,120px);letter-spacing:-.04
  <p class="tag">laboratorio, canal, bitácora</p>
  <p class="lead">Una revista sobre una mesa negra y un laboratorio en el agora más grande de la actualidad.</p>
  <button id="go" aria-haspopup="dialog">Entrar al laboratorio</button>
-</main>
+ <div class="cc" id="cc" role="region" aria-label="Espacios de Agorlab"><div class="ring" id="ring"><a class="cd" href="https://agorlab.com/agorshopping" style="--c:#FFF338;--i:0" aria-label="AgorShopping, tienda oficial"><span class="in"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="g" fill="none" stroke="var(--c)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M62 66H138L146 126Q147 134 139 134H61Q53 134 54 126Z"/><path d="M80 66V58Q80 42 100 42Q120 42 120 58V66"/></g><text x="100" y="164" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="23" letter-spacing="-.8" fill="var(--c)">AgorShopping</text><text x="100" y="185" text-anchor="middle" font-family="'Permanent Marker',cursive" font-size="13" fill="#cfcbc2">Tienda oficial</text></svg></span></a><a class="cd" href="https://agorlab.com/agorlives" style="--c:#FF499E;--i:1" aria-label="AgorLives, ticketera oficial"><span class="in"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="g" fill="none" stroke="var(--c)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M44 56H156V80Q144 86 144 96Q144 106 156 112V136H44V112Q56 106 56 96Q56 86 44 80Z"/><path d="M118 68V124" stroke-dasharray="1 13"/></g><text x="100" y="164" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="23" letter-spacing="-.8" fill="var(--c)">AgorLives</text><text x="100" y="185" text-anchor="middle" font-family="'Permanent Marker',cursive" font-size="13" fill="#cfcbc2">Ticketera oficial</text></svg></span></a><a class="cd" href="https://agorlab.com/cinema" style="--c:#00C2FF;--i:2" aria-label="Cinema, streaming gratuito"><span class="in"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="g" fill="none" stroke="var(--c)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><rect x="44" y="48" width="112" height="76" rx="14"/><path d="M93 70V102L120 86Z"/><path d="M100 124V138M78 140H122"/></g><text x="100" y="164" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="23" letter-spacing="-.8" fill="var(--c)">Cinema</text><text x="100" y="185" text-anchor="middle" font-family="'Permanent Marker',cursive" font-size="13" fill="#cfcbc2">Streaming gratuito</text><rect x="138" y="12" width="50" height="20" rx="10" fill="var(--c)"/><text x="163" y="26" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="10.5" letter-spacing=".5" fill="#111">ALFA</text></svg></span></a><a class="cd" href="https://agorlab.com/agormeet" style="--c:#9dff6b;--i:3" aria-label="AgorMeet, espacio social"><span class="in"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="g" fill="none" stroke="var(--c)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M66 48H134Q146 48 146 60V94Q146 106 134 106H96L76 126V106H66Q54 106 54 94V60Q54 48 66 48Z"/><circle cx="80" cy="77" r="3" fill="var(--c)"/><circle cx="100" cy="77" r="3" fill="var(--c)"/><circle cx="120" cy="77" r="3" fill="var(--c)"/></g><text x="100" y="164" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="23" letter-spacing="-.8" fill="var(--c)">AgorMeet</text><text x="100" y="185" text-anchor="middle" font-family="'Permanent Marker',cursive" font-size="13" fill="#cfcbc2">Espacio social</text><rect x="138" y="12" width="50" height="20" rx="10" fill="var(--c)"/><text x="163" y="26" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="10.5" letter-spacing=".5" fill="#111">ALFA</text></svg></span></a><a class="cd" href="https://agorlab.com/agorshopping" style="--c:#FFF338;--i:4" aria-hidden="true" tabindex="-1"><span class="in"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="g" fill="none" stroke="var(--c)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M62 66H138L146 126Q147 134 139 134H61Q53 134 54 126Z"/><path d="M80 66V58Q80 42 100 42Q120 42 120 58V66"/></g><text x="100" y="164" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="23" letter-spacing="-.8" fill="var(--c)">AgorShopping</text><text x="100" y="185" text-anchor="middle" font-family="'Permanent Marker',cursive" font-size="13" fill="#cfcbc2">Tienda oficial</text></svg></span></a><a class="cd" href="https://agorlab.com/agorlives" style="--c:#FF499E;--i:5" aria-hidden="true" tabindex="-1"><span class="in"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="g" fill="none" stroke="var(--c)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M44 56H156V80Q144 86 144 96Q144 106 156 112V136H44V112Q56 106 56 96Q56 86 44 80Z"/><path d="M118 68V124" stroke-dasharray="1 13"/></g><text x="100" y="164" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="23" letter-spacing="-.8" fill="var(--c)">AgorLives</text><text x="100" y="185" text-anchor="middle" font-family="'Permanent Marker',cursive" font-size="13" fill="#cfcbc2">Ticketera oficial</text></svg></span></a><a class="cd" href="https://agorlab.com/cinema" style="--c:#00C2FF;--i:6" aria-hidden="true" tabindex="-1"><span class="in"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="g" fill="none" stroke="var(--c)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><rect x="44" y="48" width="112" height="76" rx="14"/><path d="M93 70V102L120 86Z"/><path d="M100 124V138M78 140H122"/></g><text x="100" y="164" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="23" letter-spacing="-.8" fill="var(--c)">Cinema</text><text x="100" y="185" text-anchor="middle" font-family="'Permanent Marker',cursive" font-size="13" fill="#cfcbc2">Streaming gratuito</text><rect x="138" y="12" width="50" height="20" rx="10" fill="var(--c)"/><text x="163" y="26" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="10.5" letter-spacing=".5" fill="#111">ALFA</text></svg></span></a><a class="cd" href="https://agorlab.com/agormeet" style="--c:#9dff6b;--i:7" aria-hidden="true" tabindex="-1"><span class="in"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="g" fill="none" stroke="var(--c)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M66 48H134Q146 48 146 60V94Q146 106 134 106H96L76 126V106H66Q54 106 54 94V60Q54 48 66 48Z"/><circle cx="80" cy="77" r="3" fill="var(--c)"/><circle cx="100" cy="77" r="3" fill="var(--c)"/><circle cx="120" cy="77" r="3" fill="var(--c)"/></g><text x="100" y="164" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="23" letter-spacing="-.8" fill="var(--c)">AgorMeet</text><text x="100" y="185" text-anchor="middle" font-family="'Permanent Marker',cursive" font-size="13" fill="#cfcbc2">Espacio social</text><rect x="138" y="12" width="50" height="20" rx="10" fill="var(--c)"/><text x="163" y="26" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="10.5" letter-spacing=".5" fill="#111">ALFA</text></svg></span></a></div></div>
+ </main>
 <div id="ov" role="dialog" aria-modal="true" aria-labelledby="t" hidden>
  <div class="card">
   <button id="x" aria-label="Cerrar">✕</button>
   <h2 id="t">¿Cómo querés entrar?</h2><p>Es el mismo laboratorio; cambia cuánto pesa y cómo se ve.</p>
-  <a class="opt" id="o3" href="lab/" style="--c:#00C2FF"><i class="rec">PARA TU EQUIPO</i><b>Escena 3D completa</b><span>La mesa con cámara, la tele, la revista y el botón.</span><small>PC y celulares potentes · 10,0 MB</small></a>
-  <a class="opt" id="oL" href="lablite/" style="--c:#FF499E"><i class="rec">PARA TU EQUIPO</i><b>Versión liviana</b><span>La revista 3D, una tablet con el stream y el botón. Sin escena.</span><small>Cualquier celular o tablet · 1,7 MB</small></a>
+  <a class="opt" id="o3" href="lab/" style="--c:#00C2FF"><i class="rec">PARA TU EQUIPO</i><b>Escena 3D completa</b><span>La mesa con cámara, la tele, la revista y el botón.</span><small>Recomendada para PC y notebook · 10,0 MB</small></a>
+  <a class="opt" id="oL" href="lablite/" style="--c:#FF499E"><i class="rec">PARA TU EQUIPO</i><b>Versión liviana</b><span>La revista 3D, una tablet con el stream y el botón. Sin escena.</span><small>Recomendada para celulares y tablets · 1,7 MB</small></a>
  </div>
 </div>
 <script>
 (()=>{
 const $=s=>document.querySelector(s),ov=$('#ov'),go=$('#go'),n=navigator;
-const weak=(n.connection&&n.connection.saveData)||matchMedia('(prefers-reduced-motion:reduce)').matches||(matchMedia('(pointer:coarse)').matches&&((n.deviceMemory||4)<4||(n.hardwareConcurrency||4)<6))||(n.hardwareConcurrency||8)<4;
+const ua=n.userAgent||'',mm=q=>matchMedia(q).matches;
+const mobile=(n.userAgentData&&n.userAgentData.mobile===true)||/Android|iPhone|iPad|iPod|Mobile|Silk|Opera Mini/i.test(ua)||(n.platform==='MacIntel'&&n.maxTouchPoints>1)||(mm('(hover:none)')&&mm('(pointer:coarse)'));
+const weak=mobile||(n.connection&&n.connection.saveData)||mm('(prefers-reduced-motion:reduce)')||(n.hardwareConcurrency||8)<4||(n.deviceMemory||8)<4;
 $(weak?'#oL':'#o3').classList.add('r');
 const open=()=>{ov.hidden=false;$(weak?'#oL':'#o3').focus()},close=()=>{ov.hidden=true;go.focus()};
 go.onclick=open;$('#x').onclick=close;
@@ -63,6 +79,60 @@ ov.addEventListener('pointerdown',e=>{if(e.target===ov)close()});
 addEventListener('keydown',e=>{if(ov.hidden)return;if(e.key==='Escape')close();
  else if(e.key==='Tab'){const f=[...ov.querySelectorAll('a,button')],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}});
 addEventListener('pageshow',e=>{if(e.persisted)ov.hidden=true});
+})();
+</script>
+<script>
+(()=>{
+const root=document.getElementById('cc'),ring=document.getElementById('ring'),cards=[...ring.children],N=cards.length,step=360/N;
+const TILT=-5,GAP=25,SPEED=14,MOM=.6,DEPTH=.55,SHADE=.6,PAR=.3,HOLD=3,D2R=Math.PI/180;
+const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let R=0,ang=0,vel=0,target=null,drag=null,hover=false,last=0,hold=0,moved=0,raf=0;
+const snap=a=>Math.round(a/step)*step;
+const toFront=i=>{const b=-i*step;return b+360*Math.round((ang-b)/360)};
+function size(){const W=Math.round(Math.max(120,Math.min(220,innerWidth*.5,innerHeight*.22)));R=Math.round(N*(W+GAP)/(2*Math.PI));
+ root.style.setProperty('--w',W+'px');root.style.height=Math.round(W*1.2)+'px';
+ cards.forEach((c,i)=>c.style.transform='rotateY('+i*step+'deg) translateZ('+R+'px)');render()}
+function render(){
+ ring.style.transform='translateZ('+-R+'px) rotateX('+TILT+'deg) rotateY('+ang.toFixed(3)+'deg)';
+ cards.forEach((c,i)=>{const a=(i*step+ang)*D2R,f=Math.cos(a);
+  c.style.opacity=(1-DEPTH*(1-f)/2).toFixed(3);
+  const inn=c.firstElementChild;inn.style.setProperty('--sh',f<0?(-f*SHADE).toFixed(3):0);
+  inn.firstElementChild.style.transform='translateX('+(-Math.sin(a)*PAR*20).toFixed(1)+'px)';
+  c.style.pointerEvents=f>.2?'auto':'none';c._f=f})}
+function frame(t){raf=0;const dt=Math.min(.05,(t-last)/1000||0);last=t;let busy=true;
+ if(!drag){
+  if(target!==null){const d=target-ang;ang+=d*(1-Math.exp(-dt/.12));if(Math.abs(d)<.05){ang=target;target=null;hold=HOLD}}
+  else if(Math.abs(vel)>25){ang+=vel*dt;vel*=Math.exp(-dt/(MOM*.8))}
+  else if(vel!==0){vel=0;target=snap(ang)}
+  else if(hold>0)hold-=dt;
+  else if(!reduced&&!hover)ang-=SPEED*dt;
+  else busy=false}
+ render();if(busy)raf=requestAnimationFrame(frame)}
+const wake=()=>{if(!raf){last=0;raf=requestAnimationFrame(frame)}};
+const go=i=>{vel=0;target=toFront(i);wake()};
+root.addEventListener('pointerenter',()=>{hover=true});
+root.addEventListener('pointerleave',()=>{hover=false;wake()});
+root.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;
+ drag={x:e.clientX,a:ang,id:e.pointerId,s:[],on:false};moved=0;vel=0;target=null});
+root.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
+ const dx=e.clientX-drag.x;moved=Math.max(moved,Math.abs(dx));
+ if(!drag.on&&moved>6){drag.on=true;root.classList.add('dg');try{root.setPointerCapture(e.pointerId)}catch(_){}}
+ if(!drag.on)return;ang=drag.a+dx/R/D2R;const n=performance.now();drag.s.push([n,ang]);
+ while(drag.s.length>2&&n-drag.s[0][0]>100)drag.s.shift();render()});
+const end=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;root.classList.remove('dg');
+ if(d.on){const s=d.s,n=performance.now();let v=0;
+  if(s.length>1&&n-s[s.length-1][0]<80){const[t0,a0]=s[0],[t1,a1]=s[s.length-1];if(t1>t0)v=(a1-a0)/(t1-t0)*1000}
+  vel=Math.max(-600,Math.min(600,v));if(!vel)target=snap(ang);hold=0}
+ wake()};
+root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);
+root.addEventListener('click',e=>{const a=e.target.closest('.cd');
+ if(moved>6){e.preventDefault();e.stopPropagation();moved=0;return}
+ if(a&&a._f<.92){e.preventDefault();go(cards.indexOf(a))}},true);
+root.addEventListener('focusin',e=>{const i=cards.indexOf(e.target);if(i>=0&&cards[i]._f<.92)go(i)});
+root.addEventListener('dragstart',e=>e.preventDefault());
+addEventListener('resize',size);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
+size();wake();
 })();
 </script>
 </body>
