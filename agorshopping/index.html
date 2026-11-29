@@ -92,6 +92,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #bg canvas,#bg .img{position:absolute;inset:0;width:100%;height:100%}
 #bg .img{background-size:cover;background-position:center}
 #bg .img::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.4}
+#brand{position:absolute;z-index:12;top:max(12px,env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;background:var(--hud);border:1px solid var(--hud-line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 26px -12px rgba(0,0,0,.6);color:var(--text);transition:transform .15s}
+#brand:hover{transform:translateY(-1px)}
+#brand .mk{width:38px;height:38px;border-radius:50%;flex:none;display:block;object-fit:contain;background:var(--brand)}
+#brand .nm2{font-size:16px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;max-width:26vw;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:520px){#brand{padding:4px}#brand .nm2{display:none}#brand .mk{width:34px;height:34px}}
 #banner{position:absolute;z-index:12;top:max(8px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:min(92vw,560px);padding:7px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--border);font-size:13px;font-weight:600;text-align:center;box-shadow:var(--shadow)}
 #stage{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:clamp(16px,4vw,48px);padding:12px 12px 76px}
 
@@ -369,6 +374,7 @@ textarea.input{resize:vertical}
 <body>
 <div id="app" data-bg="mesa">
   <div id="bg"></div>
+  <button id="brand" aria-label="Ir a la portada"></button>
   <div id="banner" hidden></div>
   <div id="stage">
     <div id="area">
@@ -1497,8 +1503,13 @@ function adminApariencia(h){
 
 /* ══════════ DATOS EN VIVO (Firestore) Y ARRANQUE ══════════ */
 function hideSplash(){window.__READY=true;const s=$('#splash');if(!s)return;s.classList.add('off');setTimeout(()=>s.remove(),500)}
+function renderBrand(){
+  const u=safeUrl(S.config.logoUrl),t=norm(S.config.title)||'AgorShopping';
+  $('#brand').innerHTML=(u?'<img class="mk" src="'+esc(u)+'" alt="">':'<svg class="mk" viewBox="0 0 512 512" aria-hidden="true"><g transform="translate(133 133) scale(10.25)" fill="none" stroke="var(--on-brand)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M2.048 18.566A2 2 0 0 0 4 21h16a2 2 0 0 0 1.952-2.434l-2-9A2 2 0 0 0 18 8H6a2 2 0 0 0-1.952 1.566z"/><path d="M8 11V6a4 4 0 0 1 8 0v5"/></g></svg>')+'<span class="nm2">'+esc(t)+'</span>';
+}
+$('#brand').onclick=()=>{popOff();goToPage(0)};
 function applyConfig(){
-  applyBrand();applyBg();
+  applyBrand();applyBg();renderBrand();
   const b=$('#banner'),t=norm(S.config.banner);b.hidden=!t;b.textContent=t;
   document.title=(S.config.title||'AgorShopping')+' · Revista-catálogo';
   scheduleRebuild();
@@ -1567,7 +1578,7 @@ async function handleMpReturn(){
 /* arranque */
 (function boot(){
   if(innerWidth<640&&innerHeight>innerWidth)z=1; /* en celular se abre en lectura de una página */
-  applyBrand();applyBg();
+  applyBrand();applyBg();renderBrand();
   buildBook();cartChanged();
   if(FB_ERROR||!auth){
     toast(FB_ERROR||'Firebase no está disponible.','error');
