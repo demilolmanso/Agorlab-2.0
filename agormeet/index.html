@@ -1,0 +1,2509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGORMEET — Ágora Digital</title>
+  
+  <meta property="og:title" content="AGORMEET — Comunicación P2P Privado & descentralizado">
+  <meta name="twitter:card" content="summary">
+  
+  <!-- Favicon: Firma Favicon: Firma autógrafa -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='206' fill='%23000000'/><g transform='translate(133 133) scale(10.25)'><g fill='none' stroke='%23FFFFFF' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'><rect width='8' height='8' x='14' y='14' rx='2'/><rect width='8' height='8' x='2' y='2' rx='2'/><path d='M7 14v1a2 2 0 0 0 2 2h1m4-10h1a2 2 0 0 1 2 2v1'/></g></g></svg>">
+  
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Space Mono Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg: #000000;
+      --text: #ffffff;
+      --border: rgba(255, 255, 255, 0.2);
+      --border-solid: #ffffff;
+      --crt-glow: 1px 0px 2px rgba(255, 0, 0, 0.6), -1px 0px 2px rgba(0, 255, 255, 0.6);
+      --crt-svg-glow: drop-shadow(1px 0px 2px rgba(255, 0, 0, 0.6)) drop-shadow(-1px 0px 2px rgba(0, 255, 255, 0.6));
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      line-height: 1.5;
+      overflow-x: hidden;
+      min-height: 100dvh;
+      background: radial-gradient(circle at center, #111 0%, #000 100%);
+    }
+
+    /* CRT EFFECT */
+    .crt::before {
+      content: " ";
+      display: block;
+      position: fixed;
+      top: 0; left: 0; bottom: 0; right: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                  linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+      z-index: 99;
+      background-size: 100% 3px, 4px 100%;
+      pointer-events: none;
+    }
+
+    .crt::after {
+      content: " ";
+      display: block;
+      position: fixed;
+      top: 0; left: 0; bottom: 0; right: 0;
+      background: rgba(255, 255, 255, 0.02);
+      opacity: 0;
+      z-index: 99;
+      pointer-events: none;
+      animation: flicker 0.15s infinite;
+    }
+
+    @keyframes flicker {
+      0% { opacity: 0.01; }
+      50% { opacity: 0.04; }
+      100% { opacity: 0.01; }
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #000; }
+    ::-webkit-scrollbar-thumb { background: #fff; }
+    ::-webkit-scrollbar-thumb:hover { background: #ccc; }
+
+    /* LAYOUT */
+    .app-wrapper {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* HEADER */
+    header.top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--text);
+      padding: 15px 20px;
+      flex-shrink: 0;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 1.2rem;
+      text-transform: uppercase;
+      text-shadow: var(--crt-glow);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .logo-signature {
+      height: 1.8em;
+      width: auto;
+      filter: var(--crt-svg-glow);
+    }
+
+    .logo-signature,
+    .auth-logo svg {
+      border-radius: 40%;
+      box-shadow: 0 0 0 1px var(--border);
+    }
+
+    .logo-meta {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .logo-title {
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .logo-sub {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-mono {
+      background: transparent;
+      color: var(--text);
+      border: 2px solid var(--text);
+      padding: 8px 12px;
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-mono:hover {
+      background: var(--text);
+      color: var(--bg);
+      transform: translate(2px, -2px);
+      box-shadow: -4px 4px 0px rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-mono.btn-danger {
+      border-color: #ff4444;
+      color: #ff4444;
+    }
+
+    .btn-mono.btn-danger:hover {
+      background: #ff4444;
+      color: var(--bg);
+    }
+
+    .badge {
+      background: #ff4444;
+      color: #fff;
+      font-size: 0.6rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 0;
+      min-width: 18px;
+      text-align: center;
+    }
+
+    /* MAIN LAYOUT */
+    .main-content {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 320px;
+      border-right: 2px solid var(--text);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .sidebar-header {
+      padding: 15px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .section-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 5px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 8px;
+      border: 2px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    .chats-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+    }
+
+    .chat-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border: 2px solid transparent;
+      margin-bottom: 5px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .chat-item:hover {
+      border-color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .chat-item.active {
+      border-color: var(--text);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .chat-avatar {
+      width: 40px;
+      height: 40px;
+      object-fit: cover;
+      border: 2px solid var(--border);
+    }
+
+    .chat-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .chat-name {
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-sub {
+      font-size: 0.7rem;
+      opacity: 0.6;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-icon {
+      width: 40px;
+      height: 40px;
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+
+    /* CHAT AREA */
+    .chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-placeholder {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      text-align: center;
+    }
+
+    .chat-placeholder-icon {
+      font-size: 4rem;
+      opacity: 0.3;
+      margin-bottom: 20px;
+    }
+
+    .chat-placeholder h2 {
+      font-size: 1.5rem;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .chat-placeholder p {
+      font-size: 0.9rem;
+      opacity: 0.6;
+      max-width: 400px;
+    }
+
+    .chat-header {
+      padding: 15px 20px;
+      border-bottom: 2px solid var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .chat-header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chat-header-avatar {
+      width: 40px;
+      height: 40px;
+      object-fit: cover;
+      border: 2px solid var(--border);
+    }
+
+    .chat-header-title {
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .chat-header-sub {
+      font-size: 0.75rem;
+      opacity: 0.6;
+    }
+
+    .chat-header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .messages-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message {
+      display: flex;
+      flex-direction: column;
+      max-width: 70%;
+    }
+
+    .message.me {
+      align-self: flex-end;
+    }
+
+    .message.them {
+      align-self: flex-start;
+    }
+
+    .message-bubble {
+      padding: 12px 15px;
+      border: 2px solid var(--text);
+      word-wrap: break-word;
+    }
+
+    .message.me .message-bubble {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .message.them .message-bubble {
+      background: transparent;
+      color: var(--text);
+    }
+
+    .message-sender {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      opacity: 0.7;
+    }
+
+    .message-input-bar {
+      padding: 15px 20px;
+      border-top: 2px solid var(--text);
+      display: flex;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .input-mono {
+      flex: 1;
+      padding: 10px 15px;
+      background: transparent;
+      border: 2px solid var(--text);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.85rem;
+    }
+
+    .input-mono:focus {
+      outline: none;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .input-mono::placeholder {
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    /* MODALS */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal {
+      background: #000;
+      border: 2px solid var(--text);
+      max-width: 500px;
+      width: 100%;
+      padding: 30px;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .modal-lg {
+      max-width: 900px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .modal-title {
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 1rem;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      opacity: 0.7;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 10px 15px;
+      background: transparent;
+      border: 2px solid var(--text);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.85rem;
+    }
+
+    .form-input:focus {
+      outline: none;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .form-input::placeholder {
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      background: var(--text);
+      color: var(--bg);
+      border: 2px solid var(--text);
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary:hover {
+      background: transparent;
+      color: var(--text);
+      transform: translate(2px, -2px);
+      box-shadow: -4px 4px 0px rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-secondary {
+      padding: 8px 15px;
+      background: transparent;
+      color: var(--text);
+      border: 2px solid var(--text);
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    /* AUTH SCREEN */
+    .auth-screen {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 20px;
+    }
+
+    .auth-box {
+      max-width: 450px;
+      width: 100%;
+      border: 2px solid var(--text);
+      padding: 40px;
+      background: #000;
+    }
+
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .auth-logo svg {
+      height: 60px;
+      width: auto;
+      filter: var(--crt-svg-glow);
+    }
+
+    .auth-title {
+      font-size: 1.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      text-shadow: var(--crt-glow);
+    }
+
+    .auth-subtitle {
+      font-size: 0.85rem;
+      opacity: 0.6;
+      margin-bottom: 30px;
+    }
+
+    .auth-error {
+      padding: 12px;
+      border: 2px solid #ff4444;
+      color: #ff4444;
+      font-size: 0.8rem;
+      margin-bottom: 15px;
+      display: none;
+    }
+
+    .auth-error.show {
+      display: block;
+    }
+
+    .auth-switch {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 0.8rem;
+    }
+
+    .auth-switch a {
+      color: var(--text);
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* ADMIN PANEL TABLE */
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+    }
+
+    .admin-table th {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 2px solid var(--text);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.7rem;
+    }
+
+    .admin-table td {
+      padding: 10px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .admin-table tr:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .status-badge {
+      padding: 3px 8px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .status-active {
+      border: 1px solid #00ff00;
+      color: #00ff00;
+    }
+
+    .status-banned {
+      border: 1px solid #ff4444;
+      color: #ff4444;
+      background: rgba(255, 68, 68, 0.1);
+    }
+
+    /* CALL INTERFACE */
+    .call-modal {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 150;
+      display: flex;
+      flex-direction: column;
+      padding: 30px;
+    }
+
+    .call-header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .call-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 15px;
+      border: 2px solid var(--text);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .call-status-dot {
+      width: 8px;
+      height: 8px;
+      background: #00ff00;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .call-peer-name {
+      font-size: 1.5rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      text-shadow: var(--crt-glow);
+    }
+
+    .call-video-container {
+      flex: 1;
+      border: 2px solid var(--text);
+      position: relative;
+      margin-bottom: 20px;
+      background: #000;
+      overflow: hidden;
+    }
+
+    .call-video-container video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .call-remote-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .call-remote-placeholder img {
+      width: 120px;
+      height: 120px;
+      object-fit: cover;
+      border: 4px solid var(--text);
+      margin-bottom: 15px;
+    }
+
+    .call-local-video {
+      position: absolute;
+      bottom: 15px;
+      right: 15px;
+      width: 150px;
+      aspect-ratio: 16/9;
+      border: 2px solid var(--text);
+      overflow: hidden;
+    }
+
+    .call-controls {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+
+    .call-btn {
+      width: 50px;
+      height: 50px;
+      border: 2px solid var(--text);
+      background: transparent;
+      color: var(--text);
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .call-btn:hover {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    .call-btn.end {
+      border-color: #ff4444;
+      color: #ff4444;
+    }
+
+    .call-btn.end:hover {
+      background: #ff4444;
+      color: #fff;
+    }
+
+    /* INCOMING CALL NOTIFICATION */
+    .incoming-call {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #000;
+      border: 2px solid var(--text);
+      padding: 20px;
+      width: 300px;
+      z-index: 160;
+      animation: slideIn 0.3s;
+    }
+
+    @keyframes slideIn {
+      from { transform: translateX(400px); }
+      to { transform: translateX(0); }
+    }
+
+    .incoming-call-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 15px;
+    }
+
+    .incoming-call-avatar {
+      width: 50px;
+      height: 50px;
+      object-fit: cover;
+      border: 2px solid var(--border);
+    }
+
+    .incoming-call-name {
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .incoming-call-type {
+      font-size: 0.75rem;
+      opacity: 0.6;
+    }
+
+    .incoming-call-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .incoming-call-actions button {
+      flex: 1;
+      padding: 10px;
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: 2px solid var(--text);
+      background: transparent;
+      color: var(--text);
+      transition: all 0.2s;
+    }
+
+    .incoming-call-actions button:hover {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    .incoming-call-actions .reject {
+      border-color: #ff4444;
+      color: #ff4444;
+    }
+
+    .incoming-call-actions .reject:hover {
+      background: #ff4444;
+      color: #fff;
+    }
+
+    /* FRIEND REQUESTS LIST */
+    .request-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      border: 2px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .request-item-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .request-item-avatar {
+      width: 40px;
+      height: 40px;
+      object-fit: cover;
+      border: 2px solid var(--border);
+    }
+
+    .request-item-name {
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+    }
+
+    .request-item-user {
+      font-size: 0.7rem;
+      opacity: 0.6;
+    }
+
+    .request-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .request-actions button {
+      padding: 6px 10px;
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: 2px solid var(--text);
+      background: transparent;
+      color: var(--text);
+    }
+
+    .request-actions button.accept {
+      border-color: #00ff00;
+      color: #00ff00;
+    }
+
+    .request-actions button:hover {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    /* PROFILE MODAL */
+    .profile-avatar-preview {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border: 4px solid var(--text);
+      margin: 0 auto 15px;
+      display: block;
+    }
+
+    .file-upload-btn {
+      display: block;
+      text-align: center;
+      padding: 10px;
+      border: 2px dashed var(--border);
+      cursor: pointer;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      margin-bottom: 15px;
+      transition: all 0.2s;
+    }
+
+    .file-upload-btn:hover {
+      border-color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .file-upload-btn input {
+      display: none;
+    }
+
+    /* ADMIN BADGE */
+    .admin-badge {
+      padding: 6px 12px;
+      border: 2px solid #ffaa00;
+      color: #ffaa00;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      display: none;
+    }
+
+    .admin-badge.show {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* GROUP MEMBER ITEM */
+    .member-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      border: 2px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .member-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .member-avatar {
+      width: 40px;
+      height: 40px;
+      object-fit: cover;
+      border: 2px solid var(--border);
+    }
+
+    .member-name {
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+    }
+
+    .member-user {
+      font-size: 0.7rem;
+      opacity: 0.6;
+    }
+
+    .member-action {
+      padding: 6px 10px;
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: 2px solid var(--text);
+      background: transparent;
+      color: var(--text);
+    }
+
+    .member-action:hover {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    /* HIDDEN */
+    .hidden {
+      display: none !important;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      .sidebar {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 100%;
+        z-index: 50;
+      }
+
+      .sidebar.hidden-mobile {
+        display: none;
+      }
+
+      .chat-area {
+        width: 100%;
+      }
+
+      .back-btn {
+        display: inline-flex !important;
+      }
+
+      .modal {
+        padding: 20px;
+      }
+
+      .auth-box {
+        padding: 25px;
+      }
+    }
+
+    @media (min-width: 769px) {
+      .back-btn {
+        display: none !important;
+      }
+    }
+
+    /* GLITCH EFFECT */
+    .dynamic-word {
+      display: inline-block;
+      background-color: var(--text);
+      color: var(--bg);
+      padding: 0 8px;
+      font-weight: 700;
+      position: relative;
+    }
+
+    .dynamic-word.glitching {
+      animation: instant-glitch 0.3s forwards;
+    }
+
+    @keyframes instant-glitch {
+      0% { transform: translate(0); filter: invert(0); }
+      20% { transform: translate(-3px, 2px); filter: invert(1); text-shadow: 3px 0 red, -3px 0 cyan; }
+      40% { transform: translate(3px, -2px); filter: invert(0); text-shadow: none; }
+      60% { transform: translate(-2px, -2px); filter: invert(1); text-shadow: -3px 0 red, 3px 0 cyan; }
+      80% { transform: translate(2px, 2px); filter: invert(0); text-shadow: none; }
+      100% { transform: translate(0); filter: invert(0); }
+    }
+  </style>
+</head>
+<body class="crt">
+
+  <div class="app-wrapper">
+    
+    <!-- TOP NAVIGATION BAR -->
+    <header class="top-bar">
+      <div id="logo-btn" class="logo">
+        <svg class="logo-signature" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="206" fill="#000000"/><g transform="translate(133 133) scale(10.25)"><g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="8" height="8" x="14" y="14" rx="2"/><rect width="8" height="8" x="2" y="2" rx="2"/><path d="M7 14v1a2 2 0 0 0 2 2h1m4-10h1a2 2 0 0 1 2 2v1"/></g></g></svg>
+        <div class="logo-meta">
+          <span class="logo-title">AGORMEET</span>
+          <span class="logo-sub">PRIVADO & P2P</span>
+        </div>
+      </div>
+
+      <div id="user-nav" class="nav-actions hidden">
+        <button id="requests-btn" class="btn-mono" title="Solicitudes de amistad">
+          <i class="fa-solid fa-user-plus"></i>
+          <span id="requests-badge" class="badge hidden">0</span>
+        </button>
+
+        <button id="open-profile-btn" class="btn-mono">
+          <img id="nav-avatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=default" style="width: 20px; height: 20px; object-fit: cover;" />
+          <span id="nav-username">@USUARIO</span>
+        </button>
+
+        <button id="admin-panel-btn" class="admin-badge">
+          <i class="fa-solid fa-crown"></i> ADMIN
+        </button>
+
+        <button id="logout-btn" class="btn-mono btn-danger" title="Cerrar sesión">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+      <!-- AUTH SCREEN -->
+      <div id="auth-screen" class="auth-screen">
+        <div class="auth-box">
+          <div class="auth-logo">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="206" fill="#000000"/><g transform="translate(133 133) scale(10.25)"><g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="8" height="8" x="14" y="14" rx="2"/><rect width="8" height="8" x="2" y="2" rx="2"/><path d="M7 14v1a2 2 0 0 0 2 2h1m4-10h1a2 2 0 0 1 2 2v1"/></g></g></svg>
+          </div>
+          <h2 class="auth-title">BIENVENIDO A AGORMEET</h2>
+          <p class="auth-subtitle">INGRESÁ CON TU USUARIO ÚNICO O REGISTRATE</p>
+
+          <form id="auth-form">
+            <div class="form-group">
+              <label class="form-label">NOMBRE DE USUARIO</label>
+              <input type="text" id="auth-username" required placeholder="tu_usuario" class="form-input">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">CONTRASEÑA</label>
+              <input type="password" id="auth-password" required placeholder="••••••••" class="form-input">
+            </div>
+
+            <div id="auth-error" class="auth-error"></div>
+
+            <button type="submit" id="auth-submit-btn" class="btn-primary">
+              <span id="auth-btn-text">INICIAR SESIÓN</span>
+            </button>
+          </form>
+
+          <div class="auth-switch">
+            <span id="toggle-auth-mode">¿NO TENÉS CUENTA? <a>REGISTRATE</a></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- MAIN APP -->
+      <div id="main-app" class="main-content hidden">
+
+        <!-- SIDEBAR -->
+        <aside id="sidebar" class="sidebar">
+          <div class="sidebar-header">
+            <div class="section-label">
+              <span>CONVERSACIONES</span>
+              <div style="display: flex; gap: 5px;">
+                <button id="add-friend-btn" class="btn-mono" style="padding: 6px 8px;" title="Agregar amigo">
+                  <i class="fa-solid fa-user-plus" style="font-size: 0.7rem;"></i>
+                </button>
+                <button id="create-group-btn" class="btn-mono" style="padding: 6px 8px;" title="Crear grupo">
+                  <i class="fa-solid fa-users-plus" style="font-size: 0.7rem;"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="tabs">
+              <button id="tab-chats" class="tab active">AMIGOS</button>
+              <button id="tab-groups" class="tab">GRUPOS</button>
+            </div>
+          </div>
+
+          <div id="chats-list" class="chats-list">
+            <!-- Dynamic chats -->
+          </div>
+        </aside>
+
+        <!-- CHAT AREA -->
+        <section id="chat-area" class="chat-area">
+
+          <!-- No Chat Selected -->
+          <div id="no-chat-selected" class="chat-placeholder">
+            <div class="chat-placeholder-icon">
+              <i class="fa-solid fa-comments"></i>
+            </div>
+            <h2>SELECCIONÁ UN CHAT O GRUPO</h2>
+            <p>CONECTATE CON TUS AMIGOS EN AGORMEET. INICIÁ LLAMADAS P2P O ENVIÁ MENSAJES INSTANTÁNEOS.</p>
+          </div>
+
+          <!-- Active Chat -->
+          <div id="active-chat-container" class="hidden" style="display: flex; flex-direction: column; flex: 1; overflow: hidden;">
+            
+            <div class="chat-header">
+              <div class="chat-header-left">
+                <button id="back-to-sidebar" class="back-btn btn-mono" style="padding: 8px 12px;">
+                  <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <img id="active-chat-avatar" src="" class="chat-header-avatar" />
+                <div>
+                  <div id="active-chat-title" class="chat-header-title">NOMBRE</div>
+                  <div id="active-chat-sub" class="chat-header-sub">@usuario</div>
+                </div>
+              </div>
+
+              <div class="chat-header-actions">
+                <button id="start-voice-call-btn" class="btn-mono" style="padding: 8px 12px;" title="Llamada de voz">
+                  <i class="fa-solid fa-phone"></i>
+                </button>
+                <button id="start-video-call-btn" class="btn-mono" style="padding: 8px 12px;" title="Videollamada">
+                  <i class="fa-solid fa-video"></i>
+                </button>
+                <button id="group-info-btn" class="btn-mono hidden" style="padding: 8px 12px;" title="Info del grupo">
+                  <i class="fa-solid fa-circle-info"></i>
+                </button>
+              </div>
+            </div>
+
+            <div id="messages-container" class="messages-container">
+              <!-- Messages -->
+            </div>
+
+            <form id="message-form" class="message-input-bar">
+              <input type="text" id="message-input" autocomplete="off" placeholder="ESCRIBÍ UN MENSAJE..." class="input-mono">
+              <button type="submit" class="btn-mono" style="padding: 10px 15px;">
+                <i class="fa-solid fa-paper-plane"></i>
+              </button>
+            </form>
+
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- BANNED MODAL -->
+  <div id="banned-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div style="text-align: center;">
+        <div style="font-size: 4rem; margin-bottom: 20px; color: #ff4444;">
+          <i class="fa-solid fa-user-slash"></i>
+        </div>
+        <h2 style="font-size: 1.5rem; text-transform: uppercase; margin-bottom: 15px;">CUENTA SUSPENDIDA</h2>
+        <p style="opacity: 0.6; margin-bottom: 20px;">HAS SIDO BANEADO DE AGORMEET POR INFRINGIR LAS NORMAS DE LA COMUNIDAD. NO PODÉS ENVIAR MENSAJES NI PARTICIPAR EN CHATS.</p>
+        <button id="banned-logout-btn" class="btn-primary">CERRAR SESIÓN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD FRIEND MODAL -->
+  <div id="add-friend-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">ENVIAR SOLICITUD DE AMISTAD</h3>
+        <button id="close-add-friend-modal" class="modal-close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p style="font-size: 0.8rem; opacity: 0.6; margin-bottom: 20px;">INGRESÁ EL USUARIO EXACTO DE TU AMIGO PARA ENVIARLE UNA INVITACIÓN.</p>
+      <form id="send-request-form">
+        <div class="form-group">
+          <label class="form-label">USUARIO</label>
+          <input type="text" id="target-username-input" required placeholder="usuario_exacto" class="form-input">
+        </div>
+        <div id="request-status-msg" class="auth-error" style="margin-bottom: 15px;"></div>
+        <button type="submit" class="btn-primary">ENVIAR INVITACIÓN</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- REQUESTS MODAL -->
+  <div id="requests-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">SOLICITUDES PENDIENTES</h3>
+        <button id="close-requests-modal" class="modal-close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="requests-list-container" style="max-height: 400px; overflow-y: auto;">
+        <!-- Requests -->
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATE GROUP MODAL -->
+  <div id="create-group-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">CREAR NUEVO GRUPO</h3>
+        <button id="close-group-modal" class="modal-close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="create-group-form">
+        <div class="form-group">
+          <label class="form-label">NOMBRE DEL GRUPO</label>
+          <input type="text" id="group-name-input" required placeholder="EJ. EQUIPO DE PROYECTO" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">SELECCIONÁ AMIGOS PARA AGREGAR</label>
+          <div id="group-friends-select" style="border: 2px dashed var(--border); padding: 10px; max-height: 200px; overflow-y: auto;">
+            <!-- Checkboxes -->
+          </div>
+        </div>
+        <button type="submit" class="btn-primary">CREAR GRUPO</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- GROUP INFO MODAL -->
+  <div id="group-info-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3 id="group-info-name" class="modal-title">NOMBRE GRUPO</h3>
+          <p style="font-size: 0.75rem; opacity: 0.6;">INTEGRANTES DEL GRUPO</p>
+        </div>
+        <button id="close-group-info-modal" class="modal-close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="group-members-list" style="max-height: 400px; overflow-y: auto;">
+        <!-- Members -->
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE MODAL -->
+  <div id="profile-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">EDITAR PERFIL</h3>
+        <button id="close-profile-modal" class="modal-close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="profile-form">
+        <div style="text-align: center; margin-bottom: 20px;">
+          <img id="profile-modal-avatar-preview" src="" class="profile-avatar-preview">
+          <label class="file-upload-btn">
+            <i class="fa-solid fa-camera"></i> CAMBIAR FOTO (IMGBB)
+            <input type="file" id="profile-avatar-file" accept="image/*">
+          </label>
+        </div>
+        <div class="form-group">
+          <label class="form-label">NOMBRE PÚBLICO</label>
+          <input type="text" id="profile-displayName" required class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">BIOGRAFÍA / INFO</label>
+          <textarea id="profile-bio" rows="3" placeholder="HOLA, ESTOY USANDO AGORMEET..." class="form-input"></textarea>
+        </div>
+        <div id="profile-save-status" class="auth-error" style="border-color: #00ff00; color: #00ff00; margin-bottom: 15px;"></div>
+        <button type="submit" class="btn-primary">GUARDAR CAMBIOS</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADMIN LOGIN MODAL -->
+  <div id="admin-login-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div style="text-align: center; margin-bottom: 25px;">
+        <div style="font-size: 2rem; color: #ffaa00; margin-bottom: 10px;">
+          <i class="fa-solid fa-user-shield"></i>
+        </div>
+        <h3 style="font-size: 1.2rem; text-transform: uppercase; margin-bottom: 5px;">ACCESO ADMINISTRADOR</h3>
+        <p style="font-size: 0.75rem; opacity: 0.6;">INGRESO EXCLUSIVO PARA cepedademian2005@gmail.com</p>
+      </div>
+      <form id="admin-login-form">
+        <div class="form-group">
+          <label class="form-label">CORREO ELECTRÓNICO</label>
+          <input type="email" id="admin-email" required placeholder="cepedademian2005@gmail.com" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">CONTRASEÑA</label>
+          <input type="password" id="admin-password" required placeholder="••••••••" class="form-input">
+        </div>
+        <div id="admin-login-error" class="auth-error" style="margin-bottom: 15px;"></div>
+        <div style="display: flex; gap: 10px;">
+          <button type="button" id="close-admin-login-modal" class="btn-secondary" style="flex: 1;">CANCELAR</button>
+          <button type="submit" class="btn-primary" style="flex: 1;">ENTRAR</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL MODAL -->
+  <div id="admin-panel-modal" class="modal-overlay hidden">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 10px; color: #ffaa00;">
+          <i class="fa-solid fa-crown" style="font-size: 1.2rem;"></i>
+          <h3 class="modal-title">PANEL DE ADMINISTRACIÓN GLOBAL</h3>
+        </div>
+        <button id="close-admin-panel-modal" class="modal-close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <p style="font-size: 0.8rem; opacity: 0.6; margin-bottom: 20px;">GESTIONÁ A LOS USUARIOS REGISTRADOS. LOS USUARIOS BANEADOS NO PODRÁN USAR LA PLATAFORMA.</p>
+
+      <div style="border: 2px solid var(--text); max-height: 500px; overflow-y: auto;">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>USUARIO</th>
+              <th>NOMBRE</th>
+              <th>EMAIL INTERNO</th>
+              <th>ESTADO</th>
+              <th style="text-align: right;">ACCIONES</th>
+            </tr>
+          </thead>
+          <tbody id="admin-users-table">
+            <!-- Users -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALL MODAL -->
+  <div id="call-modal" class="call-modal hidden">
+    <div class="call-header">
+      <div class="call-status">
+        <span class="call-status-dot"></span>
+        <span id="call-status-text">CONECTANDO LLAMADA P2P...</span>
+      </div>
+      <h3 id="call-peer-name" class="call-peer-name">NOMBRE DEL AMIGO</h3>
+    </div>
+
+    <div class="call-video-container">
+      <video id="remote-video" autoplay playsinline></video>
+      <div id="remote-avatar-placeholder" class="call-remote-placeholder">
+        <img id="call-peer-avatar" src="">
+        <span style="font-size: 0.85rem; text-transform: uppercase; opacity: 0.6;">AUDIO P2P TRANSMITIENDO</span>
+      </div>
+
+      <div class="call-local-video">
+        <video id="local-video" autoplay playsinline muted></video>
+      </div>
+    </div>
+
+    <div class="call-controls">
+      <button id="toggle-mic-btn" class="call-btn">
+        <i class="fa-solid fa-microphone"></i>
+      </button>
+      <button id="end-call-btn" class="call-btn end">
+        <i class="fa-solid fa-phone-slash"></i>
+      </button>
+      <button id="toggle-cam-btn" class="call-btn">
+        <i class="fa-solid fa-video"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- INCOMING CALL MODAL -->
+  <div id="incoming-call-modal" class="incoming-call hidden">
+    <div class="incoming-call-header">
+      <img id="incoming-caller-avatar" src="" class="incoming-call-avatar">
+      <div>
+        <div id="incoming-caller-name" class="incoming-call-name">NOMBRE</div>
+        <div id="incoming-call-type" class="incoming-call-type">LLAMADA ENTRANTE...</div>
+      </div>
+    </div>
+    <div class="incoming-call-actions">
+      <button id="reject-call-btn" class="reject">RECHAZAR</button>
+      <button id="accept-call-btn">CONTESTAR</button>
+    </div>
+  </div>
+
+  <!-- FIREBASE & LOGIC -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { 
+      getAuth, 
+      createUserWithEmailAndPassword, 
+      signInWithEmailAndPassword, 
+      signOut, 
+      onAuthStateChanged 
+    } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { 
+      getFirestore, 
+      doc, 
+      getDoc, 
+      setDoc, 
+      updateDoc, 
+      collection, 
+      query, 
+      where, 
+      getDocs, 
+      addDoc, 
+      onSnapshot, 
+      serverTimestamp, 
+      orderBy,
+      arrayUnion,
+      deleteDoc
+    } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBEOlNssEhbSnk_qku9vmwD60rfmdMvnxU",
+      authDomain: "agormeet.firebaseapp.com",
+      projectId: "agormeet",
+      storageBucket: "agormeet.firebasestorage.app",
+      messagingSenderId: "716071769345",
+      appId: "1:716071769345:web:7c5ec8717adb385e313700"
+    };
+
+    const IMGBB_API_KEY = "8a3cfa0af5b5956470ff391fc1648f12";
+    const DOMAIN = "@agormeet.app";
+    const ADMIN_EMAIL = "cepedademian2005@gmail.com";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+    let currentUserData = null;
+    let isRegisterMode = false;
+    let logoClickCount = 0;
+    let logoClickTimer = null;
+    
+    let activeChat = null;
+    let unsubscribeMessages = null;
+    let unsubscribeFriends = null;
+    let unsubscribeRequests = null;
+    let unsubscribeGroups = null;
+    let unsubscribeIncomingCalls = null;
+
+    let localStream = null;
+    let remoteStream = null;
+    let peerConnection = null;
+    let currentCallId = null;
+    let isCaller = false;
+    let isMicMuted = false;
+    let isCamOff = false;
+
+    const rtcConfig = {
+      iceServers: [
+        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }
+      ]
+    };
+
+    const authScreen = document.getElementById('auth-screen');
+    const mainApp = document.getElementById('main-app');
+    const authForm = document.getElementById('auth-form');
+    const authUsernameInput = document.getElementById('auth-username');
+    const authPasswordInput = document.getElementById('auth-password');
+    const authSubmitBtn = document.getElementById('auth-submit-btn');
+    const authBtnText = document.getElementById('auth-btn-text');
+    const toggleAuthModeBtn = document.getElementById('toggle-auth-mode');
+    const authError = document.getElementById('auth-error');
+    const userNav = document.getElementById('user-nav');
+    const navAvatar = document.getElementById('nav-avatar');
+    const navUsername = document.getElementById('nav-username');
+    const adminPanelBtn = document.getElementById('admin-panel-btn');
+
+    toggleAuthModeBtn.addEventListener('click', () => {
+      isRegisterMode = !isRegisterMode;
+      authBtnText.innerText = isRegisterMode ? "REGISTRARSE" : "INICIAR SESIÓN";
+      toggleAuthModeBtn.innerHTML = isRegisterMode 
+        ? '¿YA TENÉS CUENTA? <a>INICIÁ SESIÓN</a>' 
+        : '¿NO TENÉS CUENTA? <a>REGISTRATE</a>';
+      authError.classList.remove('show');
+    });
+
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authError.classList.remove('show');
+      const username = authUsernameInput.value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+      const password = authPasswordInput.value;
+
+      if (!username || password.length < 6) {
+        showAuthError("EL USUARIO DEBE SER VÁLIDO Y LA CONTRASEÑA TENER AL MENOS 6 CARACTERES.");
+        return;
+      }
+
+      const fakeEmail = `${username}${DOMAIN}`;
+
+      try {
+        if (isRegisterMode) {
+          const userDocRef = doc(db, 'usernames', username);
+          const userDocSnap = await getDoc(userDocRef);
+
+          if (userDocSnap.exists()) {
+            showAuthError("EL NOMBRE DE USUARIO YA ESTÁ REGISTRADO POR OTRA PERSONA.");
+            return;
+          }
+
+          const cred = await createUserWithEmailAndPassword(auth, fakeEmail, password);
+          const uid = cred.user.uid;
+
+          const defaultAvatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${username}`;
+          const userData = {
+            uid,
+            username,
+            email: fakeEmail,
+            displayName: username.toUpperCase(),
+            bio: "¡HOLA! ESTOY USANDO AGORMEET.",
+            avatarUrl: defaultAvatar,
+            isBanned: false,
+            createdAt: serverTimestamp()
+          };
+
+          await setDoc(doc(db, 'users', uid), userData);
+          await setDoc(doc(db, 'usernames', username), { uid });
+
+        } else {
+          await signInWithEmailAndPassword(auth, fakeEmail, password);
+        }
+      } catch (err) {
+        console.error(err);
+        showAuthError(isRegisterMode ? "ERROR AL REGISTRAR EL USUARIO." : "USUARIO O CONTRASEÑA INCORRECTOS.");
+      }
+    });
+
+    function showAuthError(msg) {
+      authError.innerText = msg;
+      authError.classList.add('show');
+    }
+
+    let unsubscribeUser = null;
+    let listenersActive = false;
+
+    function startListeners() {
+      if (listenersActive) return;
+      listenersActive = true;
+      initAppListeners();
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (unsubscribeUser) { unsubscribeUser(); unsubscribeUser = null; }
+      cleanupAppListeners();
+      activeChat = null;
+
+      if (!user) {
+        currentUser = null;
+        currentUserData = null;
+        userNav.classList.add('hidden');
+        authScreen.classList.remove('hidden');
+        mainApp.classList.add('hidden');
+        document.getElementById('banned-modal').classList.add('hidden');
+        return;
+      }
+
+      currentUser = user;
+      unsubscribeUser = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
+        if (!docSnap.exists()) return;
+        currentUserData = docSnap.data();
+
+        // BANEADO: se cortan listeners y se oculta la app.
+        // (La protección real está en las reglas de Firestore.)
+        if (currentUserData.isBanned) {
+          cleanupAppListeners();
+          authScreen.classList.add('hidden');
+          mainApp.classList.add('hidden');
+          userNav.classList.add('hidden');
+          document.getElementById('banned-modal').classList.remove('hidden');
+          return;
+        }
+        document.getElementById('banned-modal').classList.add('hidden');
+
+        navUsername.innerText = `@${currentUserData.username.toUpperCase()}`;
+        navAvatar.src = currentUserData.avatarUrl;
+        userNav.classList.remove('hidden');
+        adminPanelBtn.classList.toggle('show', user.email === ADMIN_EMAIL);
+
+        authScreen.classList.add('hidden');
+        mainApp.classList.remove('hidden');
+
+        startListeners();
+      }, (err) => console.error('Error leyendo perfil:', err));
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', () => signOut(auth));
+    document.getElementById('banned-logout-btn').addEventListener('click', () => signOut(auth));
+
+    const logoBtn = document.getElementById('logo-btn');
+    logoBtn.addEventListener('click', () => {
+      logoClickCount++;
+      clearTimeout(logoClickTimer);
+      if (logoClickCount >= 7) {
+        logoClickCount = 0;
+        document.getElementById('admin-login-modal').classList.remove('hidden');
+      } else {
+        logoClickTimer = setTimeout(() => { logoClickCount = 0; }, 3000);
+      }
+    });
+
+    document.getElementById('close-admin-login-modal').addEventListener('click', () => {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+    });
+
+    document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('admin-email').value;
+      const pass = document.getElementById('admin-password').value;
+      const errDiv = document.getElementById('admin-login-error');
+      errDiv.classList.remove('show');
+
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        document.getElementById('admin-login-modal').classList.add('hidden');
+        if (email === ADMIN_EMAIL) {
+          openAdminPanel();
+        }
+      } catch (err) {
+        errDiv.innerText = "CREDENCIALES ADMINISTRATIVAS INVÁLIDAS.";
+        errDiv.classList.add('show');
+      }
+    });
+
+    adminPanelBtn.addEventListener('click', openAdminPanel);
+    document.getElementById('close-admin-panel-modal').addEventListener('click', () => {
+      document.getElementById('admin-panel-modal').classList.add('hidden');
+    });
+
+    async function openAdminPanel() {
+      document.getElementById('admin-panel-modal').classList.remove('hidden');
+      const tableBody = document.getElementById('admin-users-table');
+      tableBody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 20px; opacity: 0.6;">CARGANDO USUARIOS...</td></tr>';
+
+      const usersSnap = await getDocs(collection(db, 'users'));
+      tableBody.innerHTML = '';
+
+      usersSnap.forEach((uDoc) => {
+        const u = uDoc.data();
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="font-weight: 700;">@${escapeHtml(u.username.toUpperCase())}</td>
+          <td>${escapeHtml((u.displayName || u.username).toUpperCase())}</td>
+          <td style="font-family: monospace; font-size: 0.65rem;">${escapeHtml(u.email)}</td>
+          <td>
+            <span class="status-badge ${u.isBanned ? 'status-banned' : 'status-active'}">
+              ${u.isBanned ? 'BANEADO' : 'ACTIVO'}
+            </span>
+          </td>
+          <td style="text-align: right;">
+            <button data-uid="${escapeHtml(u.uid)}" data-banned="${u.isBanned}" class="toggle-ban-btn btn-secondary">
+              ${u.isBanned ? 'DESBANEAR' : 'BANEAR'}
+            </button>
+          </td>
+        `;
+        tableBody.appendChild(tr);
+      });
+
+      document.querySelectorAll('.toggle-ban-btn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          const targetUid = e.currentTarget.getAttribute('data-uid');
+          const isCurrentBanned = e.currentTarget.getAttribute('data-banned') === 'true';
+          await updateDoc(doc(db, 'users', targetUid), { isBanned: !isCurrentBanned });
+          openAdminPanel();
+        });
+      });
+    }
+
+    const profileModal = document.getElementById('profile-modal');
+    document.getElementById('open-profile-btn').addEventListener('click', () => {
+      document.getElementById('profile-displayName').value = currentUserData.displayName || '';
+      document.getElementById('profile-bio').value = currentUserData.bio || '';
+      document.getElementById('profile-modal-avatar-preview').src = currentUserData.avatarUrl;
+      profileModal.classList.remove('hidden');
+    });
+
+    document.getElementById('close-profile-modal').addEventListener('click', () => profileModal.classList.add('hidden'));
+
+    document.getElementById('profile-avatar-file').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const statusDiv = document.getElementById('profile-save-status');
+      statusDiv.innerText = "SUBIENDO IMAGEN A IMGBB...";
+      statusDiv.classList.add('show');
+
+      try {
+        const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data && data.data && data.data.url) {
+          document.getElementById('profile-modal-avatar-preview').src = data.data.url;
+          statusDiv.innerText = "¡IMAGEN SUBIDA EXITOSAMENTE!";
+        } else {
+          throw new Error("Error en la subida a ImgBB");
+        }
+      } catch (err) {
+        console.error(err);
+        statusDiv.innerText = "ERROR AL SUBIR IMAGEN A IMGBB.";
+      }
+    });
+
+    document.getElementById('profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const displayName = document.getElementById('profile-displayName').value;
+      const bio = document.getElementById('profile-bio').value;
+      const avatarUrl = document.getElementById('profile-modal-avatar-preview').src;
+
+      await updateDoc(doc(db, 'users', currentUser.uid), {
+        displayName,
+        bio,
+        avatarUrl
+      });
+
+      profileModal.classList.add('hidden');
+    });
+
+    const addFriendModal = document.getElementById('add-friend-modal');
+    document.getElementById('add-friend-btn').addEventListener('click', () => {
+      document.getElementById('target-username-input').value = '';
+      document.getElementById('request-status-msg').classList.remove('show');
+      addFriendModal.classList.remove('hidden');
+    });
+
+    document.getElementById('close-add-friend-modal').addEventListener('click', () => addFriendModal.classList.add('hidden'));
+
+    document.getElementById('send-request-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const targetUser = document.getElementById('target-username-input').value.trim().toLowerCase();
+      const msgDiv = document.getElementById('request-status-msg');
+      msgDiv.classList.remove('show');
+
+      if (targetUser === currentUserData.username) {
+        msgDiv.innerText = "NO PODÉS ENVIARTE UNA SOLICITUD A VOS MISMO.";
+        msgDiv.classList.add('show');
+        return;
+      }
+
+      const usernameSnap = await getDoc(doc(db, 'usernames', targetUser));
+      if (!usernameSnap.exists()) {
+        msgDiv.innerText = "EL USUARIO NO EXISTE.";
+        msgDiv.classList.add('show');
+        return;
+      }
+
+      const targetUid = usernameSnap.data().uid;
+
+      const friendsSnap = await getDoc(doc(db, 'users', currentUser.uid, 'friends', targetUid));
+      if (friendsSnap.exists()) {
+        msgDiv.innerText = "YA SOS AMIGO DE ESTE USUARIO.";
+        msgDiv.classList.add('show');
+        return;
+      }
+
+      const reqId = `${currentUser.uid}_${targetUid}`;
+      await setDoc(doc(db, 'friend_requests', reqId), {
+        fromUid: currentUser.uid,
+        fromUsername: currentUserData.username,
+        toUid: targetUid,
+        status: 'pending',
+        createdAt: serverTimestamp()
+      });
+
+      msgDiv.innerText = "¡SOLICITUD ENVIADA CON ÉXITO!";
+      msgDiv.classList.add('show');
+    });
+
+    const requestsModal = document.getElementById('requests-modal');
+    document.getElementById('requests-btn').addEventListener('click', () => requestsModal.classList.remove('hidden'));
+    document.getElementById('close-requests-modal').addEventListener('click', () => requestsModal.classList.add('hidden'));
+
+    function initAppListeners() {
+      const reqQuery = query(collection(db, 'friend_requests'), where('toUid', '==', currentUser.uid), where('status', '==', 'pending'));
+      unsubscribeRequests = onSnapshot(reqQuery, async (snap) => {
+        const badge = document.getElementById('requests-badge');
+        const container = document.getElementById('requests-list-container');
+        container.innerHTML = '';
+
+        if (snap.empty) {
+          badge.classList.add('hidden');
+          container.innerHTML = '<p style="text-align: center; opacity: 0.6; padding: 20px;">NO TENÉS SOLICITUDES PENDIENTES.</p>';
+          return;
+        }
+
+        badge.innerText = snap.size;
+        badge.classList.remove('hidden');
+
+        snap.forEach(async (rDoc) => {
+          const req = rDoc.data();
+          const senderSnap = await getDoc(doc(db, 'users', req.fromUid));
+          const sender = senderSnap.data() || { displayName: req.fromUsername, avatarUrl: '' };
+
+          const div = document.createElement('div');
+          div.className = "request-item";
+          div.innerHTML = `
+            <div class="request-item-info">
+              <img src="${escapeHtml(sender.avatarUrl || 'https://api.dicebear.com/7.x/bottts/svg?seed=default')}" class="request-item-avatar">
+              <div>
+                <div class="request-item-name">${escapeHtml(sender.displayName)}</div>
+                <div class="request-item-user">@${escapeHtml(sender.username || req.fromUsername)}</div>
+              </div>
+            </div>
+            <div class="request-actions">
+              <button class="accept" data-reqid="${rDoc.id}" data-from="${escapeHtml(req.fromUid)}">ACEPTAR</button>
+              <button data-reqid="${rDoc.id}">RECHAZAR</button>
+            </div>
+          `;
+          container.appendChild(div);
+
+          div.querySelector('.accept').addEventListener('click', async (e) => {
+            const reqId = e.currentTarget.getAttribute('data-reqid');
+            const friendUid = e.currentTarget.getAttribute('data-from');
+            await acceptFriendRequest(reqId, friendUid);
+          });
+
+          div.querySelector('button:not(.accept)').addEventListener('click', async (e) => {
+            const reqId = e.currentTarget.getAttribute('data-reqid');
+            await deleteDoc(doc(db, 'friend_requests', reqId));
+          });
+        });
+      });
+
+      unsubscribeFriends = onSnapshot(collection(db, 'users', currentUser.uid, 'friends'), async (snap) => {
+        renderChatsList(snap);
+      });
+
+      const groupQuery = query(collection(db, 'groups'), where('members', 'array-contains', currentUser.uid));
+      unsubscribeGroups = onSnapshot(groupQuery, (snap) => {});
+
+      const callQuery = query(collection(db, 'calls'), where('targetUid', '==', currentUser.uid), where('status', '==', 'offered'));
+      unsubscribeIncomingCalls = onSnapshot(callQuery, (snap) => {
+        if (!snap.empty && !currentCallId) {
+          const callDoc = snap.docs[0];
+          const callData = callDoc.data();
+          showIncomingCallNotification(callDoc.id, callData);
+        }
+      });
+    }
+
+    async function acceptFriendRequest(reqId, friendUid) {
+      await setDoc(doc(db, 'users', currentUser.uid, 'friends', friendUid), { addedAt: serverTimestamp() });
+      await setDoc(doc(db, 'users', friendUid, 'friends', currentUser.uid), { addedAt: serverTimestamp() });
+      await deleteDoc(doc(db, 'friend_requests', reqId));
+    }
+
+    function cleanupAppListeners() {
+      listenersActive = false;
+      if (unsubscribeMessages) unsubscribeMessages();
+      if (unsubscribeFriends) unsubscribeFriends();
+      if (unsubscribeRequests) unsubscribeRequests();
+      if (unsubscribeGroups) unsubscribeGroups();
+      if (unsubscribeIncomingCalls) unsubscribeIncomingCalls();
+    }
+
+    let activeTab = 'chats';
+    const tabChats = document.getElementById('tab-chats');
+    const tabGroups = document.getElementById('tab-groups');
+
+    tabChats.addEventListener('click', () => {
+      activeTab = 'chats';
+      tabChats.classList.add('active');
+      tabGroups.classList.remove('active');
+      renderFriendsTab();
+    });
+
+    tabGroups.addEventListener('click', () => {
+      activeTab = 'groups';
+      tabGroups.classList.add('active');
+      tabChats.classList.remove('active');
+      renderGroupsTab();
+    });
+
+    async function renderFriendsTab() {
+      const friendsSnap = await getDocs(collection(db, 'users', currentUser.uid, 'friends'));
+      renderChatsList(friendsSnap);
+    }
+
+    async function renderGroupsTab() {
+      const groupQuery = query(collection(db, 'groups'), where('members', 'array-contains', currentUser.uid));
+      const groupsSnap = await getDocs(groupQuery);
+      const container = document.getElementById('chats-list');
+      container.innerHTML = '';
+
+      if (groupsSnap.empty) {
+        container.innerHTML = '<p style="text-align: center; opacity: 0.6; padding: 30px;">NO PERTENECÉS A NINGÚN GRUPO AÚN.</p>';
+        return;
+      }
+
+      groupsSnap.forEach(gDoc => {
+        const group = gDoc.data();
+        const div = document.createElement('div');
+        div.className = "chat-item";
+        div.innerHTML = `
+          <div class="chat-icon">
+            <i class="fa-solid fa-users"></i>
+          </div>
+          <div class="chat-info">
+            <div class="chat-name">${escapeHtml(group.name)}</div>
+            <div class="chat-sub">${group.members.length} MIEMBROS</div>
+          </div>
+        `;
+        div.addEventListener('click', () => selectChat({
+          id: gDoc.id,
+          type: 'group',
+          name: group.name,
+          avatar: '',
+          members: group.members
+        }));
+        container.appendChild(div);
+      });
+    }
+
+    async function renderChatsList(friendsSnap) {
+      if (activeTab !== 'chats') return;
+      const container = document.getElementById('chats-list');
+      container.innerHTML = '';
+
+      if (friendsSnap.empty) {
+        container.innerHTML = '<p style="text-align: center; opacity: 0.6; padding: 30px;">NO TENÉS AMIGOS AGREGADOS.</p>';
+        return;
+      }
+
+      friendsSnap.forEach(async (fDoc) => {
+        const friendUid = fDoc.id;
+        const friendUserSnap = await getDoc(doc(db, 'users', friendUid));
+        if (!friendUserSnap.exists()) return;
+        const fUser = friendUserSnap.data();
+
+        const div = document.createElement('div');
+        div.className = "chat-item";
+        div.innerHTML = `
+          <img src="${escapeHtml(fUser.avatarUrl || 'https://api.dicebear.com/7.x/bottts/svg?seed=default')}" class="chat-avatar">
+          <div class="chat-info">
+            <div class="chat-name">${escapeHtml(fUser.displayName)}</div>
+            <div class="chat-sub">@${escapeHtml(fUser.username.toUpperCase())}</div>
+          </div>
+        `;
+
+        const dmId = [currentUser.uid, friendUid].sort().join('_');
+        div.addEventListener('click', () => selectChat({
+          id: dmId,
+          type: 'dm',
+          targetUid: friendUid,
+          name: fUser.displayName,
+          username: fUser.username,
+          avatar: fUser.avatarUrl
+        }));
+
+        container.appendChild(div);
+      });
+    }
+
+    function selectChat(chatObj) {
+      activeChat = chatObj;
+      document.getElementById('no-chat-selected').classList.add('hidden');
+      document.getElementById('active-chat-container').classList.remove('hidden');
+      document.getElementById('active-chat-container').style.display = 'flex';
+
+      document.getElementById('active-chat-title').innerText = chatObj.name;
+      document.getElementById('active-chat-sub').innerText = chatObj.type === 'dm' ? `@${chatObj.username.toUpperCase()}` : `${chatObj.members.length} MIEMBROS`;
+      
+      const avatarImg = document.getElementById('active-chat-avatar');
+      if (chatObj.type === 'dm') {
+        avatarImg.src = chatObj.avatar;
+        avatarImg.classList.remove('hidden');
+        document.getElementById('group-info-btn').classList.add('hidden');
+      } else {
+        avatarImg.src = `https://api.dicebear.com/7.x/shapes/svg?seed=${chatObj.id}`;
+        document.getElementById('group-info-btn').classList.remove('hidden');
+      }
+
+      document.getElementById('sidebar').classList.add('hidden-mobile');
+
+      if (unsubscribeMessages) unsubscribeMessages();
+      const msgQuery = query(collection(db, 'chats', chatObj.id, 'messages'), orderBy('createdAt', 'asc'));
+
+      unsubscribeMessages = onSnapshot(msgQuery, (snap) => {
+        const msgContainer = document.getElementById('messages-container');
+        msgContainer.innerHTML = '';
+
+        snap.forEach((mDoc) => {
+          const msg = mDoc.data();
+          const isMe = msg.senderUid === currentUser.uid;
+
+          const msgDiv = document.createElement('div');
+          msgDiv.className = `message ${isMe ? 'me' : 'them'}`;
+          msgDiv.innerHTML = `
+            ${!isMe && chatObj.type === 'group' ? `<div class="message-sender">@${escapeHtml(msg.senderUsername)}</div>` : ''}
+            <div class="message-bubble">
+              <div style="font-size: 0.85rem;">${escapeHtml(msg.text)}</div>
+            </div>
+          `;
+          msgContainer.appendChild(msgDiv);
+        });
+
+        msgContainer.scrollTop = msgContainer.scrollHeight;
+      });
+    }
+
+    document.getElementById('back-to-sidebar').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.remove('hidden-mobile');
+    });
+
+    document.getElementById('message-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeChat) return;
+
+      const input = document.getElementById('message-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = '';
+
+      await addDoc(collection(db, 'chats', activeChat.id, 'messages'), {
+        senderUid: currentUser.uid,
+        senderUsername: currentUserData.username,
+        text,
+        createdAt: serverTimestamp()
+      });
+    });
+
+    function escapeHtml(text) {
+      return String(text ?? '')
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    const createGroupModal = document.getElementById('create-group-modal');
+    document.getElementById('create-group-btn').addEventListener('click', async () => {
+      const selectContainer = document.getElementById('group-friends-select');
+      selectContainer.innerHTML = '';
+
+      const friendsSnap = await getDocs(collection(db, 'users', currentUser.uid, 'friends'));
+      if (friendsSnap.empty) {
+        selectContainer.innerHTML = '<p style="font-size: 0.75rem; opacity: 0.6; padding: 10px;">NECESITÁS TENER AMIGOS PARA AGREGARLOS A UN GRUPO.</p>';
+      } else {
+        friendsSnap.forEach(async (fDoc) => {
+          const fUserSnap = await getDoc(doc(db, 'users', fDoc.id));
+          if (!fUserSnap.exists()) return;
+          const fUser = fUserSnap.data();
+
+          const label = document.createElement('label');
+          label.style.cssText = "display: flex; align-items: center; gap: 10px; padding: 8px; cursor: pointer; border-bottom: 1px dashed var(--border);";
+          label.innerHTML = `
+            <input type="checkbox" value="${escapeHtml(fUser.uid)}" style="width: 16px; height: 16px;">
+            <img src="${escapeHtml(fUser.avatarUrl || 'https://api.dicebear.com/7.x/bottts/svg?seed=default')}" style="width: 30px; height: 30px; object-fit: cover; border: 2px solid var(--border);">
+            <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">${escapeHtml(fUser.displayName)} (@${escapeHtml(fUser.username)})</span>
+          `;
+          selectContainer.appendChild(label);
+        });
+      }
+
+      createGroupModal.classList.remove('hidden');
+    });
+
+    document.getElementById('close-group-modal').addEventListener('click', () => createGroupModal.classList.add('hidden'));
+
+    document.getElementById('create-group-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const groupName = document.getElementById('group-name-input').value.trim();
+      const checked = Array.from(document.querySelectorAll('#group-friends-select input[type="checkbox"]:checked')).map(cb => cb.value);
+
+      if (!groupName || checked.length === 0) return;
+
+      const members = [currentUser.uid, ...checked];
+      await addDoc(collection(db, 'groups'), {
+        name: groupName,
+        members,
+        createdBy: currentUser.uid,
+        createdAt: serverTimestamp()
+      });
+
+      createGroupModal.classList.add('hidden');
+      tabGroups.click();
+    });
+
+    document.getElementById('group-info-btn').addEventListener('click', async () => {
+      if (!activeChat || activeChat.type !== 'group') return;
+      document.getElementById('group-info-name').innerText = activeChat.name;
+
+      const listContainer = document.getElementById('group-members-list');
+      listContainer.innerHTML = '<p style="text-align: center; opacity: 0.6; padding: 20px;">CARGANDO INTEGRANTES...</p>';
+      document.getElementById('group-info-modal').classList.remove('hidden');
+
+      listContainer.innerHTML = '';
+
+      for (const mUid of activeChat.members) {
+        const mDoc = await getDoc(doc(db, 'users', mUid));
+        if (!mDoc.exists()) continue;
+        const member = mDoc.data();
+
+        const isMe = mUid === currentUser.uid;
+        const friendCheck = await getDoc(doc(db, 'users', currentUser.uid, 'friends', mUid));
+        const isFriend = friendCheck.exists();
+
+        const reqCheck1 = await getDoc(doc(db, 'friend_requests', `${currentUser.uid}_${mUid}`));
+        const reqCheck2 = await getDoc(doc(db, 'friend_requests', `${mUid}_${currentUser.uid}`));
+        const pendingOut = reqCheck1.exists() && reqCheck1.data().status === 'pending';
+        const pendingIn = reqCheck2.exists() && reqCheck2.data().status === 'pending';
+
+        const div = document.createElement('div');
+        div.className = "member-item";
+        
+        let actionBtn = '';
+        if (isMe) {
+          actionBtn = '<span style="font-size: 0.65rem; border: 2px solid var(--border); padding: 6px 10px; opacity: 0.6;">VOS</span>';
+        } else if (isFriend) {
+          actionBtn = '<span style="font-size: 0.65rem; border: 2px solid #00ff00; color: #00ff00; padding: 6px 10px;">AMIGOS</span>';
+        } else if (pendingIn) {
+          actionBtn = `<button data-reqid="${reqCheck2.id}" data-uid="${mUid}" class="group-accept-btn member-action">ACEPTAR SOLICITUD</button>`;
+        } else if (pendingOut) {
+          actionBtn = '<span style="font-size: 0.65rem; border: 2px solid #ffaa00; color: #ffaa00; padding: 6px 10px;">SOLICITUD ENVIADA</span>';
+        } else {
+          actionBtn = `<button data-uid="${mUid}" data-username="${escapeHtml(member.username)}" class="group-add-btn member-action">AGREGAR AMIGO</button>`;
+        }
+
+        div.innerHTML = `
+          <div class="member-info">
+            <img src="${escapeHtml(member.avatarUrl || 'https://api.dicebear.com/7.x/bottts/svg?seed=default')}" class="member-avatar">
+            <div>
+              <div class="member-name">${escapeHtml(member.displayName)}</div>
+              <div class="member-user">@${escapeHtml(member.username)}</div>
+            </div>
+          </div>
+          <div>${actionBtn}</div>
+        `;
+
+        listContainer.appendChild(div);
+      }
+
+      document.querySelectorAll('.group-add-btn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          const targetUid = e.currentTarget.getAttribute('data-uid');
+          const reqId = `${currentUser.uid}_${targetUid}`;
+          await setDoc(doc(db, 'friend_requests', reqId), {
+            fromUid: currentUser.uid,
+            fromUsername: currentUserData.username,
+            toUid: targetUid,
+            status: 'pending',
+            createdAt: serverTimestamp()
+          });
+          e.currentTarget.parentElement.innerHTML = '<span style="font-size: 0.65rem; border: 2px solid #ffaa00; color: #ffaa00; padding: 6px 10px;">SOLICITUD ENVIADA</span>';
+        });
+      });
+
+      document.querySelectorAll('.group-accept-btn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          const reqId = e.currentTarget.getAttribute('data-reqid');
+          const targetUid = e.currentTarget.getAttribute('data-uid');
+          await acceptFriendRequest(reqId, targetUid);
+          e.currentTarget.parentElement.innerHTML = '<span style="font-size: 0.65rem; border: 2px solid #00ff00; color: #00ff00; padding: 6px 10px;">AMIGOS</span>';
+        });
+      });
+    });
+
+    document.getElementById('close-group-info-modal').addEventListener('click', () => {
+      document.getElementById('group-info-modal').classList.add('hidden');
+    });
+
+    const callModal = document.getElementById('call-modal');
+    const localVideo = document.getElementById('local-video');
+    const remoteVideo = document.getElementById('remote-video');
+
+    document.getElementById('start-voice-call-btn').addEventListener('click', () => startCall(false));
+    document.getElementById('start-video-call-btn').addEventListener('click', () => startCall(true));
+
+    async function startCall(withVideo) {
+      if (!activeChat || activeChat.type !== 'dm') {
+        alert("LAS LLAMADAS P2P SÓLO ESTÁN DISPONIBLES EN CHATS 1 A 1.");
+        return;
+      }
+
+      isCaller = true;
+      currentCallId = `${currentUser.uid}_${activeChat.targetUid}_${Date.now()}`;
+      
+      setupCallUI(activeChat.name, activeChat.avatar, "LLAMANDO A AMIGO...");
+      await initMediaStream(withVideo);
+
+      peerConnection = new RTCPeerConnection(rtcConfig);
+      localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+
+      remoteStream = new MediaStream();
+      remoteVideo.srcObject = remoteStream;
+
+      peerConnection.ontrack = (event) => {
+        event.streams[0].getTracks().forEach(track => remoteStream.addTrack(track));
+        document.getElementById('remote-avatar-placeholder').classList.add('hidden');
+      };
+
+      const callerCandidatesCol = collection(db, 'calls', currentCallId, 'callerCandidates');
+      peerConnection.onicecandidate = (event) => {
+        if (event.candidate) {
+          addDoc(callerCandidatesCol, event.candidate.toJSON());
+        }
+      };
+
+      const offer = await peerConnection.createOffer();
+      await peerConnection.setLocalDescription(offer);
+
+      await setDoc(doc(db, 'calls', currentCallId), {
+        callerUid: currentUser.uid,
+        callerName: currentUserData.displayName,
+        callerAvatar: currentUserData.avatarUrl,
+        targetUid: activeChat.targetUid,
+        status: 'offered',
+        withVideo,
+        offer: { type: offer.type, sdp: offer.sdp }
+      });
+
+      onSnapshot(doc(db, 'calls', currentCallId), async (snap) => {
+        const data = snap.data();
+        if (data && data.answer && !peerConnection.currentRemoteDescription) {
+          const rsd = new RTCSessionDescription(data.answer);
+          await peerConnection.setRemoteDescription(rsd);
+          document.getElementById('call-status-text').innerText = "EN LLAMADA P2P";
+        }
+        if (data && data.status === 'ended') {
+          endCall();
+        }
+      });
+
+      onSnapshot(collection(db, 'calls', currentCallId, 'calleeCandidates'), (snap) => {
+        snap.docChanges().forEach(async (change) => {
+          if (change.type === 'added') {
+            await peerConnection.addIceCandidate(new RTCIceCandidate(change.doc.data()));
+          }
+        });
+      });
+    }
+
+    function showIncomingCallNotification(callId, callData) {
+      currentCallId = callId;
+      document.getElementById('incoming-caller-name').innerText = callData.callerName;
+      document.getElementById('incoming-caller-avatar').src = callData.callerAvatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=default';
+      document.getElementById('incoming-call-type').innerText = callData.withVideo ? "VIDEOLLAMADA ENTRANTE..." : "LLAMADA DE VOZ ENTRANTE...";
+      
+      const incomingModal = document.getElementById('incoming-call-modal');
+      incomingModal.classList.remove('hidden');
+
+      document.getElementById('accept-call-btn').onclick = () => answerCall(callId, callData);
+      document.getElementById('reject-call-btn').onclick = async () => {
+        await updateDoc(doc(db, 'calls', callId), { status: 'ended' });
+        incomingModal.classList.add('hidden');
+        currentCallId = null;
+      };
+    }
+
+    async function answerCall(callId, callData) {
+      document.getElementById('incoming-call-modal').classList.add('hidden');
+      isCaller = false;
+
+      setupCallUI(callData.callerName, callData.callerAvatar, "CONECTANDO...");
+      await initMediaStream(callData.withVideo);
+
+      peerConnection = new RTCPeerConnection(rtcConfig);
+      localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+
+      remoteStream = new MediaStream();
+      remoteVideo.srcObject = remoteStream;
+
+      peerConnection.ontrack = (event) => {
+        event.streams[0].getTracks().forEach(track => remoteStream.addTrack(track));
+        document.getElementById('remote-avatar-placeholder').classList.add('hidden');
+      };
+
+      const calleeCandidatesCol = collection(db, 'calls', callId, 'calleeCandidates');
+      peerConnection.onicecandidate = (event) => {
+        if (event.candidate) {
+          addDoc(calleeCandidatesCol, event.candidate.toJSON());
+        }
+      };
+
+      await peerConnection.setRemoteDescription(new RTCSessionDescription(callData.offer));
+
+      const answer = await peerConnection.createAnswer();
+      await peerConnection.setLocalDescription(answer);
+
+      await updateDoc(doc(db, 'calls', callId), {
+        answer: { type: answer.type, sdp: answer.sdp },
+        status: 'accepted'
+      });
+
+      document.getElementById('call-status-text').innerText = "EN LLAMADA P2P";
+
+      onSnapshot(collection(db, 'calls', callId, 'callerCandidates'), (snap) => {
+        snap.docChanges().forEach(async (change) => {
+          if (change.type === 'added') {
+            await peerConnection.addIceCandidate(new RTCIceCandidate(change.doc.data()));
+          }
+        });
+      });
+
+      onSnapshot(doc(db, 'calls', callId), (snap) => {
+        if (snap.exists() && snap.data().status === 'ended') {
+          endCall();
+        }
+      });
+    }
+
+    async function initMediaStream(withVideo) {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: withVideo
+        });
+        localVideo.srcObject = localStream;
+      } catch (err) {
+        console.error("Error al acceder a cámara/micrófono", err);
+      }
+    }
+
+    function setupCallUI(peerName, peerAvatar, statusText) {
+      document.getElementById('call-peer-name').innerText = peerName;
+      document.getElementById('call-peer-avatar').src = peerAvatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=default';
+      document.getElementById('call-status-text').innerText = statusText;
+      document.getElementById('remote-avatar-placeholder').classList.remove('hidden');
+      callModal.classList.remove('hidden');
+    }
+
+    document.getElementById('end-call-btn').addEventListener('click', async () => {
+      if (currentCallId) {
+        await updateDoc(doc(db, 'calls', currentCallId), { status: 'ended' });
+      }
+      endCall();
+    });
+
+    function endCall() {
+      if (peerConnection) {
+        peerConnection.close();
+        peerConnection = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+      callModal.classList.add('hidden');
+      currentCallId = null;
+    }
+
+    document.getElementById('toggle-mic-btn').addEventListener('click', (e) => {
+      if (localStream) {
+        const audioTrack = localStream.getAudioTracks()[0];
+        if (audioTrack) {
+          isMicMuted = !isMicMuted;
+          audioTrack.enabled = !isMicMuted;
+          e.currentTarget.innerHTML = isMicMuted ? '<i class="fa-solid fa-microphone-slash" style="color: #ff4444;"></i>' : '<i class="fa-solid fa-microphone"></i>';
+        }
+      }
+    });
+
+    document.getElementById('toggle-cam-btn').addEventListener('click', (e) => {
+      if (localStream) {
+        const videoTrack = localStream.getVideoTracks()[0];
+        if (videoTrack) {
+          isCamOff = !isCamOff;
+          videoTrack.enabled = !isCamOff;
+          e.currentTarget.innerHTML = isCamOff ? '<i class="fa-solid fa-video-slash" style="color: #ff4444;"></i>' : '<i class="fa-solid fa-video"></i>';
+        }
+      }
+    });
+
+  </script>
+</body>
+</html>
