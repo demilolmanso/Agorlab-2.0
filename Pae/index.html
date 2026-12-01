@@ -2,7 +2,7 @@
 <html lang="es" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#09090b">
     <title>PAE Conecta — Espacio de encuentro, apoyo y supervivencia juvenil</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -32,8 +32,8 @@
         .radial-seg { transition: fill .12s ease, opacity .12s ease; cursor:pointer; }
         /* Mobile fixes */
         @media (max-width: 640px) {
-            .conv-list-mobile { max-height: calc(100vh - 300px); }
-            .chat-mobile { min-height: calc(100vh - 200px); }
+            .conv-list-mobile { max-height: calc(100dvh - 300px); }
+            .chat-mobile { min-height: calc(100dvh - 200px); }
             .modal-mobile { max-height: 90vh; overflow-y: auto; }
             input, textarea, select { font-size: 16px; } /* Prevent zoom on iOS */
         }
@@ -316,7 +316,7 @@
             <textarea id="editBioInput" rows="3" placeholder="Contá algo de vos: qué hacés, qué te gusta, en qué podés dar una mano..." class="w-full bg-zinc-800 text-zinc-100 placeholder-zinc-500 px-3 py-2 rounded-xl border border-zinc-700 focus:outline-none focus:border-emerald-500 resize-none mb-4"></textarea>
             <label class="text-xs text-zinc-500 block mb-1">Personas bloqueadas</label>
             <div id="blockedList" class="space-y-2 mb-4 max-h-32 overflow-y-auto"></div>
-            <button id="saveProfileBtn" class="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2 rounded-xl transition-colors">Guardar cambios</button>
+            <label class="flex items-center gap-2 text-sm text-zinc-300 mb-4"><input type="checkbox" id="editPrivate" class="accent-emerald-500"> 🔒 Perfil privado (solo amistades ven tu descripción y publicaciones)</label><button id="saveProfileBtn" class="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2 rounded-xl transition-colors">Guardar cambios</button>
         </div>
     </div>
 
@@ -430,7 +430,7 @@
         let editPhotoUrl=null;
 
         let localStream=null, peerConnection=null, activeCallId=null, activeCallUnsubscribe=null;
-        const rtcConfig={ iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}] };
+        const rtcConfig={ iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}] };
 
         let selectedMediaFile=null; // Para enviar media en chats
         
@@ -438,7 +438,7 @@
             survival:{label:'[Consejo de Supervivencia]',short:'Supervivencia',color:'amber',placeholder:'Compartí un tip: alquileres, trámites, plata, cómo moverte por la ciudad...'},
             recipe:{label:'[Receterio]',short:'Receterio',color:'lime',placeholder:'Pasá tu receta económica: ingredientes, pasos y cuánto sale más o menos...'},
             anon:{label:'[Espacio Anónimo]',full:'[Espacio Anónimo / ¿Cómo te sentís?]',short:'Anónimo',color:'violet',placeholder:'¿Cómo te sentís hoy? Nadie va a ver tu nombre...'},
-            jobs:{label:'[Bolsa de Laburo]',full:'[Bolsa de Laburo / Oportunidades]',short:'Laburo',color:'sky',placeholder:'Ofrecé o buscá una changa, proyecto o colaboración. Contá detalles y cómo contactarte...'}
+            official:{label:'[Comunicado oficial]',short:'Oficial',color:'rose',placeholder:'Comunicado oficial para toda la comunidad...'},trueque:{label:'[Trueque y Donaciones]',full:'[Trueque / Donación / Roperito]',short:'Trueque',color:'teal',placeholder:'Ofrecé o pedí algo: ropa, útiles, muebles. Contá estado, talle o medidas y cómo coordinar...'},jobs:{label:'[Bolsa de Laburo]',full:'[Bolsa de Laburo / Oportunidades]',short:'Laburo',color:'sky',placeholder:'Ofrecé o buscá una changa, proyecto o colaboración. Contá detalles y cómo contactarte...'}
         };
         const LEGACY_TAG={label:'[General]',short:'General',color:'zinc'};
         const EMOJIS=['😀','😂','🤣','','😊','🥳','','💡','🚀','','👎','🔥','❤️','💜','🫠','','✅','❌','❓','❗','🎉','','🎵','☕','','🍕','🌙','⭐','⚡','🐸','','😴','🥶','','😡','💬','🙏','💪','🏠','💼'];
@@ -471,7 +471,7 @@
             setTimeout(()=>{toast.classList.add('translate-y-0','opacity-100');toast.classList.remove('translate-y-20','opacity-0');},10);
             setTimeout(()=>{toast.classList.add('translate-y-20','opacity-0');toast.classList.remove('translate-y-0','opacity-100');},3000);
         }
-        function openModal(id){const m=$(id);m.classList.remove('hidden');m.classList.add('flex');}
+        function openModal(id){if(id==='composerModal')buildTagOptions();const m=$(id);m.classList.remove('hidden');m.classList.add('flex');}
         function closeModal(id){const m=$(id);m.classList.add('hidden');m.classList.remove('flex');}
         document.querySelectorAll('.modal-close').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.modal)));
 
@@ -480,7 +480,7 @@
         const moodChips=$('moodChips');
         function updateMoodUI(){moodChips.querySelectorAll('button').forEach(b=>{const on=b.dataset.mood===selectedMood;b.className='text-xl px-2 py-1 rounded-lg border transition-colors '+(on?'bg-violet-500/30 border-violet-400':'bg-zinc-800 border-zinc-700 hover:bg-zinc-700');});}
         MOODS.forEach(m=>{const b=document.createElement('button');b.type='button';b.dataset.mood=m;b.textContent=m;b.addEventListener('click',()=>{selectedMood=selectedMood===m?null:m;updateMoodUI();});moodChips.appendChild(b);});
-        tagSelect.innerHTML=Object.entries(tagLabels).map(([k,v])=>`<option value="${k}">${v.full||v.label}</option>`).join('');
+        function buildTagOptions(){const cur=tagSelect.value;let st=false;try{st=isStaff();}catch(e){}tagSelect.innerHTML=Object.entries(tagLabels).filter(([k])=>k!=='official'||st).map(([k,v])=>`<option value="${k}">${v.full||v.label}</option>`).join('');if([...tagSelect.options].some(o=>o.value===cur))tagSelect.value=cur;}buildTagOptions();
         function syncComposerTag(){const t=tagSelect.value;factInput.placeholder=tagLabels[t].placeholder;$('moodRow').classList.toggle('hidden',t!=='anon');if(t!=='anon')selectedMood=null;updateMoodUI();}
         tagSelect.addEventListener('change',syncComposerTag);syncComposerTag();
 
@@ -640,7 +640,7 @@
             editPhotoUrl=null;
             $('editAvatarPreview').src=avatarOf(currentUserData);
             $('editUsernameInput').value=currentUserData.username||'';
-            $('editBioInput').value=currentUserData.bio||'';
+            $('editBioInput').value=currentUserData.bio||'';$('editPrivate').checked=!!currentUserData.private;
             $('editUsernameStatus').textContent='';$('editAvatarStatus').textContent='';renderBlockedList();
             openModal('editProfileModal');
         }
@@ -670,7 +670,7 @@
             if(!validUsername(name)){showToast('Username inválido','error');return;}
             try{
                 if(name!==currentUserData.username)await claimUsername(currentUser.uid,name,currentUserData.username||null);
-                const updates={username:name,bio};
+                const updates={username:name,bio,private:$('editPrivate').checked};
                 if(editPhotoUrl)updates.photoURL=editPhotoUrl;
                 await updateDoc(doc(db,'users',currentUser.uid),updates);
                 Object.assign(currentUserData,updates);
@@ -705,7 +705,7 @@
             const q=searchInput.value.trim().toLowerCase();
             if(!q){searchResults.classList.add('hidden');return;}
             const users=allUsersCache.filter(u=>u.uid!==currentUser.uid&&
-                ((u.username||'').toLowerCase().includes(q)||(u.displayName||'').toLowerCase().includes(q)||(u.email||'').toLowerCase().includes(q))).slice(0,5);
+                ((u.username||'').toLowerCase().includes(q)||(u.displayName||'').toLowerCase().includes(q))).slice(0,5);
             const posts=loadedPosts.filter(p=>(p.content||'').toLowerCase().includes(q)).slice(0,5);
             let html='';
             if(users.length){
@@ -758,16 +758,16 @@
         }
         function renderProfileCard(u){
             const isOwn=u.uid===currentUser.uid;
-            const isFriend=currentUserData?.friends?.includes(u.uid);
+            const isFriend=currentUserData?.friends?.includes(u.uid);const locked=u.private&&!isOwn&&!isFriend&&!isStaff();profilePosts.style.display=locked?'none':'';
             $('profileCard').innerHTML=`
                 <div class="flex flex-col sm:flex-row items-start gap-5">
                     <img src="${avatarOf(u)}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-4 border-emerald-500/30">
                     <div class="flex-1 min-w-0">
                         <h2 class="text-xl sm:text-2xl font-bold text-white">${escapeHtml(u.displayName)}</h2>
                         <p class="text-emerald-400 font-mono text-sm">@${escapeHtml(u.username||'sin-username')}</p>
-                        <p class="text-zinc-400 text-sm mt-2 italic">${escapeHtml(u.bio||'Sin descripción todavía.')}</p>
+                        <p class="text-zinc-400 text-sm mt-2 italic">${locked?'🔒 Perfil privado. Solo sus amistades ven su contenido.':escapeHtml(u.bio||'Sin descripción todavía.')}</p>
                         <div class="flex gap-4 mt-3 text-xs text-zinc-500">
-                            <span><b class="text-white">${(u.friends||[]).length}</b> amigos</span>
+                            <span><b class="text-white">${locked?'—':(u.friends||[]).length}</b> amigos</span>
                             <span>${u.status==='online'?'<span class="text-emerald-400">● En línea</span>':'● Desconectado'}</span>
                         </div>
                     </div>
@@ -841,7 +841,7 @@
             const base=loadedPosts.filter(p=>p.tag==='anon'||!isBlocked(p.authorId)); // los anónimos no se filtran: ocultarlos delataría a su autor/a
             const list=feedFilter==='all'?base:base.filter(p=>p.tag===feedFilter);
             if(!list.length)feedContainer.innerHTML=`<div class="text-center py-12 text-zinc-500"><p class="text-sm italic">${loadedPosts.length?'No hay publicaciones en esta categoría todavía.':'Todavía no hay publicaciones. Animate a compartir el primer consejo, receta u oportunidad.'}</p></div>`;
-            else list.forEach(p=>feedContainer.appendChild(createPostCard(p)));
+            else [...list].sort((a,b)=>(b.tag==='official')-(a.tag==='official')).forEach(p=>feedContainer.appendChild(createPostCard(p)));
             openCommentsSet.forEach(pid=>openComments(pid));
         }
         function startFeedListener(){
@@ -878,7 +878,7 @@
                 <div class="flex items-center gap-4 pt-3 border-t border-zinc-800">
                     <button class="like-btn flex items-center gap-2 text-sm transition-colors ${isLiked?'text-emerald-400':'text-zinc-400 hover:text-emerald-400'}" data-id="${post.id}" data-liked="${isLiked}">
                         <svg class="w-4 h-4" fill="${isLiked?'currentColor':'none'}" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
-                        <span class="font-mono">${post.likesCount||0}</span>
+                        <span class="font-mono">${(post.likes||[]).filter(u=>!isBlocked(u)).length}</span>
                     </button>
                     <button class="comments-toggle flex items-center gap-2 text-sm text-zinc-400 hover:text-emerald-400 transition-colors" data-id="${post.id}">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
@@ -965,7 +965,7 @@
                 const likeBtn=e.target.closest('.like-btn');
                 if(likeBtn){
                     const ref=doc(db,'posts',likeBtn.dataset.id);
-                    const n=parseInt(likeBtn.querySelector('span').textContent)||0;
+                    const pp=loadedPosts.find(x=>x.id===likeBtn.dataset.id)||{};const n=(pp.likes||[]).length;
                     if(likeBtn.dataset.liked==='true')await updateDoc(ref,{likes:arrayRemove(currentUser.uid),likesCount:Math.max(n-1,0)});
                     else await updateDoc(ref,{likes:arrayUnion(currentUser.uid),likesCount:n+1});
                     return;
@@ -1147,12 +1147,16 @@
         function renderMessage(msg){
             if(msg.senderId!==currentUser.uid&&isBlocked(msg.senderId))return;
             const isOwn=msg.senderId===currentUser.uid;
+            const _c=(currentUserData?.clears||{})[activeChat?.id];if(_c&&msg.createdAt?.toMillis&&msg.createdAt.toMillis()<=_c)return;
             const el=document.createElement('div');
             el.className=`flex ${isOwn?'justify-end':'justify-start'} mb-3`;
             
             let contentHTML='';
+            if(msg.replyTo)contentHTML+=`<div class="mx-2 mt-2 px-2 py-1 border-l-2 border-emerald-400 bg-black/20 rounded text-[11px] opacity-80"><b>${escapeHtml(msg.replyTo.name||'')}</b><br>${escapeHtml((msg.replyTo.text||'').slice(0,80))}</div>`;
+            if(msg.audioUrl)contentHTML+=audioHTML(msg.audioUrl);
+            if(msg.sticker)contentHTML+=`<p class="text-6xl px-3 pt-2">${escapeHtml(msg.sticker)}</p>`;
             if(msg.mediaUrl){
-                contentHTML=`<div class="image-message"><img src="${msg.mediaUrl}" alt="Media" loading="lazy"></div>`;
+                contentHTML+=`<div class="image-message"><img src="${msg.mediaUrl}" alt="Media" loading="lazy"></div>`;
             }
             if(msg.text){
                 contentHTML+=`<p class="text-sm whitespace-pre-wrap mt-1 ${msg.mediaUrl?'px-2':'px-4 py-2'}">${escapeHtml(msg.text)}</p>`;
@@ -1163,7 +1167,7 @@
                 ${contentHTML}
                 <p class="text-[10px] ${isOwn?'text-zinc-700':'text-zinc-500'} mt-1 text-right px-3 pb-2">${fmtTime(msg.createdAt)}</p></div>`;
             messagesContainer.appendChild(el);
-            if(isStaff()&&activeChat?.type==='global'){
+            decorate(el,msg,isOwn);if(isStaff()&&activeChat?.type==='global'){
                 const d=document.createElement('button');d.textContent='🗑️';d.title='Borrar mensaje';
                 d.className='text-xs text-zinc-500 hover:text-rose-400 self-center mx-1 shrink-0';
                 d.addEventListener('click',async()=>{if(!confirm('¿Borrar este mensaje?'))return;try{await deleteDoc(doc(db,'globalChat',msg.id));}catch(e){showToast('Error: '+e.message,'error');}});
@@ -1200,9 +1204,9 @@
             }
             
             if(activeChat.type==='global'){
-                await addDoc(collection(db,'globalChat'),{senderId:currentUser.uid,senderName:currentUser.displayName,senderUsername:currentUserData?.username||'',text,mediaUrl,createdAt:serverTimestamp()});
+                await addDoc(collection(db,'globalChat'),{senderId:currentUser.uid,senderName:currentUser.displayName,senderUsername:currentUserData?.username||'',text,mediaUrl,...takeExtra(),createdAt:serverTimestamp()});
             }else{
-                await addDoc(collection(db,'conversations',activeChat.id,'messages'),{senderId:currentUser.uid,senderName:currentUser.displayName,text,mediaUrl,createdAt:serverTimestamp()});
+                await addDoc(collection(db,'conversations',activeChat.id,'messages'),{senderId:currentUser.uid,senderName:currentUser.displayName,text,mediaUrl,...takeExtra(),createdAt:serverTimestamp()});
                 await updateDoc(doc(db,'conversations',activeChat.id),{lastMessage:text||(mediaUrl?'📷 Imagen/GIF':''),lastMessageTime:serverTimestamp()});
             }
         }
@@ -1275,7 +1279,7 @@
         });
 
         // ============ WEBRTC (FIXED FOR MOBILE) ============
-        async function startCall(videoEnabled){
+        async function startCall(videoEnabled){if(activeCallId){showToast('Ya estás en una llamada','error');return;}
             if(!activeChat||activeChat.type!=='dm'){showToast('Las llamadas son solo en chats 1 a 1','error');return;}
             const otherUid=activeChat.members.find(m=>m!==currentUser.uid);
             try{
@@ -1295,11 +1299,11 @@
                 const offer=await peerConnection.createOffer();
                 await peerConnection.setLocalDescription(offer);
                 await updateDoc(callRef,{offer:{type:offer.type,sdp:offer.sdp}});
-                openActiveCallModal('Llamando...');
+                openActiveCallModal('Llamando...');const _cid=activeCallId;setTimeout(()=>{if(activeCallId===_cid&&peerConnection&&peerConnection.connectionState!=='connected'){showToast('No respondió');endCall();}},45000);
                 activeCallUnsubscribe=onSnapshot(callRef,async snap=>{
                     const d=snap.data();if(!d)return;
                     if(d.status==='rejected'||d.status==='ended'){showToast(d.status==='rejected'?'Llamada rechazada':'Llamada finalizada');endCall();return;}
-                    if(d.answer&&peerConnection&&peerConnection.signalingState!=='stable')await peerConnection.setRemoteDescription(new RTCSessionDescription(d.answer));
+                    if(d.answer&&peerConnection&&peerConnection.signalingState!=='stable'){await peerConnection.setRemoteDescription(new RTCSessionDescription(d.answer));await flushCands();}
                 });
             }catch(e){
                 console.error('Call error:',e);
@@ -1324,11 +1328,11 @@
             };
         }
         function listenCandidates(){
-            onSnapshot(collection(db,'calls',activeCallId,'candidates'),snap=>{
+            candUnsub=onSnapshot(collection(db,'calls',activeCallId,'candidates'),snap=>{
                 snap.docChanges().forEach(async ch=>{
                     if(ch.type==='added'){
                         const c=ch.doc.data();
-                        if(c.senderId!==currentUser.uid&&peerConnection){try{await peerConnection.addIceCandidate(new RTCIceCandidate(c.candidate));}catch(e){}}
+                        if(c.senderId!==currentUser.uid&&peerConnection){if(peerConnection.remoteDescription){try{await peerConnection.addIceCandidate(new RTCIceCandidate(c.candidate));}catch(e){}}else pendingCands.push(c.candidate);}
                     }
                 });
             });
@@ -1342,7 +1346,7 @@
             if(activeCallId){try{await updateDoc(doc(db,'calls',activeCallId),{status:'ended'});}catch(e){}}
             if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null;}
             if(peerConnection){peerConnection.close();peerConnection=null;}
-            if(activeCallUnsubscribe){activeCallUnsubscribe();activeCallUnsubscribe=null;}
+            if(activeCallUnsubscribe){activeCallUnsubscribe();activeCallUnsubscribe=null;}pendingCands=[];if(candUnsub){candUnsub();candUnsub=null;}
             activeCallId=null;
             $('remoteVideo').srcObject=null;$('remoteAudio').srcObject=null;$('localVideo').srcObject=null;
             $('activeCallModal').classList.add('hidden');$('activeCallModal').classList.remove('flex');
@@ -1357,10 +1361,10 @@
         function startIncomingCallListener(){
             if(incomingCallUnsubscribe)incomingCallUnsubscribe();
             incomingCallUnsubscribe=onSnapshot(query(collection(db,'calls'),where('receiverId','==',currentUser.uid),where('status','==','ringing')),snap=>{
-                if(!snap.empty)showIncomingCall({id:snap.docs[0].id,...snap.docs[0].data()});
+                if(!snap.empty)showIncomingCall({id:snap.docs[0].id,...snap.docs[0].data()});else if(currentIncomingCall){closeModal('incomingCallModal');currentIncomingCall=null;}
             });
         }
-        function showIncomingCall(cd){
+        function showIncomingCall(cd){if(activeCallId||(currentIncomingCall&&currentIncomingCall.id===cd.id))return;
             if(isBlocked(cd.callerId)){updateDoc(doc(db,'calls',cd.id),{status:'rejected'}).catch(()=>{});return;}
             currentIncomingCall=cd;
             $('callerName').textContent=cd.callerName;
@@ -1394,7 +1398,7 @@
                 activeCallId=cd.id;
                 setupPeerConnection(cd.videoEnabled);
                 localStream.getTracks().forEach(t=>peerConnection.addTrack(t,localStream));
-                await peerConnection.setRemoteDescription(new RTCSessionDescription(cd.offer));
+                await peerConnection.setRemoteDescription(new RTCSessionDescription(cd.offer));await flushCands();
                 const answer=await peerConnection.createAnswer();
                 await peerConnection.setLocalDescription(answer);
                 await updateDoc(doc(db,'calls',activeCallId),{answer:{type:answer.type,sdp:answer.sdp},status:'active'});
@@ -1701,6 +1705,76 @@
         });
 
         console.log('PAE Conecta v2.1 - Mobile fixes + Media + Referentes');
+    
+        // ============ V2: respuestas, reacciones, audios x2, stickers, vaciar chat ============
+        let replyTo=null,pendingCands=[],candUnsub=null,rec=null,recTimer=null;
+        const msgCache={}, QUICK=['👍','❤️','😂','😮','😢','🙏'], STICKERS=['🐸','🔥','💜','🫶','😭','😎','🥹','🤝','🎉','💪','🍕','☕'];
+        const msgRef=id=>(activeChat.type==='global'||activeChat.id==='global')?doc(db,'globalChat',id):doc(db,'conversations',activeChat.id,'messages',id);
+        async function flushCands(){const l=pendingCands;pendingCands=[];for(const c of l){try{await peerConnection.addIceCandidate(new RTCIceCandidate(c));}catch(e){}}}
+        window.addEventListener('beforeunload',()=>{if(activeCallId)updateDoc(doc(db,'calls',activeCallId),{status:'ended'}).catch(()=>{});});
+        document.addEventListener('error',e=>{const i=e.target;if(i&&i.tagName==='IMG'&&!i.dataset.fb&&i.className.includes('rounded-full')){i.dataset.fb='1';i.src='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="%2327272a"/><circle cx="20" cy="15" r="7" fill="%2352525b"/><rect x="8" y="26" width="24" height="14" rx="7" fill="%2352525b"/></svg>';}},true);
+        function audioHTML(u){return `<div class="px-3 pt-2 flex items-center gap-2"><audio src="${u}" controls preload="metadata" class="h-9 max-w-[190px]"></audio><button class="spd-btn text-[11px] font-mono px-2 py-1 rounded bg-black/25" data-r="1">1x</button></div>`;}
+        function decorate(el,msg){
+            msgCache[msg.id]=msg;const b=el.querySelector('.message-bubble');if(!b)return;
+            const rx={};Object.values(msg.reactions||{}).forEach(e=>{if(e)rx[e]=(rx[e]||0)+1;});
+            const mine=(msg.reactions||{})[currentUser.uid];
+            const bar=document.createElement('div');bar.className='px-3 pb-1 flex flex-wrap items-center gap-1 text-xs';
+            bar.innerHTML=Object.entries(rx).map(([e,n])=>`<button data-act="react" data-id="${msg.id}" data-e="${e}" class="px-1.5 rounded-full bg-black/20 ${mine===e?'ring-1 ring-emerald-400':''}">${e} ${n}</button>`).join('')
+              +`<button data-act="reply" data-id="${msg.id}" class="opacity-60 hover:opacity-100" title="Responder">↩</button><button data-act="pick" data-id="${msg.id}" class="opacity-60 hover:opacity-100" title="Reaccionar">☺</button><span class="picker hidden">${QUICK.map(e=>`<button data-act="react" data-id="${msg.id}" data-e="${e}">${e}</button>`).join('')}</span>`;
+            b.appendChild(bar);
+        }
+        messagesContainer.addEventListener('click',async e=>{
+            const t=e.target.closest('[data-act],.spd-btn');if(!t)return;
+            if(t.classList.contains('spd-btn')){const a=t.parentElement.querySelector('audio');const r=({1:1.5,1.5:2,2:1})[+t.dataset.r]||1;a.playbackRate=r;t.dataset.r=r;t.textContent=r+'x';return;}
+            const m=msgCache[t.dataset.id];if(!m)return;
+            if(t.dataset.act==='pick'){t.parentElement.querySelector('.picker').classList.toggle('hidden');return;}
+            if(t.dataset.act==='reply'){replyTo={name:m.senderName||'',text:m.text||(m.audioUrl?'🎤 Audio':m.sticker||'📷')};showReply();messageInput.focus();return;}
+            if(t.dataset.act==='react'){const cur=(m.reactions||{})[currentUser.uid];try{await updateDoc(msgRef(m.id),{['reactions.'+currentUser.uid]:cur===t.dataset.e?'':t.dataset.e});}catch(err){showToast('No se pudo reaccionar','error');}}
+        });
+        function showReply(){let b=$('replyBar');if(!b){b=document.createElement('div');b.id='replyBar';b.className='mb-2 flex items-center justify-between gap-2 text-xs bg-zinc-800 border-l-2 border-emerald-400 rounded px-2 py-1';messageInputContainer.prepend(b);}
+            b.innerHTML=`<span class="truncate">↩ ${escapeHtml(replyTo.name)}: ${escapeHtml((replyTo.text||'').slice(0,60))}</span><button id="replyX">✕</button>`;b.classList.remove('hidden');$('replyX').onclick=()=>{replyTo=null;hideReply();};}
+        function hideReply(){$('replyBar')?.classList.add('hidden');}
+        function takeExtra(){const x=replyTo?{replyTo:{name:replyTo.name,text:(replyTo.text||'').slice(0,120)}}:{};replyTo=null;hideReply();return x;}
+        async function sendRaw(extra,preview){
+            if(!activeChat||messageInput.disabled)return;
+            const base={senderId:currentUser.uid,senderName:currentUser.displayName,senderUsername:currentUserData?.username||'',text:'',mediaUrl:null,...takeExtra(),...extra,createdAt:serverTimestamp()};
+            if(activeChat.type==='global'||activeChat.id==='global')await addDoc(collection(db,'globalChat'),base);
+            else{await addDoc(collection(db,'conversations',activeChat.id,'messages'),base);await updateDoc(doc(db,'conversations',activeChat.id),{lastMessage:preview,lastMessageTime:serverTimestamp()});}
+        }
+        sendMessageBtn.insertAdjacentHTML('beforebegin','<button id="stickerBtn" class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl shrink-0" title="Stickers">🧩</button><button id="micBtn" class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl shrink-0 font-mono text-xs" title="Nota de voz">🎙️</button>');
+        const stk=document.createElement('div');stk.className='hidden absolute bottom-full left-2 mb-2 bg-zinc-900 border border-zinc-800 rounded-xl p-2 grid grid-cols-6 gap-1 shadow-2xl z-20';
+        stk.innerHTML=STICKERS.map(x=>`<button class="text-4xl p-1 hover:scale-110 transition-transform" data-s="${x}">${x}</button>`).join('');
+        messageInputContainer.appendChild(stk);
+        $('stickerBtn').onclick=e=>{e.stopPropagation();stk.classList.toggle('hidden');};
+        document.addEventListener('click',e=>{if(!stk.contains(e.target))stk.classList.add('hidden');});
+        stk.onclick=async e=>{const b=e.target.closest('[data-s]');if(!b)return;stk.classList.add('hidden');try{await sendRaw({sticker:b.dataset.s},'🧩 Sticker');}catch(x){showToast('No se pudo enviar','error');}};
+        $('micBtn').onclick=async()=>{
+            const mb=$('micBtn');if(rec){rec.stop();return;}
+            if(!activeChat||messageInput.disabled)return;
+            try{
+                const st=await navigator.mediaDevices.getUserMedia({audio:true});
+                const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+                rec=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:24000}:{audioBitsPerSecond:24000});
+                const parts=[];let n=0;rec.ondataavailable=e=>parts.push(e.data);
+                rec.onstop=async()=>{clearInterval(recTimer);st.getTracks().forEach(t=>t.stop());mb.textContent='🎙️';mb.classList.remove('bg-rose-500');const r=rec;rec=null;
+                    const blob=new Blob(parts,{type:r.mimeType});if(blob.size<1500)return;
+                    const url=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(blob);});
+                    if(url.length>800000){showToast('Audio demasiado largo (máx 40s)','error');return;}
+                    try{await sendRaw({audioUrl:url},'🎤 Audio');}catch(x){showToast('No se pudo enviar el audio','error');}};
+                rec.start();mb.classList.add('bg-rose-500');
+                recTimer=setInterval(()=>{n++;mb.textContent='⏹ '+n+'s';if(n>=40)rec.stop();},1000);
+            }catch(err){showToast('No se pudo usar el micrófono','error');}
+        };
+        chatActions.insertAdjacentHTML('beforebegin','<button id="clearChatBtn" class="hidden ml-auto mr-2 p-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-400 rounded-lg shrink-0" title="Vaciar chat (solo para vos)">🧹</button>');
+        new MutationObserver(()=>$('clearChatBtn').classList.toggle('hidden',messageInputContainer.classList.contains('hidden'))).observe(messageInputContainer,{attributes:true,attributeFilter:['class']});
+        $('clearChatBtn').onclick=async()=>{
+            if(!activeChat||!confirm('¿Vaciar este chat? Solo se borra para vos.'))return;
+            const ts=Date.now();
+            try{await updateDoc(doc(db,'users',currentUser.uid),{['clears.'+activeChat.id]:ts});
+                currentUserData.clears={...(currentUserData.clears||{}),[activeChat.id]:ts};
+                activeChat.id==='global'?openGlobalChat():openConversation(activeChat);showToast('Chat vaciado','success');
+            }catch(e){showToast('Error: '+e.message,'error');}
+        };
     </script>
 </body>
 </html>
