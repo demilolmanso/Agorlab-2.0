@@ -9,95 +9,116 @@
 <meta name="apple-mobile-web-app-title" content="Nanapp">
 <title>Nanapp</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Playfair+Display:wght@500;700;800&family=Special+Elite&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,100&family=Nunito:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg1:#1b2a2f;--bg2:#2c4d3c;--card:#fffaf0;--ctx:#3b4a40;--tx:#fff7e8;--mut:#a9c4d6;--ac:#ffce07;--acx:#4a3a00;--ft:'Fredoka',system-ui,sans-serif}
+:root{--ink:#1d2340;--card:#fbf6ec;--ac:#ffd27a;--a2:#9db0ff;--a3:#7fd9bd;--mut:rgba(255,255,255,.66);--ln:rgba(255,255,255,.22);--sf:'Fraunces',Georgia,serif;--mono:'DM Mono',ui-monospace,monospace}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body,#root{height:100%;margin:0}
-body{font-family:var(--ft);color:var(--tx);background:linear-gradient(180deg,var(--bg1),var(--bg2));overflow:hidden;overscroll-behavior:none;transition:background .4s}
+body{font-family:'Nunito',system-ui,sans-serif;color:#fff;background:#0b1226;overflow:hidden;overscroll-behavior:none}
 button,input,textarea{font-family:inherit}
-#root{display:flex;flex-direction:column;position:fixed;inset:0}
-.petal{position:fixed;top:-8vh;pointer-events:none;opacity:.45;z-index:0;animation:fall var(--t) linear var(--d) infinite;will-change:transform}
-@keyframes fall{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--x),115vh) rotate(360deg)}}
-.hd{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 18px 4px}
-.hd b{font-size:1.25rem;font-weight:700}.hd b span{color:var(--ac)}
-.pg{position:relative;z-index:1;flex:1;min-height:0;overflow:hidden;touch-action:pan-y}
-.tr{display:flex;height:100%;will-change:transform}
-.p{flex:0 0 100%;height:100%;overflow-y:auto;padding:6px 18px 24px;-webkit-overflow-scrolling:touch}
-.nav{position:relative;z-index:3;display:flex;overflow-x:auto;gap:2px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg1) 88%,#000);border-top:1px solid #fff2;scrollbar-width:none}
-.nav::-webkit-scrollbar{display:none}
-.nv{flex:1 0 auto;min-width:62px;border:0;background:none;color:var(--mut);font-size:.66rem;font-weight:600;padding:6px 4px;border-radius:14px;display:grid;gap:2px;justify-items:center;transition:.25s}
-.nv i{font-style:normal;font-size:1.4rem;transition:.25s}
-.nv.on{background:var(--ac);color:var(--acx)}.nv.on i{transform:scale(1.18) translateY(-1px)}
-.dots{display:flex;gap:5px;justify-content:center;padding:4px 0}.dots u{width:6px;height:6px;border-radius:9px;background:#fff4;transition:.3s}.dots u.on{width:18px;background:var(--ac)}
-h1{font-size:clamp(2.3rem,11vw,3.4rem);margin:6px 0 0;line-height:1;text-shadow:3px 3px 0 #0005}h1 span{color:var(--ac)}
-.hola{color:var(--ac);font-weight:600;margin:10px 0 0}.fecha{color:var(--mut);font-weight:500;text-transform:capitalize}
-.clk{font-size:1.6rem;font-weight:700;color:var(--ac)}
-.c{background:var(--card);color:var(--ctx);border-radius:22px;padding:15px 16px;margin-top:12px;box-shadow:4px 5px 0 #0004;animation:up .4s both}
+#root{position:fixed;inset:0;display:flex;flex-direction:column}
 @keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-.eh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:.72rem;letter-spacing:1.5px;text-transform:uppercase;opacity:.75}
-.b{border:0;background:var(--ac);color:var(--acx);font-weight:700;font-size:.9rem;padding:11px 15px;border-radius:14px;box-shadow:3px 3px 0 #0004;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
-.b:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0004}.b.g{background:#8883;color:inherit;box-shadow:none}
-.in{width:100%;font:inherit;font-weight:600;padding:11px 13px;border-radius:14px;border:2px solid #8884;background:#8881;color:inherit;outline:none}.in:focus{border-color:var(--ac)}
-.r{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}.r .in{flex:1;min-width:0}
-.dim{opacity:.6;font-weight:600;font-size:.9rem;margin:10px 0 0}
-.x{border:0;background:none;color:inherit;opacity:.5;font-size:1rem;padding:4px 8px;cursor:pointer}
-.wx{display:flex;align-items:center;gap:14px}.wx .i{font-size:2.8rem}.wx .t{font-size:2.1rem;font-weight:700;color:var(--ac);filter:brightness(.85)}
-.wx small{display:block;font-weight:600;opacity:.75;font-size:.8rem;line-height:1.5;text-align:right;margin-left:auto}
-.ef{font-weight:600;font-size:1.15rem;line-height:1.25;margin:8px 0 4px}.ef2{font-size:.85rem;opacity:.75;line-height:1.45}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chip{border:0;background:#8882;color:inherit;font-weight:700;font-size:.82rem;padding:8px 12px;border-radius:999px;cursor:pointer}
-.row{display:flex;align-items:center;gap:10px;margin-top:9px;font-weight:600}.row b{color:var(--ac);filter:brightness(.85)}.row span{flex:1}
-.tc{width:150px;aspect-ratio:5/8;margin:14px auto 4px;perspective:900px;cursor:pointer}
-.ti{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.35,1.3,.4,1)}.tc.f .ti{transform:rotateY(180deg)}
-.fa{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;text-align:center;box-shadow:4px 5px 0 #0005;padding:10px}
-.fa.bk{background:var(--bg2);border:3px solid var(--ac)}.fa.fr{transform:rotateY(180deg);background:hsl(var(--h) 75% 86%);color:#3b2b3b;align-content:center;gap:4px;border:3px solid #fff}
-.fa.fr big{font-size:3.4rem}.fa.fr b{font-size:1.05rem}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px;text-align:center;font-size:.72rem;font-weight:700;opacity:.9}
-.day{position:relative;border:0;background:#8881;color:inherit;font:inherit;font-weight:700;padding:9px 0;border-radius:12px;cursor:pointer}
-.day.td{background:var(--ac);color:var(--acx)}.day.sel{outline:3px solid var(--ctx);outline-offset:1px}
-.day u{position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#e0457b}
-.ck{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:600;cursor:pointer}.ck em{flex:1;font-style:normal}
-.ck s{width:26px;height:26px;border-radius:50%;border:2.5px solid #8886;display:grid;place-items:center;flex:none;text-decoration:none}
-.ck.ok s{background:var(--ac);border-color:var(--ac);color:var(--acx)}.ck.ok em{text-decoration:line-through;opacity:.5}
-.bar{height:10px;background:#8883;border-radius:99px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);transition:width .4s}
-.nt{display:flex;flex-direction:column;text-align:left;width:100%;margin-top:10px;border:0;background:#8881;color:inherit;border-radius:14px;padding:12px 14px;font:inherit;cursor:pointer}.nt span{font-size:.85rem;opacity:.7}
-.mo{display:flex;justify-content:space-between;margin-top:12px}.mo button{font-size:1.9rem;border:0;background:#8881;border-radius:50%;width:56px;height:56px;cursor:pointer;transition:.2s}.mo button.on{background:var(--ac);transform:scale(1.12)}
-.gl{display:flex;justify-content:space-between;margin-top:12px}.gl button{font-size:1.5rem;border:0;background:none;opacity:.25;filter:grayscale(1);transition:.2s}.gl button.f{opacity:1;filter:none;transform:scale(1.1)}
-.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block;box-shadow:2px 3px 0 #0004}
-.dh{display:flex;justify-content:space-between;margin-top:16px;font-weight:700;text-transform:capitalize;color:var(--tx)}.dh span{color:var(--mut);font-weight:500}
-.lb{position:fixed;inset:0;z-index:60;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;animation:up .25s both}.lb img{max-width:100%;max-height:68vh;border-radius:16px}
-.th{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.tb{border:3px solid transparent;border-radius:18px;padding:12px 10px;text-align:left;color:#fff;font-weight:700;cursor:pointer;min-height:84px;display:grid;align-content:space-between;box-shadow:3px 4px 0 #0004}
-.tb.on{border-color:#fff;transform:scale(1.03)}.tb i{font-style:normal;font-size:1.6rem}.tb small{font-weight:500;opacity:.85;font-size:.7rem}
-.dsv{display:block;width:min(70vw,250px);margin:10px auto}.pt{cursor:pointer;transition:transform .9s ease-in,opacity .9s}.pt.gone{opacity:0;transform:translateY(-90px) rotate(70deg);pointer-events:none}
-.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--card);color:var(--ctx);font-weight:600;padding:10px 18px;border-radius:99px;box-shadow:0 8px 24px #0006;z-index:70;max-width:86vw;text-align:center;animation:up .3s both}
-.sp{position:fixed;inset:0;z-index:100;display:grid;place-items:center;text-align:center;background:linear-gradient(180deg,var(--bg1),var(--bg2));transition:opacity .7s,visibility .7s}.sp.out{opacity:0;visibility:hidden}
-.sp svg{width:min(62vw,260px);transform-origin:50% 92%;animation:sway 3.4s ease-in-out infinite;filter:drop-shadow(0 10px 30px #ffe07a55)}
-@keyframes sway{50%{transform:rotate(5deg)}0%,100%{transform:rotate(-5deg)}}
-.sp h2{font-size:3rem;margin:10px 0 0;text-shadow:3px 3px 0 #0005}.sp h2 span{color:var(--ac)}.sp p{opacity:.7;animation:bl 1.6s infinite}@keyframes bl{50%{opacity:.2}}
-.bub{position:relative;display:inline-block;cursor:pointer}.dz{width:84px;display:block;animation:sway 5s ease-in-out infinite}.fa.bk svg{width:80%}
-@media(prefers-reduced-motion:reduce){.petal{display:none}.sp svg,.dz,.sp p{animation:none!important}*{transition-duration:.01ms!important}}
-
-body{letter-spacing:.1px}
-.hd{padding-top:calc(14px + env(safe-area-inset-top))}.hd b{display:flex;align-items:center;gap:8px;font-size:1.2rem}.hl{width:30px}
-.p{padding:4px 18px 110px}
-h1{font-weight:700;letter-spacing:-.5px;text-shadow:none}
-.p h1[style]{font-size:1.9rem!important;margin:8px 0 4px}
-.c{border-radius:26px;border:1px solid #ffffff40;box-shadow:0 14px 34px -14px #000a;padding:18px}
-.eh{font-size:.68rem;letter-spacing:2px;opacity:.65}
-.b{box-shadow:none;border-radius:16px;padding:12px 18px;font-size:.92rem;letter-spacing:.2px}.b:active{transform:scale(.96)}
-.chip{padding:9px 14px}
-.in{border-radius:16px;border:1.5px solid #8883;background:#8880f}
-.nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px;border-radius:28px;border:1px solid #fff3;background:color-mix(in srgb,var(--bg1) 70%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 12px 30px -8px #000a}
-.nv{min-width:66px;border-radius:22px;padding:8px 4px 6px;font-size:.64rem;letter-spacing:.3px}.nv i{display:grid}.nv.on i{transform:translateY(-1px) scale(1.08)}
-.toast{bottom:calc(96px + env(safe-area-inset-bottom))}
-.wx .i{color:var(--ac);display:grid;place-items:center;width:62px;height:62px;border-radius:20px;background:#8881}
-.mo button,.gl button{display:grid;place-items:center;color:inherit}.mo button.on{color:var(--acx)}.gl button{color:#4aa3ff;width:34px;height:40px}
-.row b{font-variant-numeric:tabular-nums}.chip svg{vertical-align:-4px}.b svg{flex:none}
-.tc{width:160px}.fa.fr big{font-family:'Playfair Display',serif;font-size:2.6rem;font-style:italic;font-weight:800;letter-spacing:1px}.fa.fr{border:6px solid #fffa;outline:1.5px solid #0003;outline-offset:-12px}
-.tb{box-shadow:0 10px 22px -12px #000b;border-radius:22px}.tb i{display:flex;gap:5px}.tb i u{width:22px;height:22px;border-radius:50%;border:2px solid #fff6}
-.sp svg{filter:drop-shadow(0 18px 40px #0007)}.sp h2{font-size:3.2rem;letter-spacing:-1px}
-.nt{border-radius:18px}.day{border-radius:14px}
+@keyframes bl{50%{opacity:.15}}
+/* cielo */
+.sky{position:fixed;inset:0;z-index:0;overflow:hidden}.sky>*{position:absolute;pointer-events:none}
+.stars{inset:0;transition:opacity 1s}.stars i{position:absolute;border-radius:50%;background:#fff;animation:tw 4s ease-in-out infinite}@keyframes tw{50%{opacity:.25}}
+.sun,.moon{aspect-ratio:1;transform:translate(-50%,-50%)}.sun{width:60vmin}.moon{width:19vmin;filter:drop-shadow(0 0 12px #ffe9a8bb) drop-shadow(0 0 46px #ffd27a77);animation:mb 7s ease-in-out infinite}@keyframes mb{50%{transform:translate(-50%,-54%)}}
+.cl{left:0;width:var(--w);height:var(--h);filter:blur(12px);color:var(--c);opacity:var(--o);animation:cd var(--d) linear var(--l) infinite;background:radial-gradient(closest-side,currentColor 55%,transparent) 0 40%/55% 70% no-repeat,radial-gradient(closest-side,currentColor 55%,transparent) 40% 0/60% 100% no-repeat,radial-gradient(closest-side,currentColor 55%,transparent) 100% 50%/50% 70% no-repeat}
+@keyframes cd{from{transform:translateX(-70vw)}to{transform:translateX(110vw)}}
+.rd{top:-14vh;width:1.5px;background:linear-gradient(transparent,#d4e4ff99);animation:rf var(--d) linear var(--l) infinite}
+@keyframes rf{from{transform:translate(0,0) rotate(12deg)}to{transform:translate(-26vh,130vh) rotate(12deg)}}
+.sw{top:-4vh;border-radius:50%;background:#fff;opacity:.8;animation:sf var(--d) linear var(--l) infinite}@keyframes sf{to{transform:translate(8vw,110vh)}}
+.fl{inset:0;background:#dfe8ff;opacity:0;animation:fh 9s infinite}@keyframes fh{0%,92%,96%,100%{opacity:0}93%{opacity:.55}94.5%{opacity:.1}95%{opacity:.4}}
+.fg{left:-20%;width:140%;height:30vh;background:linear-gradient(transparent,#dfe5ecaa,transparent);filter:blur(24px);animation:fgm 40s ease-in-out infinite alternate}@keyframes fgm{to{transform:translateX(10%)}}
+.vig{inset:0;background:radial-gradient(120% 80% at 50% 0%,transparent 45%,#0005)}
+/* vidrio */
+.glass,.c{background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.04)),rgba(14,22,44,.3);border:1px solid var(--ln);box-shadow:0 10px 30px -12px #0007,inset 0 1px 0 #ffffff55;backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5)}
+.rfx .dock{backdrop-filter:url(#refr) blur(14px) saturate(1.5)}
+.top{position:relative;z-index:3;display:flex;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top)) 16px 2px}
+.pill{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;font-weight:600;font-size:.9rem;cursor:pointer}.mk{width:22px;height:22px}.mono{font-family:var(--mono);font-size:.82rem}
+.pg{position:relative;z-index:1;flex:1;min-height:0;overflow:hidden;touch-action:pan-y}.tr{display:flex;height:100%;will-change:transform}
+.p{flex:0 0 100%;height:100%;overflow-y:auto;padding:4px 16px 120px;-webkit-overflow-scrolling:touch}
+h1{font-family:var(--sf);font-weight:400;font-variation-settings:'SOFT' 100;font-size:2.8rem!important;line-height:1;letter-spacing:-.5px;margin:14px 2px 2px!important;text-shadow:0 2px 20px #0004}
+.c{position:relative;margin-top:12px;padding:16px;border-radius:26px;animation:up .4s both}
+.eh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--mono);font-size:.68rem;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut)}
+.b{border:0;background:rgba(255,255,255,.92);color:var(--ink);font-weight:700;font-size:.9rem;padding:11px 18px;border-radius:99px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:transform .15s}.b:active{transform:scale(.95)}
+.b.g{background:rgba(255,255,255,.14);color:#fff;border:1px solid var(--ln)}
+.chip{border:1px solid var(--ln);background:rgba(255,255,255,.1);color:#fff;font-weight:600;font-size:.82rem;padding:8px 14px;border-radius:99px;cursor:pointer}.chip.on{background:#fff;color:var(--ink);border-color:#fff}
+.in{width:100%;font:inherit;font-weight:500;padding:12px 14px;border-radius:16px;border:1px solid var(--ln);background:rgba(255,255,255,.1);color:#fff;outline:none;color-scheme:dark}.in:focus{border-color:#fff9;background:rgba(255,255,255,.16)}.in::placeholder{color:#fff;opacity:.5}
+.r{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}.r .in{flex:1;min-width:0}.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.dim{opacity:.6;font-weight:500;font-size:.9rem;margin:10px 0 0}.x{border:0;background:none;color:inherit;opacity:.55;font-size:1rem;padding:4px 8px;cursor:pointer}
+.row{display:flex;gap:10px;margin-top:9px;font-weight:500}.row b{font-family:var(--mono);font-weight:500;font-size:.8rem;opacity:.7;min-width:3.2em}.row span{flex:1}
+.ef{font-weight:600;font-size:1.1rem;line-height:1.25;margin:8px 0 4px}.ef2{font-size:.86rem;opacity:.78;line-height:1.45}
+.wx{display:flex;align-items:center;gap:14px;margin-top:10px}.wx .t{font-family:var(--sf);font-size:3.6rem;line-height:1}
+.stt{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin-top:12px}.stt b{display:block;font-family:var(--mono);font-weight:500;font-size:1.05rem}.stt span{font-size:.62rem;letter-spacing:1px;text-transform:uppercase;opacity:.6}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px;text-align:center;font-size:.72rem;font-weight:600;color:var(--mut)}
+.day{border:0;background:rgba(255,255,255,.07);color:#fff;font:inherit;font-weight:600;padding:8px 0 4px;border-radius:14px;cursor:pointer}.day.td{background:#fff;color:var(--ink)}.day.sel{outline:2px solid #fff;outline-offset:1px}
+.dts{display:flex;gap:2px;justify-content:center;height:6px;margin-top:2px}.dts i{width:5px;height:5px;border-radius:50%}
+.seg{display:flex;border:1px solid var(--ln);border-radius:99px;overflow:hidden;margin-left:auto}.seg button{border:0;background:none;color:#fff;font:inherit;font-weight:600;font-size:.8rem;padding:9px 12px}.seg button.on{background:#fff;color:var(--ink)}
+.ev{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding-left:10px;border-left:4px solid var(--cc);border-radius:2px}.ev.ok .evb{opacity:.45;text-decoration:line-through}
+.evc{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid #fff8;background:transparent;color:var(--ink);display:grid;place-items:center;padding:0;font-weight:700;font-size:.8rem;cursor:pointer}.ev.ok .evc,.evc.d{background:#fff}
+.evb{flex:1;min-width:0;cursor:pointer}.evb b{display:block}.evb span{display:block;font-size:.74rem;opacity:.65;font-family:var(--mono)}.evb em{display:block;font-size:.8rem;opacity:.75;font-style:normal;margin-top:2px}
+.dt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.ck{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:500;cursor:pointer}.ck em{flex:1;font-style:normal}
+.ck s{width:24px;height:24px;border-radius:50%;border:1.5px solid #fff8;display:grid;place-items:center;flex:none;text-decoration:none;font-size:.8rem}.ck.ok s{background:#fff;color:var(--ink)}.ck.ok em{text-decoration:line-through;opacity:.5}
+.bar{height:8px;background:rgba(255,255,255,.15);border-radius:99px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:#fff;border-radius:99px;transition:width .4s}
+.ng{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.nc{text-align:left;border:1px solid var(--ln);border-left:5px solid var(--cc);background:rgba(255,255,255,.08);color:#fff;border-radius:18px;padding:11px 12px;font:inherit;display:flex;flex-direction:column;gap:4px;min-height:96px;cursor:pointer;backdrop-filter:blur(14px)}
+.nc span{font-size:.78rem;opacity:.75;white-space:pre-line;overflow:hidden;font-family:var(--mono);line-height:1.35}.nc em{margin-top:auto;font-style:normal;font-size:.68rem;opacity:.55;font-family:var(--mono)}
+.cds{display:flex;gap:8px;margin-left:auto;align-items:center}.cds button{width:24px;height:24px;border-radius:50%;border:1px solid #fff8;padding:0}.cds button.on{outline:2px solid #fff;outline-offset:2px}
+.ck2{display:flex;gap:8px;align-items:center;margin-top:8px}.li{flex:1;min-width:0;border:0;border-bottom:1px solid var(--ln);background:none;color:inherit;font:inherit;font-weight:500;padding:6px 2px;outline:none}.li.ok{text-decoration:line-through;opacity:.5}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;display:block}.gi{position:relative}.fv{position:absolute;top:7px;right:7px;width:10px;height:10px;border-radius:50%;background:var(--ac);box-shadow:0 0 8px var(--ac)}
+.memi{width:100%;max-height:220px;object-fit:cover;border-radius:16px;margin-top:10px}.dh{display:flex;justify-content:space-between;margin-top:16px;font-weight:700;text-transform:capitalize}.dh span{color:var(--mut);font-weight:500}
+.lb{position:fixed;inset:0;z-index:60;background:#000c;backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;animation:up .25s both}.lb img{max-width:100%;max-height:64vh;border-radius:18px}
+.lbi{text-align:center}.lbb{text-decoration:none}
+.shb{position:fixed;inset:0;z-index:60;background:#0007;display:flex;align-items:flex-end;animation:up .2s both}
+.sh{width:100%;max-height:90vh;overflow-y:auto;border-radius:28px 28px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));background:rgba(18,26,50,.8);backdrop-filter:blur(30px);border:1px solid var(--ln)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;padding:10px 18px;border-radius:99px;font-weight:600;max-width:86vw;text-align:center;animation:up .3s both;background:rgba(255,255,255,.92);color:var(--ink)}
+input[type=range]{width:100%;accent-color:#fff;margin-top:10px}
+/* dock */
+.dock{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;display:flex;align-items:center;justify-content:space-between;gap:2px;padding:6px;border-radius:99px}
+.dock button{border:0;background:none;color:#fffc;display:flex;align-items:center;justify-content:center;gap:6px;height:44px;min-width:34px;padding:0 6px;border-radius:99px;font:inherit;font-weight:700;font-size:.78rem;cursor:pointer;transition:background .3s,color .3s}
+.dock button span{max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .35s}.dock button.on{background:#fff;color:var(--ink);padding:0 12px}.dock button.on span{max-width:80px}
+/* home */
+.home{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;min-height:0;padding:calc(34px + env(safe-area-inset-top)) 22px 0;text-shadow:0 2px 24px #0004}
+.hm-g{font-family:var(--mono);font-size:.72rem;letter-spacing:2px;text-transform:uppercase;opacity:.85}
+.hm-clk{font-family:var(--sf);font-weight:300;font-variation-settings:'SOFT' 100;font-variant-numeric:lining-nums;font-size:clamp(5.5rem,30vw,8.5rem);line-height:.95;letter-spacing:-2px;margin-top:6px}.hm-clk i{font-style:normal;opacity:.6;animation:bl 2s infinite}
+.hm-date{font-size:1.1rem;font-weight:600;text-transform:capitalize;margin-top:4px}
+.hm-wx{display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border-radius:99px;margin-top:16px;align-self:flex-start;font-weight:500;text-shadow:none}.hm-wx b{font-family:var(--sf);font-size:1.7rem;font-weight:400}
+.hm-list{flex:1;min-height:0;overflow-y:auto;margin:4px -22px 0;padding:0 22px 130px;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}.hm-list .c{text-shadow:none}
+.hm-it{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #ffffff1f;font-weight:500;cursor:pointer}.hm-t{font-family:var(--mono);font-size:.76rem;opacity:.65;min-width:3.6em}.hm-e{opacity:.55;padding:8px 0}
+/* splash */
+.sp{position:fixed;inset:0;z-index:100;display:grid;place-items:center;text-align:center;background:rgba(10,16,34,.25);backdrop-filter:blur(26px);transition:opacity .8s,visibility .8s}.sp.out{opacity:0;visibility:hidden}
+.spm{width:min(40vw,150px);animation:fy 4s ease-in-out infinite}@keyframes fy{50%{transform:translateY(-8px)}}
+.sp h2{font-family:var(--sf);font-weight:400;font-size:3.6rem;margin:6px 0 0}.sp p{opacity:.6;font-size:.8rem;font-family:var(--mono);animation:bl 2.2s infinite}
+/* rueda */
+.ow{position:relative;margin-top:10px;overflow:hidden;border-radius:22px;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.ow-s{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}.ow-s::-webkit-scrollbar{display:none}
+.ow-i{display:grid;place-items:center;scroll-snap-align:center;font-weight:700;font-size:1.05rem;cursor:pointer;will-change:transform}
+.ow-l{position:absolute;left:0;right:0;top:50%;height:44px;margin-top:-22px;border-radius:16px;background:rgba(255,255,255,.14);border:1px solid var(--ln);pointer-events:none}.rfx .ow-l{backdrop-filter:url(#refr)}
+/* tarot */
+.tc{width:150px;aspect-ratio:5/8;margin:14px auto 4px;perspective:900px;cursor:pointer}.ti{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.35,1.3,.4,1)}.tc.f .ti{transform:rotateY(180deg)}
+.fa{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;box-shadow:0 16px 30px -14px #000a}
+.fa.bk{background:radial-gradient(circle at 50% 35%,#4a4390,#1b2150);border:1px solid #fff5}.fa.bk::before{content:'';position:absolute;inset:8px;border:1px solid #fff5;border-radius:12px}.fa.bk svg{width:46%}
+.fa.fr{transform:rotateY(180deg);display:flex!important;flex-direction:column;justify-content:space-between;align-items:center;padding:9px 6px;background:var(--card);color:var(--ink)}
+.fa.fr .art{width:84%;flex:1;min-height:0}.fa.fr.rv .art{transform:rotate(180deg)}.rn{font-family:var(--mono);font-size:.7rem;letter-spacing:2px}
+.fa.fr b{font-family:var(--sf);font-weight:400;font-size:1rem;text-align:center;line-height:1.05}.fa.fr small{font-size:.58rem;letter-spacing:1px;text-transform:uppercase;opacity:.7}
+.tc.sm{width:92px;margin:10px 0 0}.tc.sm .fa.fr b{font-size:.74rem}
+.tcw{display:grid;justify-items:center;gap:6px;transition:.3s}.tcw.dim{opacity:.35;transform:scale(.94);margin:0;font-size:inherit}
+.tl{font-family:var(--mono);font-size:.7rem;letter-spacing:1px;text-transform:uppercase;opacity:.7}.spr{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}.verd{font-family:var(--sf);font-size:3rem;margin:6px 0}
+.mz{border:1px solid var(--ln);background:rgba(255,255,255,.08);color:#fff;border-radius:12px;padding:8px 2px;font:inherit;display:grid;gap:2px;cursor:pointer}.mz b{font-family:var(--sf);font-weight:400;font-size:1.15rem}.mz span{font-size:.55rem;opacity:.7}.mz.on{background:#fff;color:var(--ink)}
+.art *{stroke:var(--ink);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}.art .n{fill:none}.f0{fill:#fff}.f1{fill:var(--ac)}.f2{fill:var(--a2)}.f3{fill:#f4a79c}.f4{fill:var(--a3)}
+@media(prefers-reduced-motion:reduce){.cl,.rd,.sw,.fl,.fg,.stars i,.spm,.moon{animation:none!important}*{transition-duration:.01ms!important}}
+.fa{border-radius:20px}
+.fa.bk{background:radial-gradient(circle at 50% 30%,#5a52a8,#1f2558 75%);border:1px solid #ffffff55;box-shadow:0 16px 30px -14px #000a,inset 0 1px 0 #ffffff55}
+.fa.bk::before{content:'';position:absolute;inset:8px;border:1px solid #ffffff44;border-radius:13px}.fa.bk svg{width:46%;filter:drop-shadow(0 0 10px #ffd27a88)}
+.fa.fr{background:linear-gradient(160deg,#fffaf0,var(--card));color:var(--ink);padding:10px 9px 9px;gap:6px;box-shadow:0 16px 30px -14px #000a,inset 0 0 0 1px #ffffffaa}
+.fa.fr .art{width:100%;border-radius:13px;background:radial-gradient(circle at 50% 38%,hsl(var(--h,200) 70% 90%),hsl(var(--h,200) 48% 76%));box-shadow:inset 0 0 0 1px #1d234022;padding:10px}
+.fa.fr b{font-family:var(--sf);font-weight:400;font-variation-settings:'SOFT' 100;font-size:1.02rem;letter-spacing:-.2px;color:var(--ink)}
+.rn{font-family:var(--mono);font-size:.66rem;letter-spacing:2px;color:var(--ink);opacity:.55}
+.tc.sm .fa{border-radius:14px}.tc.sm .fa.fr{padding:7px 6px 6px;gap:3px}.tc.sm .fa.fr .art{padding:5px;border-radius:9px}.tc.sm .fa.fr b{font-size:.74rem}
+.fa.fr small{color:var(--ink)}
+.art.px *{stroke:none}
+.mzr{display:flex;gap:14px;align-items:center;padding:12px}.mza{flex:none;width:80px;aspect-ratio:1;border-radius:16px;padding:9px;background:radial-gradient(circle at 50% 38%,hsl(var(--h) 70% 90%),hsl(var(--h) 48% 76%));box-shadow:inset 0 0 0 1px #1d234022}.mza svg{width:100%;height:100%;display:block}.rl{display:block;font-family:var(--mono);font-size:.62rem;letter-spacing:1px;text-transform:uppercase;opacity:.6;font-weight:500}.mzr .rn{color:#fff;opacity:.6}
 </style>
 </head>
 <body>
@@ -114,37 +135,21 @@ function useLS(k,f){const[v,s]=useState(()=>{try{const x=localStorage.getItem('n
   useEffect(()=>{try{localStorage.setItem('nana-'+k,JSON.stringify(v))}catch(e){}},[k,v]);return[v,s]}
 
 /* ---------- estilos ---------- */
-const TEMAS=[
- {id:'margaritas',n:'Margaritas',e:'',s:'el de siempre',bg1:'#1b2a2f',bg2:'#2c4d3c',card:'#fffaf0',ctx:'#3b4a40',tx:'#fff7e8',mut:'#a9c4d6',ac:'#ffce07',acx:'#4a3a00',ft:"'Fredoka'",d:['','✿','']},
- {id:'babasonicos',n:'Babasónicos',e:'',s:'glam, misterio y brillo',bg1:'#0a050f',bg2:'#41094a',card:'#1c1024',ctx:'#fde8ff',tx:'#fff',mut:'#d79be0',ac:'#ff2bd1',acx:'#fff',ft:"'Playfair Display'",d:['','','','']},
- {id:'teatro',n:'Teatro',e:'',s:'telón de terciopelo',bg1:'#3d0a16',bg2:'#12040a',card:'#f6e7c8',ctx:'#3a1a14',tx:'#f6e7c8',mut:'#d8a96a',ac:'#d4a017',acx:'#2a0a0a',ft:"'Playfair Display'",d:['','','']},
- {id:'redonditos',n:'Patricio Rey',e:'',s:'y sus Redonditos de Ricota',bg1:'#090909',bg2:'#222',card:'#f2efe6',ctx:'#111',tx:'#f2efe6',mut:'#9a9a9a',ac:'#e10600',acx:'#fff',ft:"'Special Elite'",d:['','','','']},
- {id:'mar',n:'Mar del Plata',e:'',s:'rambla y lobos marinos',bg1:'#0b2a3f',bg2:'#1c6a8a',card:'#f1fbff',ctx:'#12394a',tx:'#f1fbff',mut:'#bfe3f2',ac:'#ffb703',acx:'#3a2a00',ft:"'Fredoka'",d:['','','','']},
- {id:'stardew',n:'Cosecha',e:'',s:'valle tranquilo',bg1:'#2e1f12',bg2:'#4a7a2a',card:'#f7e9c0',ctx:'#3b2a14',tx:'#fff3d1',mut:'#d9e5a8',ac:'#8bc34a',acx:'#1c2c08',ft:"'Fredoka'",d:['','','','']},
- {id:'atardecer',n:'Atardecer',e:'',s:'naranjas y violetas',bg1:'#3a1c4a',bg2:'#d9544a',card:'#fff3e6',ctx:'#4a2133',tx:'#fff3e6',mut:'#ffd0b8',ac:'#ff5d73',acx:'#fff',ft:"'Fredoka'",d:['','','']},
- {id:'cosmico',n:'Cósmico',e:'',s:'soñar despierta',bg1:'#04041a',bg2:'#1b1b5a',card:'#14143c',ctx:'#e8e8ff',tx:'#eef',mut:'#9fa0e0',ac:'#7df9ff',acx:'#02021a',ft:"'Fredoka'",d:['','','✦','']},
- {id:'retro',n:'Capusotto',e:'',s:'tele de los 80',bg1:'#ffd400',bg2:'#ff7a00',card:'#fff',ctx:'#111',tx:'#171717',mut:'#4a3300',ac:'#171717',acx:'#ffd400',ft:"'Special Elite'",d:['','','']},
- {id:'pastel',n:'Algodón',e:'',s:'rosa y lila suave',bg1:'#ffe4ef',bg2:'#dcd0ff',card:'#fff',ctx:'#5a3a55',tx:'#5a3a55',mut:'#8a6a8a',ac:'#ff8fb8',acx:'#fff',ft:"'Fredoka'",d:['','','','✿']}];
 
 /* ---------- margarita ---------- */
-const P='M0 -9 C-11 -11 -16 -29 -11.5 -41 C-8 -48 8 -48 11.5 -41 C16 -29 11 -11 0 -9Z';
-const Daisy=({n=8,face,pc='#fff',cc='#ffce07',cls,sx=1})=>h`<svg viewBox="-52 -52 104 104" className=${cls}>
- <g fill="#0004" transform="translate(3 4)">${Array.from({length:n},(_,k)=>h`<path key=${k} d=${P} transform=${`rotate(${k*360/n}) scale(${sx} 1)`}/>`)}<circle r="15"/></g>
- ${Array.from({length:n},(_,k)=>h`<path key=${k} d=${P} fill=${pc} transform=${`rotate(${k*360/n}) scale(${sx} 1)`}/>`)}<circle r="15" fill=${cc}/>
- ${face&&h`<g><circle cx="-5" cy="-2" r="1.9" fill="#4a3520"/><circle cx="5" cy="-2" r="1.9" fill="#4a3520"/><path d="M-3 3Q0 6.5 3 3" stroke="#4a3520" strokeWidth="1.6" fill="none" strokeLinecap="round"/><ellipse cx="-9" cy="3" rx="2.4" ry="1.5" fill="#ff8aa5" opacity=".75"/><ellipse cx="9" cy="3" rx="2.4" ry="1.5" fill="#ff8aa5" opacity=".75"/></g>`}</svg>`;
 
 /* ---------- datos ---------- */
 const MAJ='El Loco||Un comienzo sin mapa: animate a dar el paso con el corazón liviano.;El Mago||Tenés todo en la mesa: tus manos vuelven real la idea.;La Sacerdotisa||La respuesta ya susurra adentro: escuchá el silencio.;La Emperatriz||Lo que cuidás florece: date mimos y tiempo.;El Emperador||Ponés orden y límites sanos: tu estabilidad la construís vos.;El Hierofante||Llega un buen consejo: escuchá y quedate con lo tuyo.;Los Enamorados||Elegí desde el amor y no desde el miedo.;El Carro||Avanzás con decisión: llevás las riendas.;La Fuerza||Tu ternura doma lo difícil: tu calma es poder.;El Ermitaño||Un ratito a solas te ordena por dentro.;La Rueda||Algo gira a tu favor: aceptá el movimiento.;La Justicia||Las cosas se acomodan con verdad: sé justa con vos también.;El Colgado||Mirar del revés te regala claridad.;La Muerte||Algo termina para que algo nazca: soltá con gratitud.;La Templanza||Todo se equilibra con tiempo: calma de té calentito.;El Diablo||Un deseo pide lugar: dale gusto sin que te gobierne.;La Torre||Algo se cae y deja entrar luz: después respirás mejor.;La Estrella||Después de la tormenta, brillo: pedí sin miedo.;La Luna||Tus sueños hablan: anotá lo que sientas al despertar.;El Sol||Hoy el sol es tuyo: salí, jugá, brillá.;El Juicio||Una versión tuya despierta: perdonate y respondé al llamado.;El Mundo||Cerrás un ciclo con orgullo: celebralo.'.split(';').map(s=>s.split('|'));
-const FR=['¡qué linda carta, {n}!','el universo te manda un besito','hoy brillás más que el centro de una margarita','respirá hondo y sonreí','tomate un agüita, que las plantas y las {n} se hidratan','descansar también es avanzar','hoy es un buen día para ser un poquito vaga y muy querida','tocame cuando quieras, {n}'];
 const PLANES=['Caminata por la rambla','Peli + mantita','Helado de dulce de leche','Ver el atardecer','Picnic','Café nuevo','Spa casero','Plantar una margarita','Bici','Hacer una torta','Siesta sin culpa','Ver los lobos marinos','Karaoke'];
 const EM=[0,1,2,3,4];
-const wxInfo=(c,d)=>c===0?(d?['sun','despejado']:['moon','noche despejada']):c<=2?['sun','algunas nubes']:c===3?['cloud','nublado']:c<=48?['fog','neblina']:c<=67?['rain','lluvia']:c<=82?['rain','chaparrones']:['bolt','tormenta'];
-const IC={sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',check:'M12 21a9 9 0 100-18 9 9 0 000 18zM8 12l3 3 5-6',note:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',camera:'M4 8h3l2-3h6l2 3h3v12H4zM12 17a4 4 0 100-8 4 4 0 000 8z',heart:'M12 20s-7-4.5-9-9a5 5 0 019-3 5 5 0 019 3c-2 4.5-9 9-9 9z',dice:'M4 4h16v16H4zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01',palette:'M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a3 3 0 003-3c0-6-4-11-8-11zM7.5 11h.01M10 7h.01M15 7h.01',cloud:'M7 18h10a4 4 0 000-8 6 6 0 00-11.5 1.5A3.5 3.5 0 007 18z',rain:'M7 15h10a4 4 0 000-8 6 6 0 00-11.5 1.5A3.5 3.5 0 007 15zM8 18l-1 3M12 18l-1 3M16 18l-1 3',moon:'M20 14A8 8 0 0110 4a8 8 0 1010 10z',fog:'M4 8h16M4 12h16M7 16h10',bolt:'M13 2L5 14h6l-1 8 8-12h-6z',drop:'M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z',wind:'M3 9h11a3 3 0 10-3-3M3 15h15a3 3 0 11-3 3',image:'M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M9 9h.01',
+const wxInfo=(c,d)=>c===0?(d?['sun','despejado']:['moon','noche despejada']):c<=2?[d?'sun':'moon','algunas nubes']:c===3?['cloud','nublado']:c<=48?['fog','neblina']:c<=67?['rain','lluvia']:c<=77?['snow','nieve']:c<=82?['rain','chaparrones']:c<=86?['snow','nieve']:['bolt','tormenta'];
+const IC={star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',check:'M12 21a9 9 0 100-18 9 9 0 000 18zM8 12l3 3 5-6',note:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',camera:'M4 8h3l2-3h6l2 3h3v12H4zM12 17a4 4 0 100-8 4 4 0 000 8z',heart:'M12 20s-7-4.5-9-9a5 5 0 019-3 5 5 0 019 3c-2 4.5-9 9-9 9z',dice:'M4 4h16v16H4zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01',palette:'M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a3 3 0 003-3c0-6-4-11-8-11zM7.5 11h.01M10 7h.01M15 7h.01',cloud:'M7 18h10a4 4 0 000-8 6 6 0 00-11.5 1.5A3.5 3.5 0 007 18z',rain:'M7 15h10a4 4 0 000-8 6 6 0 00-11.5 1.5A3.5 3.5 0 007 15zM8 18l-1 3M12 18l-1 3M16 18l-1 3',moon:'M20 14A8 8 0 0110 4a8 8 0 1010 10z',fog:'M4 8h16M4 12h16M7 16h10',bolt:'M13 2L5 14h6l-1 8 8-12h-6z',snow:'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9',drop:'M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z',wind:'M3 9h11a3 3 0 10-3-3M3 15h15a3 3 0 11-3 3',image:'M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M9 9h.01',
  m0:'M12 21a9 9 0 100-18 9 9 0 000 18zM9 10h.01M15 10h.01M8.5 16.5q3.5-3 7 0',m1:'M12 21a9 9 0 100-18 9 9 0 000 18zM9 10h.01M15 10h.01M8.5 16q3.5-2 7 0',m2:'M12 21a9 9 0 100-18 9 9 0 000 18zM9 10h.01M15 10h.01M9 15.5h6',m3:'M12 21a9 9 0 100-18 9 9 0 000 18zM9 10h.01M15 10h.01M8.5 14.5q3.5 3 7 0',m4:'M12 21a9 9 0 100-18 9 9 0 000 18zM9 10h.01M15 10h.01M8 14q4 5 8 0z'};
 const Ic=({n,s=22,f})=>h`<svg width=${s} height=${s} viewBox="0 0 24 24" fill=${f?'currentColor':'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d=${IC[n]}/></svg>`;
 const ROM='0 I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX XXI'.split(' ');
 
-function useWx(){const[d,s]=useLS('wx2',null);useEffect(()=>{fetch('https://api.open-meteo.com/v1/forecast?latitude=-38.0055&longitude=-57.5542&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=1').then(r=>r.json()).then(j=>j.current&&s(j)).catch(()=>{})},[]);return d}
+function useWx(){const[d,s]=useLS('wx3',null);useEffect(()=>{const ld=()=>{if(!WXP||Date.now()-WXT>9e5){WXT=Date.now();WXP=fetch(WXU).then(r=>r.json()).catch(()=>null)}WXP.then(j=>j&&j.current&&s(j))};ld();const i=setInterval(ld,6e4);return()=>clearInterval(i)},[]);return d}
+let WXP=null,WXT=0;const WXU='https://api.open-meteo.com/v1/forecast?latitude=-38.0055&longitude=-57.5542&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,cloud_cover&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=1';
 function useEf(){const md=dkey().slice(5),[l,s]=useLS('ef2-'+md,null),[i,si]=useState(0);
   useEffect(()=>{if(l)return;const[m,d]=md.split('-');(async()=>{for(const lg of['es','en']){try{const j=await(await fetch(`https://${lg}.wikipedia.org/api/rest_v1/feed/onthisday/holidays/${m}/${d}`)).json();
     const a=(j.holidays||[]).filter(x=>x.text).map(x=>({t:x.text,x:(x.pages||[{}])[0].extract||''}));if(a.length)return s(a)}catch(e){}}})()},[]);return[l,i,si]}
@@ -152,7 +157,7 @@ const useClock=()=>{const[t,s]=useState(new Date());useEffect(()=>{const i=setIn
 
 /* ---------- pager con swipe ---------- */
 function Pager({idx,setIdx,n,children}){const[dx,setDx]=useState(0),[drag,setDrag]=useState(false),st=useRef({});
-  const ts=e=>{const t=e.touches[0];st.current={x:t.clientX,y:t.clientY,l:null}};
+  const ts=e=>{if(e.target.closest&&e.target.closest('.nosw')){st.current={l:'x'};return}const t=e.touches[0];st.current={x:t.clientX,y:t.clientY,l:null}};
   const tm=e=>{const s=st.current,t=e.touches[0],ax=t.clientX-s.x,ay=t.clientY-s.y;
     if(!s.l&&(Math.abs(ax)>10||Math.abs(ay)>10))s.l=Math.abs(ax)>Math.abs(ay)*1.2?'h':'v';
     if(s.l==='h'){let d=ax;if((idx===0&&d>0)||(idx===n-1&&d<0))d*=.3;setDrag(true);setDx(d)}};
@@ -160,119 +165,259 @@ function Pager({idx,setIdx,n,children}){const[dx,setDx]=useState(0),[drag,setDra
   return h`<div className="pg" onTouchStart=${ts} onTouchMove=${tm} onTouchEnd=${te} onTouchCancel=${te}>
     <div className="tr" style=${{transform:`translateX(calc(${-idx*100}% + ${dx}px))`,transition:drag?'none':'transform .38s cubic-bezier(.2,.85,.25,1)'}}>${children}</div></div>`}
 
-/* ---------- vistas ---------- */
-function Hoy({nombre,eventos,todos,agua,animo,go,say}){
-  const wx=useWx(),[efl,efi,setEfi]=useEf(),t=useClock(),k=dkey(),hr=t.getHours();
-  const [daily,setDaily]=useLS('daily',null),ok=daily&&daily.key===k,[ini]=useState(()=>{let x=0;for(const c of k)x=(x*31+c.charCodeAt(0))>>>0;return x%22}),ci=ok?daily.i:ini;
-  const [fl,setFl]=useState(ok);const c=MAJ[ci],ev=eventos.filter(e=>e.d===k).sort((a,b)=>(a.t||'').localeCompare(b.t||''));
-  const w=wx&&wx.current,[ico,txt]=w?wxInfo(w.weather_code,w.is_day):['cloud','mirando el cielo…'],e=efl&&efl[efi%efl.length];
-  const pend=todos.filter(x=>!x.ok).length;
-  return h`<div>
-    <div className="bub" onClick=${()=>say(pick(FR).replace(/\{n\}/g,nombre))}><${Daisy} cls="dz" face=${1} n=${10}/></div>
-    <p className="hola">${hr<6||hr>=20?'Buenas noches':hr<12?'Buenos días':'Buenas tardes'}, ${nombre}</p>
-    <h1>Nana<span>pp</span></h1>
-    <div className="fecha">${t.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})}</div><div className="clk">${t.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}</div>
-    <div className="c"><div className="eh"><span>tu día</span></div>
-      ${ev.length?ev.map(x=>h`<div className="row" key=${x.id}><b>${x.t||'·'}</b><span>${x.x}</span></div>`):h`<p className="dim">nada en la agenda hoy</p>`}
-      <div className="chips"><button className="chip" onClick=${()=>go(2)}>✅ ${pend} pendiente${pend===1?'':'s'}</button><button className="chip" onClick=${()=>go(5)}>${agua}/8</button><button className="chip" onClick=${()=>go(5)}><${Ic} n=${'m'+(animo==null?3:animo)} s=${18}/> ánimo</button></div></div>
-    <div className="c wx"><div className="i"><${Ic} n=${ico} s=${44}/></div><div><div className="t">${w?Math.round(w.temperature_2m)+'°':'--°'}</div><b>${txt}</b><div style=${{fontSize:'.8rem',opacity:.7}}>Mar del Plata</div></div>
-      ${w&&h`<small>sens. ${Math.round(w.apparent_temperature)}°<br/>↓${Math.round(wx.daily.temperature_2m_min[0])}° ↑${Math.round(wx.daily.temperature_2m_max[0])}°<br/>${Math.round(w.wind_speed_10m)} km/h</small>`}</div>
-    <div className="c"><div className="eh"><span>hoy se celebra</span><button className="chip" onClick=${()=>setEfi(efi+1)}>↻</button></div>
-      <div className="ef">${e?e.t:'buscando qué se festeja hoy…'}</div>${e&&e.x&&h`<div className="ef2">${e.x.length>180?e.x.slice(0,177)+'…':e.x}</div>`}</div>
-    <div className="c" style=${{textAlign:'center'}}><div className="eh"><span>tu carta de hoy</span></div>
-      <div className=${'tc'+(fl?' f':'')} style=${{'--h':ci*16}} onClick=${()=>{if(!fl){setFl(true);setDaily({key:k,i:ci});say(pick(FR).replace(/\{n\}/g,nombre))}}}><div className="ti">
-        <div className="fa bk"><${Daisy} n=${8}/></div><div className="fa fr"><big>${ROM[ci]}</big><b>${c[0]}</b></div></div></div>
-      <p className="ef2" style=${{minHeight:'3em'}}>${fl?c[2]:'tocá la carta para voltearla'}</p></div></div>`}
+/* ---------- marca ---------- */
+const Glass=({c='',children,...p})=>h`<div className=${'glass '+c} ...${p}>${children}</div>`;
+let AC;const tick=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=1800;g.gain.setValueAtTime(.05,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.04);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.05);navigator.vibrate&&navigator.vibrate(4)}catch(e){}};
+function OptionWheel({opts,val,set,hh=44}){const ref=useRef(),[sc,setSc]=useState(()=>Math.max(0,opts.findIndex(o=>o[0]===val))*hh),last=useRef(Math.max(0,opts.findIndex(o=>o[0]===val))),tm=useRef();
+  useEffect(()=>{ref.current.scrollTop=sc},[]);
+  const on=()=>{const y=ref.current.scrollTop;setSc(y);const i=Math.max(0,Math.min(opts.length-1,Math.round(y/hh)));if(i!==last.current){last.current=i;tick()}clearTimeout(tm.current);tm.current=setTimeout(()=>{if(opts[i][0]!==val)set(opts[i][0])},140)};
+  return h`<div className="ow nosw" style=${{height:hh*3}}><div className="ow-s" ref=${ref} onScroll=${on}><div style=${{height:hh}}/>${opts.map(([k,n],i)=>{const d=(i*hh-sc)/hh,a=Math.min(Math.abs(d),2);return h`<div key=${k} className="ow-i" style=${{height:hh,transform:`perspective(260px) rotateX(${-d*30}deg) scale(${1-a*.08})`,opacity:1-a*.35,filter:`blur(${a*1.3}px)`}} onClick=${()=>ref.current.scrollTo({top:i*hh,behavior:'smooth'})}>${n}</div>`})}<div style=${{height:hh}}/></div><div className="ow-l"/></div>`}
 
-function Agenda({eventos,setEventos,say}){const n=new Date(),[cal,setCal]=useState({y:n.getFullYear(),m:n.getMonth(),sel:dkey()}),[tx,setTx]=useState(''),[tm,setTm]=useState('');
-  const off=(new Date(cal.y,cal.m,1).getDay()+6)%7,dim=new Date(cal.y,cal.m+1,0).getDate(),td=dkey(),list=eventos.filter(e=>e.d===cal.sel).sort((a,b)=>(a.t||'').localeCompare(b.t||''));
-  const mv=d=>{let m=cal.m+d,y=cal.y;if(m>11){m=0;y++}if(m<0){m=11;y--}setCal({...cal,m,y})};
-  const add=()=>{if(!tx.trim())return say('escribí el plan');setEventos([...eventos,{id:uid(),d:cal.sel,t:tm,x:tx.trim()}]);setTx('');say('agendado')};
-  return h`<div><h1 style=${{fontSize:'2rem'}}>Agenda</h1><div className="c"><div className="eh"><button className="chip" onClick=${()=>mv(-1)}>‹</button><b style=${{fontSize:'1rem',textTransform:'capitalize'}}>${new Date(cal.y,cal.m,1).toLocaleDateString('es-AR',{month:'long',year:'numeric'})}</b><button className="chip" onClick=${()=>mv(1)}>›</button></div>
-   <div className="cal">${[...'LMMJVSD'].map((c,i)=>h`<span key=${'h'+i}>${c}</span>`)}${Array.from({length:off},(_,i)=>h`<i key=${'o'+i}/>`)}
-   ${Array.from({length:dim},(_,i)=>{const d=i+1,k=`${cal.y}-${pad(cal.m+1)}-${pad(d)}`;return h`<button key=${k} className=${'day'+(k===td?' td':'')+(k===cal.sel?' sel':'')} onClick=${()=>setCal({...cal,sel:k})}>${d}${eventos.some(e=>e.d===k)&&h`<u/>`}</button>`})}</div></div>
-   <div className="c"><div className="eh"><span>${new Date(cal.sel+'T12:00').toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})}</span></div>
-   ${list.map(e=>h`<div className="row" key=${e.id}><b>${e.t||'·'}</b><span>${e.x}</span><button className="x" onClick=${()=>setEventos(eventos.filter(z=>z.id!==e.id))}>✕</button></div>`)}${!list.length&&h`<p className="dim">sin planes este día</p>`}
-   <div className="r"><input className="in" type="time" value=${tm} onChange=${e=>setTm(e.target.value)} style=${{maxWidth:118,flex:'none'}}/><input className="in" placeholder="nuevo plan…" value=${tx} maxLength="80" onChange=${e=>setTx(e.target.value)} onKeyDown=${e=>e.key==='Enter'&&add()}/><button className="b" onClick=${add}>+</button></div></div></div>`}
+/* ---------- cielo ---------- */
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,mixc=(a,b,t)=>a.map((v,i)=>Math.round(lerp(v,b[i],t))),hx=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),R=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const KF=[[-50,'#050a1a','#0a1530','#121f3f'],[-14,'#0b1233','#1b2150','#3a3560'],[-5,'#1d2a5c','#5a4a86','#d8786a'],[0,'#2f4a86','#c26a8a','#ffa56b'],[8,'#3d6fb0','#8fa9d6','#ffd6a0'],[25,'#3b82d1','#6fb0ea','#bfe0f7'],[62,'#2a74cf','#4e9ae6','#a9d3f5']].map(([a,...c])=>[a,c.map(hx)]);
+const skyAt=a=>{const k=KF;if(a<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(a<=k[i][0]){const t=(a-k[i-1][0])/(k[i][0]-k[i-1][0]);return k[i-1][1].map((c,j)=>mixc(c,k[i][1][j],t))}return k[k.length-1][1]};
+const KIND={clear:[5,0],part:[40,0],over:[90,.1],fog:[80,0],rain:[92,.35],storm:[100,.55],snow:[90,.15]};
+const wxKind=c=>c>=95?'storm':(c>=71&&c<=77)||c===85||c===86?'snow':(c>=51&&c<=67)||(c>=80&&c<=82)?'rain':c===45||c===48?'fog':c===3?'over':c>=1?'part':'clear';
+const srss=wx=>{const d=wx&&wx.daily,f=s=>+s.slice(11,13)+ +s.slice(14,16)/60;return d&&d.sunrise&&d.sunrise[0]?[f(d.sunrise[0]),f(d.sunset[0])]:[6,20]};
+const sunAlt=(hd,sr,ss)=>hd>=sr&&hd<=ss?64*Math.sin(Math.PI*(hd-sr)/(ss-sr)):-50*Math.sin(Math.PI*((hd>ss?hd-ss:hd+24-ss)/(24-ss+sr)));
+const fm=x=>pad(Math.floor(x))+':'+pad(Math.round((x%1)*60)%60);
+function Sky({wx,sim}){const[,tk]=useState(0);useEffect(()=>{const i=setInterval(()=>tk(x=>x+1),3e4);return()=>clearInterval(i)},[]);
+  const w=wx&&wx.current,[sr,ss]=srss(wx),n=new Date(),hd=sim.on?sim.h:n.getHours()+n.getMinutes()/60,kind=sim.on?sim.k:w?wxKind(w.weather_code):'clear',K=KIND[kind],
+   cover=!sim.on&&w&&w.cloud_cover!=null?w.cloud_cover:K[0],alt=sunAlt(hd,sr,ss),day=hd>=sr&&hd<=ss,g=cover/100,dayF=clamp((alt+8)/20),
+   rn=kind==='storm'?1:kind==='rain'?(!sim.on&&w&&w.weather_code<=57?.3:.65):kind==='snow'?.5:0;
+  const cols=skyAt(alt).map(c=>{const l=c[0]*.3+c[1]*.59+c[2]*.11;let m=mixc(c,[l,l,l*1.05],Math.min(.85,g*.75));if(kind==='fog')m=mixc(m,mixc([40,48,62],[142,152,166],dayF),.65);const d=1-(g*.16+K[1]*.5);return m.map(v=>Math.round(v*d))});
+  useEffect(()=>{const t=document.getElementById('tc');t&&(t.content='#'+cols[0].map(v=>v.toString(16).padStart(2,'0')).join(''))});
+  const stars=React.useMemo(()=>Array.from({length:70},(_,i)=>h`<i key=${i} style=${{left:R(i)*100+'%',top:R(i+99)*70+'%',width:1+R(i+7)*1.6,height:1+R(i+7)*1.6,animationDelay:-R(i+3)*4+'s'}}/>`),[]);
+  const cc=mixc(mixc(mixc([62,72,100],[255,255,255],dayF),[255,170,140],clamp(1-Math.abs(alt-1)/9)*.45),[88,96,112],clamp(K[1]*1.4)),nc=Math.min(8,Math.round(g*7)+(kind==='part'?1:0));
+  const f=day?(hd-sr)/(ss-sr):0,u=day?0:(hd>ss?hd-ss:hd+24-ss)/(24-ss+sr),P=q=>({left:8+84*q+'%',top:66-56*Math.sin(Math.PI*q)+'%'}),sc=mixc([255,246,205],[255,130,60],clamp(1-alt/22)),
+   ph=((n.getTime()/864e5-10962.76)/29.530588%1+1)%1,dx=(ph<.5?-1:1)*18*(1-Math.cos(2*Math.PI*ph)),nd=Math.round(rn*(kind==='snow'?60:110));
+  return h`<div className="sky" style=${{background:`linear-gradient(180deg,rgb(${cols[0]}) 0%,rgb(${cols[1]}) 55%,rgb(${cols[2]}) 100%)`}}>
+   <div className="stars" style=${{opacity:clamp((-alt-4)/14)*(1-g*.9)}}>${stars}</div>
+   <div className="sun" style=${{...P(f),opacity:clamp((alt+4)/8)*(1-g*.85),background:`radial-gradient(circle,rgb(${sc}) 0 11%,rgba(${sc},.5) 16%,rgba(${sc},0) 62%)`}}/>
+   <div className="moon" style=${{...P(u),opacity:clamp((-alt+4)/8)*(1-g*.9)}}><svg viewBox="-20 -20 40 40"><defs><radialGradient id="mg" cx=".38" cy=".32" r=".85"><stop offset="0" stop-color="#fff7d9"/><stop offset=".6" stop-color="#f8e0a4"/><stop offset="1" stop-color="#eec988"/></radialGradient><mask id="mm" maskUnits="userSpaceOnUse" x="-20" y="-20" width="40" height="40"><rect x="-20" y="-20" width="40" height="40" fill="#fff"/><circle cx=${dx} r="18" fill="#000"/></mask></defs><g mask="url(#mm)"><circle r="18" fill="url(#mg)"/><circle cx="-6" cy="-9" r="3.2" fill="#e6c27e" opacity=".45"/><circle cx="9" cy="-6" r="2" fill="#e6c27e" opacity=".4"/><circle cx="-10" cy="8" r="2.4" fill="#e6c27e" opacity=".4"/><circle cx="8" cy="10" r="3" fill="#e6c27e" opacity=".35"/></g></svg></div>
+   ${Array.from({length:nc},(_,i)=>h`<div key=${'c'+i} className="cl" style=${{'--w':45+R(i)*45+'vw','--h':10+R(i+5)*9+'vh','--c':`rgb(${cc})`,'--o':Math.min(1,.4+R(i+2)*.4+g*.2),'--d':110+R(i+8)*110+'s','--l':-R(i+4)*200+'s',top:3+R(i+6)*42+'%'}}/>`)}
+   ${kind==='fog'&&[0,1,2].map(i=>h`<div key=${'f'+i} className="fg" style=${{top:30+i*20+'%',animationDelay:-i*12+'s'}}/>`)}
+   ${Array.from({length:nd},(_,i)=>kind==='snow'?h`<i key=${'d'+i} className="sw" style=${{left:R(i)*100+'%',width:2+R(i+2)*3,height:2+R(i+2)*3,'--d':6+R(i+3)*6+'s','--l':-R(i+4)*10+'s'}}/>`:h`<i key=${'d'+i} className="rd" style=${{left:R(i)*115+'%',height:40+R(i+2)*50,'--d':(kind==='storm'?.5:.75)+R(i+3)*.4+'s','--l':-R(i+4)*2+'s'}}/>`)}
+   ${kind==='storm'&&h`<div className="fl"/>`}<div className="vig"/></div>`}
 
+/* ---------- vistas nuevas ---------- */
+function Hoy({go,eventos,setEventos,say,sim,setSim}){const wx=useWx(),[efl,efi,setEfi]=useEf(),k=dkey(),w=wx&&wx.current,[daily,setDaily]=useLS('daily',null),ok=daily&&daily.key===k,[ini]=useState(()=>{let x=0;for(const c of k)x=(x*31+c.charCodeAt(0))>>>0;return x%22}),ci=ok?daily.i:ini,[fl,setFl]=useState(ok),c=MAJ[ci],e=efl&&efl[efi%efl.length],[sk,setSk]=useState(false);
+  return h`<div><h1>Hoy</h1>
+   <div className="c" style=${{textAlign:'center'}}><div className="eh"><span>tu carta de hoy</span></div>
+    <div className=${'tc'+(fl?' f':'')} style=${{'--h':ci*16}} onClick=${()=>{if(!fl){setFl(true);setDaily({key:k,i:ci})}}}><div className="ti"><div className="fa bk"><${Star}/></div><div className="fa fr"><${Face} i=${ci}/></div></div></div>
+    <p className="ef2" style=${{minHeight:'3em'}}>${fl?c[2]:'tocá la carta para voltearla'}</p><div className="chips" style=${{justifyContent:'center'}}><button className="chip" onClick=${()=>go(5)}>más tiradas</button></div></div>
+   <div className="c"><div className="eh"><span>hoy se celebra</span><button className="chip" onClick=${()=>setEfi(efi+1)}>↻</button></div>
+    <div className="ef">${e?e.t:'buscando qué se festeja hoy…'}</div>${e&&e.x&&h`<div className="ef2">${e.x.length>180?e.x.slice(0,177)+'…':e.x}</div>`}</div>
+   <div className="c"><div className="eh"><span>el cielo</span><button className="chip" onClick=${()=>setSk(!sk)}>${sk?'cerrar':'ajustar'}</button></div>
+    <div className="ef2" style=${{marginTop:6}}>${w?Math.round(w.temperature_2m)+'° · '+wxInfo(w.weather_code,w.is_day)[1]+' · Mar del Plata':'mirando el cielo…'}</div></div>
+   ${sk&&h`<${Cielo} wx=${wx} sim=${sim} setSim=${setSim}/>`}</div>`}
+/* ---------- ilustraciones del tarot ---------- */
+const sp=(x,y,R,r,n=5)=>{let d='';for(let k=0;k<n*2;k++){const a=Math.PI*k/n-Math.PI/2,q=k%2?r:R;d+=(k?'L':'M')+(x+q*Math.cos(a)).toFixed(1)+' '+(y+q*Math.sin(a)).toFixed(1)}return d+'Z'};
+const F=(c,d)=>`<path class="${c}" d="${d}"/>`,O=(c,x,y,r)=>`<circle class="${c}" cx="${x}" cy="${y}" r="${r}"/>`,B=(c,x,y,w,hh)=>`<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${hh}" rx="3"/>`,EL=(c,x,y,a,b)=>`<ellipse class="${c}" cx="${x}" cy="${y}" rx="${a}" ry="${b}"/>`,
+ RY=(x,y,a,b,n)=>F('n',Array.from({length:n},(_,k)=>{const t=Math.PI*2*k/n;return`M${(x+a*Math.cos(t)).toFixed(1)} ${(y+a*Math.sin(t)).toFixed(1)}L${(x+b*Math.cos(t)).toFixed(1)} ${(y+b*Math.sin(t)).toFixed(1)}`}).join(''));
+/* ---------- pixel art (estilo Minecraft) ---------- */
+const PAL={w:'#f7f3e8',k:'#1c1a2e',y:'#f7c93c',Y:'#c8921e',o:'#ee8a2a',r:'#d8403a',R:'#8e2a2a',p:'#a56ae0',P:'#6a3fa8',b:'#4a90e2',B:'#2d5fa8',c:'#7fe0d8',g:'#62c24a',G:'#3a8a34',n:'#8f5f38',N:'#5e3c22',s:'#a9abb8',S:'#6e707e',m:'#f2a6b8',e:'#3a3a4a'};
+const px=ops=>{const g=Array.from({length:16},()=>Array(16).fill(null)),set=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&x<16&&y>=0&&y<16)g[y][x]=c==='.'?null:PAL[c]};
+  for(const o of ops){const t=o[0];if(t==='r')for(let j=0;j<o[4];j++)for(let i=0;i<o[3];i++)set(o[1]+i,o[2]+j,o[5]);
+   else if(t==='c'){for(let y=0;y<16;y++)for(let x=0;x<16;x++)if((x-o[1])**2+(y-o[2])**2<=o[3]*o[3]+o[3]*.6)set(x,y,o[4])}
+   else if(t==='l'){const n=Math.max(Math.abs(o[3]-o[1]),Math.abs(o[4]-o[2]));for(let k=0;k<=n;k++)set(o[1]+(o[3]-o[1])*k/n,o[2]+(o[4]-o[2])*k/n,o[5])}
+   else set(o[1],o[2],o[3])}
+  const f=(x,y)=>g[y]&&g[y][x],out=g.map(r=>r.slice());
+  for(let y=0;y<16;y++)for(let x=0;x<16;x++)if(!g[y][x]&&(f(x-1,y)||f(x+1,y)||f(x,y-1)||f(x,y+1)))out[y][x]=PAL.k;
+  let s='';out.forEach((r,y)=>{let x=0;while(x<16){const c=r[x];if(!c){x++;continue}let e=x;while(e<16&&r[e]===c)e++;s+=`<rect x="${x}" y="${y}" width="${e-x}" height="1" fill="${c}"/>`;x=e}});return s};
+const SPR=(()=>{const rc=(x,y,w,hh,c)=>['r',x,y,w,hh,c],ci=(x,y,r,c)=>['c',x,y,r,c],ln=(a,b,c,d,e)=>['l',a,b,c,d,e],pp=(x,y,c)=>['p',x,y,c],hr=(x,y,c)=>[rc(x+1,y,1,1,c),rc(x+3,y,1,1,c),rc(x,y+1,5,2,c),rc(x+1,y+3,3,1,c),rc(x+2,y+4,1,1,c)];
+ return[
+ [ci(8,8,6,'G'),ci(7,7,5,'g'),ci(6,6,2,'c'),pp(5,5,'w')],
+ [rc(3,2,10,12,'P'),rc(4,3,9,10,'p'),rc(6,5,5,1,'y'),rc(6,7,5,1,'y'),rc(6,9,3,1,'y'),pp(12,4,'w'),pp(11,11,'w')],
+ [ci(8,8,6,'G'),ci(8,8,5,'g'),ci(8,8,3,'e'),ci(8,8,2,'c'),pp(7,7,'w')],
+ [rc(3,3,3,1,'r'),rc(10,3,3,1,'r'),rc(2,4,5,1,'r'),rc(9,4,5,1,'r'),rc(2,5,12,2,'r'),rc(3,7,10,1,'r'),rc(4,8,8,1,'r'),rc(5,9,6,1,'r'),rc(6,10,4,1,'r'),rc(7,11,2,1,'r'),rc(3,4,2,1,'m'),pp(3,5,'m'),rc(11,6,2,1,'R'),rc(9,8,3,1,'R'),rc(8,10,2,1,'R')],
+ [rc(2,4,2,3,'y'),rc(7,3,2,4,'y'),rc(12,4,2,3,'y'),rc(2,7,12,5,'y'),rc(2,11,12,2,'Y'),rc(3,7,10,1,'w'),pp(4,9,'r'),pp(8,9,'b'),pp(12,9,'r')],
+ [rc(6,2,4,1,'g'),rc(4,3,8,1,'g'),rc(3,4,10,6,'g'),rc(4,10,8,1,'G'),rc(5,11,6,1,'G'),rc(6,12,4,1,'G'),rc(7,13,2,1,'G'),rc(5,4,3,1,'c'),pp(4,5,'c'),rc(9,7,4,3,'G')],
+ [...hr(2,3,'r'),...hr(9,7,'m'),pp(3,4,'w'),pp(10,8,'w')],
+ [rc(2,5,12,7,'s'),rc(3,6,10,5,'S'),rc(2,5,12,1,'w'),rc(4,12,3,2,'e'),rc(9,12,3,2,'e'),pp(5,8,'y'),pp(8,9,'y'),pp(10,7,'y'),pp(7,7,'c')],
+ [ln(6,9,13,2,'c'),ln(7,9,14,2,'c'),ln(7,8,13,2,'w'),ln(4,8,8,12,'y'),ln(5,11,3,13,'n'),pp(2,14,'Y')],
+ [rc(7,6,2,8,'n'),rc(7,6,2,1,'N'),ci(8,4,3,'o'),ci(8,4,2,'y'),pp(8,3,'w')],
+ [ci(8,8,6,'Y'),ci(8,8,5,'w'),ln(8,8,8,4,'e'),ln(8,8,11,8,'e'),pp(8,8,'r')],
+ [rc(3,2,10,7,'s'),rc(4,9,8,2,'s'),rc(5,11,6,1,'s'),rc(7,12,2,1,'s'),rc(4,3,8,5,'b'),rc(5,8,6,2,'b'),rc(6,10,4,1,'b'),rc(7,3,2,8,'w'),rc(4,5,8,2,'w')],
+ [rc(6,1,4,1,'s'),rc(6,4,4,1,'s'),rc(6,2,1,2,'s'),rc(9,2,1,2,'s'),rc(7,5,2,3,'S'),rc(6,8,4,1,'s'),rc(6,11,4,1,'s'),rc(6,9,1,2,'s'),rc(9,9,1,2,'s'),rc(7,12,2,2,'S')],
+ [rc(3,2,10,9,'w'),rc(4,11,8,2,'w'),rc(4,6,3,3,'e'),rc(9,6,3,3,'e'),rc(7,9,2,1,'S'),rc(5,12,1,1,'S'),rc(7,12,1,1,'S'),rc(10,12,1,1,'S'),rc(3,9,1,2,'s')],
+ [rc(6,3,4,3,'s'),rc(6,2,4,1,'n'),ci(8,9,5,'s'),ci(8,10,4,'b'),ci(7,9,2,'c'),pp(6,8,'w')],
+ [rc(7,2,2,2,'o'),rc(6,4,4,2,'o'),rc(5,6,6,2,'o'),rc(4,8,8,4,'o'),rc(5,12,6,1,'r'),rc(4,10,8,2,'r'),rc(6,8,4,4,'y'),rc(7,10,2,2,'w')],
+ [rc(2,3,12,10,'r'),rc(2,6,12,4,'w'),rc(3,7,3,1,'e'),rc(4,8,1,2,'e'),rc(7,7,1,3,'e'),rc(9,7,1,3,'e'),pp(8,8,'e'),rc(11,7,3,1,'e'),rc(12,8,1,2,'e'),pp(8,2,'n'),pp(9,1,'y')],
+ [rc(7,2,2,12,'y'),rc(2,7,12,2,'y'),ln(4,4,11,11,'y'),ln(11,4,4,11,'y'),rc(6,6,4,4,'w')],
+ [ci(8,8,6,'y'),ci(11,6,5,'.'),pp(4,6,'w'),pp(5,5,'w'),pp(13,11,'y'),pp(13,3,'w'),pp(11,13,'w')],
+ [rc(7,1,2,3,'o'),rc(7,12,2,3,'o'),rc(1,7,3,2,'o'),rc(12,7,3,2,'o'),pp(3,3,'o'),pp(4,4,'o'),pp(12,3,'o'),pp(11,4,'o'),pp(3,12,'o'),pp(4,11,'o'),pp(12,12,'o'),pp(11,11,'o'),ci(8,8,4,'y'),ci(7,7,2,'w')],
+ [rc(7,1,2,2,'n'),rc(5,3,6,1,'y'),rc(4,4,8,1,'y'),rc(3,5,10,6,'y'),rc(2,11,12,2,'y'),rc(2,12,12,1,'Y'),rc(4,5,2,4,'w'),rc(11,5,2,6,'Y'),rc(6,13,4,2,'N')],
+ [rc(2,3,12,11,'n'),pp(4,9,'N'),pp(8,11,'N'),pp(11,8,'N'),pp(5,12,'N'),pp(10,12,'s'),rc(2,3,12,3,'g'),rc(2,6,2,1,'g'),rc(7,6,3,1,'g'),rc(12,6,2,1,'g'),pp(4,4,'G'),pp(9,4,'G'),pp(12,5,'G'),pp(6,5,'c')]]})();
+const NEWART=(()=>{const rc=(x,y,w,h,c)=>['r',x,y,w,h,c],ci=(x,y,r,c)=>['c',x,y,r,c],ln=(a,b,c,d,e)=>['l',a,b,c,d,e],pp=(x,y,c)=>['p',x,y,c];return{
+0:[rc(0,11,9,5,'n'),rc(0,11,9,1,'g'),ci(12,3,1.2,'y'),ln(7,7,3,3,'n'),ci(3,3,1,'w'),rc(7,2,3,1,'r'),pp(9,1,'w'),rc(7,3,3,2,'m'),rc(7,5,3,4,'b'),rc(7,9,1,2,'B'),rc(9,9,2,1,'B'),rc(10,9,1,3,'B')],
+1:[rc(7,1,2,1,'p'),rc(7,2,3,1,'p'),rc(6,3,4,1,'p'),rc(6,4,5,1,'p'),rc(5,5,6,1,'p'),rc(5,6,7,1,'p'),rc(4,7,8,1,'p'),rc(4,8,8,1,'p'),rc(4,9,8,1,'y'),rc(1,10,14,2,'P'),pp(8,5,'y'),pp(7,6,'y'),pp(8,6,'y'),pp(9,6,'y'),pp(8,7,'y'),pp(13,3,'y'),pp(2,4,'w')],
+2:[rc(1,3,2,10,'w'),rc(0,2,4,1,'s'),rc(0,13,4,1,'s'),rc(13,3,2,10,'e'),rc(12,2,4,1,'S'),rc(12,13,4,1,'S'),ci(8,7.5,4.3,'y'),ci(10.3,6.3,3.6,'.'),pp(12,5,'w'),pp(6,13,'w')],
+3:[ci(8,5,3.5,'y'),ci(8,5,1.8,'m'),rc(7,9,2,5,'y'),rc(5,11,6,2,'y'),pp(6,3,'w')],
+5:[rc(7,1,2,1,'w'),rc(6,2,4,1,'w'),rc(5,3,6,1,'w'),rc(4,4,8,7,'w'),rc(10,4,2,7,'s'),rc(7,4,2,6,'y'),rc(5,6,6,2,'y'),rc(3,11,10,2,'y'),rc(3,13,3,2,'w'),rc(10,13,3,2,'w')],
+7:[rc(2,2,12,2,'B'),rc(3,4,1,2,'S'),rc(12,4,1,2,'S'),rc(3,6,10,4,'b'),rc(3,6,10,1,'w'),pp(8,7,'y'),pp(7,8,'y'),pp(9,8,'y'),ci(4,12,2,'y'),ci(12,12,2,'y'),pp(4,12,'n'),pp(12,12,'n')],
+8:[ci(8,8,6,'o'),ci(8,9,3.5,'y'),pp(6,8,'e'),pp(10,8,'e'),rc(7,10,2,1,'n'),pp(8,11,'n'),pp(7,12,'n'),pp(9,12,'n'),pp(4,4,'r'),pp(12,4,'r')],
+10:[ci(8,8,6,'y'),ci(8,8,4,'.'),ln(8,3,8,13,'Y'),ln(3,8,13,8,'Y'),ln(4,4,12,12,'Y'),ln(12,4,4,12,'Y'),ci(8,8,1.5,'o')],
+11:[rc(7,2,2,10,'y'),rc(2,4,12,1,'y'),ln(3,5,0,9,'S'),ln(3,5,6,9,'S'),ln(12,5,9,9,'S'),ln(12,5,15,9,'S'),rc(0,9,7,1,'y'),rc(1,10,5,1,'y'),rc(9,9,7,1,'y'),rc(10,10,5,1,'y'),rc(5,12,6,2,'Y'),pp(7,1,'y'),pp(8,1,'y')],
+12:[rc(2,1,12,1,'n'),rc(8,2,1,2,'w'),ci(8,12,3.5,'y'),rc(7,4,3,4,'B'),rc(5,8,7,3,'r'),rc(4,9,1,2,'m'),rc(12,9,1,2,'m'),rc(7,11,3,3,'m')],
+14:[rc(1,2,5,3,'y'),rc(2,2,3,1,'c'),rc(3,5,1,2,'Y'),rc(1,7,5,1,'Y'),ln(5,3,10,8,'c'),rc(9,9,5,3,'y'),rc(10,9,3,1,'c'),rc(11,12,1,2,'Y'),rc(9,14,5,1,'Y')],
+15:[rc(2,2,2,2,'R'),rc(3,4,2,2,'R'),rc(12,2,2,2,'R'),rc(11,4,2,2,'R'),ci(8,9,5,'r'),rc(5,8,2,1,'y'),rc(9,8,2,1,'y'),pp(5,7,'e'),pp(6,7,'e'),pp(9,7,'e'),pp(10,7,'e'),pp(5,11,'e'),rc(6,12,4,1,'e'),pp(10,11,'e'),pp(7,13,'w'),pp(8,13,'w')],
+16:[rc(4,6,7,8,'s'),rc(9,6,2,8,'S'),rc(3,4,9,2,'r'),pp(3,3,'r'),pp(5,3,'r'),pp(7,3,'r'),pp(9,3,'r'),pp(11,3,'r'),rc(6,11,2,3,'N'),pp(6,8,'y'),pp(6,9,'y'),pp(7,1,'o'),pp(6,2,'o'),pp(7,2,'y'),pp(8,2,'o'),ln(14,0,12,3,'y'),pp(13,3,'y'),ln(13,4,11,8,'y')],
+20:[rc(2,7,8,2,'y'),rc(10,6,1,4,'y'),rc(11,5,1,6,'y'),rc(12,4,1,8,'Y'),rc(1,7,1,2,'Y'),rc(5,5,1,2,'Y'),rc(7,5,1,2,'Y'),rc(4,9,5,5,'w'),rc(6,10,1,3,'r'),rc(5,11,3,1,'r'),pp(14,6,'w'),pp(14,9,'w')]}})();
+const ART=SPR.map((o,i)=>px(NEWART[i]||o));
+const DAISY=px([['c',7.5,1.7,1.5,'w'],['c',7.5,9.3,1.5,'w'],['c',3.7,5.5,1.5,'w'],['c',11.3,5.5,1.5,'w'],['c',4.8,2.8,1.5,'w'],['c',10.2,2.8,1.5,'w'],['c',4.8,8.2,1.5,'w'],['c',10.2,8.2,1.5,'w'],['c',7.5,5.5,2,'y'],['p',8,6,'Y'],['r',7,11,2,5,'g'],['r',9,13,3,1,'g'],['p',11,12,'g']]);
+const Mark=({cls})=>h`<svg viewBox="0 0 16 16" className=${cls} shapeRendering="crispEdges"><g dangerouslySetInnerHTML=${{__html:DAISY}}/></svg>`;
+const Star=({cls})=>h`<svg viewBox="0 0 16 16" className=${(cls||'')+' pxs'} shapeRendering="crispEdges"><g dangerouslySetInnerHTML=${{__html:ART[17]}}/></svg>`;
+const Face=({i,rev})=>h`<${React.Fragment}><small className="rn">${ROM[i]}</small><svg viewBox="0 0 16 16" className="art px" shapeRendering="crispEdges"><g dangerouslySetInnerHTML=${{__html:ART[i]}}/></svg><b>${MAJ[i][0]}</b>${rev&&h`<small>invertida</small>`}<//>`;
+const Portal=({children})=>ReactDOM.createPortal(children,document.body);
+const cu=async(f,mx,q)=>{const bm=await createImageBitmap(f),k=Math.min(1,mx/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)};
+const hexL=x=>{const n=parseInt(x.slice(1),16);return((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000};
+const onc=x=>hexL(x)>150?'#26211E':'#FFFFFF';
+const LOOK0={bg:'#F6EFE2',card:'#FBF5E8',tx:'#26211E',ac:'#E57A63',a2:'#7D8CE8',a3:'#7CB89B',blur:8,velo:35,modo:'azar',bgs:[]};
+const PRE=[['Avena',{}],['Dusk',{bg:'#2B2530',card:'#3A3342',tx:'#F3E9DC',ac:'#E57A63',a2:'#9AA6F0',a3:'#7CB89B'}],['Menta',{bg:'#E4EFE6',card:'#F3F8F2',tx:'#1F2A24',ac:'#E3B354',a2:'#7D8CE8',a3:'#5FA582'}],['Durazno',{bg:'#F8E3D6',card:'#FFF3EA',tx:'#2F1F1B',ac:'#E57A63',a2:'#B58BE0',a3:'#E3B354'}],['Tinta',{bg:'#1F2433',card:'#2B3247',tx:'#EEF0F7',ac:'#7D8CE8',a2:'#E57A63',a3:'#7CB89B'}]];
+/* ---------- agenda ---------- */
+const CATS=[['plan','Plan','var(--ac)'],['turno','Turno','var(--a2)'],['cumple','Cumple','#E3B354'],['salida','Salida','var(--a3)'],['laburo','Laburo','#8a7f74']],REPS=[['','No se repite'],['dia','Todos los días'],['sem','Cada semana'],['mes','Cada mes'],['anio','Cada año'],['dias','Días de la semana']];
+const WD=[[1,'Lun'],[2,'Mar'],[3,'Mié'],[4,'Jue'],[5,'Vie'],[6,'Sáb'],[0,'Dom']],WDN=a=>WD.filter(([d])=>(a||[]).includes(d)).map(x=>x[1]).join(' ');
+const dayDiff=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5),addDays=(k,n)=>{const d=new Date(k+'T12:00');d.setDate(d.getDate()+n);return dkey(d)};
+const occ=(e,k)=>{if(k<e.d)return false;if(e.rep==='dias')return(e.wd||[]).includes(new Date(k+'T12:00').getDay());if(k===e.d)return true;const r=e.rep;return r==='dia'||(r==='sem'&&dayDiff(e.d,k)%7===0)||(r==='mes'&&e.d.slice(8)===k.slice(8))||(r==='anio'&&e.d.slice(5)===k.slice(5))};
+const evOn=(L,k)=>L.filter(e=>occ(e,k)).sort((a,b)=>(a.t||'99').localeCompare(b.t||'99')),cat=e=>CATS.find(c=>c[0]===e.cat)||CATS[0];
+function Agenda({eventos,setEventos,say}){const n=new Date(),hoy=dkey(),[v,setV]=useState('mes'),[cal,setCal]=useState({y:n.getFullYear(),m:n.getMonth(),sel:hoy}),[ed,setEd]=useState(null),[q,setQ]=useState(''),sel=cal.sel;
+  const save=()=>{if(!ed.x.trim())return say('ponele un título');if(ed.rep==='dias'&&!(ed.wd||[]).length)return say('elegí algún día');const e={...ed,x:ed.x.trim()};setEventos(ed.id?eventos.map(z=>z.id===ed.id?e:z):[...eventos,{...e,id:uid()}]);setEd(null);say('guardado')};
+  const tog=(e,k)=>setEventos(eventos.map(z=>z.id===e.id?{...z,dn:(z.dn||[]).includes(k)?z.dn.filter(x=>x!==k):[...(z.dn||[]),k]}:z));
+  const Row=(e,k)=>{const c=cat(e),dn=(e.dn||[]).includes(k),df=dayDiff(hoy,k);return h`<div className=${'ev'+(dn?' ok':'')} key=${e.id+k} style=${{'--cc':c[2]}}><button className="evc" onClick=${()=>tog(e,k)}>${dn?'✓':''}</button><div className="evb" onClick=${()=>setEd({...e})}><b>${e.x}</b><span>${[e.t||'todo el día',c[1],e.rep==='dias'?'cada '+WDN(e.wd):e.rep?'se repite':'',df===0?'hoy':df===1?'mañana':df>1?'en '+df+' días':''].filter(Boolean).join(' · ')}</span>${e.n&&h`<em>${e.n.slice(0,70)}</em>`}</div></div>`};
+  const dl=k=>new Date(k+'T12:00').toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
+  let nx=null;for(let i=0;i<90&&!nx;i++){const k=addDays(hoy,i),l=evOn(eventos,k).filter(e=>!(e.dn||[]).includes(k)&&(i>0||!e.t||e.t>=new Date().toTimeString().slice(0,5)));if(l.length)nx={k,e:l[0],i}}
+  const mv=d=>{let m=cal.m+d,y=cal.y;if(m>11){m=0;y++}if(m<0){m=11;y--}setCal({...cal,m,y})},off=(new Date(cal.y,cal.m,1).getDay()+6)%7,dim=new Date(cal.y,cal.m+1,0).getDate(),mk=`${cal.y}-${pad(cal.m+1)}`;
+  const mcount=Array.from({length:dim},(_,i)=>evOn(eventos,`${mk}-${pad(i+1)}`).length).reduce((a,b)=>a+b,0);
+  const w0=addDays(sel,-((new Date(sel+'T12:00').getDay()+6)%7)),ql=q.toLowerCase();
+  const lista=[];for(let i=0;i<60;i++){const k=addDays(hoy,i),l=evOn(eventos,k).filter(e=>!ql||(e.x+(e.n||'')).toLowerCase().includes(ql));if(l.length)lista.push([k,l])}
+  return h`<div><h1 style=${{fontSize:'2rem'}}>Agenda</h1>
+   <div className="c"><div className="eh"><span>este mes</span><span>${mcount} plan${mcount===1?'':'es'}</span></div>
+    <p className="ef" style=${{margin:'8px 0 2px'}}>${nx?nx.e.x:'nada a la vista'}</p><div className="ef2">${nx?(nx.i===0?'hoy':nx.i===1?'mañana':'en '+nx.i+' días')+(nx.e.t?' · '+nx.e.t:''):'agendá algo lindo'}</div>
+    <div className="r"><button className="b" onClick=${()=>setEd({id:'',d:sel,t:'',x:'',cat:'plan',rep:'',n:''})}>+ nuevo plan</button><div className="seg">${[['mes','Mes'],['sem','Semana'],['rut','Rutinas'],['lista','Lista']].map(([k,n])=>h`<button key=${k} className=${v===k?'on':''} onClick=${()=>setV(k)}>${n}</button>`)}</div></div></div>
+   ${v==='mes'&&h`<div className="c"><div className="eh"><button className="chip" onClick=${()=>mv(-1)}>‹</button><b style=${{fontSize:'1rem',textTransform:'capitalize'}}>${new Date(cal.y,cal.m,1).toLocaleDateString('es-AR',{month:'long',year:'numeric'})}</b><button className="chip" onClick=${()=>mv(1)}>›</button></div>
+    <div className="cal">${[...'LMMJVSD'].map((c,i)=>h`<span key=${'h'+i}>${c}</span>`)}${Array.from({length:off},(_,i)=>h`<i key=${'o'+i}/>`)}
+    ${Array.from({length:dim},(_,i)=>{const k=`${mk}-${pad(i+1)}`;return h`<button key=${k} className=${'day'+(k===hoy?' td':'')+(k===sel?' sel':'')} onClick=${()=>setCal({...cal,sel:k})}>${i+1}<span className="dts">${evOn(eventos,k).slice(0,3).map(e=>h`<i key=${e.id} style=${{background:cat(e)[2]}}/>`)}</span></button>`})}</div></div>
+    <div className="c"><div className="eh"><span style=${{textTransform:'capitalize'}}>${dl(sel)}</span></div>${evOn(eventos,sel).map(e=>Row(e,sel))}${!evOn(eventos,sel).length&&h`<p className="dim">día libre</p>`}</div>`}
+   ${v==='sem'&&h`<div><div className="r" style=${{justifyContent:'space-between'}}><button className="chip" onClick=${()=>setCal({...cal,sel:addDays(sel,-7)})}>‹ anterior</button><button className="chip" onClick=${()=>setCal({...cal,sel:hoy})}>hoy</button><button className="chip" onClick=${()=>setCal({...cal,sel:addDays(sel,7)})}>siguiente ›</button></div>
+    ${Array.from({length:7},(_,i)=>{const k=addDays(w0,i),l=evOn(eventos,k);return h`<div className="c" key=${k} style=${k===hoy?{background:'color-mix(in srgb,var(--card) 80%,var(--ac))'}:null}><div className="eh"><span style=${{textTransform:'capitalize'}}>${dl(k)}</span><button className="chip" onClick=${()=>setEd({id:'',d:k,t:'',x:'',cat:'plan',rep:'',n:''})}>+</button></div>${l.map(e=>Row(e,k))}${!l.length&&h`<p className="dim">libre</p>`}</div>`})}</div>`}
+   ${v==='lista'&&h`<div><input className="in" style=${{marginTop:12}} placeholder="buscar en los próximos 60 días…" value=${q} onChange=${e=>setQ(e.target.value)}/>
+    ${lista.map(([k,l])=>h`<div className="c" key=${k}><div className="eh"><span style=${{textTransform:'capitalize'}}>${dl(k)}</span></div>${l.map(e=>Row(e,k))}</div>`)}${!lista.length&&h`<p className="dim">no hay nada por acá</p>`}</div>`}
+   ${v==='rut'&&h`<div>${WD.map(([d,nm])=>{const l=eventos.filter(e=>(e.rep==='dias'&&(e.wd||[]).includes(d))||(e.rep==='sem'&&new Date(e.d+'T12:00').getDay()===d)).sort((a,b)=>(a.t||'99').localeCompare(b.t||'99'));return h`<div className="c" key=${d}><div className="eh"><span>${nm}</span><button className="chip" onClick=${()=>setEd({id:'',d:hoy,t:'',x:'',cat:'plan',rep:'dias',wd:[d],n:''})}>+</button></div>${l.map(e=>{const c=cat(e);return h`<div className="ev" key=${e.id} style=${{'--cc':c[2]}}><div className="evb" onClick=${()=>setEd({...e})}><b>${e.x}</b><span>${e.t||'todo el día'} · ${c[1]}</span></div></div>`})}${!l.length&&h`<p className="dim">sin rutina</p>`}</div>`})}</div>`}
+   ${ed&&h`<${Portal}><div className="shb" onClick=${()=>setEd(null)}><div className="sh" onClick=${e=>e.stopPropagation()}><div className="eh"><span>${ed.id?'editar plan':'nuevo plan'}</span><button className="x" onClick=${()=>setEd(null)}>✕</button></div>
+    <input className="in" style=${{marginTop:12}} placeholder="¿qué hay?" value=${ed.x} maxLength="80" onChange=${e=>setEd({...ed,x:e.target.value})}/>
+    <div className="r"><input className="in" type="date" value=${ed.d} onChange=${e=>e.target.value&&setEd({...ed,d:e.target.value})}/><input className="in" type="time" value=${ed.t} onChange=${e=>setEd({...ed,t:e.target.value})} style=${{maxWidth:130,flex:'none'}}/></div>
+    <div className="chips">${CATS.map(c=>h`<button key=${c[0]} className=${'chip'+(ed.cat===c[0]?' on':'')} onClick=${()=>setEd({...ed,cat:c[0]})}><i className="dt" style=${{background:c[2]}}/>${c[1]}</button>`)}</div>
+    <div className="chips">${REPS.map(c=>h`<button key=${c[0]} className=${'chip'+((ed.rep||'')===c[0]?' on':'')} onClick=${()=>setEd({...ed,rep:c[0],wd:c[0]==='dias'?(ed.wd&&ed.wd.length?ed.wd:[new Date(ed.d+'T12:00').getDay()]):ed.wd})}>${c[1]}</button>`)}</div>
+    ${ed.rep==='dias'&&h`<div className="chips" style=${{marginTop:8}}>${WD.map(([d,nm])=>h`<button key=${d} className=${'chip'+((ed.wd||[]).includes(d)?' on':'')} onClick=${()=>{const w=ed.wd||[];setEd({...ed,wd:w.includes(d)?w.filter(x=>x!==d):[...w,d]})}}>${nm}</button>`)}</div><p className="dim" style=${{marginTop:6}}>se repite todas las semanas esos días, desde la fecha elegida</p>`}
+    <textarea className="in" rows="3" placeholder="nota (opcional)" value=${ed.n||''} onChange=${e=>setEd({...ed,n:e.target.value})} style=${{marginTop:12}}/>
+    <div className="r"><button className="b" onClick=${save}>guardar</button>${ed.id&&h`<button className="b g" onClick=${()=>{setEventos(eventos.filter(z=>z.id!==ed.id));setEd(null)}}>borrar</button>`}</div></div></div><//>`}</div>`}
+/* ---------- notitas ---------- */
+const NC=['#ffffffaa','var(--ac)','var(--a2)','#f4a79c','var(--a3)'];
+
+function Home({eventos,setEventos,todos,setTodos}){const t=useClock(),wx=useWx(),k=dkey(),w=wx&&wx.current,[ico,txt]=w?wxInfo(w.weather_code,w.is_day):['cloud','mirando el cielo…'],ev=evOn(eventos,k),pend=todos.filter(x=>!x.ok),hr=t.getHours();
+  const tog=e=>setEventos(eventos.map(z=>z.id===e.id?{...z,dn:(z.dn||[]).includes(k)?z.dn.filter(x=>x!==k):[...(z.dn||[]),k]}:z));
+  return h`<div className="home"><div className="hm-g">${hr<6||hr>=20?'Buenas noches':hr<12?'Buenos días':'Buenas tardes'}, Nana</div>
+   <div className="hm-clk">${pad(hr)}<i>:</i>${pad(t.getMinutes())}</div><div className="hm-date">${t.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})}${w?' · '+Math.round(w.temperature_2m)+'°':''}</div>
+      <div className="hm-list"><div className="c"><div className="eh"><span>agenda de hoy</span><span>${ev.length}</span></div>
+    ${ev.map(e=>{const dn=(e.dn||[]).includes(k);return h`<div className="hm-it" key=${e.id} style=${{opacity:dn?.45:1}} onClick=${()=>tog(e)}><button className=${'evc'+(dn?' d':'')}>${dn?'✓':''}</button><span className="hm-t">${e.t||'todo el día'}</span><span style=${{textDecoration:dn?'line-through':'none'}}>${e.x}</span></div>`})}${!ev.length&&h`<div className="hm-e">nada agendado</div>`}</div>
+    <div className="c"><div className="eh"><span>pendientes</span><span>${pend.length}</span></div>
+    ${pend.slice(0,8).map(x=>h`<div className="hm-it" key=${x.id} onClick=${()=>setTodos(todos.map(z=>z.id===x.id?{...z,ok:true}:z))}><button className="evc"/><span>${x.x}</span></div>`)}${pend.length>8&&h`<div className="hm-e">y ${pend.length-8} más</div>`}${!pend.length&&h`<div className="hm-e">todo al día</div>`}</div></div></div>`}
 function Todo({todos,setTodos,say}){const[tx,setTx]=useState(''),ok=todos.filter(x=>x.ok).length;
   const add=()=>{if(!tx.trim())return;setTodos([{id:uid(),x:tx.trim(),ok:false},...todos]);setTx('')};
-  return h`<div><h1 style=${{fontSize:'2rem'}}>✅ Pendientes</h1><div className="c"><div className="eh"><span>${ok}/${todos.length} hechos</span></div><div className="bar"><i style=${{width:(todos.length?ok/todos.length*100:0)+'%'}}/></div>
-   <div className="r"><input className="in" placeholder="¿qué hay que hacer?" value=${tx} maxLength="90" onChange=${e=>setTx(e.target.value)} onKeyDown=${e=>e.key==='Enter'&&add()}/><button className="b" onClick=${add}>+</button></div>
+  return h`<div><h1 style=${{fontSize:'2rem'}}>Pendientes</h1><div className="c"><div className="eh"><span>${ok}/${todos.length} hechos</span></div><div className="bar"><i style=${{width:(todos.length?ok/todos.length*100:0)+'%'}}/></div>
+   <div className="r"><input className="in" placeholder="" value=${tx} maxLength="90" onChange=${e=>setTx(e.target.value)} onKeyDown=${e=>e.key==='Enter'&&add()}/><button className="b" onClick=${add}>+</button></div>
    ${todos.map(x=>h`<div key=${x.id} className=${'ck'+(x.ok?' ok':'')} onClick=${()=>{setTodos(todos.map(z=>z.id===x.id?{...z,ok:!z.ok}:z));if(!x.ok)say('¡uno menos!')}}><s>${x.ok?'✓':''}</s><em>${x.x}</em><button className="x" onClick=${e=>{e.stopPropagation();setTodos(todos.filter(z=>z.id!==x.id))}}>✕</button></div>`)}
-   ${!todos.length&&h`<p className="dim">todo limpio</p>`}${ok>0&&h`<div className="r"><button className="b g" onClick=${()=>setTodos(todos.filter(x=>!x.ok))}>borrar completados</button></div>`}</div></div>`}
+   ${!todos.length&&h`<p className="dim">nada por hacer, qué paz</p>`}${ok>0&&h`<div className="r"><button className="b g" onClick=${()=>setTodos(todos.filter(x=>!x.ok))}>borrar completados</button></div>`}</div></div>`}
 
-function Notas({notas,setNotas}){const[op,setOp]=useState(null),x=notas.find(z=>z.id===op);
-  const up=(p)=>setNotas(notas.map(z=>z.id===op?{...z,...p,ts:Date.now()}:z));
-  if(x)return h`<div><div className="c"><div className="eh"><button className="b g" onClick=${()=>setOp(null)}>‹ notas</button><button className="b g" onClick=${()=>{setNotas(notas.filter(z=>z.id!==op));setOp(null)}}></button></div>
-    <input className="in" placeholder="título" value=${x.t} onChange=${e=>up({t:e.target.value})} style=${{marginTop:10}}/><textarea className="in" rows="12" placeholder="escribí lo que quieras…" value=${x.x} onChange=${e=>up({x:e.target.value})} style=${{marginTop:8,resize:'vertical'}}/><p className="dim">se guarda solita ✓</p></div></div>`;
-  return h`<div><h1 style=${{fontSize:'2rem'}}>Notas</h1><div className="c"><button className="b" onClick=${()=>{const z={id:uid(),t:'',x:'',ts:Date.now()};setNotas([...notas,z]);setOp(z.id)}}>+ nueva nota</button>
-   ${[...notas].sort((a,b)=>b.ts-a.ts).map(z=>h`<button key=${z.id} className="nt" onClick=${()=>setOp(z.id)}><b>${z.t||'Sin título'}</b><span>${(z.x||'').slice(0,70)||'…'}</span></button>`)}${!notas.length&&h`<p className="dim">todavía no hay notas</p>`}</div></div>`}
+function Notas({notas,setNotas}){const[op,setOp]=useState(null),[q,setQ]=useState(''),[fi,setFi]=useState('todas'),[ni,setNi]=useState(''),x=notas.find(z=>z.id===op),up=p=>setNotas(notas.map(z=>z.id===op?{...z,...p,ts:Date.now()}:z)),wc=t=>t.trim()?t.trim().split(/\s+/).length:0;
+  if(x){const its=x.items||[],setIt=a=>up({items:a});
+   return h`<div><div className="c"><div className="eh"><button className="chip" onClick=${()=>{if(!x.t&&!x.x&&!its.length)setNotas(notas.filter(z=>z.id!==op));setOp(null)}}>‹ notitas</button><span style=${{display:'flex',gap:6}}><button className=${'chip'+(x.pin?' on':'')} onClick=${()=>up({pin:!x.pin})}>fijar</button><button className="chip" onClick=${()=>{if(confirm('¿Borrar esta notita?')){setNotas(notas.filter(z=>z.id!==op));setOp(null)}}}>borrar</button></span></div>
+    <input className="in" placeholder="título" value=${x.t} onChange=${e=>up({t:e.target.value})} style=${{marginTop:12,fontSize:'1.1rem'}}/>
+    <div className="chips"><button className=${'chip'+(!x.list?' on':'')} onClick=${()=>up({list:false})}>texto</button><button className=${'chip'+(x.list?' on':'')} onClick=${()=>up({list:true})}>lista</button><span className="cds">${NC.map((c,i)=>h`<button key=${i} className=${(x.c||0)===i?'on':''} style=${{background:c}} onClick=${()=>up({c:i})}/>`)}</span></div>
+    ${x.list?h`<div>${its.map((it,k)=>h`<div className="ck2" key=${k}><button className=${'evc'+(it.ok?' d':'')} onClick=${()=>setIt(its.map((z,j)=>j===k?{...z,ok:!z.ok}:z))}>${it.ok?'✓':''}</button><input className=${'li'+(it.ok?' ok':'')} value=${it.t} onChange=${e=>setIt(its.map((z,j)=>j===k?{...z,t:e.target.value}:z))}/><button className="x" onClick=${()=>setIt(its.filter((_,j)=>j!==k))}>✕</button></div>`)}
+      <div className="r"><input className="in" placeholder="agregar ítem…" value=${ni} onChange=${e=>setNi(e.target.value)} onKeyDown=${e=>{if(e.key==='Enter'&&ni.trim()){setIt([...its,{t:ni.trim(),ok:false}]);setNi('')}}}/><button className="b" onClick=${()=>{if(ni.trim()){setIt([...its,{t:ni.trim(),ok:false}]);setNi('')}}}>+</button></div>${its.some(i=>i.ok)&&h`<div className="r"><button className="b g" onClick=${()=>setIt(its.filter(i=>!i.ok))}>quitar tildados</button></div>`}</div>`:
+      h`<textarea className="in" rows="12" placeholder="escribí lo que quieras…" value=${x.x} onChange=${e=>up({x:e.target.value})} style=${{marginTop:12,resize:'vertical'}}/>`}
+    <p className="dim" style=${{fontFamily:"'DM Mono',monospace",fontSize:'.75rem'}}>${x.list?its.filter(i=>i.ok).length+'/'+its.length+' hechos':wc(x.x)+' palabras'} · editada ${new Date(x.ts).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</p></div></div>`}
+  const ql=q.toLowerCase(),l=notas.filter(z=>(fi==='fijadas'?z.pin:fi==='listas'?z.list:true)&&(!ql||(z.t+z.x+(z.items||[]).map(i=>i.t).join(' ')).toLowerCase().includes(ql))).sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||b.ts-a.ts);
+  return h`<div><h1 style=${{fontSize:'2rem'}}>Notitas</h1><div className="c"><div className="r" style=${{marginTop:0}}><input className="in" placeholder="buscar…" value=${q} onChange=${e=>setQ(e.target.value)}/><button className="b" onClick=${()=>{const z={id:uid(),t:'',x:'',ts:Date.now(),c:0,list:false,items:[]};setNotas([...notas,z]);setOp(z.id)}}>+ nueva</button></div>
+   <div className="chips">${['todas','fijadas','listas'].map(k=>h`<button key=${k} className=${'chip'+(fi===k?' on':'')} onClick=${()=>setFi(k)}>${k}</button>`)}</div></div>
+   <div className="ng">${l.map(z=>{const its=z.items||[];return h`<button key=${z.id} className="nc" style=${{'--cc':NC[z.c||0]}} onClick=${()=>setOp(z.id)}><b>${z.pin?'★ ':''}${z.t||'Sin título'}</b><span>${z.list?its.slice(0,4).map(i=>(i.ok?'[x] ':'[ ] ')+i.t).join('\n'):(z.x||'').slice(0,110)||'…'}</span><em>${new Date(z.ts).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'})}${z.list?' · '+its.filter(i=>i.ok).length+'/'+its.length:''}</em></button>`})}</div>${!l.length&&h`<p className="dim" style=${{textAlign:'center'}}>ninguna notita por acá</p>`}</div>`}
+async function comp(f){return(await cu(f,1280,.82)).split(',')[1]}
+/* ---------- album ---------- */
+function Album({fotos,setFotos,say,look,setLook}){const[busy,setB]=useState(''),[cap,setCap]=useState(''),[fi,setFi]=useState('todas'),[q,setQ]=useState(''),[big,setBig]=useState(null),[col,setCol]=useState(3),hoy=dkey();
+  const upd=(id,p)=>setFotos(fotos.map(f=>f.id===id?{...f,...p}:f));
+  async function on(e){const fs=[...e.target.files];e.target.value='';if(!fs.length)return;let ok=0;
+    for(let i=0;i<fs.length;i++){setB(`subiendo ${i+1}/${fs.length}`);try{const fd=new FormData();fd.append('image',await comp(fs[i]));const j=await(await fetch('https://api.imgbb.com/1/upload?key='+IMGBB_KEY,{method:'POST',body:fd})).json();if(!j.success)throw 0;const d=j.data;
+      setFotos(p=>[{id:d.id||uid(),u:d.url,t:(d.medium||d.thumb||d).url,d:hoy,ts:Date.now(),c:cap,fv:false},...p]);ok++}catch(err){}}
+    setB('');if(ok){say(ok+' foto'+(ok>1?'s':'')+' al álbum');setCap('')}else say('no pude subirla, revisá la conexión')}
+  const dias=new Set(fotos.map(f=>f.d));let k=dias.has(hoy)?hoy:addDays(hoy,-1),racha=0;while(dias.has(k)){racha++;k=addDays(k,-1)}
+  const ql=q.toLowerCase(),list=fotos.filter(f=>(fi==='fav'?f.fv:true)&&(!ql||(f.c||'').toLowerCase().includes(ql))),ds=[...new Set(list.map(f=>f.d))],mem=fotos.find(f=>f.d.slice(5)===hoy.slice(5)&&f.d!==hoy),bi=list.findIndex(f=>f.id===big),bf=list[bi];
+  const go=d=>list[(bi+d+list.length)%list.length]&&setBig(list[(bi+d+list.length)%list.length].id);
+  return h`<div><h1 style=${{fontSize:'2rem'}}>Album</h1>
+   <div className="c"><div className="stt"><div><b>${fotos.length}</b><span>fotos</span></div><div><b>${dias.size}</b><span>días</span></div><div><b>${racha}</b><span>racha</span></div><div><b>${fotos.filter(f=>f.fv).length}</b><span>favs</span></div></div>
+    <input className="in" placeholder="una frasecita para la foto (opcional)" value=${cap} maxLength="80" onChange=${e=>setCap(e.target.value)} style=${{marginTop:12}}/>
+    <div className="r"><label className="b" style=${{flex:1,justifyContent:'center',opacity:busy?.5:1}}>${busy||h`<${Ic} n="camera" s=${18}/> sacar foto`}<input type="file" accept="image/*" capture="environment" hidden disabled=${!!busy} onChange=${on}/></label>
+    <label className="b g" style=${{flex:1,justifyContent:'center'}}><${Ic} n="image" s=${18}/> galería<input type="file" accept="image/*" multiple hidden disabled=${!!busy} onChange=${on}/></label></div></div>
+   ${mem&&h`<div className="c"><div className="eh"><span>un día como hoy</span><span>${mem.d.slice(0,4)}</span></div><img src=${mem.t} alt="" className="memi" onClick=${()=>{setFi('todas');setQ('');setBig(mem.id)}}/>${mem.c&&h`<p className="ef2">${mem.c}</p>`}</div>`}
+   <div className="r"><input className="in" placeholder="buscar por frase…" value=${q} onChange=${e=>setQ(e.target.value)}/><button className="chip" onClick=${()=>setCol(col===3?2:col===2?4:3)}>${col} col</button></div>
+   <div className="chips" style=${{marginTop:8}}>${[['todas','Todas'],['fav','Favoritas']].map(([a,b])=>h`<button key=${a} className=${'chip'+(fi===a?' on':'')} onClick=${()=>setFi(a)}>${b}</button>`)}</div>
+   ${ds.map(d=>h`<div key=${d}><div className="dh"><b>${d===hoy?'Hoy':new Date(d+'T12:00').toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})}</b><span>${list.filter(f=>f.d===d).length}</span></div>
+     <div className="gal" style=${{gridTemplateColumns:`repeat(${col},1fr)`}}>${list.filter(f=>f.d===d).map(f=>h`<div className="gi" key=${f.id}><img src=${f.t} loading="lazy" alt="" onClick=${()=>setBig(f.id)}/>${f.fv&&h`<i className="fv"/>`}</div>`)}</div></div>`)}
+   ${!list.length&&h`<p className="dim" style=${{textAlign:'center',marginTop:30}}>${fotos.length?'nada con ese filtro':'tu álbum está vacío: sacá la primera fotito del día'}</p>`}
+   ${bf&&h`<${Portal}><div className="lb" onClick=${()=>setBig(null)}><img src=${bf.u} alt="" onClick=${e=>e.stopPropagation()}/><div style=${{color:'#fff',textAlign:'center',width:'100%',maxWidth:420}} onClick=${e=>e.stopPropagation()}>
+     <input className="in lbi" placeholder="agregar frase…" value=${bf.c||''} maxLength="80" onChange=${e=>upd(bf.id,{c:e.target.value})}/><div style=${{opacity:.7,fontSize:'.75rem',margin:'6px 0',fontFamily:"'DM Mono',monospace"}}>${new Date(bf.ts).toLocaleString('es-AR')} · ${bi+1}/${list.length}</div></div>
+     <div className="r" style=${{justifyContent:'center'}} onClick=${e=>e.stopPropagation()}><button className="b g lbb" onClick=${()=>go(-1)}>‹</button><button className=${'b'+(bf.fv?'':' g lbb')} onClick=${()=>upd(bf.id,{fv:!bf.fv})}>${bf.fv?'favorita':'fav'}</button><button className="b g lbb" onClick=${()=>go(1)}>›</button></div>
+     <div className="r" style=${{justifyContent:'center'}} onClick=${e=>e.stopPropagation()}><a className="b g lbb" href=${bf.u} target="_blank" rel="noopener">original</a><button className="b g lbb" onClick=${()=>{if(confirm('¿Sacarla del álbum?')){setFotos(fotos.filter(f=>f.id!==bf.id));setBig(null)}}}>quitar</button><button className="b" onClick=${()=>setBig(null)}>cerrar</button></div></div><//>`}</div>`}
 
-async function comp(f){const bm=await createImageBitmap(f),k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82).split(',')[1]}
-function Fotos({fotos,setFotos,say}){const[busy,setB]=useState(false),[cap,setCap]=useState(''),[big,setBig]=useState(null);
-  async function on(e){const fs=[...e.target.files];e.target.value='';if(!fs.length)return;setB(true);
-    try{for(const f of fs){const fd=new FormData();fd.append('image',await comp(f));const j=await(await fetch('https://api.imgbb.com/1/upload?key='+IMGBB_KEY,{method:'POST',body:fd})).json();if(!j.success)throw 0;const d=j.data;
-      setFotos(p=>[{id:d.id||uid(),u:d.url,t:(d.medium||d.thumb||d).url,d:dkey(),ts:Date.now(),c:cap},...p])}say('foto guardada en tu álbum');setCap('')}catch(err){say('no pude subirla, revisá la conexión')}setB(false)}
-  const dias=[...new Set(fotos.map(f=>f.d))],hoy=dkey();
-  return h`<div><h1 style=${{fontSize:'2rem'}}>Fotitos</h1><div className="c"><div className="eh"><span>álbum diario · ${fotos.length} foto${fotos.length===1?'':'s'}</span></div>
-   <input className="in" placeholder="una frasecita para la foto (opcional)" value=${cap} maxLength="80" onChange=${e=>setCap(e.target.value)} style=${{marginTop:10}}/>
-   <div className="r"><label className="b" style=${{flex:1,justifyContent:'center',opacity:busy?.5:1}}>${busy?'subiendo…':h`<${Ic} n="camera" s=${18}/> sacar foto`}<input type="file" accept="image/*" capture="environment" hidden disabled=${busy} onChange=${on}/></label>
-   <label className="b g" style=${{flex:1,justifyContent:'center'}}><${Ic} n="image" s=${18}/> galería<input type="file" accept="image/*" multiple hidden disabled=${busy} onChange=${on}/></label></div></div>
-   ${dias.map(d=>h`<div key=${d}><div className="dh"><b>${d===hoy?'Hoy':new Date(d+'T12:00').toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})}</b><span>${fotos.filter(f=>f.d===d).length}</span></div>
-     <div className="gal">${fotos.filter(f=>f.d===d).map(f=>h`<img key=${f.id} src=${f.t} loading="lazy" alt="" onClick=${()=>setBig(f)}/>`)}</div></div>`)}
-   ${!fotos.length&&h`<p className="dim" style=${{textAlign:'center',marginTop:30}}>tu álbum está vacío: ¡sacá la primera fotito del día!</p>`}
-   ${big&&h`<div className="lb" onClick=${()=>setBig(null)}><img src=${big.u} alt=""/><div style=${{color:'#fff',textAlign:'center'}}><b>${big.c}</b><div style=${{opacity:.7,fontSize:'.8rem'}}>${new Date(big.ts).toLocaleString('es-AR')}</div></div>
-     <div className="r"><button className="b g" onClick=${e=>{e.stopPropagation();if(confirm('¿Sacarla del álbum?')){setFotos(fotos.filter(f=>f.id!==big.id));setBig(null)}}}>quitar</button><button className="b">cerrar</button></div></div>`}</div>`}
-
-function Bien({animo,setAnimo,agua,setAgua,gracias,setGracias}){const k=dkey(),a=agua[k]||0,g=gracias[k]||['','',''];
-  const sem=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const v=animo[dkey(d)];return v!=null?h`<${Ic} n=${'m'+v} s=${19}/>`:'·'});
-  return h`<div><h1 style=${{fontSize:'2rem'}}>Bienestar</h1>
-   <div className="c"><div className="eh"><span>¿cómo estás hoy?</span></div><div className="mo">${EM.map((e,i)=>h`<button key=${i} className=${animo[k]===i?'on':''} onClick=${()=>setAnimo({...animo,[k]:i})}><${Ic} n=${'m'+i} s=${30}/></button>`)}</div>
-     <div style=${{display:'flex',justifyContent:'space-between',marginTop:12,padding:'0 8px',fontSize:'1.2rem'}}>${sem.map((s,i)=>h`<span key=${i}>${s}</span>`)}</div></div>
-   <div className="c"><div className="eh"><span>agua</span><span>${a}/8</span></div><div className="gl">${Array.from({length:8},(_,i)=>h`<button key=${i} className=${i<a?'f':''} onClick=${()=>setAgua({...agua,[k]:a===i+1?i:i+1})}><${Ic} n="drop" s=${26} f=${i<a}/></button>`)}</div></div>
-   <div className="c"><div className="eh"><span>3 cosas lindas de hoy</span></div>${g.map((v,i)=>h`<input key=${i} className="in" style=${{marginTop:8}} placeholder=${i+1+'.'} value=${v} maxLength="90" onChange=${e=>{const n=[...g];n[i]=e.target.value;setGracias({...gracias,[k]:n})}}/>`)}</div></div>`}
-
-function Fun({eventos,setEventos,say}){const N=13,[gone,setGone]=useState([]),[ru,setRu]=useState('¿qué hacemos hoy?'),[sel,setSel]=useState(null);
-  const left=N-gone.length,spin=()=>{let i=0;const iv=setInterval(()=>{setRu(pick(PLANES));if(++i>10){clearInterval(iv);const p=pick(PLANES);setRu(p);setSel(p)}},80)};
-  return h`<div><h1 style=${{fontSize:'2rem'}}>Bobadas</h1>
-   <div className="c"><div className="eh"><span>deshojar la margarita</span><button className="chip" onClick=${()=>setGone([])}>↻</button></div>
-    <svg viewBox="-58 -58 116 116" className="dsv"><circle r="15" cx="4" cy="5" opacity=".25"/>${Array.from({length:N},(_,k)=>h`<g key=${k} transform=${`rotate(${k*360/N})`}><g className=${'pt'+(gone.includes(k)?' gone':'')} onClick=${()=>setGone([...gone,k])}><path d=${P} fill="#fff" stroke="#0002" transform="scale(1.02 1.1)"/></g></g>`)}<circle r="15" fill="#ffce07"/></svg>
-    <p className="ef" style=${{textAlign:'center'}}>${!gone.length?'tocá un pétalo…':left?(gone.length%2?'me quiere':'no me quiere'):'¡me quiere! (la margarita nunca falla)'}</p></div>
-   <div className="c" style=${{textAlign:'center'}}><div className="eh"><span>ruleta de planes</span></div><div className="ef" style=${{minHeight:'2.6em',marginTop:14}}>${ru}</div>
-    <div className="r" style=${{justifyContent:'center'}}><button className="b" onClick=${spin}>girar</button><button className="b g" onClick=${()=>{if(!sel)return say('primero girá la ruleta');setEventos([...eventos,{id:uid(),d:dkey(),t:'',x:sel}]);say('agendado para hoy')}}>agendar</button></div></div></div>`}
-
-function Ajustes({tema,setTema}){
-  return h`<div><h1 style=${{fontSize:'2rem'}}>Ajustes</h1>
-   <div className="c"><div className="eh"><span>estilo de la app</span></div><div className="th">
-   ${TEMAS.map(t=>h`<button key=${t.id} className=${'tb'+(tema===t.id?' on':'')} onClick=${()=>setTema(t.id)} style=${{background:`linear-gradient(160deg,${t.bg1},${t.bg2})`,fontFamily:t.ft+',sans-serif',color:t.tx,borderColor:tema===t.id?t.ac:'transparent'}}>
-     <i><u style=${{background:t.bg2}}/><u style=${{background:t.card}}/><u style=${{background:t.ac}}/></i><span>${t.n}<br/><small>${t.s}</small></span><span style=${{height:5,borderRadius:9,background:t.ac,width:'60%'}}/></button>`)}</div>
-   <p className="dim">Todo se guarda en tu celu (agenda, notas, estilo, fotos del álbum)</p></div></div>`}
-
-/* ---------- app ---------- */
-const TABS=[['Hoy','sun'],['Agenda','cal'],['Pendientes','check'],['Notas','note'],['Fotos','camera'],['Bienestar','heart'],['Bobadas','dice'],['Estilo','palette']];
+const REVM='Frená un segundo: antes de saltar, mirá dónde pisás.;Ideas dispersas: elegí una sola y empezá por ahí.;Estás ignorando tu intuición: volvé a escucharte.;Te estás cuidando poco: pedite un mimo y bajá el ritmo.;Tanto control cansa: soltá un poquito las riendas.;Seguí tu propio camino: no todo consejo es para vos.;Una duda pide verdad: decí lo que sentís sin miedo.;Falta rumbo: frená, respirá y elegí hacia dónde.;Un día de poca confianza: tu ternura sigue ahí, volvé a ella.;Mucha soledad pesa: dejá que alguien se acerque.;Un tiempo de espera: lo que se traba se acomoda solo.;Algo no cierra: revisá con honestidad y sin culparte.;Dejá de postergar: ya sabés lo que toca soltar.;Cuesta soltar: no apures el cierre, ya va a llegar.;Algo se desbalanceó: volvé a lo simple y descansá.;Te estás liberando de algo que te ataba: seguí así.;El cambio ya pasó: ahora toca reconstruir con calma.;Se apagó la fe un rato: una cosita chiquita la prende de nuevo.;La niebla se despeja: lo que te confundía se aclara.;Nubes pasajeras: tu brillo sigue, solo está tapado.;No te juzgues tan duro: perdonate y avanzá.;Falta un último paso: cerrá lo pendiente para celebrar.'.split(';'),REV=['Pide pausa: mirá la versión suave de esta carta.','Algo se traba y no es tu culpa: es cuestión de timing.','Energía dormida: despertala de a poquito.','Mirá para adentro antes de actuar.'],YES=[0,1,3,4,7,8,10,17,19,21],NO=[9,12,13,16,18];
+const MODOS=[['uno','Una carta'],['sino','Sí o no'],['tres','Tres cartas'],['elegi','Elegí una'],['mazo','El mazo']],PTS=['pasado','presente','futuro'],MD={uno:'Una carta para tu momento.',sino:'Pensá una pregunta y mirá qué dicen.',tres:'Pasado, presente y futuro.',elegi:'Tres cartas boca abajo: elegí con el corazón.',mazo:'Las 22 cartas con su significado.'};
+const draw=n=>[...Array(22).keys()].sort(()=>Math.random()-.5).slice(0,n).map(i=>({i,r:Math.random()<.3,f:false}));
+const verd=c=>{const v=YES.includes(c.i)?1:NO.includes(c.i)?-1:0;return(c.r?-v:v)>0?'SÍ':(c.r?-v:v)<0?'NO':'QUIZÁS'};
+function TCard({i,rev,fl,onClick,lab,sm,dim}){return h`<div className=${'tcw'+(dim?' dim':'')}><div className=${'tc'+(fl?' f':'')+(sm?' sm':'')} style=${{'--h':i*16}} onClick=${onClick}><div className="ti"><div className="fa bk"><${Star} n=${8}/></div><div className=${'fa fr'+(rev?' rv':'')}><${Face} i=${i} rev=${rev}/></div></div></div>${lab&&h`<div className="tl">${lab}</div>`}</div>`}
+function Tarot({hist,setHist,say}){const[m,setM]=useState('uno'),[d,setD]=useState(()=>draw(1)),[sel,setSel]=useState(null);
+  const mode=x=>{setM(x);setSel(null);setD(x==='mazo'?[]:draw(x==='tres'||x==='elegi'?3:1))};
+  const log=cs=>setHist([{ts:Date.now(),m,c:cs.map(c=>({i:c.i,r:c.r}))},...hist].slice(0,30));
+  const flip=k=>{if(d[k].f||(m==='elegi'&&sel!=null))return;if(m==='elegi')setSel(k);const nd=d.map((c,j)=>j===k?{...c,f:true}:c);setD(nd);
+    if(m==='tres'?nd.every(c=>c.f):true)log(m==='elegi'?[nd[k]]:nd);if(m==='sino')say('las cartas hablaron')};
+  const again=()=>mode(m),done=d.length&&d.filter(c=>c.f).length===(m==='tres'?3:1),ok=d.length&&(m==='elegi'?sel!=null:d.every(c=>c.f));
+  const rd=c=>c.r?'Invertida: '+REVM[c.i]:MAJ[c.i][2];
+  return h`<div><h1 style=${{fontSize:'2rem'}}>Tarot</h1>
+   <div className="c"><div className="chips" style=${{marginTop:0}}>${MODOS.map(([k,n])=>h`<button key=${k} className=${'chip'+(m===k?' on':'')} onClick=${()=>mode(k)}>${n}</button>`)}</div><p className="dim" style=${{marginTop:10}}>${MD[m]}</p></div>
+   ${m==='mazo'?h`<div>${MAJ.map((c,i)=>h`<div className="c mzr" key=${i}><div className="mza" style=${{'--h':i*16}}><svg viewBox="0 0 16 16" className="art px" shapeRendering="crispEdges"><g dangerouslySetInnerHTML=${{__html:ART[i]}}/></svg></div><div><div className="rn">${ROM[i]}</div><div className="ef" style=${{margin:'2px 0'}}>${c[0]}</div><div className="ef2"><b className="rl">derecha</b>${c[2]}</div><div className="ef2" style=${{marginTop:8}}><b className="rl">invertida</b>${REVM[i]}</div></div></div>`)}</div>`:
+    h`<div className="c" style=${{textAlign:'center'}}><div className="eh"><span>${m==='uno'?'tu carta':m==='sino'?'preguntá y volteá':m==='tres'?'tirada de tres':'elegí con el corazón'}</span></div>
+     <div className="spr">${d.map((c,k)=>h`<${TCard} key=${k} i=${c.i} rev=${c.r} fl=${c.f} sm=${d.length>1} dim=${m==='elegi'&&sel!=null&&sel!==k} lab=${m==='tres'?PTS[k]:null} onClick=${()=>flip(k)}/>`)}</div>
+     ${m==='sino'&&d[0].f&&h`<div className="verd">${verd(d[0])}</div>`}
+     ${ok&&m!=='sino'&&d.filter(c=>c.f).map((c,k)=>h`<p key=${k} className="ef2" style=${{marginTop:10}}>${m==='tres'?h`<b>${PTS[k]}: </b>`:null}${rd(c)}</p>`)}
+     ${!ok&&h`<p className="dim">${m==='sino'?'pensá una pregunta y tocá la carta':'tocá para voltear'}</p>`}
+     <div className="r" style=${{justifyContent:'center'}}><button className="b" onClick=${again}>otra tirada</button></div></div>`}
+   <div className="c"><div className="eh"><span>diario de tiradas</span><span>${hist.length}</span></div>
+    ${hist.slice(0,8).map((x,k)=>h`<div className="row" key=${k}><b>${new Date(x.ts).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'})}</b><span>${x.c.map(c=>MAJ[c.i][0]+(c.r?' (inv.)':'')).join(' · ')}</span></div>`)}
+    ${!hist.length&&h`<p className="dim">todavía no hay tiradas guardadas</p>`}${hist.length>0&&h`<div className="r"><button className="b g" onClick=${()=>setHist([])}>borrar diario</button></div>`}</div></div>`}
+const TABS=[['Hoy','sun'],['Agenda','cal'],['Pendientes','check'],['Notitas','note'],['Álbum','image'],['Tarot','star']];
+const KS=[['clear','Despejado'],['part','Parcial'],['over','Nublado'],['fog','Niebla'],['rain','Lluvia'],['storm','Tormenta'],['snow','Nieve']];
+function Cielo({wx,sim,setSim}){const[sr,ss]=srss(wx);
+  return h`<div><div className="c"><div className="eh"><span>fondo</span><span>${sim.on?'probando':'en vivo'}</span></div>
+   <p className="ef2" style=${{marginTop:10}}>El fondo sigue el clima real de Mar del Plata y la posición del sol y la luna. Amanecer ${fm(sr)} · atardecer ${fm(ss)}.</p>
+   <div className="chips"><button className=${'chip'+(sim.on?'':' on')} onClick=${()=>setSim({...sim,on:false})}>En vivo</button><button className=${'chip'+(sim.on?' on':'')} onClick=${()=>setSim({...sim,on:true})}>Probar</button></div></div>
+   ${sim.on&&h`<div className="c nosw"><div className="eh"><span>hora</span><span>${fm(sim.h)}</span></div><input type="range" min="0" max="23.75" step=".25" value=${sim.h} onChange=${e=>setSim({...sim,h:+e.target.value})}/>
+    <div className="eh" style=${{marginTop:14}}><span>clima</span></div><${OptionWheel} opts=${KS} val=${sim.k} set=${k=>setSim({...sim,k})}/></div>`}</div>`}
+const Top=({home})=>{const t=useClock();return h`<div className="top"><${Glass} c="pill" onClick=${home}><${Mark} cls="mk"/><b>Nanapp</b><//><${Glass} c="pill"><span className="mono">${t.toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'short'})} · ${pad(t.getHours())}:${pad(t.getMinutes())}</span><//></div>`};
+const Dock=({idx,go})=>h`<${Glass} c="dock">${TABS.map(([n,ic],i)=>h`<button key=${n} className=${i===idx?'on':''} aria-label=${n} onClick=${()=>{tick();go(i)}}><${Ic} n=${ic} s=${22}/><span>${n}</span></button>`)}<//>`;
 function App(){
-  const[tema,setTema]=useLS('estilo','margaritas'),[eventos,setEventos]=useLS('eventos',[]),[todos,setTodos]=useLS('todos',[]),[notas,setNotas]=useLS('notas',[]),
-    [animo,setAnimo]=useLS('animo',{}),[agua,setAgua]=useLS('agua',{}),[gracias,setGracias]=useLS('gracias',{}),[fotos,setFotos]=useLS('fotos',[]);
-  const[idx,setIdx]=useState(0),[splash,setSplash]=useState(true),[toast,setToast]=useState(null),tt=useRef(),navR=useRef();
-  const T=TEMAS.find(t=>t.id===tema)||TEMAS[0],nm='Nana';
-  useEffect(()=>{const r=document.documentElement.style;['bg1','bg2','card','ctx','tx','mut','ac','acx'].forEach(k=>r.setProperty('--'+k,T[k]));r.setProperty('--ft',T.ft+",system-ui,sans-serif");document.getElementById('tc').content=T.bg1},[T]);
-  useEffect(()=>{const i=setTimeout(()=>setSplash(false),2800);return()=>clearTimeout(i)},[]);
-  useEffect(()=>{const b=navR.current&&navR.current.children[idx];b&&b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})},[idx]);
+  const[eventos,setEventos]=useLS('eventos',[]),[todos,setTodos]=useLS('todos',[]),[notas,setNotas]=useLS('notas',[]),[fotos,setFotos]=useLS('fotos',[]),[hist,setHist]=useLS('tirada',[]),wx=useWx();
+  const[idx,setIdx]=useState(0),[splash,setSplash]=useState(true),[toast,setToast]=useState(null),[sim,setSim]=useState({on:false,h:12,k:'clear'}),tt=useRef();
+  useEffect(()=>{document.documentElement.classList.toggle('rfx',!!window.chrome&&!/iPhone|iPad/.test(navigator.userAgent));const i=setTimeout(()=>setSplash(false),2400);return()=>clearTimeout(i)},[]);
   const say=m=>{setToast(m);clearTimeout(tt.current);tt.current=setTimeout(()=>setToast(null),2200)};
-  const petals=React.useMemo(()=>Array.from({length:9},(_,i)=>({i,l:Math.random()*100,s:14+Math.random()*14,t:22+Math.random()*14,d:-Math.random()*30,x:Math.random()*120-60})),[]);
-  const k=dkey(),views=[
-    h`<${Hoy} nombre=${nm} eventos=${eventos} todos=${todos} agua=${agua[k]||0} animo=${animo[k]} go=${setIdx} say=${say}/>`,
-    h`<${Agenda} eventos=${eventos} setEventos=${setEventos} say=${say}/>`,h`<${Todo} todos=${todos} setTodos=${setTodos} say=${say}/>`,h`<${Notas} notas=${notas} setNotas=${setNotas}/>`,
-    h`<${Fotos} fotos=${fotos} setFotos=${setFotos} say=${say}/>`,h`<${Bien} animo=${animo} setAnimo=${setAnimo} agua=${agua} setAgua=${setAgua} gracias=${gracias} setGracias=${setGracias}/>`,
-    h`<${Fun} eventos=${eventos} setEventos=${setEventos} say=${say}/>`,h`<${Ajustes} tema=${tema} setTema=${setTema}/>`];
+  const views=[h`<${Hoy} go=${setIdx} eventos=${eventos} setEventos=${setEventos} say=${say} sim=${sim} setSim=${setSim}/>`,h`<${Agenda} eventos=${eventos} setEventos=${setEventos} say=${say}/>`,h`<${Todo} todos=${todos} setTodos=${setTodos} say=${say}/>`,h`<${Notas} notas=${notas} setNotas=${setNotas}/>`,h`<${Album} fotos=${fotos} setFotos=${setFotos} say=${say}/>`,h`<${Tarot} hist=${hist} setHist=${setHist} say=${say}/>`];
   return h`<${React.Fragment}>
-    ${petals.map(p=>h`<span key=${p.i} className="petal" style=${{left:p.l+'vw',fontSize:p.s,color:'inherit','--t':p.t+'s','--d':p.d+'s','--x':p.x+'px'}}><svg viewBox="-12 -50 24 50" width="1em" height="2em"><path d=${P} fill=${p.i%2?'var(--ac)':'var(--tx)'} transform="translate(0 -1)"/></svg></span>`)}
-    <div className="hd"><b><${Daisy} cls="hl" n=${8}/>Nana<span>pp</span></b><div className="dots">${TABS.map((_,i)=>h`<u key=${i} className=${i===idx?'on':''}/>`)}</div></div>
-    <${Pager} idx=${idx} setIdx=${setIdx} n=${TABS.length}>${views.map((v,i)=>h`<div className="p" key=${i}>${v}</div>`)}<//>
-    <nav className="nav" ref=${navR}>${TABS.map(([n,e],i)=>h`<button key=${i} className=${'nv'+(i===idx?' on':'')} onClick=${()=>setIdx(i)}><i><${Ic} n=${e} s=${22}/></i>${n}</button>`)}</nav>
-    ${toast&&h`<div className="toast" key=${toast}>${toast}</div>`}
-    <div className=${'sp'+(splash?'':' out')} onClick=${()=>setSplash(false)}><div><${Daisy} n=${12} face=${1}/><h2>Nana<span>pp</span></h2><p>tocá para entrar</p></div></div><//>`}
+   <svg width="0" height="0" style=${{position:'fixed'}}><filter id="refr" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .02" numOctaves="2" seed="3" result="n"/><feGaussianBlur in="n" stdDeviation="2" result="b"/><feDisplacementMap in="SourceGraphic" in2="b" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+   <${Sky} wx=${wx} sim=${sim}/>
+   ${h`<${React.Fragment}><${Top} wx=${wx} home=${()=>setIdx(0)}/><${Pager} idx=${idx} setIdx=${setIdx} n=${TABS.length}>${views.map((v,i)=>h`<div className="p" key=${i}>${v}</div>`)}<//><//>`}
+   <${Dock} idx=${idx} go=${setIdx}/>
+   ${toast&&h`<div className="toast" key=${toast}>${toast}</div>`}
+   <div className=${'sp'+(splash?'':' out')} onClick=${()=>setSplash(false)}><div><${Mark} cls="spm"/><h2>Nanapp</h2><p>tocá para entrar</p></div></div><//>`}
 ReactDOM.createRoot(document.getElementById('root')).render(h`<${App}/>`);
 </script>
 </body>
