@@ -150,9 +150,12 @@ const ROM='0 I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XI
 
 function useWx(){const[d,s]=useLS('wx3',null);useEffect(()=>{const ld=()=>{if(!WXP||Date.now()-WXT>9e5){WXT=Date.now();WXP=fetch(WXU).then(r=>r.json()).catch(()=>null)}WXP.then(j=>j&&j.current&&s(j))};ld();const i=setInterval(ld,6e4);return()=>clearInterval(i)},[]);return d}
 let WXP=null,WXT=0;const WXU='https://api.open-meteo.com/v1/forecast?latitude=-38.0055&longitude=-57.5542&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,cloud_cover&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=1';
-function useEf(){const md=dkey().slice(5),[l,s]=useLS('ef2-'+md,null),[i,si]=useState(0);
-  useEffect(()=>{if(l)return;const[m,d]=md.split('-');(async()=>{for(const lg of['es','en']){try{const j=await(await fetch(`https://${lg}.wikipedia.org/api/rest_v1/feed/onthisday/holidays/${m}/${d}`)).json();
-    const a=(j.holidays||[]).filter(x=>x.text).map(x=>({t:x.text,x:(x.pages||[{}])[0].extract||''}));if(a.length)return s(a)}catch(e){}}})()},[]);return[l,i,si]}
+const NSRC=[['https://feeds.bbci.co.uk/mundo/rss.xml','BBC Mundo'],['https://news.google.com/rss?hl=es-419&gl=AR&ceid=AR:es-419','']];
+const strip=t=>(t||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim();
+function useEf(){const k=dkey(),[l,s]=useLS('news-'+k,null),[i,si]=useState(()=>{let x=0;for(const c of k)x=(x*31+c.charCodeAt(0))>>>0;return x}),[err,setErr]=useState(false);
+  const load=async()=>{setErr(false);for(const[u,nm]of NSRC){try{const j=await(await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(u))).json();
+    const a=(j.items||[]).slice(0,15).map(x=>{const t=strip(x.title),m=nm?null:t.match(/ - ([^-]+)$/);return{t:m?t.slice(0,m.index):t,f:nm||(m?m[1]:'Google Noticias'),x:nm?strip(x.description):'',u:x.link}}).filter(x=>x.t);if(a.length)return s(a)}catch(e){}}setErr(true)};
+  useEffect(()=>{if(!l)load()},[]);return[l,i,si,err,load]}
 const useClock=()=>{const[t,s]=useState(new Date());useEffect(()=>{const i=setInterval(()=>s(new Date()),1000);return()=>clearInterval(i)},[]);return t};
 
 /* ---------- pager con swipe ---------- */
@@ -202,13 +205,15 @@ function Sky({wx,sim}){const[,tk]=useState(0);useEffect(()=>{const i=setInterval
    ${kind==='storm'&&h`<div className="fl"/>`}<div className="vig"/></div>`}
 
 /* ---------- vistas nuevas ---------- */
-function Hoy({go,eventos,setEventos,say,sim,setSim}){const wx=useWx(),[efl,efi,setEfi]=useEf(),k=dkey(),w=wx&&wx.current,[daily,setDaily]=useLS('daily',null),ok=daily&&daily.key===k,[ini]=useState(()=>{let x=0;for(const c of k)x=(x*31+c.charCodeAt(0))>>>0;return x%22}),ci=ok?daily.i:ini,[fl,setFl]=useState(ok),c=MAJ[ci],e=efl&&efl[efi%efl.length],[sk,setSk]=useState(false);
+function Hoy({go,eventos,setEventos,say,sim,setSim}){const wx=useWx(),[efl,efi,setEfi,efe,efr]=useEf(),k=dkey(),w=wx&&wx.current,[daily,setDaily]=useLS('daily',null),ok=daily&&daily.key===k,[ini]=useState(()=>{let x=0;for(const c of k)x=(x*31+c.charCodeAt(0))>>>0;return x%22}),ci=ok?daily.i:ini,[fl,setFl]=useState(ok),c=MAJ[ci],e=efl&&efl[efi%efl.length],[sk,setSk]=useState(false);
   return h`<div><h1>Hoy</h1>
    <div className="c" style=${{textAlign:'center'}}><div className="eh"><span>tu carta de hoy</span></div>
     <div className=${'tc'+(fl?' f':'')} style=${{'--h':ci*16}} onClick=${()=>{if(!fl){setFl(true);setDaily({key:k,i:ci})}}}><div className="ti"><div className="fa bk"><${Star}/></div><div className="fa fr"><${Face} i=${ci}/></div></div></div>
     <p className="ef2" style=${{minHeight:'3em'}}>${fl?c[2]:'tocá la carta para voltearla'}</p><div className="chips" style=${{justifyContent:'center'}}><button className="chip" onClick=${()=>go(5)}>más tiradas</button></div></div>
-   <div className="c"><div className="eh"><span>hoy se celebra</span><button className="chip" onClick=${()=>setEfi(efi+1)}>↻</button></div>
-    <div className="ef">${e?e.t:'buscando qué se festeja hoy…'}</div>${e&&e.x&&h`<div className="ef2">${e.x.length>180?e.x.slice(0,177)+'…':e.x}</div>`}</div>
+   <div className="c"><div className="eh"><span>noticia del día</span><button className="chip" onClick=${()=>setEfi(efi+1)}>↻</button></div>
+    <div className="ef">${e?e.t:efe?'no pude traer noticias ahora':'buscando una noticia…'}</div>${e&&e.x&&h`<div className="ef2">${e.x.length>180?e.x.slice(0,177)+'…':e.x}</div>`}
+    ${e&&h`<div className="r" style=${{justifyContent:'space-between'}}><span className="ef2">${e.f}</span>${e.u&&h`<a className="chip" href=${e.u} target="_blank" rel="noopener" style=${{textDecoration:'none',color:'#fff'}}>leer nota</a>`}</div>`}
+    ${efe&&!e&&h`<div className="r"><button className="chip" onClick=${efr}>reintentar</button></div>`}</div>
    <div className="c"><div className="eh"><span>el cielo</span><button className="chip" onClick=${()=>setSk(!sk)}>${sk?'cerrar':'ajustar'}</button></div>
     <div className="ef2" style=${{marginTop:6}}>${w?Math.round(w.temperature_2m)+'° · '+wxInfo(w.weather_code,w.is_day)[1]+' · Mar del Plata':'mirando el cielo…'}</div></div>
    ${sk&&h`<${Cielo} wx=${wx} sim=${sim} setSim=${setSim}/>`}</div>`}
