@@ -175,6 +175,15 @@ input[type=range]{width:100%;accent-color:#fff;margin-top:10px}
 .dx.d10{--p:polygon(50% 0,93% 38%,50% 100%,7% 38%)}.dx.d10 .in{padding-top:6%}
 .dx.d12{--p:polygon(50% 2%,98% 38%,80% 96%,20% 96%,2% 38%)}.dx.d12 .in{padding-top:4%}
 .dx.d20{--p:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
+.tcv{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none;border-radius:18px;background:rgba(10,16,34,.25);border:1px solid var(--ln);cursor:pointer}
+.frw{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:140/130;background:linear-gradient(#ffd6a0,#ffa56b)}.frs{position:absolute;inset:0}.frm{position:absolute;left:25%;top:12%;width:50%;height:76%}.tcv.fro{position:absolute;inset:0;height:100%;background:none;border:0;border-radius:0}
+.pn{display:flex;gap:26px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 0}.tgs{display:flex;gap:16px}.tgw{display:grid;justify-items:center;gap:8px}
+.led{display:block;width:10px;height:10px;border-radius:50%;background:#ffffff22;border:2px solid #1c1a2e}.led.on{background:var(--lc);box-shadow:0 0 10px var(--lc)}
+.tgl{position:relative;width:42px;height:78px;border:3px solid #1c1a2e;border-radius:10px;background:#2b2e48;padding:0;box-shadow:3px 3px 0 #0007;cursor:pointer}
+.tgl b{position:absolute;left:4px;right:4px;height:32px;top:35px;background:#e8e0cf;border:3px solid #1c1a2e;border-radius:7px;transition:top .13s cubic-bezier(.3,1.7,.5,1)}.tgl.on b{top:4px;background:#fbf6ec}
+.kn{position:relative;width:150px;height:150px;touch-action:none;cursor:grab;display:grid;place-items:center}
+.kk{width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4efe3,#b8b0a0);border:4px solid #1c1a2e;box-shadow:3px 4px 0 #0008;position:relative;transition:transform .1s}.kk span{position:absolute;left:50%;top:5px;width:6px;height:20px;margin-left:-3px;background:#1c1a2e;border-radius:3px}
+.kt{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;background:#ffd27a;border-radius:1px}
 </style>
 </head>
 <body>
@@ -435,7 +444,75 @@ function Dados(){const[kind,setKind]=useLS('dadok',6),[nd,setNd]=useLS('dadon',2
    <div className="chips" style=${{justifyContent:'center'}}>${[1,2,3,4].map(n=>h`<button key=${n} className=${'chip'+(nd===n?' on':'')} onClick=${()=>setNd(n)}>${n}</button>`)}</div>
    <div className="chips" style=${{justifyContent:'center'}}>${[4,6,8,10,12,20].map(n=>h`<button key=${n} className=${'chip'+(kind===n?' on':'')} onClick=${()=>setKind(n)}>d${n}</button>`)}</div></div>
    ${log.length>0&&h`<div className="c"><div className="eh"><span>últimas tiradas</span><button className="chip" onClick=${()=>setLog([])}>borrar</button></div>${log.map((l,i)=>h`<div className="row" key=${i}><b>${l.length>1?l.reduce((a,b)=>a+b,0):l[0]}</b><span>${l.join(' · ')}</span></div>`)}</div>`}</div>`}
-function Ocio({say}){const[t,setT]=useState('d');return h`<div><h1 style=${{fontSize:'2rem'}}>Ocio</h1><div className="chips" style=${{marginTop:12}}><button className=${'chip'+(t==='d'?' on':'')} onClick=${()=>setT('d')}>dados</button><button className=${'chip'+(t==='s'?' on':'')} onClick=${()=>setT('s')}>solitario</button></div>${t==='d'?h`<${Dados}/>`:h`<${Solitario} say=${say}/>`}</div>`}
+/* ---------- chiches ---------- */
+const pop=f=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.5,t+.09);g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.11);navigator.vibrate&&navigator.vibrate(6)}catch(e){}};
+const clack=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const b=(f,d,v)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+d;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.04);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.05)};b(1500,0,.04);b(620,.07,.05);navigator.vibrate&&navigator.vibrate([8,45,10])}catch(e){}};
+const Toy=({init,frame,onDown,onMove,onUp,H=130,cls})=>{const cv=useRef(),S=useRef(),P=useRef(),W=140;P.current={frame,onDown,onMove,onUp};
+  useEffect(()=>{const c=cv.current,x=c.getContext('2d'),st=init(W,H);S.current=st;let raf,t=0;const L=()=>{t++;P.current.frame(st,x,t,W,H);raf=requestAnimationFrame(L)};L();return()=>{cancelAnimationFrame(raf);st.stop&&st.stop()}},[]);
+  const pt=e=>{const r=cv.current.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]},
+   d=e=>{const st=S.current,[p,q]=pt(e);try{cv.current.setPointerCapture(e.pointerId)}catch(_){}st.dn=true;st.px=p;st.py=q;st.vx=0;st.vy=0;P.current.onDown&&P.current.onDown(st,p,q)},
+   m=e=>{const st=S.current,[p,q]=pt(e);st.vx=p-(st.px==null?p:st.px);st.vy=q-(st.py==null?q:st.py);st.px=p;st.py=q;P.current.onMove&&P.current.onMove(st,p,q)},
+   u=()=>{const st=S.current;if(!st.dn)return;st.dn=false;P.current.onUp&&P.current.onUp(st,st.px,st.py)};
+  return h`<canvas ref=${cv} width=${W} height=${H} className=${'tcv nosw '+(cls||'')} onPointerDown=${d} onPointerMove=${m} onPointerUp=${u} onPointerCancel=${u}/>`};
+function Flor({say}){const[k,setK]=useState(0),[ph,setPh]=useState('d'),[mic,setMic]=useState('off'),sr=useRef(),cx=70,cy=48;
+  const init=(W,H)=>{const st={ph:'d',pet:Array.from({length:13},(_,i)=>({a:i/13*6.2832-1.5708,on:true})),fl:[],seeds:null,mic:0,tf:0,wd:1,pause:0,gr:0};sr.current=st;
+   st.startMic=async()=>{try{const ms=await navigator.mediaDevices.getUserMedia({audio:true}),ac=new(window.AudioContext||window.webkitAudioContext)(),an=ac.createAnalyser();an.fftSize=512;ac.createMediaStreamSource(ms).connect(an);Object.assign(st,{an,ms,ac,buf:new Uint8Array(512)});setMic('on')}catch(e){setMic('no');say('sin micrófono: soplá con el dedo')}};
+   st.stop=()=>{st.ms&&st.ms.getTracks().forEach(t=>t.stop());try{st.ac&&st.ac.close()}catch(e){}};return st};
+  const pluck=(st,p,q,r)=>{if(st.ph!=='d')return;let b=null,bd=r;st.pet.forEach(o=>{if(!o.on)return;const d=Math.hypot(p-(cx+Math.cos(o.a)*15),q-(cy+Math.sin(o.a)*15));if(d<bd){bd=d;b=o}});
+   if(b){b.on=false;st.fl.push({x:cx+Math.cos(b.a)*15,y:cy+Math.sin(b.a)*15,vx:Math.cos(b.a)*.5+(Math.random()-.5)*.4,vy:Math.sin(b.a)*.4-.7,r:b.a,vr:(Math.random()-.5)*.25,ph:Math.random()*6});tick()}};
+  const frame=(st,x,t,W,H)=>{x.clearRect(0,0,W,H);
+   x.fillStyle='#3a8a34';x.fillRect(69,cy+8,3,H);x.fillStyle='#62c24a';x.fillRect(58,100,11,3);x.fillRect(53,97,6,3);x.fillRect(72,90,11,3);x.fillRect(82,87,6,3);
+   const pe=(px,py,r)=>{x.save();x.translate(px,py);x.rotate(r);x.fillStyle='#f7f3e8';x.strokeStyle='#cfc6b0';x.lineWidth=1;x.beginPath();x.ellipse(0,0,9,3.6,0,0,6.3);x.fill();x.stroke();x.restore()};
+   if(st.ph==='d'){st.pet.forEach(o=>o.on&&pe(cx+Math.cos(o.a)*15,cy+Math.sin(o.a)*15,o.a));x.fillStyle='#c8921e';x.beginPath();x.arc(cx,cy,8,0,6.3);x.fill();x.fillStyle='#f7c93c';x.beginPath();x.arc(cx,cy,6.5,0,6.3);x.fill();x.fillStyle='#c8921e';[[-2,-2],[2,1],[-1,3],[3,-3],[-3,2]].forEach(([a,b])=>x.fillRect(cx+a,cy+b,1,1))}
+   st.fl=st.fl.filter(f=>{f.vy+=.035;f.vx+=Math.sin(t*.08+f.ph)*.012;f.x+=f.vx;f.y+=f.vy;f.r+=f.vr;if(f.y>H+12)return false;pe(f.x,f.y,f.r);return true});
+   if(st.ph==='d'&&st.pet.every(o=>!o.on)&&!st.fl.length&&++st.pause>50){st.ph='s';st.seeds=Array.from({length:48},(_,i)=>({a:i/48*6.2832+Math.random()*.15,r:9+Math.random()*3,lo:false}));setPh('s')}
+   if(st.ph!=='d'){st.gr=Math.min(1,st.gr+.03);
+    if(st.an){st.an.getByteTimeDomainData(st.buf);let sm=0;for(let i=0;i<512;i++){const v=(st.buf[i]-128)/128;sm+=v*v}st.mic=st.mic*.6+clamp((Math.sqrt(sm/512)-.035)*9)*.4}
+    st.tf*=.92;const f=Math.max(st.mic,st.tf);x.fillStyle='#8a8f6a';x.beginPath();x.arc(cx,cy,2.5*st.gr,0,6.3);x.fill();
+    const tuft=(px,py)=>{x.shadowColor='#0006';x.shadowOffsetX=1;x.shadowOffsetY=1;x.fillStyle='#fff';x.fillRect(Math.round(px)-2,Math.round(py)-1,5,1);x.fillRect(Math.round(px)-1,Math.round(py)-2,3,1);x.fillRect(Math.round(px)-1,Math.round(py),3,1);x.shadowColor='transparent'};
+    let left=0;x.strokeStyle='#b9b9a0';x.lineWidth=1;
+    st.seeds.forEach(o=>{if(o.gone)return;if(!o.lo){if(f>.12&&Math.random()<f*.08){o.lo=true;o.x=cx+Math.cos(o.a)*o.r*st.gr;o.y=cy+Math.sin(o.a)*o.r*st.gr;o.vx=(.3+f*1.1+Math.random()*.3)*st.wd;o.vy=-.2-Math.random()*.3;o.ph=Math.random()*6;if(Math.random()<.3)tick()}else{left++;const px=cx+Math.cos(o.a)*o.r*st.gr,py=cy+Math.sin(o.a)*o.r*st.gr;x.beginPath();x.moveTo(cx,cy);x.lineTo(px,py);x.stroke();tuft(px,py);return}}
+     o.vx+=.012*st.wd*(.5+f*2);o.vy+=.005+Math.sin(t*.05+o.ph)*.01;o.vx*=.993;o.vy*=.99;o.x+=o.vx;o.y+=o.vy;if(o.x>W+8||o.x<-8||o.y>H+8||o.y<-12){o.gone=true;return}left++;x.fillStyle='#b9b9a0';x.fillRect(Math.round(o.x),Math.round(o.y)+1,1,3);tuft(o.x,o.y)});
+    if(!left&&st.ph==='s'&&st.gr>=1){st.ph='done';setPh('done')}}};
+  return h`<div><${Toy} key=${k} init=${init} frame=${frame} onDown=${(st,p,q)=>{st.wd=1;if(st.ph==='d')pluck(st,p,q,10);else st.tf=Math.max(st.tf,.5)}} onMove=${(st,p,q)=>{if(!st.dn)return;if(st.ph==='d')pluck(st,p,q,8);else{st.wd=Math.sign(st.vx)||st.wd;st.tf=Math.max(st.tf,clamp(Math.hypot(st.vx,st.vy)/3+.25))}}}/>
+   <p className="ef2" style=${{textAlign:'center',marginTop:10}}>${ph==='d'?'arrancale los pétalos con el dedo':ph==='s'?(mic==='on'?'micrófono activo: soplá fuerte':'soplá con el micrófono o pasá el dedo por encima'):'ya está, el viento se la llevó'}</p>
+   <div className="chips" style=${{justifyContent:'center'}}>${ph==='s'&&mic!=='on'&&h`<button className="chip" onClick=${()=>sr.current.startMic()}>usar micrófono</button>`}${ph==='done'&&h`<button className="chip on" onClick=${()=>{setK(k+1);setPh('d');setMic('off')}}>otra margarita</button>`}</div></div>`}
+function Burbujas(){const init=(W,H)=>({b:Array.from({length:6},(_,i)=>({x:20+i*20,y:30+(i%3)*25,vx:(Math.random()-.5)*.6,vy:0,r:7+Math.random()*5,h:i*55,cd:0}))});
+  const frame=(st,x,t,W,H)=>{x.clearRect(0,0,W,H);const B=st.b;
+   B.forEach(o=>{o.cd--;o.vy+=.012;o.x+=o.vx;o.y+=o.vy;o.vx*=.999;if(o.x<o.r){o.x=o.r;o.vx=Math.abs(o.vx)*.92}if(o.x>W-o.r){o.x=W-o.r;o.vx=-Math.abs(o.vx)*.92}if(o.y>H-o.r){o.y=H-o.r;o.vy=-Math.abs(o.vy)*.9}if(o.y<o.r){o.y=o.r;o.vy=Math.abs(o.vy)*.5}});
+   for(let i=0;i<B.length;i++)for(let j=B.length-1;j>i;j--){const a=B[i],b=B[j];if(a.cd>0||b.cd>0)continue;if(Math.hypot(a.x-b.x,a.y-b.y)<(a.r+b.r)*.8){const A=a.r*a.r,C=b.r*b.r;a.x=(a.x*A+b.x*C)/(A+C);a.y=(a.y*A+b.y*C)/(A+C);a.vx=(a.vx*A+b.vx*C)/(A+C);a.vy=(a.vy*A+b.vy*C)/(A+C);a.h=(a.h+b.h)/2;a.r=Math.sqrt(A+C);B.splice(j,1);pop(200)}}
+   B.forEach(o=>{x.fillStyle=`hsla(${o.h},80%,70%,.35)`;x.strokeStyle=`hsla(${o.h},90%,88%,.85)`;x.lineWidth=1;x.beginPath();x.arc(o.x,o.y,o.r,0,6.3);x.fill();x.stroke();x.fillStyle='#fff';x.fillRect(Math.round(o.x-o.r*.45),Math.round(o.y-o.r*.55),2,1);x.fillRect(Math.round(o.x-o.r*.55),Math.round(o.y-o.r*.4),1,2)})};
+  return h`<div><${Toy} init=${init} frame=${frame}
+   onDown=${(st,p,q)=>{st.mv=0;st.hit=st.b.find(o=>Math.hypot(o.x-p,o.y-q)<o.r+2)||null}}
+   onMove=${(st,p,q)=>{if(!st.dn)return;st.mv+=Math.hypot(st.vx,st.vy);if(st.hit){st.hit.x=p;st.hit.y=q;st.hit.vx=st.vx*.5;st.hit.vy=st.vy*.5}else st.b.forEach(o=>{if(Math.hypot(o.x-p,o.y-q)<o.r+8){o.vx+=st.vx*.08;o.vy+=st.vy*.08}})}}
+   onUp=${(st,p,q)=>{if(st.mv<3){const o=st.hit;if(o&&o.r>4.5&&st.b.length<22){const r=o.r/Math.SQRT2;o.r=r;o.vx-=.7;o.cd=45;st.b.push({x:o.x+r*1.2,y:o.y,vx:o.vx+1.4,vy:o.vy-.3,r,h:o.h+25,cd:45});pop(660)}else if(!o&&st.b.length<22){st.b.push({x:p,y:q,vx:0,vy:0,r:6,h:Math.random()*360,cd:20});pop(440)}}st.hit=null}}/>
+   <p className="ef2" style=${{textAlign:'center',marginTop:10}}>tocá una burbuja para dividirla, arrastrá para empujar, y si chocan se funden</p></div>`}
+function Arena(){const[m,setM]=useState('c'),sr=useRef(),C=['#ffd27a','#f4a79c','#9db0ff','#7fd9bd','#fff6d6'];
+  const init=(W,H)=>{const pc=document.createElement('canvas');pc.width=W;pc.height=H;const st={pc,pcx:pc.getContext('2d'),hm:new Array(W).fill(0),g:[]};sr.current=st;return st};
+  const frame=(st,x,t,W,H)=>{x.clearRect(0,0,W,H);const{hm,g,pcx}=st;
+   if(st.dn&&m==='c')for(let i=0;i<3;i++)g.push({x:st.px+(Math.random()-.5)*5,y:st.py,vx:(Math.random()-.5)*.5,vy:Math.random()*.5,c:C[Math.random()*5|0]});
+   if(st.dn&&m==='r'){const c0=Math.round(st.px);for(let ix=Math.max(0,c0-6);ix<=Math.min(W-1,c0+6);ix++)if(hm[ix]>0&&Math.abs(st.py-(H-hm[ix]))<16&&Math.random()<.5){const y=H-hm[ix];pcx.clearRect(ix,y,1,1);hm[ix]--;g.push({x:ix,y:y-1,vx:st.vx*.15+(Math.random()-.5)*.8,vy:-1-Math.random()*1.5,c:C[Math.random()*5|0]})}}
+   for(let i=g.length-1;i>=0;i--){const o=g[i];o.vy=Math.min(2.4,o.vy+.12);o.x+=o.vx;o.y+=o.vy;o.vx*=.99;if(o.x<0||o.x>=W){o.x=clamp(o.x,0,W-1);o.vx*=-.3}const ix=Math.round(o.x);
+    if(o.y>=H-hm[ix]-1){let sx=ix,go=true,n=0;while(go&&n++<8){const dr=Math.random()<.5?-1:1;if(sx+dr>=0&&sx+dr<W&&hm[sx+dr]<hm[sx]-1)sx+=dr;else if(sx-dr>=0&&sx-dr<W&&hm[sx-dr]<hm[sx]-1)sx-=dr;else go=false}if(hm[sx]<H-6){pcx.fillStyle=o.c;pcx.fillRect(sx,H-hm[sx]-1,1,1);hm[sx]++}g.splice(i,1);continue}
+    x.fillStyle=o.c;x.fillRect(Math.round(o.x),Math.round(o.y),1,1)}
+   x.drawImage(st.pc,0,0)};
+  return h`<div><${Toy} init=${init} frame=${frame}/>
+   <div className="chips" style=${{justifyContent:'center'}}><button className=${'chip'+(m==='c'?' on':'')} onClick=${()=>setM('c')}>dejar caer</button><button className=${'chip'+(m==='r'?' on':'')} onClick=${()=>setM('r')}>revolver</button><button className="chip" onClick=${()=>{const s=sr.current;s.pcx.clearRect(0,0,140,130);s.hm.fill(0);s.g.length=0}}>vaciar</button></div>
+   <p className="ef2" style=${{textAlign:'center',marginTop:10}}>${m==='c'?'mantené el dedo y cae polvo de estrellas':'pasá el dedo por la pila para revolverla'}</p></div>`}
+function Perilla(){const[tg,setTg]=useState([false,true,false]),[kv,setKv]=useState(0),kR=useRef(0),dg=useRef(false),ref=useRef(),LC=['#ff6b6b','#ffd27a','#7fd9bd'];
+  const mv=e=>{if(!dg.current)return;const r=ref.current.getBoundingClientRect();let a=Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI+90;if(a>180)a-=360;a=clamp(a,-140,140);const v=Math.round(a/20)*20;if(v!==kR.current){kR.current=v;setKv(v);tick()}};
+  return h`<div className="pn nosw"><div className="tgs">${tg.map((on,i)=>h`<div key=${i} className="tgw"><i className=${'led'+(on?' on':'')} style=${{'--lc':LC[i]}}/><button className=${'tgl'+(on?' on':'')} onClick=${()=>{setTg(tg.map((z,j)=>j===i?!z:z));clack()}}><b/></button></div>`)}</div>
+   <div><div className="kn" ref=${ref} onPointerDown=${e=>{dg.current=true;try{e.currentTarget.setPointerCapture(e.pointerId)}catch(_){}mv(e)}} onPointerMove=${mv} onPointerUp=${()=>{dg.current=false}} onPointerCancel=${()=>{dg.current=false}}>${Array.from({length:15},(_,i)=>h`<span key=${i} className="kt" style=${{transform:`rotate(${-140+i*20}deg) translateY(-62px)`,opacity:-140+i*20<=kv?1:.3}}/>`)}<div className="kk" style=${{transform:`rotate(${kv}deg)`}}><span/></div></div>
+   <p className="dim" style=${{textAlign:'center'}}>${Math.round((kv+140)/280*100)}</p></div></div>`}
+function Escarcha(){const init=(W,H)=>{const nz=document.createElement('canvas');nz.width=W;nz.height=H;const n=nz.getContext('2d'),d=n.createImageData(W,H);for(let i=0;i<W*H;i++){const v=215+Math.random()*40|0;d.data.set([v,Math.min(255,v+8),255,150+Math.random()*80|0],i*4)}n.putImageData(d,0,0);return{nz,first:true}};
+  const frame=(st,x,t,W,H)=>{if(st.first){x.drawImage(st.nz,0,0);x.drawImage(st.nz,0,0);st.first=false}
+   if(t%5===0){x.globalAlpha=.07;x.drawImage(st.nz,0,0);x.globalAlpha=1}
+   if(st.dn){x.globalCompositeOperation='destination-out';x.lineCap='round';x.lineWidth=15;x.beginPath();x.moveTo(st.lx==null?st.px:st.lx,st.ly==null?st.py:st.ly);x.lineTo(st.px,st.py);x.stroke();st.lx=st.px;st.ly=st.py;x.globalCompositeOperation='source-over'}else st.lx=null};
+  return h`<div><div className="frw"><div className="frs"><${Mark} cls="frm"/></div><${Toy} init=${init} frame=${frame} cls="fro"/></div>
+   <p className="ef2" style=${{textAlign:'center',marginTop:10}}>frotá el vidrio con el dedo: se vuelve a empañar de a poco</p></div>`}
+function Chiches({say}){const[t,setT]=useState('f');return h`<div className="c"><div className="chips" style=${{marginTop:0}}>${[['f','Flor'],['b','Burbujas'],['a','Arena'],['p','Perilla'],['e','Escarcha']].map(([k,n])=>h`<button key=${k} className=${'chip'+(t===k?' on':'')} onClick=${()=>setT(k)}>${n}</button>`)}</div>
+   <div style=${{marginTop:12}}>${t==='f'?h`<${Flor} say=${say}/>`:t==='b'?h`<${Burbujas}/>`:t==='a'?h`<${Arena}/>`:t==='p'?h`<${Perilla}/>`:h`<${Escarcha}/>`}</div></div>`}
+function Ocio({say}){const[t,setT]=useState('d');return h`<div><h1 style=${{fontSize:'2rem'}}>Ocio</h1><div className="chips" style=${{marginTop:12}}><button className=${'chip'+(t==='d'?' on':'')} onClick=${()=>setT('d')}>dados</button><button className=${'chip'+(t==='s'?' on':'')} onClick=${()=>setT('s')}>solitario</button><button className=${'chip'+(t==='c'?' on':'')} onClick=${()=>setT('c')}>chiches</button></div>${t==='d'?h`<${Dados}/>`:t==='s'?h`<${Solitario} say=${say}/>`:h`<${Chiches} say=${say}/>`}</div>`}
 const Mark=({cls})=>h`<svg viewBox="0 0 16 16" className=${cls} shapeRendering="crispEdges"><g dangerouslySetInnerHTML=${{__html:DAISY}}/></svg>`;
 const Star=({cls})=>h`<svg viewBox="0 0 16 16" className=${(cls||'')+' pxs'} shapeRendering="crispEdges"><g dangerouslySetInnerHTML=${{__html:ART[17]}}/></svg>`;
 const Face=({i,rev})=>h`<${React.Fragment}><small className="rn">${ROM[i]}</small><svg viewBox="0 0 16 16" className="art px" shapeRendering="crispEdges"><g dangerouslySetInnerHTML=${{__html:ART[i]}}/></svg><b>${MAJ[i][0]}</b>${rev&&h`<small>invertida</small>`}<//>`;
