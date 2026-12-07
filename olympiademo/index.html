@@ -137,6 +137,22 @@ select.in option{background:#1c070c}
 .text-pink-300,.text-pink-400{color:var(--y)!important}
 .text-sky-300{color:var(--cy)!important}
 .nb .bg-red-500{background:var(--p)!important;color:#fff!important}
+
+/* ===== Escenario: modo sala apagada + capas teatrales (solo visual) ===== */
+:root{--bg:#0a0406}
+body{background-color:#0a0406;background-image:radial-gradient(ellipse 80% 45% at 50% -8%,#3a0b17 0,transparent 70%),repeating-linear-gradient(90deg,rgba(0,0,0,.3) 0 46px,rgba(255,255,255,.008) 46px 92px)}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+#kin{position:fixed;left:0;top:26%;z-index:-1;pointer-events:none;white-space:nowrap;font:800 clamp(160px,26vw,420px)/1 'Playfair Display',serif;color:transparent;-webkit-text-stroke:1px rgba(232,189,98,.13);will-change:transform;user-select:none}
+#spot{position:fixed;inset:0;z-index:45;pointer-events:none;opacity:0;transition:opacity .6s;background:radial-gradient(circle 240px at var(--sx,50%) var(--sy,50%),rgba(255,226,160,.07) 0,transparent 60%),radial-gradient(circle 300px at var(--sx,50%) var(--sy,50%),transparent 0,rgba(5,1,2,.55) 100%)}
+#spot.on{opacity:1}
+.ch{display:inline-block;transition:transform .18s ease-out,text-shadow .18s;will-change:transform}
+.wd{display:inline-block;white-space:nowrap}
+.gt.split{background:none!important;-webkit-text-fill-color:var(--y)!important;color:var(--y)}
+.curt{position:fixed;top:0;bottom:0;width:50.5%;z-index:58;pointer-events:none;transition:transform .42s cubic-bezier(.7,0,.3,1);background:repeating-linear-gradient(90deg,#5c0c1d 0 26px,#7d1228 26px 52px,#5c0c1d 52px 78px)}
+#cl{left:0;transform:translateX(-101%);border-right:3px solid var(--y);box-shadow:8px 0 30px #000a}
+#cr{right:0;transform:translateX(101%);border-left:3px solid var(--y);box-shadow:-8px 0 30px #000a}
+body.curtain #cl,body.curtain #cr{transform:none}
+@media(hover:none),(prefers-reduced-motion:reduce){#spot,#kin{display:none}.curt{display:none}}
 </style>
 </head>
 <body>
@@ -1039,6 +1055,60 @@ setInterval(() => { const b = $('swap'); if (swapPause || b.children.length < 2 
     window.addEventListener('appinstalled', () => $('btn-install').classList.add('hidden'));
     if (ios && !standalone) $('btn-install').classList.remove('hidden');
     window.installApp = async () => { if (dip) { dip.prompt(); await dip.userChoice; dip = null; $('btn-install').classList.add('hidden'); } else showToast("En Safari: Compartir → Agregar a inicio", "info"); };
+})();
+</script>
+
+<script>
+/* Capa escénica: solo efectos visuales, no toca la lógica de la app */
+(function(){
+  const RM = matchMedia('(prefers-reduced-motion:reduce)').matches, FINE = matchMedia('(hover:hover) and (pointer:fine)').matches;
+  const b = document.body, mk = (t,id,c) => { const e = document.createElement(t); if(id) e.id = id; if(c) e.className = c; b.appendChild(e); return e; };
+  let px = innerWidth/2, py = innerHeight/2;
+
+  /* humo / polvo en suspensión */
+  const cv = mk('canvas','fx'), x = cv.getContext('2d'); let W, H, P = [];
+  const size = () => { W = cv.width = Math.ceil(innerWidth/2); H = cv.height = Math.ceil(innerHeight/2); };
+  size(); addEventListener('resize', size);
+  for(let i=0;i<34;i++) P.push({x:Math.random(),y:Math.random(),r:30+Math.random()*80,vx:(Math.random()-.5)*.00006,vy:-.00004-Math.random()*.00008,a:.025+Math.random()*.04,h:Math.random()<.35?'232,189,98':'245,236,215'});
+  (function f(){ requestAnimationFrame(f); if(RM||document.hidden) return; x.clearRect(0,0,W,H);
+    for(const p of P){ p.x+=p.vx*16; p.y+=p.vy*16; if(p.y<-.2){p.y=1.2;p.x=Math.random()} if(p.x<-.2)p.x=1.2; if(p.x>1.2)p.x=-.2;
+      const g=x.createRadialGradient(p.x*W,p.y*H,0,p.x*W,p.y*H,p.r); g.addColorStop(0,`rgba(${p.h},${p.a})`); g.addColorStop(1,`rgba(${p.h},0)`); x.fillStyle=g; x.fillRect(p.x*W-p.r,p.y*H-p.r,p.r*2,p.r*2); } })();
+
+  /* palabra gigante que se desplaza con el scroll y se inclina con el cursor */
+  const kin = mk('div','kin'); kin.textContent = 'TEATRO OLYMPIA · TEATRO OLYMPIA · TEATRO OLYMPIA';
+  const moveKin = () => { kin.style.transform = `translateX(${-scrollY*.45 - px*.04}px) skewX(${(px/innerWidth-.5)*-8}deg)`; };
+  addEventListener('scroll', moveKin, {passive:true}); moveKin();
+
+  /* reflector */
+  const spot = mk('div','spot');
+  if(FINE && !RM){
+    addEventListener('pointermove', e => { px=e.clientX; py=e.clientY; spot.style.setProperty('--sx',px+'px'); spot.style.setProperty('--sy',py+'px'); spot.classList.add('on'); moveKin(); wave(); });
+    document.addEventListener('pointerleave', () => spot.classList.remove('on'));
+  }
+
+  /* tipografía cinética: las letras reaccionan al cursor */
+  const chars = [];
+  function split(el){
+    const walk = n => { [...n.childNodes].forEach(c => {
+      if(c.nodeType===3){ const fr=document.createDocumentFragment();
+        c.textContent.split(/(\s+)/).forEach(t => { if(!t) return; if(/^\s+$/.test(t)){ fr.appendChild(document.createTextNode(' ')); return; }
+          const w=document.createElement('span'); w.className='wd'; [...t].forEach(ch=>{ const s=document.createElement('span'); s.className='ch'; s.textContent=ch; w.appendChild(s); chars.push(s); }); fr.appendChild(w); });
+        c.replaceWith(fr);
+      } else if(c.nodeType===1){ if(c.classList.contains('gt')) c.classList.add('split'); walk(c); } }); };
+    walk(el);
+  }
+  document.querySelectorAll('.hero-t, #view-login h2').forEach(split);
+  let busy=false;
+  function wave(){ if(busy||!chars.length) return; busy=true; requestAnimationFrame(()=>{ busy=false;
+    for(const c of chars){ const r=c.getBoundingClientRect(); if(!r.width) continue;
+      const d=Math.hypot(r.left+r.width/2-px, r.top+r.height/2-py), k=Math.max(0,1-d/170);
+      c.style.transform = k>.02 ? `translateY(${-k*12}px) scale(${1+k*.28}) rotate(${(px-(r.left+r.width/2))*-.02*k}deg)` : '';
+      c.style.textShadow = k>.2 ? `0 0 ${k*18}px rgba(246,220,148,${k*.7})` : ''; } }); }
+
+  /* cambio de escenografía: telón entre secciones */
+  const cl=mk('div','cl','curt'), cr=mk('div','cr','curt');
+  document.addEventListener('click', e => { if(RM || !e.target.closest('#bottom-nav .nb')) return;
+    b.classList.add('curtain'); setTimeout(()=>b.classList.remove('curtain'), 460); }, true);
 })();
 </script>
 </body>
