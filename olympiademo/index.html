@@ -231,6 +231,7 @@ body.curtain #cl,body.curtain #cr{transform:none}
     <span id="pending-badge" class="absolute top-1 right-3 bg-red-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center hidden">0</span></button>
   <button onclick="switchView('scanner')" id="nav-scanner" class="nb hidden"><i class="fa-solid fa-qrcode"></i><span>Escanear</span></button>
   <button onclick="switchView('settings')" id="nav-settings" class="nb adm hidden"><i class="fa-solid fa-gear"></i><span>Ajustes</span></button>
+  <button onclick="switchView('seats')" id="nav-seats" class="nb adm hidden"><i class="fa-solid fa-chair"></i><span>Butacas</span></button>
 </nav>
 
 <main class="main" id="main"><div id="main-content">
@@ -418,6 +419,12 @@ body.curtain #cl,body.curtain #cr{transform:none}
         <button onclick="saveWAMessage()" class="btn2 w-full mt-2 py-3">Actualizar mensaje</button>
       </div>
     </div>
+  </div>
+
+  <!-- SEATS (demo, solo admin) -->
+  <div id="view-seats" class="view hidden fade-in">
+    <div class="ph"><h2>Selector de butacas</h2><p>Demo · vista desde arriba de la sala · 220 butacas</p></div>
+    <div id="seats-root"></div>
   </div>
 
   <!-- SCANNER -->
@@ -1199,11 +1206,11 @@ setInterval(() => { const b = $('swap'); if (swapPause || b.children.length < 2 
   const RM=matchMedia('(prefers-reduced-motion:reduce)').matches, t0=Date.now(), gl=document.getElementById('global-loader');
   /* El telón se abre solo cuando la persona lo toca (la app avisa cuando está lista) */
   let ready=false, want=false; const sub=gl&&gl.querySelector('.gl-sub'); if(sub) sub.textContent='Cargando…';
-  const go=()=>{ if(!gl||gl.classList.contains('open')) return; if(RM){gl.style.display='none';return;} gl.classList.add('open'); setTimeout(()=>gl.style.display='none',1600); };
-  const setReady=()=>{ ready=true; if(gl) gl.classList.add('ready'); if(sub) sub.textContent='Tocá para abrir el telón'; if(want) go(); };
+  const go=()=>{ if(!gl||gl.dataset.go) return; if(RM){gl.style.display='none';return;} gl.dataset.go='1'; if(window.PCurtain&&window.PCurtain.openLoader) window.PCurtain.openLoader(); else { gl.classList.add('open'); setTimeout(()=>gl.style.display='none',1600); } };
+  const setReady=()=>{ ready=true; if(gl) gl.classList.add('ready'); if(sub) sub.textContent='Tocá o arrastrá para abrir el telón'; if(want) go(); };
   window.openStageCurtain=setReady;
   setTimeout(()=>{ if(!ready) setReady(); },8000);
-  if(gl){ gl.addEventListener('click',()=>{ if(ready) go(); else { want=true; if(sub) sub.textContent='Un momento…'; } });
+  if(gl){ gl.addEventListener('click',()=>{ if(window.__plDrag) return; if(ready) go(); else { want=true; if(sub) sub.textContent='Un momento…'; } });
     addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&gl.style.display!=='none'){ e.preventDefault(); gl.click(); } }); }
   ['hero','view-login'].forEach(id=>{ const el=document.getElementById(id); if(!el) return;
     ['l','r'].forEach(k=>{ const d=document.createElement('div'); d.className='dr '+k; el.appendChild(d); }); });
@@ -1228,5 +1235,312 @@ setInterval(() => { const b = $('swap'); if (swapPause || b.children.length < 2 
     btn.firstElementChild.className='fa-solid '+(v.muted?'fa-volume-xmark':'fa-volume-high'); };
 })();
 </script>
+<style id="seats-css">
+#view-seats .st-wrap{display:grid;gap:16px;align-items:start}
+@media(min-width:1100px){#view-seats .st-wrap{grid-template-columns:minmax(0,1fr) 350px}}
+#view-seats .st-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
+#view-seats .st-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mut,#a9a4b3)}
+#view-seats .st-leg span{display:inline-flex;align-items:center;gap:6px}
+#view-seats .st-leg i{width:14px;height:12px;border-radius:4px;display:inline-block;border:1px solid}
+#view-seats .st-l-free{background:#4a1520;border-color:rgba(232,189,98,.6)}
+#view-seats .st-l-sel{background:#f6dc94;border-color:#fff3c4}
+#view-seats .st-l-occ{background:#241014;border-color:rgba(255,255,255,.14)}
+#view-seats .st-scroll{overflow:auto;border-radius:14px;border:1px solid rgba(232,189,98,.25);background:#0c0306;max-height:80vh}
+#view-seats .st-scroll svg{display:block;min-width:680px;width:100%;height:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#view-seats .st-note{font-size:11px;color:var(--mut,#a9a4b3);margin-top:10px;text-align:center}
+#view-seats .seat{cursor:pointer}
+#view-seats .seat .c{fill:#4a1520;stroke:rgba(232,189,98,.55);stroke-width:1.2;transition:fill .15s,stroke .15s}
+#view-seats .seat .b{fill:#6b1d2c;stroke:rgba(232,189,98,.35);stroke-width:1}
+#view-seats .seat:not(.occ):not(.sel):hover .c{fill:#7a2638;stroke:#fff}
+#view-seats .seat.occ{cursor:not-allowed}
+#view-seats .seat.occ .c{fill:#241014;stroke:rgba(255,255,255,.1)}
+#view-seats .seat.occ .b{fill:#2d171c;stroke:rgba(255,255,255,.06)}
+#view-seats .seat.sel .c{fill:#f6dc94;stroke:#fff3c4}
+#view-seats .seat.sel .b{fill:#d9a84e;stroke:#fff3c4}
+#view-seats .seat.sel{filter:drop-shadow(0 0 4px rgba(246,220,148,.75))}
+#view-seats .seat.act .c{stroke:#fff;stroke-width:2.4}
+#view-seats .seat .n{display:none;font:600 9px Jost,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:rgba(244,241,234,.6)}
+#view-seats .st-zoom .seat .n,#view-seats .seat.sel .n{display:block}
+#view-seats .seat.sel .n{fill:#2a0a12}
+#view-seats .seat.occ .n{display:none!important}
+#view-seats .rl{font:700 12px Jost,sans-serif;fill:rgba(232,189,98,.75);text-anchor:middle;dominant-baseline:central}
+#view-seats .st-chip{display:inline-flex;gap:6px;align-items:center;padding:5px 10px;border-radius:99px;border:1px solid rgba(232,189,98,.45);background:rgba(232,189,98,.1);color:var(--ink,#f4f1ea);font-size:12px;font-weight:700;cursor:pointer}
+#view-seats .st-chip.on{background:rgba(232,189,98,.3);border-color:#f6dc94}
+#view-seats .st-chip b{opacity:.65;font-weight:400;padding-left:2px}
+#view-seats #st-pov{width:100%;display:block;border-radius:12px;border:1px solid rgba(232,189,98,.3);background:#0a0305}
+#view-seats .st-info{font-size:13px;margin-top:10px;line-height:1.55}
+#view-seats .st-info b{color:var(--y,#e8bd62)}
+#view-seats .st-kpis{display:flex;gap:18px;font-size:12px;color:var(--mut,#a9a4b3);margin-top:8px;flex-wrap:wrap}
+#view-seats .st-kpis b{color:var(--ink,#f4f1ea);font-size:15px}
+#st-tip{position:fixed;z-index:80;pointer-events:none;background:#27090f;border:1px solid rgba(232,189,98,.5);color:#f4f1ea;font-size:12px;padding:4px 9px;border-radius:8px;display:none;white-space:nowrap}
+</style>
+<script>
+/* Demo: selector de butacas (solo admin). El plano se genera recién cuando el botón de admin queda visible. */
+(function(){
+  const nav=document.getElementById('nav-seats'); if(!nav) return;
+  let built=false;
+  const chk=()=>{ if(!built && !nav.classList.contains('hidden')){ built=true; build(); } };
+  new MutationObserver(chk).observe(nav,{attributes:true,attributeFilter:['class']}); chk();
+
+  function build(){
+    const root=document.getElementById('seats-root'); if(!root) return;
+    const LET='ABCDEFGHIJ', COUNTS=[18,18,20,20,22,22,22,24,26,28]; /* = 220 */
+    const SP=30, GAP=38, CX=500, Y0=232, RS=46, RC=1300, STY=147.5, M=0.01833;
+    const seats=[], byId={};
+    COUNTS.forEach((n,r)=>{
+      const side=Math.floor(n/4), cen=n-2*side, total=n*SP+2*GAP;
+      let x=CX-total/2+SP/2;
+      for(let k=0;k<n;k++){
+        if(k===side||k===side+cen) x+=GAP;
+        const dx=x-CX, s={id:LET[r]+(k+1),row:r,num:k+1,x,y:Y0+r*RS-dx*dx/(2*RC),rot:Math.atan(-dx/RC)*180/Math.PI};
+        seats.push(s); byId[s.id]=s; x+=SP;
+      }
+    });
+    let occ=new Set(), sel=[], act=null, seed=7, zoom=1;
+    const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+    const genOcc=()=>{ const r=mul(seed); occ=new Set(); seats.forEach(s=>{ if(r()<.2) occ.add(s.id); }); sel=sel.filter(i=>!occ.has(i)); if(act&&!sel.includes(act)) act=sel[sel.length-1]||null; };
+    genOcc();
+
+    let svg=`<svg id="st-svg" viewBox="0 0 1000 720" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="stg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a0f1a"/><stop offset="1" stop-color="#7a2236"/></linearGradient></defs>
+<rect x="6" y="6" width="988" height="708" rx="26" fill="#0c0306" stroke="rgba(232,189,98,.25)"/>
+<path d="M300 28 L700 28 L800 122 Q500 178 200 122 Z" fill="url(#stg)" stroke="#e8bd62" stroke-width="2"/>
+<path d="M300 28 L260 28 L150 122 L200 122 Z M700 28 L740 28 L850 122 L800 122 Z" fill="#1c070c" stroke="rgba(232,189,98,.5)"/>
+<text x="500" y="92" text-anchor="middle" font-family="Playfair Display,Georgia,serif" font-size="26" font-weight="700" letter-spacing="9" fill="#f6dc94">ESCENARIO</text>
+<polygon id="st-cone" points="" fill="rgba(232,189,98,.09)"/>
+<line id="st-line" x1="0" y1="0" x2="0" y2="0" stroke="#f6dc94" stroke-width="1.6" stroke-dasharray="6 6" visibility="hidden"/>
+<circle id="st-tgt" cx="500" cy="147.5" r="5" fill="#f6dc94" visibility="hidden"/>
+<text id="st-dist" x="0" y="0" text-anchor="middle" font-size="12" font-weight="700" fill="#f6dc94" visibility="hidden" style="paint-order:stroke;stroke:#0c0306;stroke-width:4px"></text>`;
+    COUNTS.forEach((n,r)=>{ const a=byId[LET[r]+1], b=byId[LET[r]+n];
+      svg+=`<text class="rl" x="${(a.x-30).toFixed(1)}" y="${a.y.toFixed(1)}">${LET[r]}</text><text class="rl" x="${(b.x+30).toFixed(1)}" y="${b.y.toFixed(1)}">${LET[r]}</text>`; });
+    seats.forEach(s=>{ svg+=`<g class="seat" data-id="${s.id}" transform="translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${s.rot.toFixed(2)})"><rect class="b" x="-11" y="6" width="22" height="7" rx="3"/><rect class="c" x="-10" y="-10" width="20" height="17" rx="5"/><text class="n" x="0" y="-1">${s.num}</text></g>`; });
+    svg+=`<text class="rl" x="500" y="700" style="font-size:11px;letter-spacing:.3em">▼ INGRESO ▼</text><text class="rl" x="70" y="700" style="font-size:10px;letter-spacing:.2em">SALIDA</text><text class="rl" x="930" y="700" style="font-size:10px;letter-spacing:.2em">SALIDA</text></svg>`;
+
+    root.innerHTML=`<div class="st-wrap">
+<div class="card">
+  <div class="st-bar">
+    <div class="st-leg"><span><i class="st-l-free"></i>Libre</span><span><i class="st-l-sel"></i>Elegida</span><span><i class="st-l-occ"></i>Ocupada</span></div>
+    <div style="display:flex;gap:6px;align-items:center"><button class="btn2" id="st-zo" title="Alejar"><i class="fa-solid fa-magnifying-glass-minus"></i></button><button class="btn2" id="st-zi" title="Acercar"><i class="fa-solid fa-magnifying-glass-plus"></i></button><button class="btn2" id="st-zr">Ajustar</button></div>
+  </div>
+  <div class="st-scroll" id="st-scroll">${svg}</div>
+  <p class="st-note">Vista desde arriba · el escenario está en la parte superior · tocá una butaca para elegirla o quitarla</p>
+</div>
+<div style="display:grid;gap:16px">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3 class="f font-bold">Tu selección</h3><span class="chip c-y" id="st-count">0</span></div>
+    <div id="st-chips" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;min-height:30px"></div>
+    <div class="st-kpis"><span><b>220</b> butacas</span><span><b id="st-free">0</b> libres</span><span><b id="st-occ">0</b> ocupadas</span></div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn2" id="st-clear"><i class="fa-solid fa-eraser mr-1"></i>Limpiar</button><button class="btn2" id="st-shuf"><i class="fa-solid fa-shuffle mr-1"></i>Mezclar ocupadas</button></div>
+  </div>
+  <div class="card">
+    <h3 class="f font-bold" style="margin-bottom:10px">Vista desde la butaca</h3>
+    <svg id="st-pov" viewBox="0 0 320 190"></svg>
+    <div class="st-info" id="st-info"></div>
+  </div>
+</div></div><div id="st-tip"></div>`;
+
+    const $=id=>document.getElementById(id), scroll=$('st-scroll'), svgEl=$('st-svg'), tip=$('st-tip');
+    seats.forEach(s=>{ s.el=svgEl.querySelector(`.seat[data-id="${s.id}"]`); });
+
+    function pov(s){
+      const W=320,H=190,F=112,EYE=1.15,HS=1,SW=5.5,SD=6,TP=6.5,OW=4.6;
+      if(!s) return `<rect width="${W}" height="${H}" fill="#0a0305" rx="10"/><text x="160" y="98" text-anchor="middle" fill="#9d8a73" font-size="12" font-family="Jost,sans-serif">Elegí una butaca para ver la vista</text>`;
+      const dx=(s.x-CX)*M, dz=Math.max((s.y-STY)*M,.8), cam={x:dx,y:.07*dz+EYE,z:-dz};
+      const yaw=Math.atan2(-cam.x,3-cam.z), c=Math.cos(yaw), sn=Math.sin(yaw);
+      const P=(X,Y,Z)=>{const x=X-cam.x,z=Z-cam.z,y=Y-cam.y;const zr=Math.max(x*sn+z*c,.25);return[W/2+F*(x*c-z*sn)/zr,H/2-F*y/zr,zr];};
+      const poly=(pts,fill,st)=>`<polygon points="${pts.map(p=>{const q=P(p[0],p[1],p[2]);return q[0].toFixed(1)+','+q[1].toFixed(1)}).join(' ')}" fill="${fill}"${st?` stroke="${st}" stroke-width="1"`:''}/>`;
+      let o=`<defs><linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b0a0f"/><stop offset="1" stop-color="#3a1119"/></linearGradient><linearGradient id="pf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3519"/><stop offset="1" stop-color="#8a5a30"/></linearGradient><radialGradient id="pl"><stop offset="0" stop-color="#f6dc94" stop-opacity=".5"/><stop offset="1" stop-color="#f6dc94" stop-opacity="0"/></radialGradient><clipPath id="pc"><rect width="${W}" height="${H}" rx="10"/></clipPath></defs><g clip-path="url(#pc)"><rect width="${W}" height="${H}" fill="#0a0305"/>`;
+      o+=poly([[-SW,HS,SD],[SW,HS,SD],[SW,TP,SD],[-SW,TP,SD]],'url(#pw)');
+      const lc=P(0,3.2,SD); o+=`<ellipse cx="${lc[0].toFixed(1)}" cy="${lc[1].toFixed(1)}" rx="${(F*4/lc[2]).toFixed(1)}" ry="${(F*2.6/lc[2]).toFixed(1)}" fill="url(#pl)"/>`;
+      o+=poly([[-SW,HS,0],[SW,HS,0],[SW,HS,SD],[-SW,HS,SD]],'url(#pf)');
+      o+=poly([[-SW,HS,0],[-SW,HS,SD],[-SW,TP,SD],[-SW,TP,0]],'#2a0b12','rgba(232,189,98,.25)');
+      o+=poly([[SW,HS,0],[SW,HS,SD],[SW,TP,SD],[SW,TP,0]],'#2a0b12','rgba(232,189,98,.25)');
+      [-1.2,1.1].forEach(X=>{ const f=P(X,HS,3.2), t=P(X,HS+1.7,3.2), h=f[1]-t[1]; if(h<2) return; const hr=h*.075, w=h*.3;
+        o+=`<rect x="${(f[0]-w/2).toFixed(1)}" y="${(t[1]+hr*2).toFixed(1)}" width="${w.toFixed(1)}" height="${(h-hr*2).toFixed(1)}" rx="${(w/3).toFixed(1)}" fill="#0a0305" stroke="rgba(246,220,148,.55)"/><circle cx="${f[0].toFixed(1)}" cy="${(t[1]+hr).toFixed(1)}" r="${hr.toFixed(1)}" fill="#0a0305" stroke="rgba(246,220,148,.55)"/>`; });
+      o+=poly([[-6.4,0,0],[6.4,0,0],[6.4,HS,0],[-6.4,HS,0]],'#2a0b12','rgba(232,189,98,.6)');
+      o+=poly([[-6.4,HS,0],[-OW,HS,0],[-OW,7.2,0],[-6.4,7.2,0]],'#1c070c','rgba(232,189,98,.5)');
+      o+=poly([[OW,HS,0],[6.4,HS,0],[6.4,7.2,0],[OW,7.2,0]],'#1c070c','rgba(232,189,98,.5)');
+      o+=poly([[-6.4,5.4,0],[6.4,5.4,0],[6.4,7.2,0],[-6.4,7.2,0]],'#1c070c','rgba(232,189,98,.5)');
+      if(s.row>0) for(let i=0;i<3;i++){ const x=((s.num*67+i*131)%300)+10; o+=`<circle cx="${x}" cy="${H-6}" r="17" fill="#050203"/><ellipse cx="${x}" cy="${H+14}" rx="34" ry="24" fill="#050203"/>`; }
+      return o+`</g>`;
+    }
+    function info(s){
+      if(!s) return `<span style="color:var(--mut)">Elegí una butaca en el plano. La última que toques es la que se usa para la vista.</span>`;
+      const dx=(s.x-CX)*M, dz=(s.y-STY)*M, d=Math.hypot(dx,dz), ang=Math.round(Math.atan(Math.abs(dx)/dz)*180/Math.PI);
+      const lado=Math.abs(dx)<.6?'centrada':(dx<0?'a la izquierda':'a la derecha');
+      let q; if(s.row<=1) q='Muy cerca: vas a mirar hacia arriba y el escenario te desborda.'; else if(ang>35) q='Vista lateral: parte del escenario queda de costado.'; else if(d>8.5) q='Más lejos, pero con panorámica completa.'; else if(ang<=14&&d>=3.5) q='Vista frontal, muy buena.'; else q='Buena visión del escenario.';
+      return `<b>Fila ${LET[s.row]} · Butaca ${s.num}</b><br>A ${d.toFixed(1).replace('.',',')} m del escenario · ${lado}${Math.abs(dx)<.6?'':' ('+ang+'°)'}<br><span style="color:var(--mut)">${q}</span>`;
+    }
+    function paint(){
+      seats.forEach(s=>{ const e=s.el; e.classList.toggle('occ',occ.has(s.id)); e.classList.toggle('sel',sel.includes(s.id)); e.classList.toggle('act',act===s.id); });
+      const a=act&&byId[act], cone=$('st-cone'), ln=$('st-line'), tg=$('st-tgt'), ds=$('st-dist');
+      if(a){ cone.setAttribute('points',`${a.x.toFixed(1)},${(a.y-8).toFixed(1)} 200,122 800,122`);
+        ln.setAttribute('x1',a.x.toFixed(1)); ln.setAttribute('y1',(a.y-12).toFixed(1)); ln.setAttribute('x2',500); ln.setAttribute('y2',147.5);
+        const d=Math.hypot((a.x-CX)*M,(a.y-STY)*M); ds.setAttribute('x',((a.x+500)/2+(a.x<500?-26:26)).toFixed(1)); ds.setAttribute('y',((a.y+147.5)/2).toFixed(1)); ds.textContent=d.toFixed(1).replace('.',',')+' m';
+        [ln,tg,ds].forEach(e=>e.setAttribute('visibility','visible')); }
+      else { cone.setAttribute('points',''); [ln,tg,ds].forEach(e=>e.setAttribute('visibility','hidden')); }
+      $('st-count').textContent=sel.length; $('st-free').textContent=seats.length-occ.size; $('st-occ').textContent=occ.size;
+      $('st-chips').innerHTML=sel.length?sel.map(i=>`<span class="st-chip${i===act?' on':''}" data-chip="${i}">${i}<b data-del="${i}">✕</b></span>`).join(''):`<span style="font-size:12px;color:var(--mut)">Todavía no elegiste butacas.</span>`;
+      $('st-pov').innerHTML=pov(a); $('st-info').innerHTML=info(a);
+    }
+    svgEl.addEventListener('click',e=>{ const g=e.target.closest('.seat'); if(!g) return; const id=g.dataset.id; if(occ.has(id)) return;
+      if(sel.includes(id)){ sel=sel.filter(i=>i!==id); if(act===id) act=sel[sel.length-1]||null; } else { sel.push(id); act=id; } paint(); });
+    svgEl.addEventListener('pointermove',e=>{ const g=e.target.closest('.seat'); if(!g){ tip.style.display='none'; return; } const s=byId[g.dataset.id];
+      tip.textContent=`Fila ${LET[s.row]} · Butaca ${s.num}${occ.has(s.id)?' · ocupada':''}`; tip.style.display='block'; tip.style.left=(e.clientX+12)+'px'; tip.style.top=(e.clientY-34)+'px'; });
+    svgEl.addEventListener('pointerleave',()=>{ tip.style.display='none'; });
+    $('st-chips').addEventListener('click',e=>{ const d=e.target.closest('[data-del]'), c=e.target.closest('[data-chip]');
+      if(d){ const id=d.dataset.del; sel=sel.filter(i=>i!==id); if(act===id) act=sel[sel.length-1]||null; paint(); }
+      else if(c){ act=c.dataset.chip; paint(); } });
+    $('st-clear').onclick=()=>{ sel=[]; act=null; paint(); };
+    $('st-shuf').onclick=()=>{ seed=(seed*7919+13)%100003; genOcc(); paint(); };
+    const Z=[1,1.3,1.7,2.2], setZ=i=>{ zoom=Math.max(0,Math.min(Z.length-1,i)); svgEl.style.width=(Z[zoom]*100)+'%'; scroll.classList.toggle('st-zoom',Z[zoom]>=1.7); };
+    $('st-zi').onclick=()=>setZ(zoom+1); $('st-zo').onclick=()=>setZ(zoom-1); $('st-zr').onclick=()=>{ setZ(0); scroll.scrollTo(0,0); };
+    setZ(0); paint();
+  }
+})();
+</script>
+
+<style id="pc-css">
+.pc-on{transition:none!important;transform:none!important;animation:none!important;background:none!important;box-shadow:none!important;border-color:transparent!important}
+.dr.pc-on{overflow:hidden}
+.pc-s{position:absolute;top:0;bottom:0;box-sizing:content-box;transform-origin:50% 0;will-change:transform;pointer-events:none}
+.pc-s::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:var(--pl,.35);background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(0,0,0,0) 42%,rgba(255,214,150,.07) 68%,rgba(0,0,0,.3))}
+#global-loader{touch-action:none}
+</style>
+<script>
+/* Telones con físicas: cada telón es una cadena de tiras con resorte, inercia y amortiguación */
+(function(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  try{
+  const clamp=(v,a,b)=>v<a?a:v>b?b:v, sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+  const all=new Set(), hooks=new Set(); let raf=0, tl=0;
+  const wake=()=>{ if(!raf){ tl=performance.now(); raf=requestAnimationFrame(tick); } };
+  function tick(now){
+    raf=0; const dt=Math.min(.05,Math.max(.001,(now-tl)/1000)), t=now/1000; tl=now;
+    hooks.forEach(h=>{ if(h(dt,t)===false) hooks.delete(h); });
+    let any=hooks.size>0;
+    all.forEach(c=>{ if(c.update(dt,t)) any=true; });
+    if(any) raf=requestAnimationFrame(tick);
+  }
+
+  class C{
+    constructor(el,side,p){
+      this.el=el; this.dir=side==='l'?1:-1;
+      this.p=Object.assign({n:12,cmin:.07,push:1,K:30,z:.3,coup:14,idle:0,skew:.008,start:0},p);
+      const cs=getComputedStyle(el), n=this.p.n;
+      this.bg=cs.backgroundImage; this.shadow=cs.boxShadow==='none'?'':cs.boxShadow;
+      this.bw=parseFloat(side==='l'?cs.borderRightWidth:cs.borderLeftWidth)||0;
+      el.classList.add('pc-on');
+      this.strips=[]; this.ph=[];
+      for(let i=0;i<n;i++){ const s=document.createElement('b'); s.className='pc-s'; el.appendChild(s); this.strips.push(s); this.ph.push(Math.random()*6.28); }
+      this.x=new Float32Array(n); this.v=new Float32Array(n);
+      this.oin=this.p.start; this.prog=this.p.start; this.sleep=false; this.vis=true; this.W=0;
+      this.layout();
+      new ResizeObserver(()=>this.layout()).observe(el);
+      new IntersectionObserver(es=>{ this.vis=es[es.length-1].isIntersecting; if(this.vis) wake(); },{rootMargin:'120px'}).observe(el);
+      all.add(this); wake();
+    }
+    layout(){
+      const W=this.el.clientWidth, n=this.p.n; if(!W||W===this.W) return; this.W=W; const sw=this.sw=W/n;
+      this.push=this.p.push?W*.12+100:0;
+      this.strips.forEach((s,i)=>{ const u=i*sw, L=this.dir===1?u:W-u-sw;
+        s.style.left=L+'px'; s.style.width=(sw+1.5)+'px'; s.style.backgroundImage=this.bg; s.style.backgroundSize=W+'px 100%'; s.style.backgroundPosition=(-L)+'px 0';
+        if(i===n-1){ s.style.boxShadow=this.shadow; s.style.borderStyle='solid'; s.style.borderColor='var(--y,#e8bd62)';
+          s.style.borderWidth=this.dir===1?`0 ${this.bw}px 0 0`:`0 0 0 ${this.bw}px`; if(this.dir===-1) s.style.marginLeft=(-this.bw)+'px'; } });
+      for(let i=0;i<n;i++){ this.x[i]=this.target(i,this.oin); this.v[i]=0; }
+      this.sleep=false; this.apply(performance.now()/1000); wake();
+    }
+    target(i,o){ const c=1-(1-this.p.cmin)*o; return this.dir*i*this.sw*(c-1)-this.dir*this.push*sm(.5,1,o); }
+    setO(o){ this.oin=o; this.sleep=false; wake(); }
+    kick(imp){ for(let i=0;i<this.p.n;i++) this.v[i]+=imp*(.4+.6*i/(this.p.n-1)); this.sleep=false; wake(); }
+    update(dt,t){
+      if(!this.W) return false;
+      const idle=this.p.idle>0&&this.vis; if(this.sleep&&!idle) return false;
+      const n=this.p.n;
+      if(!this.sleep){
+        const sub=Math.ceil(dt/.008), h=dt/sub, K=this.p.K, z=this.p.z, cp=this.p.coup, x=this.x, v=this.v;
+        const T=[]; for(let i=0;i<n;i++) T[i]=this.target(i,this.oin);
+        for(let s=0;s<sub;s++){
+          for(let i=0;i<n;i++){ const k=K*(.45+.55*i/(n-1)), d=2*z*Math.sqrt(k);
+            let a=k*(T[i]-x[i])-d*v[i]; if(i>0) a+=cp*(x[i-1]-x[i]); if(i<n-1) a+=cp*(x[i+1]-x[i]); v[i]+=a*h; }
+          for(let i=0;i<n;i++) x[i]+=v[i]*h;
+        }
+        let e=0; for(let i=0;i<n;i++) e+=Math.abs(v[i])*.05+Math.abs(T[i]-x[i]);
+        if(e<.3){ for(let i=0;i<n;i++){ x[i]=T[i]; v[i]=0; } this.sleep=true; }
+        let sP=0,m=0; for(let i=1;i<n;i++){ const t1=this.target(i,1); if(t1){ sP+=clamp(x[i]/t1,0,1); m++; } } this.prog=m?sP/m:0;
+      }
+      this.apply(t);
+      return !this.sleep||idle;
+    }
+    apply(t){
+      const n=this.p.n, pl=(.3+.7*this.prog).toFixed(2);
+      for(let i=0;i<n;i++){ let sk=-clamp(this.v[i]*this.p.skew,-6,6); if(this.p.idle) sk+=this.p.idle*Math.sin(t*1.15+this.ph[i]);
+        const s=this.strips[i]; s.style.transform=`translate3d(${this.x[i].toFixed(2)}px,0,0) skewX(${sk.toFixed(2)}deg)`; s.style.setProperty('--pl',pl); }
+    }
+  }
+  const animate=(ms,fn)=>{ const t0=performance.now(); hooks.add(()=>{ const u=clamp((performance.now()-t0)/ms,0,1); fn(sm(0,1,u)); return u<1; }); wake(); };
+
+  /* 1) Telón de apertura: tocar = se abre despacio; arrastrar = lo abrís vos con la mano */
+  const gl=document.getElementById('global-loader');
+  if(gl && gl.style.display!=='none'){
+    const e1=gl.querySelector('.gl-l'), e2=gl.querySelector('.gl-r'), ctr=gl.querySelector('.gl-center'), beam=gl.querySelector('.gl-beam'), sub=gl.querySelector('.gl-sub');
+    if(e1&&e2){
+      const opt={n:18,K:26,z:.3,coup:12,idle:.45,skew:.008,push:1};
+      const a=new C(e1,'l',opt), b=new C(e2,'r',opt);
+      if(ctr) ctr.style.transition='none'; if(beam) beam.style.transition='none';
+      let mode='idle', dragP=0, p0=0, t0=0, T=6500, lastP=-1, drag=null;
+      const startAuto=p=>{ if(mode==='auto') return; mode='auto'; p0=p||0; t0=performance.now(); T=Math.max(3200,6500*(1-p0)); a.p.idle=b.p.idle=0; if(sub) sub.textContent='Abriendo el telón…'; wake(); };
+      window.PCurtain={ openLoader:()=>startAuto(dragP) };
+      hooks.add(()=>{
+        let p=0, u=0;
+        if(mode==='drag') p=dragP; else if(mode==='auto'){ u=clamp((performance.now()-t0)/T,0,1); p=p0+(1-p0)*sm(0,1,u); }
+        if(Math.abs(p-lastP)>1e-4){ lastP=p; a.setO(p); b.setO(p); }
+        const g=(a.prog+b.prog)/2;
+        if(ctr){ ctr.style.opacity=(1-sm(.06,.45,g)).toFixed(3); ctr.style.transform=`scale(${(1+.4*sm(.05,1,g)).toFixed(3)})`; }
+        if(beam) beam.style.opacity=(1-sm(.35,.95,g)).toFixed(3);
+        if(mode==='auto'&&u>=1&&((a.sleep&&b.sleep)||g>.995||performance.now()-t0>T+2500)){ gl.style.display='none'; all.delete(a); all.delete(b); return false; }
+        return true;
+      });
+      gl.addEventListener('pointerdown',e=>{ if(!gl.classList.contains('ready')||mode!=='idle') return; drag={x:e.clientX,on:false}; });
+      addEventListener('pointermove',e=>{ if(!drag) return; const dx=Math.abs(e.clientX-drag.x);
+        if(!drag.on&&dx>10){ drag.on=true; window.__plDrag=true; mode='drag'; gl.style.cursor='grabbing'; try{gl.setPointerCapture(e.pointerId)}catch(_){} }
+        if(drag.on) dragP=clamp((dx-10)/(innerWidth*.38),0,1); });
+      const up=()=>{ if(!drag) return; const was=drag.on; drag=null; gl.style.cursor='';
+        if(was){ setTimeout(()=>{ window.__plDrag=false; },0); if(dragP>.25) startAuto(dragP); else { mode='idle'; dragP=0; } } };
+      addEventListener('pointerup',up); addEventListener('pointercancel',up);
+    }
+  }
+
+  /* 2) Telón entre secciones: cierra y abre con inercia */
+  const sc=[document.getElementById('cl'),document.getElementById('cr')].filter(Boolean);
+  if(sc.length===2){
+    const o={n:14,K:170,z:.5,coup:60,push:1,start:1,skew:.004};
+    const cs=[new C(sc[0],'l',o), new C(sc[1],'r',o)];
+    new MutationObserver(()=>{ const closed=document.body.classList.contains('curtain'); cs.forEach(c=>c.setO(closed?0:1)); }).observe(document.body,{attributes:true,attributeFilter:['class']});
+  }
+
+  /* 3) Drapes laterales: viento permanente, se juntan al pasar el mouse y reaccionan al movimiento */
+  const drapes=[...document.querySelectorAll('.dr')].map(el=>({el,c:new C(el,el.classList.contains('l')?'l':'r',{n:6,cmin:.5,push:0,K:16,z:.18,coup:10,idle:1.1,skew:.02})}));
+  new Set(drapes.map(d=>d.el.parentElement)).forEach(par=>{
+    const mine=drapes.filter(d=>d.el.parentElement===par);
+    par.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse') mine.forEach(d=>d.c.setO(1)); });
+    par.addEventListener('pointerleave',()=>mine.forEach(d=>d.c.setO(0)));
+    par.addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse') return;
+      mine.forEach(d=>{ const r=d.el.getBoundingClientRect(), cx=(r.left+r.right)/2, f=1-clamp(Math.abs(e.clientX-cx)/220,0,1);
+        if(f>0) d.c.kick(clamp(e.movementX||0,-30,30)*6*f); }); });
+  });
+
+  /* 4) Cortinas de las fotos: se abren despacio cuando entran en pantalla */
+  document.querySelectorAll('.rv').forEach(rv=>{
+    const l=rv.querySelector('i.cl'), r=rv.querySelector('i.cr'); if(!l||!r) return;
+    const o={n:8,K:22,z:.28,coup:10,idle:0,skew:.008,push:1};
+    const a=new C(l,'l',o), b=new C(r,'r',o); let done=false;
+    const go=()=>{ if(done||!rv.classList.contains('in')) return; done=true; animate(3400,p=>{ a.setO(p); b.setO(p); }); };
+    new MutationObserver(go).observe(rv,{attributes:true,attributeFilter:['class']}); go();
+  });
+  }catch(err){ console.warn('curtain physics',err); }
+})();
+</script>
+
 </body>
 </html>
