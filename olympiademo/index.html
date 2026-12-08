@@ -575,7 +575,7 @@ body.curtain #cl,body.curtain #cr{transform:none}
 #aventurhadas h3{font-size:clamp(30px,5vw,52px);line-height:.95;letter-spacing:-.045em}
 
 /* ---------- 17. ACCESIBILIDAD / RENDIMIENTO ---------- */
-@media(hover:none),(prefers-reduced-motion:reduce){#spot,#kin{display:none}.curt{display:none}}
+@media(hover:none),(prefers-reduced-motion:reduce){#spot,#kin{display:none}}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
   body::after{display:none}
@@ -585,6 +585,76 @@ body.curtain #cl,body.curtain #cr{transform:none}
   .card{padding:18px}
   .hero-in{padding-top:36px;padding-bottom:36px}
   .swap{height:200px;margin-left:0}
+}
+
+/* ===== MAPA DE SALA + VISTA DESDE LA BUTACA ===== */
+#checkout-modal .sheet{max-width:760px}
+#seatmap{margin:18px 0 22px;border-top:1px solid var(--line);padding-top:18px}
+.sm-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sm-pick{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.1em;color:var(--mut);transition:color .3s}
+.sm-pick.on{color:var(--gold);text-shadow:0 0 18px rgba(243,213,141,.5)}
+
+.sm-view{position:relative;overflow:hidden;border:1px solid var(--line-s);border-radius:4px;aspect-ratio:16/9;background:#000;margin-bottom:16px}
+.sm-stageimg{position:absolute;inset:0;background:center 42%/cover no-repeat;transform:scale(1.1);transition:transform 1.1s cubic-bezier(.22,1,.36,1),filter .8s;transform-origin:50% 38%;will-change:transform}
+.sm-vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 80% 70% at 50% 45%,transparent 35%,rgba(2,1,2,.86) 100%)}
+.sm-cap{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:26px 14px 11px;font-family:Syne,Jost,sans-serif;font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--champagne);background:linear-gradient(transparent,rgba(5,3,4,.92));transition:color .3s}
+.sm-cap.flash{color:var(--gold);text-shadow:0 0 16px rgba(243,213,141,.6)}
+
+.sm-scroll{overflow-x:auto;scrollbar-width:thin;padding-bottom:6px}
+.sm-inner{min-width:430px}
+.sm-stage{
+  height:30px;margin:0 26px 18px;border-radius:0 0 60% 60%/0 0 100% 100%;
+  background:linear-gradient(180deg,rgba(243,213,141,.5),rgba(243,213,141,.05));
+  display:grid;place-items:center;
+}
+.sm-stage span{font-family:Syne,Jost,sans-serif;font-size:9px;font-weight:700;letter-spacing:.42em;color:#2b0d06}
+.sm-rows{display:grid;gap:5px}
+.sm-row{display:flex;align-items:center;justify-content:center;gap:3px}
+.sm-row>b{width:16px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--mut);flex:none}
+.sm-aisle{width:14px;flex:none}
+.sm-seat{
+  width:15px;height:13px;flex:none;border-radius:3px 3px 1px 1px;
+  border:1px solid rgba(243,213,141,.4);background:rgba(243,213,141,.07);
+  transition:transform .18s var(--ease),background .22s,border-color .22s,box-shadow .22s;
+}
+.sm-seat:hover:not(:disabled){transform:translateY(-3px) scale(1.18);background:rgba(243,213,141,.3);box-shadow:0 0 14px rgba(243,213,141,.5)}
+.sm-seat.sel{background:var(--g);border-color:#fff3d0;box-shadow:0 0 0 2px rgba(243,213,141,.35),0 0 22px rgba(243,213,141,.8);transform:translateY(-3px) scale(1.25)}
+.sm-seat.busy{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.1);cursor:not-allowed;opacity:.55}
+.sm-legend{display:flex;gap:16px;margin-top:12px;font-family:Syne,Jost,sans-serif;font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.sm-legend span{display:inline-flex;align-items:center;gap:6px}
+.sm-k{width:11px;height:10px;border-radius:2px;display:inline-block;border:1px solid rgba(243,213,141,.4);background:rgba(243,213,141,.07)}
+.sm-k.sel{background:var(--g);border-color:#fff3d0}
+.sm-k.busy{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12)}
+@media(max-width:560px){.sm-seat{width:13px;height:12px}.sm-inner{min-width:400px}}
+
+/* ===== TELÓN DE CAMBIO DE ESCENA (pesado) + golpe de luz ===== */
+.curt{transition:transform .95s cubic-bezier(.22,1,.36,1)}
+body.curtain .curt{transition:transform .42s cubic-bezier(.75,0,.3,1)}
+#stage-flash{
+  position:fixed;inset:0;z-index:57;pointer-events:none;opacity:0;transition:opacity .45s;
+  background:radial-gradient(ellipse 60% 50% at 50% 30%,rgba(255,240,200,.3),transparent 70%);
+}
+#stage-flash.on{opacity:1}
+@media(hover:none){.curt{display:block}}
+@media(prefers-reduced-motion:reduce){.curt,#stage-flash{display:none}}
+
+/* ===== Llamado a tocar el telón, bien visible ===== */
+.gl-sub{font-size:11px!important;padding:14px 26px;border:1px solid rgba(243,213,141,.45);border-radius:2px;background:rgba(5,3,4,.45);backdrop-filter:blur(4px)}
+#global-loader.ready .gl-sub{
+  font-size:13px!important;letter-spacing:.34em;color:#2b0d06;background:var(--g);border-color:transparent;
+  animation:cta 2.2s ease-in-out infinite;
+}
+@keyframes cta{0%,100%{box-shadow:0 0 0 0 rgba(243,213,141,.55),0 10px 30px -12px rgba(243,213,141,.6);transform:translateY(0)}50%{box-shadow:0 0 0 16px rgba(243,213,141,0),0 16px 40px -14px rgba(243,213,141,.75);transform:translateY(-3px)}}
+#global-loader.ready::after{
+  content:'';position:absolute;left:50%;bottom:9%;width:1px;height:46px;z-index:4;
+  background:linear-gradient(var(--gold),transparent);opacity:.6;animation:rope 3s ease-in-out infinite;transform-origin:top;
+}
+@keyframes rope{50%{transform:scaleY(1.3)}}
+/* reflector con aro visible */
+#spot::after{
+  content:'';position:absolute;left:var(--sx,50%);top:var(--sy,50%);width:300px;height:300px;margin:-150px 0 0 -150px;
+  border-radius:50%;border:1px solid rgba(243,213,141,.14);
+  box-shadow:0 0 60px rgba(243,213,141,.07) inset;
 }
 </style>
 </head>
@@ -1011,6 +1081,7 @@ function startListeners() {
         renderEvents(); renderSwap(); fillSel(); renderStats(); renderGuests(); fillGateSel(); fillOtpSel(); renderManager(); fillAtSel(); ready.e = 1; trySync();
     });
     onSnapshot(collection(db, "counts"), s => { cnt = {}; s.forEach(d => cnt[d.id] = d.data().n || 0); ready.c = 1; renderEvents(); renderManager(); trySync(); });
+    onSnapshot(collection(db, "seats"), s => { const m = {}; s.forEach(d => m[d.id] = d.data().taken || {}); window.__seats = m; if (window.onSeatsUpdate) window.onSeatsUpdate(); }, () => {});
     attachTickets();
 }
 function afterT() {
@@ -1039,7 +1110,8 @@ async function recalc(silent) {
     try { await b.commit(); if (!silent) showToast("Cupos recalculados", "success"); } catch (e) { console.error(e); if (!silent) showToast("Error al recalcular", "error"); }
 }
 window.recalc = recalc;
-async function dec(tid) { const t = tickets.find(x => x.id === tid); if (t && t.type !== 'guest' && t.status !== 'rejected') await setDoc(doc(db, 'counts', t.eventId + '_' + (t.typeId || 'general')), { n: increment(-1) }, { merge: true }); }
+async function dec(tid) { const t = tickets.find(x => x.id === tid); if (t && t.type !== 'guest' && t.status !== 'rejected') await setDoc(doc(db, 'counts', t.eventId + '_' + (t.typeId || 'general')), { n: increment(-1) }, { merge: true });
+    if (t && t.seat) await setDoc(doc(db, 'seats', t.eventId), { taken: { [t.seat]: null } }, { merge: true }).catch(() => {}); }
 async function verifyMP(pid, ref) {
     if (!pid) return false;
     try { const r = await fetch('https://api.mercadopago.com/v1/payments/' + encodeURIComponent(pid), { headers: { Authorization: `Bearer ${MP_ACCESS_TOKEN}` } }); const j = await r.json(); return j.status === 'approved' && String(j.external_reference) === ref; }
@@ -1173,6 +1245,7 @@ window.openCheckout = function(id) {
             <div class="flex-1 min-w-0"><p class="font-bold text-sm">${esc(t.name)}</p>${t.desc ? `<p class="text-[11px]" style="color:var(--mut)">${esc(t.desc)}</p>` : ''}</div>
             <div class="text-right"><p class="f font-bold">${money(t.price)}</p><p class="text-[10px]" style="color:var(--mut)">${l <= 0 ? 'Agotado' : 'Quedan ' + l}</p></div></label>`; }).join('');
     const first = $('type-list').querySelector('input:not(:disabled)'); first.checked = true; pickType(id, first.value);
+    if (window.mountSeats) window.mountSeats(id);
     $('checkout-modal').classList.remove('hidden');
 }
 window.pickType = (id, tid) => { const t = typesOf(events[id]).find(x => x.id === tid); $('buy-type-id').value = tid; $('buy-ev-price-val').value = t.price; $('modal-ev-price').textContent = money(t.price); };
@@ -1187,10 +1260,18 @@ $('buy-form').addEventListener('submit', async (e) => {
         const evId = $('buy-ev-id').value, ev = events[evId], ty = typesOf(ev).find(x => x.id === $('buy-type-id').value);
         if (tickets.filter(t => t.userId === currentUser.uid && t.eventId === evId && t.status !== 'rejected').length >= (ev.maxPer || 4)) throw new Error('LIMIT');
         if (ev.paused || isEnded(ev)) throw new Error('CLOSED');
-        await runTransaction(db, async tx => { const cr = doc(db, 'counts', evId + '_' + ty.id), sn = await tx.get(cr), n = sn.exists() ? sn.data().n || 0 : 0; if (n >= ty.stock) throw new Error('SOLD'); tx.set(cr, { n: n + 1 }); });
+        const seat = window.seatPicked ? window.seatPicked() : null;
+        if (window.seatsOn && window.seatsOn() && !seat) throw new Error('NOSEAT');
+        await runTransaction(db, async tx => {
+            const cr = doc(db, 'counts', evId + '_' + ty.id), sr = doc(db, 'seats', evId);
+            const sn = await tx.get(cr), ss = seat ? await tx.get(sr) : null;
+            const n = sn.exists() ? sn.data().n || 0 : 0; if (n >= ty.stock) throw new Error('SOLD');
+            if (seat) { const tk0 = (ss.exists() && ss.data().taken) || {}; if (tk0[seat]) throw new Error('SEATTAKEN'); tx.set(sr, { taken: { [seat]: currentUser.uid } }, { merge: true }); }
+            tx.set(cr, { n: n + 1 });
+        });
         const docRef = await addDoc(collection(db, "tickets"), {
             userId: currentUser.uid, userEmail: currentUser.email, eventId: evId, eventName: title,
-            typeId: ty.id, typeName: ty.name, price: ty.price, seed: rnd(24, 'abcdef0123456789'),
+            typeId: ty.id, typeName: ty.name, price: ty.price, seat: seat || null, seed: rnd(24, 'abcdef0123456789'),
             buyerName: $('buyer-name').value, buyerDNI: $('buyer-dni').value, status: 'pending', createdAt: serverTimestamp(), usedAt: null
         });
         const currentUrl = window.location.href.split('?')[0];
@@ -1206,7 +1287,8 @@ $('buy-form').addEventListener('submit', async (e) => {
         const mpResult = await mpResponse.json();
         if (mpResult.init_point) window.location.href = mpResult.init_point; else throw new Error("No se pudo generar el link de pago");
     } catch (error) {
-        showToast(error.message === 'LIMIT' ? "Alcanzaste el máximo de entradas por persona" : error.message === 'SOLD' ? "Ese tipo de entrada se agotó" : error.message === 'CLOSED' ? "Las ventas están cerradas" : "Error al procesar el pago", "error"); console.error(error);
+        showToast(error.message === 'LIMIT' ? "Alcanzaste el máximo de entradas por persona" : error.message === 'SOLD' ? "Ese tipo de entrada se agotó" : error.message === 'CLOSED' ? "Las ventas están cerradas" : error.message === 'NOSEAT' ? "Elegí tu butaca en el mapa de la sala" : error.message === 'SEATTAKEN' ? "Esa butaca la acaban de tomar, elegí otra" : "Error al procesar el pago", "error"); console.error(error);
+        if (error.message === 'SEATTAKEN' && window.clearSeat) window.clearSeat();
         btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-handshake"></i> Pagar con Mercado Pago';
     }
 });
@@ -1222,7 +1304,7 @@ function renderWallet() {
             : `<span class="chip c-g"><i class="fa-solid fa-check"></i> ${tk.type === 'guest' ? esc(tk.guestType) : 'VÁLIDA'}</span>`;
         return `<div class="card bglow tk ${dead ? 'opacity-50' : 'cursor-pointer'}" ${dead ? '' : `onclick="openQrModal('${tk.id}')"`}>
             <div class="min-w-0 flex-1"><h4 class="f font-bold leading-tight mb-1">${esc(tk.eventName)}</h4>
-            <p class="text-xs mb-3" style="color:var(--mut)">${esc(tk.buyerName)} • DNI ${esc(tk.buyerDNI)}${tk.typeName ? " • " + esc(tk.typeName) : ""}</p>${st}</div>
+            <p class="text-xs mb-3" style="color:var(--mut)">${esc(tk.buyerName)} • DNI ${esc(tk.buyerDNI)}${tk.typeName ? " • " + esc(tk.typeName) : ""}${tk.seat ? ' • Butaca ' + esc(tk.seat) : ''}</p>${st}</div>
             ${pend ? '<i class="fa-brands fa-whatsapp text-3xl text-green-500"></i>' : dead ? '' : `<div class="bg-white p-1 rounded-lg"><canvas id="qr-mini-${tk.id}" data-t="${tk.id}" data-s="64" width="64" height="64"></canvas></div>`}</div>`;
     }).join('');
     refreshQR(true);
@@ -1233,7 +1315,7 @@ window.openQrModal = function(id) {
     const tk = tickets.find(t => t.id === id); if (!tk) return;
     $('modal-ticket-event').textContent = tk.eventName.toUpperCase();
     $('modal-ticket-id').textContent = `ID: ${id.substring(0, 8).toUpperCase()}`;
-    $('modal-buyer-name-qr').textContent = tk.buyerName; $('modal-buyer-dni-qr').textContent = tk.buyerDNI;
+    $('modal-buyer-name-qr').textContent = tk.buyerName; $('modal-buyer-dni-qr').textContent = tk.buyerDNI + (tk.seat ? ' · Butaca ' + tk.seat : '');
     const evq = events[tk.eventId], mq = $('qr-map'); if (evq) { mq.href = mapsLink(evq); mq.classList.remove('hidden'); } else mq.classList.add('hidden');
     const badge = $('modal-status-badge'), wa = $('whatsapp-pending-actions'), cv = $('large-qr-canvas');
     const b = (c, t) => { badge.className = `chip ${c}`; badge.style.cssText = 'font-size:13px;padding:6px 14px'; badge.innerHTML = t; };
@@ -1878,6 +1960,183 @@ setInterval(() => { const b = $('swap'); if (swapPause || b.children.length < 2 
     requestAnimationFrame(function () { pending = false; decorate(); });
   });
   mo.observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+<script>
+/* =========================================================================
+   SALA OLYMPIA — selección de butaca + vista desde la butaca.
+   Se engancha a la compra por window.mountSeats / seatPicked / seatsOn.
+   ========================================================================= */
+(function () {
+  'use strict';
+  var ROWS = 'ABCDEFGHIJK'.split('');      // 11 filas
+  var PER = 20;                            // 20 butacas por fila = 220
+  var ZONES = { A: 'Platea VIP', B: 'Platea VIP', C: 'Platea VIP', D: 'Centro', E: 'Centro', F: 'Centro', G: 'Centro', H: 'Fondo', I: 'Fondo', J: 'Fondo', K: 'Fondo' };
+  var evId = null, picked = null, box = null, stageImg = '';
+
+  window.seatsOn = function () { return !!box && !box.classList.contains('hidden'); };
+  window.seatPicked = function () { return picked; };
+  window.clearSeat = function () { picked = null; paint(); };
+
+  function taken() {
+    var all = window.__seats || {};
+    return (evId && all[evId]) || {};
+  }
+
+  function build() {
+    if (box) return box;
+    var sheet = document.querySelector('#checkout-modal .sheet');
+    var form = document.getElementById('buy-form');
+    if (!sheet || !form) return null;
+    box = document.createElement('div');
+    box.id = 'seatmap';
+    box.innerHTML =
+      '<div class="sm-head"><p class="lb" style="margin:0">Elegí tu butaca</p><p class="sm-pick" id="sm-pick">Sin butaca</p></div>' +
+      '<div class="sm-view"><div class="sm-stageimg" id="sm-img"></div><div class="sm-vig"></div>' +
+      '<p class="sm-cap" id="sm-cap">Tocá una butaca para ver el escenario desde ahí</p></div>' +
+      '<div class="sm-scroll"><div class="sm-inner">' +
+      '<div class="sm-stage"><span>ESCENARIO</span></div>' +
+      '<div class="sm-rows" id="sm-rows"></div>' +
+      '</div></div>' +
+      '<div class="sm-legend"><span><i class="sm-k free"></i>Libre</span><span><i class="sm-k sel"></i>Tuya</span><span><i class="sm-k busy"></i>Ocupada</span></div>';
+    sheet.insertBefore(box, form);
+
+    var rows = box.querySelector('#sm-rows');
+    ROWS.forEach(function (r) {
+      var line = document.createElement('div');
+      line.className = 'sm-row';
+      line.innerHTML = '<b>' + r + '</b>';
+      for (var n = 1; n <= PER; n++) {
+        if (n === PER / 2 + 1) line.appendChild(Object.assign(document.createElement('span'), { className: 'sm-aisle' }));
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sm-seat';
+        b.dataset.id = r + n;
+        b.title = 'Fila ' + r + ' · butaca ' + n;
+        b.addEventListener('click', function () { choose(this.dataset.id); });
+        b.addEventListener('pointerenter', function () { preview(this.dataset.id, true); });
+        line.appendChild(b);
+      }
+      line.insertAdjacentHTML('beforeend', '<b>' + r + '</b>');
+      rows.appendChild(line);
+    });
+    return box;
+  }
+
+  function parse(id) {
+    var r = id[0], n = +id.slice(1);
+    return { row: r, n: n, ri: ROWS.indexOf(r), off: (n - (PER + 1) / 2) / (PER / 2) };
+  }
+
+  /* vista desde la butaca: la foto real de la sala, encuadrada según fila y butaca */
+  function preview(id, soft) {
+    var img = document.getElementById('sm-img'), cap = document.getElementById('sm-cap');
+    if (!img) return;
+    if (!stageImg) {
+      var g = document.querySelector('#view-proyectos .gal img');
+      stageImg = g ? g.getAttribute('src') : '';
+      if (stageImg) img.style.backgroundImage = 'url("' + stageImg + '")';
+    }
+    var p = parse(id), t = p.ri / (ROWS.length - 1);
+    var scale = (1.95 - 0.8 * t).toFixed(3);
+    var tx = (-p.off * (9 - 3.5 * t)).toFixed(2);
+    var ry = (-p.off * 7).toFixed(2);
+    img.style.transform = 'perspective(900px) rotateY(' + ry + 'deg) scale(' + scale + ') translateX(' + tx + '%)';
+    img.style.filter = 'brightness(' + (1.06 - t * 0.16).toFixed(2) + ') saturate(.95)';
+    var metros = (4 + p.ri * 1.15).toFixed(1).replace('.', ',');
+    var centro = Math.abs(p.off) < 0.22 ? 'centro' : (p.off < 0 ? 'lateral izquierdo' : 'lateral derecho');
+    cap.textContent = 'Fila ' + p.row + ' · butaca ' + p.n + ' · ' + ZONES[p.row] + ' · a ' + metros + ' m del escenario · ' + centro;
+    if (!soft) cap.classList.add('flash');
+    setTimeout(function () { cap.classList.remove('flash'); }, 500);
+  }
+
+  function choose(id) {
+    if (taken()[id]) return;
+    picked = (picked === id) ? null : id;
+    paint();
+    if (picked) preview(picked);
+  }
+
+  function paint() {
+    if (!box) return;
+    var tk = taken();
+    box.querySelectorAll('.sm-seat').forEach(function (b) {
+      var id = b.dataset.id;
+      b.classList.toggle('busy', !!tk[id]);
+      b.classList.toggle('sel', picked === id);
+      b.disabled = !!tk[id];
+    });
+    var lab = document.getElementById('sm-pick');
+    if (lab) {
+      lab.textContent = picked ? ('Fila ' + picked[0] + ' · butaca ' + picked.slice(1)) : 'Sin butaca';
+      lab.classList.toggle('on', !!picked);
+    }
+  }
+
+  window.onSeatsUpdate = function () {
+    if (picked && taken()[picked]) picked = null;
+    paint();
+  };
+
+  window.mountSeats = function (id) {
+    if (!build()) return;
+    evId = id; picked = null;
+    box.classList.remove('hidden');
+    paint();
+    var cap = document.getElementById('sm-cap');
+    if (cap) cap.textContent = 'Tocá una butaca para ver el escenario desde ahí';
+    var img = document.getElementById('sm-img');
+    if (img) img.style.transform = 'scale(1.1)';
+  };
+})();
+
+/* =========================================================================
+   COREOGRAFÍA DE ESCENA: telón pesado al cambiar de sección + revelado
+   ========================================================================= */
+(function () {
+  'use strict';
+  var RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var body = document.body, busy = false;
+
+  var flash = document.createElement('div');
+  flash.id = 'stage-flash';
+  body.appendChild(flash);
+
+  function reveal() {
+    var v = document.querySelector('.view:not(.hidden)');
+    if (!v) return;
+    var kids = v.querySelectorAll('.ph, .sec, .card, .hero, .gal, .grid3 > *, .grid4 > *');
+    var i = 0;
+    kids.forEach(function (k) {
+      if (k.dataset.rv === '1') return;
+      k.dataset.rv = '1';
+      k.style.animation = 'none';
+      k.style.opacity = '0';
+      k.style.transform = 'translateY(26px)';
+      k.style.clipPath = 'inset(0 0 100% 0)';
+      var d = Math.min(i++, 9) * 55;
+      setTimeout(function () {
+        k.style.transition = 'opacity .7s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.22,1,.36,1),clip-path .9s cubic-bezier(.22,1,.36,1)';
+        k.style.opacity = '1'; k.style.transform = 'none'; k.style.clipPath = 'inset(0 0 0 0)';
+        setTimeout(function () { k.style.clipPath = ''; k.style.transition = ''; k.dataset.rv = ''; }, 1000);
+      }, 40 + d);
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('#bottom-nav .nb')) return;
+    if (RM) { setTimeout(reveal, 30); return; }
+    if (busy) return;
+    busy = true;
+    body.classList.add('curtain');            // cierra rápido
+    setTimeout(function () {
+      flash.classList.add('on');              // golpe de luz detrás del telón
+      reveal();
+      setTimeout(function () { flash.classList.remove('on'); }, 420);
+      body.classList.remove('curtain');       // abre lento y pesado
+      setTimeout(function () { busy = false; }, 950);
+    }, 700);
+  }, true);
 })();
 </script>
 </body>
