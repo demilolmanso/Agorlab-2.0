@@ -656,6 +656,13 @@ body.curtain .curt{transition:transform .42s cubic-bezier(.75,0,.3,1)}
   border-radius:50%;border:1px solid rgba(243,213,141,.14);
   box-shadow:0 0 60px rgba(243,213,141,.07) inset;
 }
+
+.sm-hint{font-family:Syne,Jost,sans-serif;font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin-top:4px;transition:color .3s}
+.sm-hint.warn{color:#f09aa6}
+.sm-total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.sm-total span{font-family:Syne,Jost,sans-serif;font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
+.sm-total b{font-family:'Playfair Display',serif;font-size:26px;font-weight:800;color:var(--gold)}
+.sm-pick{max-width:60%;text-align:right}
 </style>
 </head>
 <body>
@@ -1039,8 +1046,10 @@ onAuthStateChanged(auth, async (user) => {
         if (mpStatus === 'approved' && ticketIdRef) {
             try {
                 if (!(await verifyMP(urlParams.get('payment_id'), ticketIdRef))) throw new Error('unverified');
-                await updateDoc(doc(db, "tickets", ticketIdRef), { status: 'paid', paidAt: serverTimestamp() });
-                showToast("¡Pago aprobado! Entrada generada.", "success");
+                const grupo = await getDocs(query(collection(db, "tickets"), where("userId", "==", user.uid), where("orderId", "==", ticketIdRef)));
+                if (grupo.empty) await updateDoc(doc(db, "tickets", ticketIdRef), { status: 'paid', paidAt: serverTimestamp() });
+                else await Promise.all(grupo.docs.filter(d => d.data().status === 'pending').map(d => updateDoc(d.ref, { status: 'paid', paidAt: serverTimestamp() })));
+                showToast(grupo.size > 1 ? `¡Pago aprobado! ${grupo.size} entradas generadas.` : "¡Pago aprobado! Entrada generada.", "success");
                 window.history.replaceState({}, document.title, window.location.pathname);
             } catch (e) { console.error("Error validando el ticket retornado", e); showToast("No pudimos verificar el pago. Si ya pagaste, enviá el comprobante por WhatsApp.", "error"); }
         }
@@ -1245,10 +1254,14 @@ window.openCheckout = function(id) {
             <div class="flex-1 min-w-0"><p class="font-bold text-sm">${esc(t.name)}</p>${t.desc ? `<p class="text-[11px]" style="color:var(--mut)">${esc(t.desc)}</p>` : ''}</div>
             <div class="text-right"><p class="f font-bold">${money(t.price)}</p><p class="text-[10px]" style="color:var(--mut)">${l <= 0 ? 'Agotado' : 'Quedan ' + l}</p></div></label>`; }).join('');
     const first = $('type-list').querySelector('input:not(:disabled)'); first.checked = true; pickType(id, first.value);
-    if (window.mountSeats) window.mountSeats(id);
+    if (window.mountSeats) {
+        const yaTiene = tickets.filter(t => t.userId === currentUser.uid && t.eventId === id && t.status !== 'rejected').length;
+        window.mountSeats(id, Math.max(0, (ev.maxPer || 4) - yaTiene), ts[0] ? ts[0].price : 0);
+    }
     $('checkout-modal').classList.remove('hidden');
 }
-window.pickType = (id, tid) => { const t = typesOf(events[id]).find(x => x.id === tid); $('buy-type-id').value = tid; $('buy-ev-price-val').value = t.price; $('modal-ev-price').textContent = money(t.price); };
+window.pickType = (id, tid) => { const t = typesOf(events[id]).find(x => x.id === tid); $('buy-type-id').value = tid; $('buy-ev-price-val').value = t.price; $('modal-ev-price').textContent = money(t.price);
+    if (window.seatsSetPrice) window.seatsSetPrice(t.price, leftT(id, t)); };
 window.closeCheckout = () => $('checkout-modal').classList.add('hidden');
 
 $('buy-form').addEventListener('submit', async (e) => {
@@ -1258,27 +1271,37 @@ $('buy-form').addEventListener('submit', async (e) => {
     const title = $('modal-ev-title').textContent, price = Number($('buy-ev-price-val').value);
     try {
         const evId = $('buy-ev-id').value, ev = events[evId], ty = typesOf(ev).find(x => x.id === $('buy-type-id').value);
-        if (tickets.filter(t => t.userId === currentUser.uid && t.eventId === evId && t.status !== 'rejected').length >= (ev.maxPer || 4)) throw new Error('LIMIT');
+        const seats = window.seatPicked ? window.seatPicked() : [];
+        const qty = Math.max(1, seats.length);
+        const yaTiene = tickets.filter(t => t.userId === currentUser.uid && t.eventId === evId && t.status !== 'rejected').length;
+        if (yaTiene + qty > (ev.maxPer || 4)) throw new Error('LIMIT');
         if (ev.paused || isEnded(ev)) throw new Error('CLOSED');
-        const seat = window.seatPicked ? window.seatPicked() : null;
-        if (window.seatsOn && window.seatsOn() && !seat) throw new Error('NOSEAT');
+        if (window.seatsOn && window.seatsOn() && !seats.length) throw new Error('NOSEAT');
         await runTransaction(db, async tx => {
             const cr = doc(db, 'counts', evId + '_' + ty.id), sr = doc(db, 'seats', evId);
-            const sn = await tx.get(cr), ss = seat ? await tx.get(sr) : null;
-            const n = sn.exists() ? sn.data().n || 0 : 0; if (n >= ty.stock) throw new Error('SOLD');
-            if (seat) { const tk0 = (ss.exists() && ss.data().taken) || {}; if (tk0[seat]) throw new Error('SEATTAKEN'); tx.set(sr, { taken: { [seat]: currentUser.uid } }, { merge: true }); }
-            tx.set(cr, { n: n + 1 });
+            const sn = await tx.get(cr), ss = seats.length ? await tx.get(sr) : null;
+            const n = sn.exists() ? sn.data().n || 0 : 0; if (n + qty > ty.stock) throw new Error('SOLD');
+            if (seats.length) {
+                const tk0 = (ss.exists() && ss.data().taken) || {}, add = {};
+                for (const sId of seats) { if (tk0[sId]) throw new Error('SEATTAKEN'); add[sId] = currentUser.uid; }
+                tx.set(sr, { taken: add }, { merge: true });
+            }
+            tx.set(cr, { n: n + qty });
         });
-        const docRef = await addDoc(collection(db, "tickets"), {
-            userId: currentUser.uid, userEmail: currentUser.email, eventId: evId, eventName: title,
-            typeId: ty.id, typeName: ty.name, price: ty.price, seat: seat || null, seed: rnd(24, 'abcdef0123456789'),
-            buyerName: $('buyer-name').value, buyerDNI: $('buyer-dni').value, status: 'pending', createdAt: serverTimestamp(), usedAt: null
-        });
+        const orderId = rnd(20, 'abcdefghijklmnopqrstuvwxyz0123456789');
+        for (let i = 0; i < qty; i++) {
+            await addDoc(collection(db, "tickets"), {
+                userId: currentUser.uid, userEmail: currentUser.email, eventId: evId, eventName: title,
+                typeId: ty.id, typeName: ty.name, price: ty.price, seat: seats[i] || null, orderId: orderId,
+                seed: rnd(24, 'abcdef0123456789'),
+                buyerName: $('buyer-name').value, buyerDNI: $('buyer-dni').value, status: 'pending', createdAt: serverTimestamp(), usedAt: null
+            });
+        }
         const currentUrl = window.location.href.split('?')[0];
         const preferenceData = {
-            items: [{ title: "Entrada - " + title + " · " + ty.name, quantity: 1, unit_price: price, currency_id: "ARS" }],
+            items: [{ title: "Entrada - " + title + " · " + ty.name + (seats.length ? " · Butacas " + seats.join(', ') : ""), quantity: qty, unit_price: price, currency_id: "ARS" }],
             back_urls: { success: currentUrl, failure: currentUrl, pending: currentUrl },
-            auto_return: "approved", external_reference: docRef.id
+            auto_return: "approved", external_reference: orderId
         };
         const mpResponse = await fetch("https://api.mercadopago.com/checkout/preferences", {
             method: "POST", headers: { "Authorization": `Bearer ${MP_ACCESS_TOKEN}`, "Content-Type": "application/json" },
@@ -1287,7 +1310,7 @@ $('buy-form').addEventListener('submit', async (e) => {
         const mpResult = await mpResponse.json();
         if (mpResult.init_point) window.location.href = mpResult.init_point; else throw new Error("No se pudo generar el link de pago");
     } catch (error) {
-        showToast(error.message === 'LIMIT' ? "Alcanzaste el máximo de entradas por persona" : error.message === 'SOLD' ? "Ese tipo de entrada se agotó" : error.message === 'CLOSED' ? "Las ventas están cerradas" : error.message === 'NOSEAT' ? "Elegí tu butaca en el mapa de la sala" : error.message === 'SEATTAKEN' ? "Esa butaca la acaban de tomar, elegí otra" : "Error al procesar el pago", "error"); console.error(error);
+        showToast(error.message === 'LIMIT' ? "Alcanzaste el máximo de entradas por persona" : error.message === 'SOLD' ? "Ese tipo de entrada se agotó" : error.message === 'CLOSED' ? "Las ventas están cerradas" : error.message === 'NOSEAT' ? "Elegí tus butacas en el mapa de la sala" : error.message === 'SEATTAKEN' ? "Una de esas butacas la acaban de tomar, elegí otra" : "Error al procesar el pago", "error"); console.error(error);
         if (error.message === 'SEATTAKEN' && window.clearSeat) window.clearSeat();
         btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-handshake"></i> Pagar con Mercado Pago';
     }
@@ -1964,84 +1987,90 @@ setInterval(() => { const b = $('swap'); if (swapPause || b.children.length < 2 
 </script>
 <script>
 /* =========================================================================
-   SALA OLYMPIA — mini render 3D de la sala.
-   La cámara se ubica en la butaca elegida (altura de ojos sentado) y mira
-   al escenario, así la perspectiva es real y no un recorte de la foto.
+   SALA OLYMPIA — mini render 3D con cámara real en la butaca.
+   La cámara gira hacia el escenario, así que la pantalla y el escenario se
+   ven en escorzo (más angostos) desde los laterales, como en la realidad.
    Modelado a partir de las fotos del teatro. Solo visual.
    ========================================================================= */
 window.OlympiaStage = (function () {
   'use strict';
 
-  /* --- medidas de la sala (metros) --- */
   var HALL = {
-    halfW: 6.2,          // medio ancho
-    depth: 16.5,         // fondo
-    ceil: 4.35,          // altura del cielorraso
-    stageZ: 1.9,         // borde del escenario
-    stageH: 0.62,        // alto del escenario
+    halfW: 6.2, depth: 16.5, ceil: 4.35,
+    stageZ: 1.9, stageH: 0.62,
     screenW: 5.1, screenH: 2.35, screenY: 1.32,
-    rowZ0: 4.0, rowGap: 0.95,   // fila A y separación
+    rowZ0: 4.0, rowGap: 0.95,
     seatGap: 0.55, aisle: 0.6,
-    rise: 0.05,          // pendiente de la platea
-    eye: 1.17            // ojos sentado sobre el piso
+    rise: 0.05, eye: 1.17,
+    fov: 62
   };
+  var NEAR = 0.25;
 
   function floorY(z) { return z > HALL.rowZ0 ? (z - HALL.rowZ0) * HALL.rise : 0; }
-
   function seatX(n, per) {
     var half = per / 2;
-    return n <= half
-      ? -(HALL.aisle + (half - n + 0.5) * HALL.seatGap)
-      : (HALL.aisle + (n - half - 1 + 0.5) * HALL.seatGap);
+    return n <= half ? -(HALL.aisle + (half - n + 0.5) * HALL.seatGap)
+                     : (HALL.aisle + (n - half - 1 + 0.5) * HALL.seatGap);
   }
   function rowZ(ri) { return HALL.rowZ0 + ri * HALL.rowGap; }
 
-  /* --- cámara --- */
-  function makeCam(W, H, cx, cz) {
-    var f = (0.5 * W) / Math.tan((64 * Math.PI / 180) / 2);
-    var ey = floorY(cz) + HALL.eye;
-    /* la cabeza se gira hacia el escenario: se simula con desplazamiento de
-       lente, así las verticales no se deforman y la perspectiva sigue siendo real */
-    var dS = Math.max(1.2, cz - 0.12);
-    var ox = W / 2 + cx * f / dS * 0.92;
-    var vk = Math.min(0.7, 0.26 + 1.25 / dS);   // de cerca se levanta más la vista
-    var oy = H * 0.52 + ((HALL.screenY + HALL.screenH / 2) - ey) * f / dS * vk;
-    return {
-      W: W, H: H, f: f, x: cx, y: ey, z: cz,
-      ox: ox, oy: oy,
-      /* proyecta un punto del mundo; z menor = más cerca del escenario */
-      p: function (x, y, z) {
-        var d = this.z - z;                       // distancia hacia adelante
-        if (d < 0.05) d = 0.05;
-        var s = this.f / d;
-        return [this.ox + (x - this.x) * s, this.oy - (y - this.y) * s, d, s];
-      }
-    };
+  /* ---------- cámara con giro real hacia el escenario ---------- */
+  function Cam(W, H, cx, cz) {
+    this.W = W; this.H = H;
+    this.f = (0.5 * W) / Math.tan((HALL.fov * Math.PI / 180) / 2);
+    this.x = cx; this.z = cz; this.y = floorY(cz) + HALL.eye;
+    var ut = -cx, wt = Math.max(0.8, cz - 0.6);
+    this.yaw = Math.atan2(ut, wt);               // la cabeza mira al centro del escenario
+    this.cos = Math.cos(this.yaw); this.sin = Math.sin(this.yaw);
+    /* la inclinación vertical se resuelve con desplazamiento de lente:
+       así las verticales no se deforman, como cuando uno levanta la vista */
+    var dS = Math.max(1.2, Math.hypot(cx, cz - 0.6));
+    var vk = Math.min(0.7, 0.26 + 1.25 / dS);
+    this.ox = W / 2;
+    this.oy = H * 0.52 + ((HALL.screenY + HALL.screenH / 2) - this.y) * this.f / dS * vk;
   }
-
-  /* --- helpers de dibujo --- */
-  function poly(g, cam, pts, fill, stroke, lw) {
-    g.beginPath();
-    for (var i = 0; i < pts.length; i++) {
-      var q = cam.p(pts[i][0], pts[i][1], pts[i][2]);
-      if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]);
+  Cam.prototype.cam = function (x, y, z) {
+    var u = x - this.x, w = this.z - z;
+    return { r: u * this.cos - w * this.sin, h: y - this.y, d: w * this.cos + u * this.sin };
+  };
+  Cam.prototype.proj = function (p) {
+    var s = this.f / p.d;
+    return [this.ox + p.r * s, this.oy - p.h * s];
+  };
+  /* recorte contra el plano cercano para que nada se dé vuelta detrás de la cámara */
+  Cam.prototype.clip = function (pts) {
+    var out = [], n = pts.length;
+    for (var i = 0; i < n; i++) {
+      var a = pts[i], b = pts[(i + 1) % n], ain = a.d >= NEAR, bin = b.d >= NEAR;
+      if (ain) out.push(a);
+      if (ain !== bin) {
+        var t = (NEAR - a.d) / (b.d - a.d);
+        out.push({ r: a.r + (b.r - a.r) * t, h: a.h + (b.h - a.h) * t, d: NEAR });
+      }
     }
+    return out;
+  };
+  Cam.prototype.screen = function (quad) {
+    var c = this.clip(quad.map(function (p) { return this.cam(p[0], p[1], p[2]); }, this));
+    if (c.length < 3) return null;
+    return c.map(this.proj, this);
+  };
+
+  function fillQuad(g, cam, quad, fill, stroke, lw) {
+    var s = cam.screen(quad);
+    if (!s) return null;
+    g.beginPath();
+    g.moveTo(s[0][0], s[0][1]);
+    for (var i = 1; i < s.length; i++) g.lineTo(s[i][0], s[i][1]);
     g.closePath();
     if (fill) { g.fillStyle = fill; g.fill(); }
     if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1; g.stroke(); }
+    return s;
   }
-  /* rectángulo en un plano de z constante: queda alineado a pantalla */
-  function rectZ(cam, x0, x1, y0, y1, z) {
-    var a = cam.p(x0, y1, z), b = cam.p(x1, y0, z);
-    return { x: a[0], y: a[1], w: b[0] - a[0], h: b[1] - a[1], d: cam.z - z };
-  }
-  function fillRectZ(g, cam, x0, x1, y0, y1, z, fill) {
-    var r = rectZ(cam, x0, x1, y0, y1, z);
-    if (r.d <= 0.05) return null;
-    g.fillStyle = fill; g.fillRect(r.x, r.y, r.w, r.h);
-    return r;
-  }
+  /* un rectángulo vertical en el plano z = const */
+  function wall(x0, x1, y0, y1, z) { return [[x0, y1, z], [x1, y1, z], [x1, y0, z], [x0, y0, z]]; }
 
+  /* ---------- textura del logo sobre la pantalla (mapeo por tiras) ---------- */
   var logo = null, logoReady = false;
   function ensureLogo() {
     if (logo) return;
@@ -2049,145 +2078,227 @@ window.OlympiaStage = (function () {
     var src = el ? getComputedStyle(el).backgroundImage.replace(/^url\(["']?/, '').replace(/["']?\)$/, '') : '';
     if (!src || src === 'none') return;
     logo = new Image();
-    logo.onload = function () { logoReady = true; if (window.__stageRedraw) window.__stageRedraw(); };
+    logo.onload = function () {
+      /* el logo del sitio es claro; sobre la pantalla blanca se pasa a silueta oscura */
+      try {
+        var oc = document.createElement('canvas');
+        oc.width = logo.naturalWidth; oc.height = logo.naturalHeight;
+        var og = oc.getContext('2d');
+        og.drawImage(logo, 0, 0);
+        og.globalCompositeOperation = 'source-in';
+        og.fillStyle = '#20120a';
+        og.fillRect(0, 0, oc.width, oc.height);
+        logo = oc;
+      } catch (e) {}
+      logoReady = true;
+      if (window.__stageRedraw) window.__stageRedraw();
+    };
     logo.src = src;
   }
+  function textureQuad(g, cam, x0, x1, y0, y1, z, img) {
+    var N = 26, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    for (var i = 0; i < N; i++) {
+      var t0 = i / N, t1 = (i + 1) / N;
+      var xa = x0 + (x1 - x0) * t0, xb = x0 + (x1 - x0) * t1;
+      var pA = cam.cam(xa, y1, z), pB = cam.cam(xb, y1, z), pC = cam.cam(xa, y0, z);
+      if (pA.d < NEAR || pB.d < NEAR || pC.d < NEAR) continue;
+      var a = cam.proj(pA), b = cam.proj(pB), c = cam.proj(pC);
+      var sw = iw / N, sh = ih, sx = i * sw;
+      var m11 = (b[0] - a[0]) / sw, m12 = (b[1] - a[1]) / sw;
+      var m21 = (c[0] - a[0]) / sh, m22 = (c[1] - a[1]) / sh;
+      if (!isFinite(m11) || !isFinite(m22)) continue;
+      g.save();
+      g.beginPath();
+      g.moveTo(a[0] - .5, a[1] - .5); g.lineTo(b[0] + .5, b[1] - .5);
+      var dq = cam.cam(xb, y0, z); if (dq.d < NEAR) { g.restore(); continue; }
+      var d2 = cam.proj(dq);
+      g.lineTo(d2[0] + .5, d2[1] + .5); g.lineTo(c[0] - .5, c[1] + .5);
+      g.closePath(); g.clip();
+      g.setTransform(m11, m12, m21, m22, a[0], a[1]);
+      g.drawImage(img, sx, 0, sw, sh, 0, 0, sw, sh);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.restore();
+    }
+  }
 
-  /* --- escena --- */
+  /* ---------- personas en escena (billboards) ---------- */
+  var CAST = [
+    { x: -1.5, z: 0.95, h: 1.68, c: '#e8d7c4', o: '#6d2240' },
+    { x: 0.1, z: 0.65, h: 1.74, c: '#f0e2cf', o: '#8d2a3c' },
+    { x: 1.6, z: 1.05, h: 1.62, c: '#e6d4c0', o: '#4a2a6b' },
+    { x: 2.9, z: 1.4, h: 1.55, c: '#dfcdb8', o: '#2f5a6b' }
+  ];
+  function drawCast(g, cam) {
+    var list = CAST.slice().sort(function (a, b) { return a.z - b.z; });
+    list.forEach(function (p) {
+      var base = cam.cam(p.x, HALL.stageH, p.z), top = cam.cam(p.x, HALL.stageH + p.h, p.z);
+      if (base.d < NEAR) return;
+      var b = cam.proj(base), t = cam.proj(top);
+      var hpx = b[1] - t[1];
+      if (hpx < 6) return;
+      var w = hpx * 0.23;
+
+      /* pool de luz en el piso del escenario */
+      var ring = [];
+      for (var k = 0; k < 14; k++) {
+        var an = k / 14 * 6.2832;
+        ring.push([p.x + Math.cos(an) * 0.85, HALL.stageH + 0.01, p.z + Math.sin(an) * 0.55]);
+      }
+      var rs = cam.screen(ring);
+      if (rs) {
+        g.save(); g.beginPath(); g.moveTo(rs[0][0], rs[0][1]);
+        for (var q = 1; q < rs.length; q++) g.lineTo(rs[q][0], rs[q][1]);
+        g.closePath();
+        g.fillStyle = 'rgba(255,226,170,.13)'; g.fill(); g.restore();
+      }
+
+      var cxp = b[0], headR = Math.max(1.1, hpx * .052);
+      var shoulderY = t[1] + hpx * .19, hipY = t[1] + hpx * .52;
+      /* piernas */
+      g.strokeStyle = '#141018'; g.lineCap = 'round';
+      g.lineWidth = Math.max(1, hpx * .045);
+      g.beginPath();
+      g.moveTo(cxp - hpx * .018, hipY); g.lineTo(cxp - hpx * .035, b[1]);
+      g.moveTo(cxp + hpx * .018, hipY); g.lineTo(cxp + hpx * .032, b[1]);
+      g.stroke();
+      /* torso */
+      g.fillStyle = p.o;
+      g.beginPath();
+      g.moveTo(cxp - hpx * .052, hipY + hpx * .03);
+      g.lineTo(cxp - hpx * .045, shoulderY);
+      g.quadraticCurveTo(cxp, shoulderY - hpx * .03, cxp + hpx * .045, shoulderY);
+      g.lineTo(cxp + hpx * .052, hipY + hpx * .03);
+      g.closePath(); g.fill();
+      /* brazos */
+      g.strokeStyle = p.o; g.lineWidth = Math.max(.9, hpx * .032);
+      g.beginPath();
+      g.moveTo(cxp - hpx * .042, shoulderY + hpx * .02); g.lineTo(cxp - hpx * .085, shoulderY + hpx * .2);
+      g.moveTo(cxp + hpx * .042, shoulderY + hpx * .02); g.lineTo(cxp + hpx * .09, shoulderY + hpx * .14);
+      g.stroke();
+      /* cuello y cabeza */
+      g.strokeStyle = p.c; g.lineWidth = Math.max(.8, headR * .7);
+      g.beginPath(); g.moveTo(cxp, shoulderY); g.lineTo(cxp, shoulderY - headR * .6); g.stroke();
+      g.fillStyle = p.c;
+      g.beginPath(); g.ellipse(cxp, shoulderY - headR * 1.5, headR * .82, headR, 0, 0, 6.2832); g.fill();
+      /* luz de recorte */
+      g.strokeStyle = 'rgba(255,230,180,.45)'; g.lineWidth = Math.max(.5, hpx * .012);
+      g.beginPath(); g.moveTo(cxp + hpx * .05, shoulderY + hpx * .02); g.lineTo(cxp + hpx * .056, hipY); g.stroke();
+    });
+  }
+
+  /* ---------- escena ---------- */
   function draw(cv, cx, cz) {
     var g = cv.getContext('2d');
     var W = cv.width, H = cv.height;
-    var cam = makeCam(W, H, cx, cz);
-    var hw = HALL.halfW, D = HALL.depth, CH = HALL.ceil;
+    var cam = new Cam(W, H, cx, cz);
+    var hw = HALL.halfW, D = HALL.depth, CH = HALL.ceil, SZ = HALL.stageZ, SH = HALL.stageH;
 
+    g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, W, H);
     g.fillStyle = '#07040a'; g.fillRect(0, 0, W, H);
 
-    /* pared del escenario */
-    fillRectZ(g, cam, -hw, hw, -0.4, CH, 0, '#4a0a14');
-    /* cortinados laterales del escenario */
-    fillRectZ(g, cam, -hw, -3.3, -0.2, CH - .2, 0.05, '#2f0710');
-    fillRectZ(g, cam, 3.3, hw, -0.2, CH - .2, 0.05, '#2f0710');
+    /* pared y cortinados del escenario */
+    fillQuad(g, cam, wall(-hw, hw, -0.6, CH, 0), '#4a0a14');
+    fillQuad(g, cam, wall(-hw, -3.1, -0.3, CH - .15, 0.06), '#2d0710');
+    fillQuad(g, cam, wall(3.1, hw, -0.3, CH - .15, 0.06), '#2d0710');
 
-    /* pantalla + logo */
-    var sc = rectZ(cam, -HALL.screenW / 2, HALL.screenW / 2, HALL.screenY, HALL.screenY + HALL.screenH, 0.12);
-    g.fillStyle = '#0b0b0b'; g.fillRect(sc.x - 3, sc.y - 3, sc.w + 6, sc.h + 6);
-    var lg = g.createLinearGradient(sc.x, sc.y, sc.x, sc.y + sc.h);
-    lg.addColorStop(0, '#f2eee6'); lg.addColorStop(1, '#d9d2c6');
-    g.fillStyle = lg; g.fillRect(sc.x, sc.y, sc.w, sc.h);
+    /* paredes laterales y cielorraso */
+    fillQuad(g, cam, [[-hw, 0, 0], [-hw, CH, 0], [-hw, CH, D], [-hw, floorY(D), D]], '#3c0a13');
+    fillQuad(g, cam, [[hw, 0, 0], [hw, CH, 0], [hw, CH, D], [hw, floorY(D), D]], '#3c0a13');
+    fillQuad(g, cam, [[-hw, CH, 0], [hw, CH, 0], [hw, CH, D], [-hw, CH, D]], '#08070a');
+
+    /* pantalla: marco, fondo y logo en escorzo */
+    var sx0 = -HALL.screenW / 2, sx1 = HALL.screenW / 2, sy0 = HALL.screenY, sy1 = HALL.screenY + HALL.screenH;
+    fillQuad(g, cam, wall(sx0 - .12, sx1 + .12, sy0 - .12, sy1 + .12, 0.1), '#0b0b0b');
+    fillQuad(g, cam, wall(sx0, sx1, sy0, sy1, 0.12), '#ece7dd');
     ensureLogo();
-    if (logoReady) {
-      var lw = sc.w * 0.62, lh = lw / 3.358;
-      g.globalAlpha = 0.95;
-      g.drawImage(logo, sc.x + (sc.w - lw) / 2, sc.y + (sc.h - lh) / 2, lw, lh);
-      g.globalAlpha = 1;
-    }
+    if (logoReady) textureQuad(g, cam, sx0 + HALL.screenW * .19, sx1 - HALL.screenW * .19, sy0 + HALL.screenH * .3, sy1 - HALL.screenH * .3, 0.125, logo);
 
-    /* piso del escenario y su frente */
-    poly(g, cam, [[-hw, HALL.stageH, 0], [hw, HALL.stageH, 0], [hw, HALL.stageH, HALL.stageZ], [-hw, HALL.stageH, HALL.stageZ]], '#2a1206');
-    fillRectZ(g, cam, -hw, hw, 0, HALL.stageH, HALL.stageZ, '#12080a');
-    /* escalerita al centro */
-    fillRectZ(g, cam, -0.75, 0.75, 0, HALL.stageH * 0.55, HALL.stageZ + 0.45, '#3a2410');
+    /* piso y frente del escenario, escalerita */
+    fillQuad(g, cam, [[-hw, SH, 0], [hw, SH, 0], [hw, SH, SZ], [-hw, SH, SZ]], '#2b1307');
+    fillQuad(g, cam, wall(-hw, hw, 0, SH, SZ), '#120809');
+    fillQuad(g, cam, wall(-0.75, 0.75, 0, SH * .55, SZ + .45), '#3a2410');
 
-    /* paredes laterales */
-    poly(g, cam, [[-hw, 0, 0], [-hw, CH, 0], [-hw, CH, D], [-hw, floorY(D), D]], '#3c0a13');
-    poly(g, cam, [[hw, 0, 0], [hw, CH, 0], [hw, CH, D], [hw, floorY(D), D]], '#3c0a13');
-    /* bafles colgados */
-    [-1, 1].forEach(function (s) {
-      [3.2, 6.4].forEach(function (z) {
-        poly(g, cam, [[s * (hw - .05), 3.1, z], [s * (hw - .05), 3.1, z + .55], [s * (hw - .05), 2.45, z + .55], [s * (hw - .05), 2.45, z]], '#0a0a0c');
-      });
-    });
-
-    /* cielorraso */
-    poly(g, cam, [[-hw, CH, 0], [hw, CH, 0], [hw, CH, D], [-hw, CH, D]], '#08070a');
-
-    /* parrilla de luces: barras y artefactos */
+    /* parrilla de luces */
     var gels = ['#ff5a7a', '#5aa8ff', '#ffd27a', '#8affb0', '#c87aff'];
     [2.1, 4.1, 6.3, 8.6].forEach(function (z, bi) {
-      poly(g, cam, [[-hw + .3, CH - .18, z], [hw - .3, CH - .18, z], [hw - .3, CH - .3, z], [-hw + .3, CH - .3, z]], '#101014');
+      fillQuad(g, cam, wall(-hw + .3, hw - .3, CH - .3, CH - .18, z), '#101014');
       for (var i = 0; i < 9; i++) {
-        var x = -4.4 + i * 1.1, lz = z;
-        var r = rectZ(cam, x - .13, x + .13, CH - .62, CH - .3, lz);
-        if (r.d <= 0.1) continue;
-        g.fillStyle = '#121216'; g.fillRect(r.x, r.y, r.w, r.h);
-        var col = gels[(i + bi) % gels.length];
-        g.fillStyle = col; g.globalAlpha = .5;
-        g.fillRect(r.x + r.w * .18, r.y + r.h * .62, r.w * .64, r.h * .3);
+        var x = -4.4 + i * 1.1, col = gels[(i + bi) % gels.length];
+        fillQuad(g, cam, wall(x - .13, x + .13, CH - .62, CH - .3, z), '#121216');
+        g.globalAlpha = .55;
+        fillQuad(g, cam, wall(x - .1, x + .1, CH - .55, CH - .42, z - .01), col);
         g.globalAlpha = 1;
-        /* haz tenue hacia el escenario */
         if (bi < 2) {
-          g.globalAlpha = .022; g.fillStyle = col;
-          poly(g, cam, [[x - .14, CH - .62, lz], [x + .14, CH - .62, lz], [x * .35 + .9, HALL.stageH, .3], [x * .35 - .9, HALL.stageH, .3]], col);
+          g.globalAlpha = .035;
+          fillQuad(g, cam, [[x - .14, CH - .62, z], [x + .14, CH - .62, z], [x * .3 + 1.1, SH, .35], [x * .3 - 1.1, SH, .35]], col);
           g.globalAlpha = 1;
         }
       }
     });
 
-    /* piso de platea: madera + pasillo */
-    poly(g, cam, [[-hw, 0, HALL.stageZ], [hw, 0, HALL.stageZ], [hw, floorY(D), D], [-hw, floorY(D), D]], '#3a2512');
-    poly(g, cam, [[-HALL.aisle, 0, HALL.stageZ], [HALL.aisle, 0, HALL.stageZ], [HALL.aisle, floorY(D), D], [-HALL.aisle, floorY(D), D]], '#55381c');
-    for (var z2 = HALL.stageZ; z2 < D; z2 += 0.95) {
-      poly(g, cam, [[-hw, floorY(z2), z2], [hw, floorY(z2), z2]], null, 'rgba(0,0,0,.35)', 1);
-    }
+    /* bafles */
+    [-1, 1].forEach(function (sgn) {
+      [3.2, 6.4].forEach(function (z) {
+        fillQuad(g, cam, [[sgn * (hw - .04), 2.45, z], [sgn * (hw - .04), 3.1, z], [sgn * (hw - .04), 3.1, z + .55], [sgn * (hw - .04), 2.45, z + .55]], '#0a0a0c');
+      });
+    });
 
     /* cartel de salida */
-    var ex = rectZ(cam, hw - 1.5, hw - 0.75, 2.5, 2.82, 0.2);
-    g.fillStyle = '#0d3a1c'; g.fillRect(ex.x, ex.y, ex.w, ex.h);
-    g.fillStyle = '#54e08a'; g.globalAlpha = .9;
-    g.fillRect(ex.x + ex.w * .12, ex.y + ex.h * .25, ex.w * .76, ex.h * .5);
+    fillQuad(g, cam, wall(hw - 1.5, hw - .75, 2.5, 2.82, 0.2), '#0d3a1c');
+    g.globalAlpha = .9;
+    fillQuad(g, cam, wall(hw - 1.42, hw - .83, 2.58, 2.74, 0.19), '#54e08a');
     g.globalAlpha = 1;
 
-    /* butacas delante de la cámara (de adelante hacia atrás) */
-    var per = 20, rowsN = 11;
-    for (var ri = 0; ri < rowsN; ri++) {
+    /* elenco en escena */
+    drawCast(g, cam);
+
+    /* piso de platea y pasillo */
+    fillQuad(g, cam, [[-hw, 0, SZ], [hw, 0, SZ], [hw, floorY(D), D], [-hw, floorY(D), D]], '#3a2512');
+    fillQuad(g, cam, [[-HALL.aisle, 0, SZ], [HALL.aisle, 0, SZ], [HALL.aisle, floorY(D), D], [-HALL.aisle, floorY(D), D]], '#54371c');
+    for (var z2 = SZ; z2 < D; z2 += 0.95) {
+      fillQuad(g, cam, [[-hw, floorY(z2), z2], [hw, floorY(z2), z2], [hw, floorY(z2) - .004, z2], [-hw, floorY(z2) - .004, z2]], 'rgba(0,0,0,.4)');
+    }
+
+    /* butacas delante de la cámara, de adelante hacia atrás */
+    var per = 20;
+    for (var ri = 0; ri < 11; ri++) {
       var z = rowZ(ri);
-      if (z >= cz - 0.35) break;              // solo las que están adelante
-      var fy = floorY(z), d = cz - z;
-      var shade = Math.max(0, Math.min(1, d / 11));   // lejos = algo más iluminada
+      if (z >= cz - 0.35) break;
+      var fy = floorY(z), dd = cz - z, lit = Math.max(0, Math.min(1, dd / 11));
       for (var n = 1; n <= per; n++) {
         var x = seatX(n, per), hwS = HALL.seatGap * 0.46;
-        var backTop = fy + 0.98, seatTop = fy + 0.46;
-        /* respaldo */
-        var r2 = rectZ(cam, x - hwS, x + hwS, seatTop, backTop, z + 0.18);
-        if (r2.d <= 0.2 || r2.w < 0.4) continue;
-        g.fillStyle = 'rgb(' + (10 + shade * 20) + ',' + (9 + shade * 18) + ',' + (11 + shade * 19) + ')';
-        g.fillRect(r2.x, r2.y, r2.w, r2.h);
-        /* brillo del cuero arriba */
-        g.fillStyle = 'rgba(243,213,141,' + (0.16 - shade * 0.08) + ')';
-        g.fillRect(r2.x, r2.y, r2.w, Math.max(1, r2.h * 0.12));
-        /* apoyabrazos */
-        g.fillStyle = 'rgba(8,7,9,.95)';
-        g.fillRect(r2.x - Math.max(1, r2.w * .1), r2.y + r2.h * .78, Math.max(1.5, r2.w * .16), Math.max(1, r2.h * .3));
-        g.fillRect(r2.x + r2.w - Math.max(1, r2.w * .06), r2.y + r2.h * .78, Math.max(1.5, r2.w * .16), Math.max(1, r2.h * .3));
+        var body = 'rgb(' + (10 + lit * 20) + ',' + (9 + lit * 18) + ',' + (11 + lit * 19) + ')';
+        fillQuad(g, cam, wall(x - hwS, x + hwS, fy + 0.46, fy + 0.98, z + 0.18), body);
+        fillQuad(g, cam, wall(x - hwS, x + hwS, fy + 0.93, fy + 0.98, z + 0.17), 'rgba(243,213,141,' + (0.18 - lit * 0.09) + ')');
+        fillQuad(g, cam, wall(x - hwS - .05, x - hwS + .02, fy + 0.5, fy + 0.62, z + 0.1), 'rgba(8,7,9,.95)');
+        fillQuad(g, cam, wall(x + hwS - .02, x + hwS + .05, fy + 0.5, fy + 0.62, z + 0.1), 'rgba(8,7,9,.95)');
       }
     }
 
-    /* atmósfera: polvo en el haz, viñeta y grano */
+    /* atmósfera */
     g.globalCompositeOperation = 'lighter';
-    for (var i3 = 0; i3 < 26; i3++) {
-      var px = (Math.sin(i3 * 12.9898) * 43758.5453) % 1, py = (Math.sin(i3 * 78.233) * 12345.678) % 1;
-      px = Math.abs(px) * W; py = Math.abs(py) * H * 0.75;
+    for (var i3 = 0; i3 < 24; i3++) {
+      var ax = Math.abs((Math.sin(i3 * 12.9898) * 43758.5453) % 1) * W;
+      var ay = Math.abs((Math.sin(i3 * 78.233) * 12345.678) % 1) * H * .8;
       g.fillStyle = 'rgba(243,213,141,.05)';
-      g.beginPath(); g.arc(px, py, 1.6, 0, 6.283); g.fill();
+      g.beginPath(); g.arc(ax, ay, 1.7, 0, 6.2832); g.fill();
     }
     g.globalCompositeOperation = 'source-over';
-
-    var vg = g.createRadialGradient(W / 2, H * 0.5, H * 0.22, W / 2, H * 0.5, H * 1.05);
+    var vg = g.createRadialGradient(W / 2, H * .5, H * .22, W / 2, H * .5, H * 1.05);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(2,1,2,.92)');
     g.fillStyle = vg; g.fillRect(0, 0, W, H);
   }
 
-  /* --- animación de la cámara entre butacas --- */
+  /* ---------- cámara animada entre butacas ---------- */
   var cur = { x: 0, z: 14.5 }, tgt = { x: 0, z: 14.5 }, raf = 0, canvas = null;
-
   function tick() {
     raf = 0;
     if (!canvas) return;
-    cur.x += (tgt.x - cur.x) * 0.14;
-    cur.z += (tgt.z - cur.z) * 0.14;
+    cur.x += (tgt.x - cur.x) * .14;
+    cur.z += (tgt.z - cur.z) * .14;
     draw(canvas, cur.x, cur.z);
-    if (Math.abs(tgt.x - cur.x) > 0.004 || Math.abs(tgt.z - cur.z) > 0.004) raf = requestAnimationFrame(tick);
+    if (Math.abs(tgt.x - cur.x) > .004 || Math.abs(tgt.z - cur.z) > .004) raf = requestAnimationFrame(tick);
   }
   function kick() { if (!raf) raf = requestAnimationFrame(tick); }
 
@@ -2203,12 +2314,10 @@ window.OlympiaStage = (function () {
       };
       fit();
       addEventListener('resize', fit);
-      window.__stageRedraw = function () { draw(canvas, cur.x, cur.z); };
+      window.__stageRedraw = function () { if (canvas) draw(canvas, cur.x, cur.z); };
     },
-    /* ri: índice de fila (0 = A), n: número de butaca (1..20) */
     seat: function (ri, n, instant) {
-      tgt.x = seatX(n, 20);
-      tgt.z = rowZ(ri);
+      tgt.x = seatX(n, 20); tgt.z = rowZ(ri);
       if (instant) { cur.x = tgt.x; cur.z = tgt.z; }
       kick();
     },
@@ -2227,11 +2336,17 @@ window.OlympiaStage = (function () {
   var ROWS = 'ABCDEFGHIJK'.split('');      // 11 filas
   var PER = 20;                            // 20 butacas por fila = 220
   var ZONES = { A: 'Platea VIP', B: 'Platea VIP', C: 'Platea VIP', D: 'Centro', E: 'Centro', F: 'Centro', G: 'Centro', H: 'Fondo', I: 'Fondo', J: 'Fondo', K: 'Fondo' };
-  var evId = null, picked = null, box = null, stageImg = '';
+  var evId = null, picked = [], box = null, limit = 1, unit = 0, left = 999;
+  var fmt = function (n) { return '$' + Number(n || 0).toLocaleString('es-AR'); };
 
   window.seatsOn = function () { return !!box && !box.classList.contains('hidden'); };
-  window.seatPicked = function () { return picked; };
-  window.clearSeat = function () { picked = null; paint(); };
+  window.seatPicked = function () { return picked.slice(); };
+  window.clearSeat = function () { picked = []; paint(); };
+  window.seatsSetPrice = function (price, disponibles) {
+    unit = price || 0;
+    if (typeof disponibles === 'number') left = disponibles;
+    paint();
+  };
 
   function taken() {
     var all = window.__seats || {};
@@ -2246,14 +2361,15 @@ window.OlympiaStage = (function () {
     box = document.createElement('div');
     box.id = 'seatmap';
     box.innerHTML =
-      '<div class="sm-head"><p class="lb" style="margin:0">Elegí tu butaca</p><p class="sm-pick" id="sm-pick">Sin butaca</p></div>' +
+      '<div class="sm-head"><div><p class="lb" style="margin:0">Elegí tus butacas</p><p class="sm-hint" id="sm-hint"></p></div><p class="sm-pick" id="sm-pick">Sin butacas</p></div>' +
       '<div class="sm-view"><canvas class="sm-3d" id="sm-3d"></canvas>' +
       '<p class="sm-cap" id="sm-cap">Tocá una butaca para ver el escenario desde ahí</p></div>' +
       '<div class="sm-scroll"><div class="sm-inner">' +
       '<div class="sm-stage"><span>ESCENARIO</span></div>' +
       '<div class="sm-rows" id="sm-rows"></div>' +
       '</div></div>' +
-      '<div class="sm-legend"><span><i class="sm-k free"></i>Libre</span><span><i class="sm-k sel"></i>Tuya</span><span><i class="sm-k busy"></i>Ocupada</span></div>';
+      '<div class="sm-legend"><span><i class="sm-k free"></i>Libre</span><span><i class="sm-k sel"></i>Tuya</span><span><i class="sm-k busy"></i>Ocupada</span></div>' +
+      '<div class="sm-total" id="sm-total"></div>';
     sheet.insertBefore(box, form);
 
     var rows = box.querySelector('#sm-rows');
@@ -2298,9 +2414,28 @@ window.OlympiaStage = (function () {
 
   function choose(id) {
     if (taken()[id]) return;
-    picked = (picked === id) ? null : id;
+    var i = picked.indexOf(id);
+    if (i >= 0) { picked.splice(i, 1); paint(); if (picked.length) preview(picked[picked.length - 1]); return; }
+    if (picked.length >= limit) {
+      if (limit <= 1) picked = [];            // con una sola, se reemplaza
+      else { flashLimit(); return; }
+    }
+    if (picked.length >= left) { flashLimit('No quedan más entradas de este tipo'); return; }
+    picked.push(id);
     paint();
-    if (picked) preview(picked);
+    preview(id);
+  }
+
+  function flashLimit(msg) {
+    var h = document.getElementById('sm-hint');
+    if (!h) return;
+    h.textContent = msg || ('Máximo ' + limit + ' entrada' + (limit > 1 ? 's' : '') + ' por persona');
+    h.classList.add('warn');
+    setTimeout(function () { h.classList.remove('warn'); hint(); }, 2200);
+  }
+  function hint() {
+    var h = document.getElementById('sm-hint');
+    if (h) h.textContent = limit > 1 ? ('Podés elegir hasta ' + limit + ' butacas') : 'Una entrada por persona en este evento';
   }
 
   function paint() {
@@ -2309,24 +2444,36 @@ window.OlympiaStage = (function () {
     box.querySelectorAll('.sm-seat').forEach(function (b) {
       var id = b.dataset.id;
       b.classList.toggle('busy', !!tk[id]);
-      b.classList.toggle('sel', picked === id);
+      b.classList.toggle('sel', picked.indexOf(id) >= 0);
       b.disabled = !!tk[id];
     });
     var lab = document.getElementById('sm-pick');
     if (lab) {
-      lab.textContent = picked ? ('Fila ' + picked[0] + ' · butaca ' + picked.slice(1)) : 'Sin butaca';
-      lab.classList.toggle('on', !!picked);
+      lab.textContent = picked.length
+        ? picked.map(function (p) { return p[0] + '-' + p.slice(1); }).join('  ·  ')
+        : 'Sin butacas';
+      lab.classList.toggle('on', picked.length > 0);
+    }
+    var tot = document.getElementById('sm-total');
+    if (tot) {
+      tot.innerHTML = picked.length
+        ? '<span>' + picked.length + ' × ' + fmt(unit) + '</span><b>' + fmt(unit * picked.length) + '</b>'
+        : '';
     }
   }
 
   window.onSeatsUpdate = function () {
-    if (picked && taken()[picked]) picked = null;
+    var tk = taken();
+    picked = picked.filter(function (p) { return !tk[p]; });
     paint();
   };
 
-  window.mountSeats = function (id) {
+  window.mountSeats = function (id, maxSeats, price) {
     if (!build()) return;
-    evId = id; picked = null;
+    evId = id; picked = [];
+    limit = Math.max(1, maxSeats || 1);
+    unit = price || 0;
+    hint();
     box.classList.remove('hidden');
     paint();
     var cap = document.getElementById('sm-cap');
