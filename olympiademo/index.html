@@ -661,6 +661,39 @@ body.curtain .curt{transition:transform .42s cubic-bezier(.75,0,.3,1)}
 .sm-aisle{width:22px;flex:none}
 .sm-row>b{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--mut);text-align:center}
 @media(max-width:560px){.sm-seat,.sm-gap{width:13px}.sm-seat{height:12px}.sm-inner{min-width:max-content}}
+
+/* ===== Subidas a Cloudinary: zona de carga y biblioteca ===== */
+.up-zone{position:relative;overflow:hidden;display:grid;place-items:center;min-height:132px;cursor:pointer;
+  border:1px dashed rgba(243,213,141,.35);border-radius:4px;background:rgba(0,0,0,.35);transition:border-color .3s,background .3s}
+.up-zone:hover,.up-zone.drag{border-color:var(--gold);background:rgba(243,213,141,.07)}
+.up-wide{min-height:104px}
+.up-empty{font-family:Syne,Jost,sans-serif;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);text-align:center;padding:18px}
+.up-empty i{display:block;font-size:22px;margin-bottom:8px;color:var(--gold)}
+.up-zone img,.up-zone video{width:100%;max-height:220px;object-fit:cover;display:block}
+.up-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(5,3,4,.82);border:1px solid rgba(243,213,141,.5);color:var(--gold)}
+.up-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(243,213,141,.15)}
+.up-bar i{display:block;height:100%;width:0;background:var(--g);transition:width .25s}
+
+.md-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));margin-top:14px}
+.md-item{position:relative;overflow:hidden;border-radius:4px;border:1px solid var(--line);background:#0b0406;aspect-ratio:1}
+.md-item img,.md-item video{width:100%;height:100%;object-fit:cover;display:block}
+.md-file{display:grid;place-items:center;height:100%;font-size:32px;color:var(--mut)}
+.md-meta{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;background:linear-gradient(transparent,rgba(5,3,4,.92));
+  display:grid;gap:1px;font-size:10px;color:var(--ink)}
+.md-meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.md-meta small{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--mut)}
+.md-acts{position:absolute;inset:0;display:grid;grid-auto-flow:column;place-content:center;gap:6px;
+  background:rgba(5,3,4,.82);opacity:0;transition:opacity .25s}
+.md-item:hover .md-acts,.md-item:focus-within .md-acts{opacity:1}
+.md-acts button,.md-acts a{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;
+  border:1px solid rgba(243,213,141,.45);color:var(--gold);transition:background .25s}
+.md-acts button:hover,.md-acts a:hover{background:rgba(243,213,141,.18)}
+
+.ev-cover{overflow:hidden;border-radius:3px;border:1px solid var(--line);margin:-6px 0 14px;aspect-ratio:16/9;background:#0b0406}
+.ev-cover:empty{display:none}
+.ev-cover img,.ev-cover video{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1.2s var(--ease)}
+.ev:hover .ev-cover img{transform:scale(1.05)}
 </style>
 </head>
 <body>
@@ -793,6 +826,9 @@ body.curtain .curt{transition:transform .42s cubic-bezier(.75,0,.3,1)}
         <input type="hidden" id="ev-location" value="Teatro Olympia"><input type="hidden" id="ev-address" value="Rivadavia 2380, Mar del Plata">
         <p class="text-xs" style="color:var(--mut)"><i class="fa-solid fa-location-dot mr-1"></i>Sede fija: Teatro Olympia · Rivadavia 2380, Mar del Plata</p>
         <div><label class="lb">Máx. entradas por persona</label><input type="number" id="ev-max" class="in" value="4" min="1"></div>
+        <div><label class="lb">Portada (imagen o video)</label>
+          <div id="ev-cover-box" class="up-zone"></div>
+          <input type="file" id="ev-cover-file" accept="image/*,video/*" hidden></div>
         <div><div class="flex justify-between items-center mb-2"><label class="lb !m-0">Tipos de entrada</label><button type="button" onclick="addTypeRow()" class="btn2"><i class="fa-solid fa-plus"></i> Agregar tipo</button></div>
           <div id="types-box" class="space-y-2"></div></div>
         <button type="submit" id="ev-submit" class="btn w-full">Crear evento</button>
@@ -801,6 +837,16 @@ body.curtain .curt{transition:transform .42s cubic-bezier(.75,0,.3,1)}
     </div>
     <p class="text-xs mt-4 flex gap-2" style="color:var(--mut);max-width:560px"><i class="fa-solid fa-circle-info mt-0.5"></i>La API de Mercado Pago generará los links de pago automáticamente.</p>
     <div class="row mt-8"><h2 class="sec !m-0">Tus eventos</h2><button onclick="recalc()" class="btn2" title="Recalcula los cupos vendidos desde las entradas reales"><i class="fa-solid fa-rotate mr-1"></i>Recalcular cupos</button></div>
+    <h2 class="sec">Biblioteca de medios</h2>
+    <div class="card">
+      <div id="media-drop" class="up-zone up-wide">
+        <p class="up-empty"><i class="fa-solid fa-cloud-arrow-up"></i> Arrastrá imágenes, videos o archivos, o tocá para elegir</p>
+      </div>
+      <input type="file" id="media-file" multiple hidden>
+      <div id="media-grid" class="md-grid"></div>
+    </div>
+
+    <h2 class="sec">Eventos creados</h2>
     <div id="ev-manager" class="grid3 mt-4"></div>
   </div>
 
@@ -896,6 +942,7 @@ body.curtain .curt{transition:transform .42s cubic-bezier(.75,0,.3,1)}
 <!-- Checkout -->
 <div id="checkout-modal" class="modal hidden">
   <div class="sheet">
+    <div id="modal-cover" class="ev-cover"></div>
     <div class="flex justify-between items-start mb-2"><h3 class="f font-bold text-lg" id="modal-ev-title">COMPRAR ENTRADA</h3>
       <button onclick="closeCheckout()" class="text-gray-400 text-xl hover:text-white"><i class="fa-solid fa-xmark"></i></button></div>
     <a id="modal-map" target="_blank" class="btn2 inline-flex gap-1 items-center mb-3"><i class="fa-solid fa-location-dot"></i> Cómo llegar</a>
@@ -942,7 +989,7 @@ body.curtain .curt{transition:transform .42s cubic-bezier(.75,0,.3,1)}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, getDocs, collection, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, query, where, runTransaction, writeBatch, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, getDocs, collection, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, query, where, orderBy, runTransaction, writeBatch, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyBc4DJiHoFp1gC9our2SGBek_AprkwdZ48",
@@ -1077,6 +1124,10 @@ function startListeners() {
         renderEvents(); renderSwap(); fillSel(); renderStats(); renderGuests(); fillGateSel(); fillOtpSel(); renderManager(); fillAtSel(); ready.e = 1; trySync();
     });
     onSnapshot(collection(db, "counts"), s => { cnt = {}; s.forEach(d => cnt[d.id] = d.data().n || 0); ready.c = 1; renderEvents(); renderManager(); trySync(); });
+    onSnapshot(query(collection(db, "media"), orderBy("createdAt", "desc")), s => {
+        window.__media = s.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (window.renderMedia) window.renderMedia();
+    }, () => {});
     onSnapshot(collection(db, "seats"), s => { const m = {}; s.forEach(d => m[d.id] = d.data().taken || {}); window.__seats = m; if (window.onSeatsUpdate) window.onSeatsUpdate(); }, () => {});
     attachTickets();
 }
@@ -1130,7 +1181,7 @@ $('create-event-form').addEventListener('submit', async (e) => {
     if (!(en > st)) { showToast("El fin debe ser posterior al inicio", "error"); return; }
     const types = [...document.querySelectorAll('.trow')].map(r => ({ id: r.dataset.id || rnd(5, 'abcdefghjkmnpqrstuvwxyz23456789'), name: r.querySelector('.t-name').value.trim(), desc: r.querySelector('.t-desc').value.trim(), price: Number(r.querySelector('.t-price').value), stock: Number(r.querySelector('.t-stock').value) }));
     if (!types.length) { showToast("Agregá al menos un tipo de entrada", "error"); return; }
-    const data = { title: $('ev-title').value, desc: $('ev-desc').value.trim(), startAt: st, endAt: en, date: fmtDate({ startAt: st }), location: VENUE, address: VENUE_ADDR, maxPer: Number($('ev-max').value) || 4, types, price: Math.min(...types.map(t => t.price)), stock: types.reduce((a, t) => a + t.stock, 0) };
+    const data = { title: $('ev-title').value, desc: $('ev-desc').value.trim(), startAt: st, endAt: en, date: fmtDate({ startAt: st }), location: VENUE, address: VENUE_ADDR, maxPer: Number($('ev-max').value) || 4, cover: (window.evCover && window.evCover()) || null, types, price: Math.min(...types.map(t => t.price)), stock: types.reduce((a, t) => a + t.stock, 0) };
     try {
         if (editId) { await updateDoc(doc(db, "events", editId), data); showToast("Evento actualizado", "success"); }
         else { await addDoc(collection(db, "events"), { ...data, createdAt: serverTimestamp() }); showToast("Evento creado con éxito", "success"); }
@@ -1140,7 +1191,7 @@ $('create-event-form').addEventListener('submit', async (e) => {
 window.editEvent = id => {
     const e = events[id]; if (!e) return; editId = id;
     $('ev-title').value = e.title; $('ev-desc').value = e.desc || ''; $('ev-start').value = e.startAt ? toLocalInput(e.startAt) : ''; $('ev-end').value = e.endAt ? toLocalInput(e.endAt) : '';
-     $('ev-max').value = e.maxPer || 4;
+     $('ev-max').value = e.maxPer || 4; if (window.setEvCover) window.setEvCover(e.cover);
     $('types-box').innerHTML = ''; typesOf(e).forEach(t => addTypeRow(t));
     $('form-title').textContent = 'Editar evento'; $('ev-submit').textContent = 'Guardar cambios'; $('ev-cancel').classList.remove('hidden');
     switchView('manage');
@@ -1148,7 +1199,10 @@ window.editEvent = id => {
 window.cancelEdit = () => {
     editId = null; $('create-event-form').reset(); $('types-box').innerHTML = ''; addTypeRow({ name: 'General' });
     $('form-title').textContent = 'Nuevo evento'; $('ev-submit').textContent = 'Crear evento'; $('ev-cancel').classList.add('hidden');
+    if (window.setEvCover) window.setEvCover(null);
 };
+window.mediaSave = async a => { try { await addDoc(collection(db, 'media'), { ...a, createdAt: serverTimestamp() }); } catch (e) { console.error(e); showToast('No se pudo guardar en la biblioteca', 'error'); } };
+window.mediaRemove = async id => { try { await deleteDoc(doc(db, 'media', id)); } catch (e) { console.error(e); showToast('No se pudo quitar', 'error'); } };
 window.togglePause = async id => { try { await updateDoc(doc(db, 'events', id), { paused: !events[id].paused }); showToast(events[id].paused ? "Ventas reanudadas" : "Ventas pausadas", "success"); } catch (e) { showToast("Error", "error"); } };
 window.dupEvent = async id => { try { const e = { ...events[id], title: events[id].title + ' (copia)', createdAt: serverTimestamp() }; delete e.paused; await addDoc(collection(db, 'events'), e); showToast("Evento duplicado: editá fecha y datos", "success"); } catch (err) { showToast("Error al duplicar", "error"); } };
 function renderManager() {
@@ -1214,7 +1268,10 @@ function renderEvents() {
     $('events-container').innerHTML = ids.length ? ids.map(id => {
         const ev = events[id], ts = typesOf(ev), left = ts.reduce((a, t) => a + leftT(id, t), 0), min = Math.min(...ts.map(t => t.price));
         const st = isEnded(ev) ? ['c-r', 'FINALIZADO'] : ev.paused ? ['c-y', 'VENTAS PAUSADAS'] : left <= 0 ? ['c-r', 'AGOTADO'] : [left < 20 ? 'c-y' : 'c-g', 'Quedan ' + left], closed = st[1][0] !== 'Q';
-        return `<div class="card bglow ev" onclick="openCheckout('${id}')">
+        const cv = ev.cover ? `<div class="ev-cover">${ev.cover.type === 'video'
+            ? `<video src="${window.cloudUrl(ev.cover)}" muted loop playsinline preload="none" data-auto></video>`
+            : `<img loading="lazy" src="${window.cloudUrl(ev.cover, 'c_fill,g_auto,w_800,h_450')}" alt="">`}</div>` : '';
+        return `<div class="card bglow ev" onclick="openCheckout('${id}')">${cv}
             <div class="flex justify-between gap-3"><div class="min-w-0">
                 <h3 class="f font-bold text-lg leading-tight">${esc(ev.title)}</h3>
                 <p class="text-xs mt-2" style="color:var(--mut)"><i class="fa-regular fa-calendar mr-1"></i>${esc(fmtDate(ev))}</p>
@@ -1235,6 +1292,10 @@ window.openCheckout = function(id) {
     if (ev.paused) { showToast("Las ventas están pausadas por el momento", "error"); return; }
     if (!ts.some(t => leftT(id, t) > 0)) { showToast("Este evento está agotado", "error"); return; }
     $('buy-ev-id').value = id; $('modal-ev-title').textContent = ev.title.toUpperCase(); $('modal-map').href = mapsLink(ev);
+    const mc = $('modal-cover');
+    if (mc) mc.innerHTML = ev.cover ? (ev.cover.type === 'video'
+        ? `<video src="${window.cloudUrl(ev.cover)}" muted loop playsinline autoplay></video>`
+        : `<img src="${window.cloudUrl(ev.cover, 'c_fill,g_auto,w_800,h_360')}" alt="">`) : '';
     $('modal-ev-info').innerHTML = `<i class="fa-regular fa-calendar mr-1"></i>${esc(fmtDate(ev))}<br><i class="fa-solid fa-location-dot mr-1"></i>${VENUE} · ${VENUE_ADDR}${ev.desc ? '<br>' + esc(ev.desc) : ''}`;
     $('type-list').innerHTML = ts.map(t => { const l = leftT(id, t);
         return `<label class="card !p-3 flex items-center gap-3 cursor-pointer ${l <= 0 ? 'opacity-40' : ''}"><input type="radio" name="ttype" value="${esc(t.id)}" ${l <= 0 ? 'disabled' : ''} onchange="pickType('${id}','${esc(t.id)}')" class="accent-pink-500">
@@ -2673,6 +2734,238 @@ window.OlympiaStage = (function () {
       setTimeout(function () { busy = false; }, 950);
     }, 700);
   }, true);
+})();
+</script>
+<script>
+/* =========================================================================
+   CLOUDINARY — subida de imágenes, videos y archivos desde el panel.
+   Sin SDK: el archivo es HTML plano, así que se usa la API REST directa.
+   Si cambiás de cuenta o de preset, se edita acá y listo.
+   ========================================================================= */
+window.CLOUDINARY = {
+  cloud: 'bqxxnkln',
+  preset: 'olympia_unsigned',   // preset sin firmar creado en Cloudinary
+  folder: 'olympia'
+};
+
+(function () {
+  'use strict';
+  var C = window.CLOUDINARY;
+  var MAX = { image: 10, video: 100, raw: 20 };   // MB
+  /* el aviso llega por el toast de la app; si todavía no cargó, va a consola */
+  function toast(m, t) { if (window.showToast) toast(m, t); else console.log('[media]', t || '', m); }
+
+  /* ---------- URL de entrega con formato y calidad automáticos ---------- */
+  window.cloudUrl = function (a, tr) {
+    if (!a) return '';
+    if (typeof a === 'string') return a;
+    if (!a.publicId) return a.url || '';
+    var kind = a.type || 'image';
+    var t = kind === 'raw' ? '' : ('f_auto,q_auto' + (tr ? ',' + tr : '') + '/');
+    return 'https://res.cloudinary.com/' + C.cloud + '/' + kind + '/upload/' + t + a.publicId +
+      (a.ext && kind !== 'raw' ? '.' + a.ext : (a.ext ? '.' + a.ext : ''));
+  };
+
+  /* ---------- subida con progreso ---------- */
+  window.cloudUpload = function (file, onProgress) {
+    return new Promise(function (resolve, reject) {
+      if (!C.preset) { reject(new Error('Falta configurar el preset de Cloudinary')); return; }
+      var kind = file.type.indexOf('image/') === 0 ? 'image' : file.type.indexOf('video/') === 0 ? 'video' : 'raw';
+      if (file.size > MAX[kind] * 1048576) { reject(new Error('El archivo supera los ' + MAX[kind] + ' MB')); return; }
+
+      var fd = new FormData();
+      fd.append('file', file);
+      fd.append('upload_preset', C.preset);
+      if (C.folder) fd.append('folder', C.folder);
+
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', 'https://api.cloudinary.com/v1_1/' + C.cloud + '/auto/upload');
+      xhr.upload.onprogress = function (e) {
+        if (e.lengthComputable && onProgress) onProgress(Math.round(e.loaded / e.total * 100));
+      };
+      xhr.onload = function () {
+        var r;
+        try { r = JSON.parse(xhr.responseText); } catch (e) { reject(new Error('Respuesta inválida')); return; }
+        if (xhr.status >= 400) {
+          reject(new Error((r && r.error && r.error.message) || 'Error al subir'));
+          return;
+        }
+        resolve({
+          publicId: r.public_id,
+          type: r.resource_type,
+          ext: r.format || (file.name.split('.').pop() || ''),
+          url: r.secure_url,
+          name: file.name,
+          bytes: r.bytes,
+          width: r.width || null,
+          height: r.height || null,
+          duration: r.duration || null,
+          deleteToken: r.delete_token || null
+        });
+      };
+      xhr.onerror = function () { reject(new Error('No se pudo conectar con Cloudinary')); };
+      xhr.send(fd);
+    });
+  };
+
+  /* borra en Cloudinary, solo mientras el token siga vivo (10 minutos) */
+  window.cloudDestroy = function (token) {
+    if (!token) return Promise.resolve(false);
+    var fd = new FormData();
+    fd.append('token', token);
+    return fetch('https://api.cloudinary.com/v1_1/' + C.cloud + '/delete_by_token', { method: 'POST', body: fd })
+      .then(function (r) { return r.ok; })
+      .catch(function () { return false; });
+  };
+
+  var kb = function (b) {
+    if (!b) return '';
+    return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB';
+  };
+
+  /* ---------- portada del evento ---------- */
+  var cover = null;
+
+  window.evCover = function () { return cover; };
+  window.setEvCover = function (a) { cover = a || null; paintCover(); };
+
+  function paintCover() {
+    var box = document.getElementById('ev-cover-box');
+    if (!box) return;
+    if (!cover) {
+      box.innerHTML = '<p class="up-empty"><i class="fa-regular fa-image"></i> Arrastrá una imagen o video, o tocá para elegir</p>';
+      return;
+    }
+    var inner = cover.type === 'video'
+      ? '<video src="' + window.cloudUrl(cover) + '" muted loop playsinline autoplay></video>'
+      : '<img src="' + window.cloudUrl(cover, 'c_fill,g_auto,w_600,h_338') + '" alt="">';
+    box.innerHTML = inner +
+      '<button type="button" class="up-x" onclick="event.stopPropagation();setEvCover(null)" title="Quitar"><i class="fa-solid fa-xmark"></i></button>';
+  }
+
+  /* ---------- zona de subida reutilizable ---------- */
+  function wireDrop(zone, input, onFiles) {
+    zone.addEventListener('click', function (e) {
+      if (!e.target.closest('.up-x')) input.click();
+    });
+    input.addEventListener('change', function () {
+      if (input.files.length) onFiles(Array.prototype.slice.call(input.files));
+      input.value = '';
+    });
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.add('drag'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.remove('drag'); });
+    });
+    zone.addEventListener('drop', function (e) {
+      var f = e.dataTransfer && e.dataTransfer.files;
+      if (f && f.length) onFiles(Array.prototype.slice.call(f));
+    });
+  }
+
+  function progress(host, pct) {
+    var bar = host.querySelector('.up-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.className = 'up-bar';
+      bar.innerHTML = '<i></i>';
+      host.appendChild(bar);
+    }
+    bar.firstChild.style.width = pct + '%';
+    if (pct >= 100) setTimeout(function () { if (bar.parentNode) bar.remove(); }, 600);
+  }
+
+  /* ---------- biblioteca de medios ---------- */
+  window.renderMedia = function () {
+    var grid = document.getElementById('media-grid');
+    if (!grid) return;
+    var list = window.__media || [];
+    if (!list.length) {
+      grid.innerHTML = '<p class="text-sm" style="color:var(--mut)">Todavía no subiste archivos.</p>';
+      return;
+    }
+    grid.innerHTML = list.map(function (m) {
+      var thumb = m.type === 'image'
+        ? '<img loading="lazy" src="' + window.cloudUrl(m, 'c_fill,g_auto,w_300,h_300') + '" alt="">'
+        : m.type === 'video'
+          ? '<video src="' + window.cloudUrl(m) + '" muted loop playsinline preload="metadata"></video>'
+          : '<i class="fa-regular fa-file-lines md-file"></i>';
+      return '<div class="md-item" data-id="' + m.id + '">' + thumb +
+        '<div class="md-meta"><span>' + (m.name || m.publicId).replace(/[<>&]/g, '') + '</span><small>' + kb(m.bytes) + '</small></div>' +
+        '<div class="md-acts">' +
+        '<button type="button" title="Copiar enlace" onclick="copyMedia(\'' + m.id + '\')"><i class="fa-regular fa-copy"></i></button>' +
+        '<a href="' + window.cloudUrl(m) + '" target="_blank" title="Abrir"><i class="fa-solid fa-up-right-from-square"></i></a>' +
+        '<button type="button" title="Usar de portada" onclick="useAsCover(\'' + m.id + '\')"><i class="fa-regular fa-star"></i></button>' +
+        '<button type="button" title="Quitar" onclick="dropMedia(\'' + m.id + '\')"><i class="fa-regular fa-trash-can"></i></button>' +
+        '</div></div>';
+    }).join('');
+  };
+
+  function find(id) { return (window.__media || []).filter(function (m) { return m.id === id; })[0]; }
+
+  window.copyMedia = function (id) {
+    var m = find(id); if (!m) return;
+    var url = window.cloudUrl(m);
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, ok); else ok();
+    function ok() { toast('Enlace copiado', 'success'); }
+  };
+  window.useAsCover = function (id) {
+    var m = find(id); if (!m) return;
+    if (m.type === 'raw') { toast('Elegí una imagen o un video', 'error'); return; }
+    window.setEvCover(m);
+    toast('Listo: es la portada del evento que estás cargando', 'success');
+    var box = document.getElementById('ev-cover-box');
+    if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  window.dropMedia = function (id) {
+    var m = find(id); if (!m) return;
+    if (!confirm('¿Quitar "' + (m.name || m.publicId) + '" de la biblioteca?')) return;
+    window.cloudDestroy(m.deleteToken).then(function (gone) {
+      window.mediaRemove(id);
+      toast(gone ? 'Archivo borrado' : 'Quitado de la lista (sigue en Cloudinary)', 'success');
+    });
+  };
+
+  /* ---------- arranque ---------- */
+  function init() {
+    var cz = document.getElementById('ev-cover-box'), ci = document.getElementById('ev-cover-file');
+    if (cz && ci) {
+      wireDrop(cz, ci, function (files) {
+        var f = files[0];
+        if (f.type.indexOf('image/') !== 0 && f.type.indexOf('video/') !== 0) {
+          toast('La portada tiene que ser una imagen o un video', 'error');
+          return;
+        }
+        window.cloudUpload(f, function (p) { progress(cz, p); })
+          .then(function (a) {
+            window.setEvCover(a);
+            if (window.mediaSave) window.mediaSave(a);
+            toast('Portada lista', 'success');
+          })
+          .catch(function (e) { toast(e.message, 'error'); });
+      });
+      paintCover();
+    }
+
+    var mz = document.getElementById('media-drop'), mi = document.getElementById('media-file');
+    if (mz && mi) {
+      wireDrop(mz, mi, function (files) {
+        files.forEach(function (f) {
+          window.cloudUpload(f, function (p) { progress(mz, p); })
+            .then(function (a) {
+              if (window.mediaSave) window.mediaSave(a);
+              toast('Subido: ' + f.name, 'success');
+            })
+            .catch(function (e) { toast(f.name + ': ' + e.message, 'error'); });
+        });
+      });
+    }
+    window.renderMedia();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
 </script>
 </body>
