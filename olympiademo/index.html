@@ -709,6 +709,7 @@ body.curtain .curt{transition:transform .42s cubic-bezier(.75,0,.3,1)}
   </div>
   <div class="flex items-center gap-3">
     <button id="btn-install" onclick="installApp()" class="btn2 hidden"><i class="fa-solid fa-download mr-1"></i>Instalar app</button>
+    <button id="btn-login" onclick="switchView('login')" class="btn hidden"><i class="fa-solid fa-right-to-bracket mr-1"></i>Ingresar</button>
     <div id="user-info" class="hidden items-center gap-3">
       <span id="user-name" class="un text-xs" style="color:var(--mut)"></span>
       <img id="user-avatar" src="" class="w-9 h-9 rounded-full" style="border:2px solid rgba(232,189,98,.6)" alt="Avatar">
@@ -717,10 +718,11 @@ body.curtain .curt{transition:transform .42s cubic-bezier(.75,0,.3,1)}
   </div>
 </header>
 
-<nav id="bottom-nav" class="nav hidden">
+<nav id="bottom-nav" class="nav">
   <button onclick="switchView('shop')" id="nav-shop" class="nb on"><i class="fa-solid fa-ticket"></i><span>Cartelera</span></button>
   <button onclick="switchView('proyectos')" id="nav-proyectos" class="nb"><i class="fa-solid fa-masks-theater"></i><span>Tu proyecto</span></button>
-  <button onclick="switchView('wallet')" id="nav-wallet" class="nb"><i class="fa-solid fa-wallet"></i><span>Mis entradas</span></button>
+  <button onclick="switchView('wallet')" id="nav-wallet" class="nb usr hidden"><i class="fa-solid fa-wallet"></i><span>Mis entradas</span></button>
+  <button onclick="switchView('login')" id="nav-login" class="nb gst"><i class="fa-solid fa-right-to-bracket"></i><span>Ingresar</span></button>
   <button onclick="switchView('stats')" id="nav-stats" class="nb adm hidden"><i class="fa-solid fa-chart-line"></i><span>Métricas</span></button>
   <button onclick="switchView('manage')" id="nav-manage" class="nb adm hidden"><i class="fa-solid fa-plus-circle"></i><span>Eventos</span></button>
   <button onclick="switchView('guests')" id="nav-guests" class="nb adm hidden"><i class="fa-solid fa-star"></i><span>Invitados</span></button>
@@ -744,7 +746,10 @@ body.curtain .curt{transition:transform .42s cubic-bezier(.75,0,.3,1)}
       <button onclick="loginWithGoogle()" class="bg-white text-black font-bold py-3.5 px-7 rounded-2xl shadow-lg inline-flex items-center gap-3 hover:scale-[1.03] transition">
         <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" class="w-5 h-5" alt=""> Continuar con Google
       </button>
-      <button onclick="switchView('proyectos')" class="btn2 mt-5 inline-flex items-center gap-2"><i class="fa-solid fa-masks-theater"></i> ¿Tenés un proyecto? Escribinos</button>
+      <div class="flex flex-wrap gap-2 justify-center mt-5">
+        <button onclick="switchView('shop')" class="btn2 inline-flex items-center gap-2"><i class="fa-solid fa-arrow-left"></i> Ver la cartelera</button>
+        <button onclick="switchView('proyectos')" class="btn2 inline-flex items-center gap-2"><i class="fa-solid fa-masks-theater"></i> ¿Tenés un proyecto?</button>
+      </div>
       <p class="text-[11px] mt-6" style="color:var(--mut)"><a href="https://maps.app.goo.gl/utcHEuHYC3jS4RcV7" target="_blank" class="underline">Rivadavia 2380 · Mar del Plata</a></p>
     </div>
   </div>
@@ -775,7 +780,7 @@ body.curtain .curt{transition:transform .42s cubic-bezier(.75,0,.3,1)}
 
   <!-- PROYECTOS -->
   <div id="view-proyectos" class="view hidden fade-in">
-    <button onclick="switchView(document.getElementById('bottom-nav').classList.contains('hidden')?'login':'shop')" class="btn2 mb-4"><i class="fa-solid fa-arrow-left mr-1"></i>Volver</button>
+    <button onclick="switchView('shop')" class="btn2 mb-4"><i class="fa-solid fa-arrow-left mr-1"></i>Volver</button>
     <div class="ph"><h2>¡Eleginos para hacer realidad tu proyecto!</h2><p>Para directores, directoras, compañías y productores</p></div>
     <div class="grid4"><div class="card text-center"><i class="fa-solid fa-chair text-2xl mb-2" style="color:var(--y)"></i><p class="text-[11px] tracking-widest uppercase" style="color:var(--mut)">Capacidad</p><p class="f font-bold">220 butacas</p></div><div class="card text-center"><i class="fa-solid fa-snowflake text-2xl mb-2" style="color:var(--y)"></i><p class="text-[11px] tracking-widest uppercase" style="color:var(--mut)">Sala</p><p class="f font-bold">climatizada</p></div><div class="card text-center"><i class="fa-solid fa-sliders text-2xl mb-2" style="color:var(--y)"></i><p class="text-[11px] tracking-widest uppercase" style="color:var(--mut)">Sonido e iluminación</p><p class="f font-bold">completo</p></div><div class="card text-center"><i class="fa-solid fa-door-open text-2xl mb-2" style="color:var(--y)"></i><p class="text-[11px] tracking-widest uppercase" style="color:var(--mut)">Gran foyer</p><p class="f font-bold">para exhibición y muestras</p></div><div class="card text-center"><i class="fa-solid fa-crown text-2xl mb-2" style="color:var(--y)"></i><p class="text-[11px] tracking-widest uppercase" style="color:var(--mut)">Sector</p><p class="f font-bold">VIP</p></div><div class="card text-center"><i class="fa-solid fa-shirt text-2xl mb-2" style="color:var(--y)"></i><p class="text-[11px] tracking-widest uppercase" style="color:var(--mut)">8</p><p class="f font-bold">camarines</p></div></div>
     <h2 class="sec">Conocé la sala</h2>
@@ -1072,6 +1077,9 @@ onAuthStateChanged(auth, async (user) => {
         $('user-info').classList.remove('hidden'); $('user-info').classList.add('flex');
         $('user-avatar').src = user.photoURL || ''; $('user-name').textContent = user.displayName || user.email;
         $('bottom-nav').classList.remove('hidden'); $('main').classList.add('nv');
+        $('btn-login').classList.add('hidden');
+        document.querySelectorAll('.usr').forEach(e => e.classList.remove('hidden'));
+        document.querySelectorAll('.gst').forEach(e => e.classList.add('hidden'));
         if (isAdmin) document.querySelectorAll('.adm').forEach(e => e.classList.remove('hidden'));
         loadWhatsAppConfig(); watchRole(user);
 
@@ -1087,15 +1095,28 @@ onAuthStateChanged(auth, async (user) => {
                 window.history.replaceState({}, document.title, window.location.pathname);
             } catch (e) { console.error("Error validando el ticket retornado", e); showToast("No pudimos verificar el pago. Si ya pagaste, enviá el comprobante por WhatsApp.", "error"); }
         }
-        switchView('shop');
+        if (['login', 'shop'].includes(currentView)) switchView('shop');
+        startPublicListeners();
         startListeners();
     } else {
-        $('bottom-nav').classList.add('hidden'); $('user-info').classList.add('hidden'); $('user-info').classList.remove('flex'); $('main').classList.remove('nv');
-        switchView('login');
+        /* sin sesión: se ve la cartelera y las secciones abiertas */
+        $('user-info').classList.add('hidden'); $('user-info').classList.remove('flex');
+        $('bottom-nav').classList.remove('hidden'); $('main').classList.add('nv');
+        $('btn-login').classList.remove('hidden');
+        document.querySelectorAll('.usr, .adm').forEach(e => e.classList.add('hidden'));
+        document.querySelectorAll('.gst').forEach(e => e.classList.remove('hidden'));
+        isAdmin = false; isPortero = false; tickets = [];
+        startPublicListeners();
+        renderWallet();
+        switchView('shop');
     }
 });
 
+let currentView = 'shop';
 window.switchView = function(v) {
+    const open = ['shop', 'proyectos', 'login'];
+    if (!currentUser && !open.includes(v)) { showToast("Iniciá sesión para ver esta sección", "error"); v = 'login'; }
+    currentView = v;
     document.querySelectorAll('.view').forEach(el => el.classList.add('hidden'));
     document.querySelectorAll('.nb').forEach(b => b.classList.remove('on'));
     $(`view-${v}`).classList.remove('hidden');
@@ -1113,21 +1134,26 @@ function showToast(message, type = 'info') {
 window.showToast = showToast;
 
 /* ---------- Listeners en tiempo real ---------- */
+/* La cartelera, los cupos y los medios son públicos: se leen sin iniciar sesión */
+let startedPublic = false;
+function startPublicListeners() {
+    if (startedPublic) return; startedPublic = true;
+    onSnapshot(collection(db, "events"), s => {
+        events = {}; s.forEach(d => events[d.id] = d.data());
+        renderEvents(); renderSwap(); fillSel(); renderStats(); renderGuests(); fillGateSel(); fillOtpSel(); renderManager(); fillAtSel(); ready.e = 1; trySync();
+    }, e => console.warn('events', e));
+    onSnapshot(collection(db, "counts"), s => { cnt = {}; s.forEach(d => cnt[d.id] = d.data().n || 0); ready.c = 1; renderEvents(); renderManager(); trySync(); }, e => console.warn('counts', e));
+    onSnapshot(query(collection(db, "media"), orderBy("createdAt", "desc")), s => {
+        window.__media = s.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (window.renderMedia) window.renderMedia();
+    }, () => {});
+}
 function startListeners() {
     if (started) return; started = true;
     if (isAdmin) {
         onSnapshot(collection(db, "roles"), s => { roles = s.docs.map(d => ({ id: d.id, ...d.data() })); renderRoles(); });
         onSnapshot(collection(db, "otps"), s => { otps = {}; s.forEach(d => otps[d.id] = d.data()); renderOtp(); });
     }
-    onSnapshot(collection(db, "events"), s => {
-        events = {}; s.forEach(d => events[d.id] = d.data());
-        renderEvents(); renderSwap(); fillSel(); renderStats(); renderGuests(); fillGateSel(); fillOtpSel(); renderManager(); fillAtSel(); ready.e = 1; trySync();
-    });
-    onSnapshot(collection(db, "counts"), s => { cnt = {}; s.forEach(d => cnt[d.id] = d.data().n || 0); ready.c = 1; renderEvents(); renderManager(); trySync(); });
-    onSnapshot(query(collection(db, "media"), orderBy("createdAt", "desc")), s => {
-        window.__media = s.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (window.renderMedia) window.renderMedia();
-    }, () => {});
     onSnapshot(collection(db, "seats"), s => { const m = {}; s.forEach(d => m[d.id] = d.data().taken || {}); window.__seats = m; if (window.onSeatsUpdate) window.onSeatsUpdate(); }, () => {});
     attachTickets();
 }
@@ -1287,6 +1313,7 @@ function renderEvents() {
 
 window.openCheckout = function(id) {
     const ev = events[id]; if (!ev) return;
+    if (!currentUser) { showToast("Iniciá sesión para comprar tus entradas", "info"); switchView('login'); return; }
     const ts = typesOf(ev);
     if (isEnded(ev)) { showToast("Este evento ya finalizó", "error"); return; }
     if (ev.paused) { showToast("Las ventas están pausadas por el momento", "error"); return; }
