@@ -1987,10 +1987,12 @@ setInterval(() => { const b = $('swap'); if (swapPause || b.children.length < 2 
 </script>
 <script>
 /* =========================================================================
-   SALA OLYMPIA — mini render 3D con cámara real en la butaca.
-   La cámara gira hacia el escenario, así que la pantalla y el escenario se
-   ven en escorzo (más angostos) desde los laterales, como en la realidad.
-   Modelado a partir de las fotos del teatro. Solo visual.
+   SALA OLYMPIA — mini render 3D de la sala, optimizado.
+   Cámara real en la butaca: gira hacia el escenario, así la pantalla se ve
+   en escorzo desde los laterales. Modelado a partir de las fotos del teatro.
+   Optimizaciones: sin asignaciones en el bucle de dibujo, recorte rápido,
+   descarte fuera de pantalla, butacas lejanas agrupadas, calidad adaptativa
+   según lo que tarde cada cuadro y pausa cuando no se ve. Solo visual.
    ========================================================================= */
 window.OlympiaStage = (function () {
   'use strict';
@@ -2001,323 +2003,430 @@ window.OlympiaStage = (function () {
     screenW: 5.1, screenH: 2.35, screenY: 1.32,
     rowZ0: 4.0, rowGap: 0.95,
     seatGap: 0.55, aisle: 0.6,
-    rise: 0.05, eye: 1.17,
-    fov: 62
+    rise: 0.05, eye: 1.17, fov: 62
   };
-  var NEAR = 0.25;
+  var NEAR = 0.25, ROWS = 11, PER = 20;
+  var RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   function floorY(z) { return z > HALL.rowZ0 ? (z - HALL.rowZ0) * HALL.rise : 0; }
-  function seatX(n, per) {
-    var half = per / 2;
+  function seatX(n) {
+    var half = PER / 2;
     return n <= half ? -(HALL.aisle + (half - n + 0.5) * HALL.seatGap)
                      : (HALL.aisle + (n - half - 1 + 0.5) * HALL.seatGap);
   }
   function rowZ(ri) { return HALL.rowZ0 + ri * HALL.rowGap; }
 
-  /* ---------- cámara con giro real hacia el escenario ---------- */
-  function Cam(W, H, cx, cz) {
-    this.W = W; this.H = H;
-    this.f = (0.5 * W) / Math.tan((HALL.fov * Math.PI / 180) / 2);
-    this.x = cx; this.z = cz; this.y = floorY(cz) + HALL.eye;
-    var ut = -cx, wt = Math.max(0.8, cz - 0.6);
-    this.yaw = Math.atan2(ut, wt);               // la cabeza mira al centro del escenario
-    this.cos = Math.cos(this.yaw); this.sin = Math.sin(this.yaw);
-    /* la inclinación vertical se resuelve con desplazamiento de lente:
-       así las verticales no se deforman, como cuando uno levanta la vista */
-    var dS = Math.max(1.2, Math.hypot(cx, cz - 0.6));
-    var vk = Math.min(0.7, 0.26 + 1.25 / dS);
-    this.ox = W / 2;
-    this.oy = H * 0.52 + ((HALL.screenY + HALL.screenH / 2) - this.y) * this.f / dS * vk;
+  /* ---------- cámara (sin asignar objetos por vértice) ---------- */
+  var cam = {
+    W: 0, H: 0, f: 0, x: 0, y: 0, z: 0, cos: 1, sin: 0, ox: 0, oy: 0,
+    set: function (W, H, cx, cz) {
+      this.W = W; this.H = H;
+      this.f = (0.5 * W) / Math.tan((HALL.fov * Math.PI / 180) / 2);
+      this.x = cx; this.z = cz; this.y = floorY(cz) + HALL.eye;
+      var yaw = Math.atan2(-cx, Math.max(0.8, cz - 0.6));
+      this.cos = Math.cos(yaw); this.sin = Math.sin(yaw);
+      var dS = Math.max(1.2, Math.sqrt(cx * cx + (cz - 0.6) * (cz - 0.6)));
+      var vk = Math.min(0.7, 0.26 + 1.25 / dS);
+      this.ox = W / 2;
+      this.oy = H * 0.52 + ((HALL.screenY + HALL.screenH / 2) - this.y) * this.f / dS * vk;
+    }
+  };
+  /* buffers reutilizados: nada se asigna por cuadro */
+  var CR = new Float64Array(16), CH = new Float64Array(16), CD = new Float64Array(16);
+  var QR = new Float64Array(24), QH = new Float64Array(24), QD = new Float64Array(24);
+  var SXa = new Float64Array(24), SYa = new Float64Array(24);
+
+  function toCam(i, x, y, z) {
+    var u = x - cam.x, w = cam.z - z;
+    CR[i] = u * cam.cos - w * cam.sin;
+    CH[i] = y - cam.y;
+    CD[i] = w * cam.cos + u * cam.sin;
   }
-  Cam.prototype.cam = function (x, y, z) {
-    var u = x - this.x, w = this.z - z;
-    return { r: u * this.cos - w * this.sin, h: y - this.y, d: w * this.cos + u * this.sin };
-  };
-  Cam.prototype.proj = function (p) {
-    var s = this.f / p.d;
-    return [this.ox + p.r * s, this.oy - p.h * s];
-  };
-  /* recorte contra el plano cercano para que nada se dé vuelta detrás de la cámara */
-  Cam.prototype.clip = function (pts) {
-    var out = [], n = pts.length;
+
+  /* recorte contra el plano cercano; devuelve cuántos vértices quedaron */
+  function clipNear(n) {
+    var m = 0;
     for (var i = 0; i < n; i++) {
-      var a = pts[i], b = pts[(i + 1) % n], ain = a.d >= NEAR, bin = b.d >= NEAR;
-      if (ain) out.push(a);
-      if (ain !== bin) {
-        var t = (NEAR - a.d) / (b.d - a.d);
-        out.push({ r: a.r + (b.r - a.r) * t, h: a.h + (b.h - a.h) * t, d: NEAR });
+      var j = (i + 1) % n;
+      var ad = CD[i], bd = CD[j], ain = ad >= NEAR;
+      if (ain) { QR[m] = CR[i]; QH[m] = CH[i]; QD[m] = ad; m++; }
+      if (ain !== (bd >= NEAR)) {
+        var t = (NEAR - ad) / (bd - ad);
+        QR[m] = CR[i] + (CR[j] - CR[i]) * t;
+        QH[m] = CH[i] + (CH[j] - CH[i]) * t;
+        QD[m] = NEAR; m++;
       }
     }
-    return out;
-  };
-  Cam.prototype.screen = function (quad) {
-    var c = this.clip(quad.map(function (p) { return this.cam(p[0], p[1], p[2]); }, this));
-    if (c.length < 3) return null;
-    return c.map(this.proj, this);
-  };
-
-  function fillQuad(g, cam, quad, fill, stroke, lw) {
-    var s = cam.screen(quad);
-    if (!s) return null;
-    g.beginPath();
-    g.moveTo(s[0][0], s[0][1]);
-    for (var i = 1; i < s.length; i++) g.lineTo(s[i][0], s[i][1]);
-    g.closePath();
-    if (fill) { g.fillStyle = fill; g.fill(); }
-    if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1; g.stroke(); }
-    return s;
+    return m;
   }
-  /* un rectángulo vertical en el plano z = const */
-  function wall(x0, x1, y0, y1, z) { return [[x0, y1, z], [x1, y1, z], [x1, y0, z], [x0, y0, z]]; }
 
-  /* ---------- textura del logo sobre la pantalla (mapeo por tiras) ---------- */
+  /* dibuja un polígono ya cargado en CR/CH/CD (n vértices) */
+  function paintPoly(g, n, fill) {
+    var near = false, i;
+    for (i = 0; i < n; i++) if (CD[i] < NEAR) { near = true; break; }
+    var m = n;
+    if (near) {
+      m = clipNear(n);
+      if (m < 3) return false;
+      for (i = 0; i < m; i++) { var s = cam.f / QD[i]; SXa[i] = cam.ox + QR[i] * s; SYa[i] = cam.oy - QH[i] * s; }
+    } else {
+      for (i = 0; i < n; i++) { var s2 = cam.f / CD[i]; SXa[i] = cam.ox + CR[i] * s2; SYa[i] = cam.oy - CH[i] * s2; }
+    }
+    /* descarte fuera de pantalla */
+    var minx = SXa[0], maxx = SXa[0], miny = SYa[0], maxy = SYa[0];
+    for (i = 1; i < m; i++) {
+      if (SXa[i] < minx) minx = SXa[i]; else if (SXa[i] > maxx) maxx = SXa[i];
+      if (SYa[i] < miny) miny = SYa[i]; else if (SYa[i] > maxy) maxy = SYa[i];
+    }
+    if (maxx < -8 || minx > cam.W + 8 || maxy < -8 || miny > cam.H + 8) return false;
+    g.beginPath();
+    g.moveTo(SXa[0], SYa[0]);
+    for (i = 1; i < m; i++) g.lineTo(SXa[i], SYa[i]);
+    g.closePath();
+    g.fillStyle = fill;
+    g.fill();
+    return true;
+  }
+
+  /* rectángulo vertical en z constante */
+  function quadZ(g, x0, x1, y0, y1, z, fill) {
+    toCam(0, x0, y1, z); toCam(1, x1, y1, z); toCam(2, x1, y0, z); toCam(3, x0, y0, z);
+    return paintPoly(g, 4, fill);
+  }
+  /* cuadrilátero libre */
+  function quad(g, ax, ay, az, bx, by, bz, cx2, cy2, cz2, dx, dy, dz, fill) {
+    toCam(0, ax, ay, az); toCam(1, bx, by, bz); toCam(2, cx2, cy2, cz2); toCam(3, dx, dy, dz);
+    return paintPoly(g, 4, fill);
+  }
+
+  /* ---------- logo de la pantalla (preescalado y en silueta) ---------- */
   var logo = null, logoReady = false;
   function ensureLogo() {
     if (logo) return;
     var el = document.querySelector('.wm');
     var src = el ? getComputedStyle(el).backgroundImage.replace(/^url\(["']?/, '').replace(/["']?\)$/, '') : '';
-    if (!src || src === 'none') return;
-    logo = new Image();
-    logo.onload = function () {
-      /* el logo del sitio es claro; sobre la pantalla blanca se pasa a silueta oscura */
+    if (!src || src === 'none') { logo = true; return; }
+    var img = new Image();
+    img.onload = function () {
       try {
+        var w = Math.min(512, img.naturalWidth), h = Math.round(w * img.naturalHeight / img.naturalWidth);
         var oc = document.createElement('canvas');
-        oc.width = logo.naturalWidth; oc.height = logo.naturalHeight;
+        oc.width = w; oc.height = h;
         var og = oc.getContext('2d');
-        og.drawImage(logo, 0, 0);
+        og.drawImage(img, 0, 0, w, h);
         og.globalCompositeOperation = 'source-in';
         og.fillStyle = '#20120a';
-        og.fillRect(0, 0, oc.width, oc.height);
-        logo = oc;
-      } catch (e) {}
-      logoReady = true;
+        og.fillRect(0, 0, w, h);
+        logo = oc; logoReady = true;
+      } catch (e) { logo = true; }
       if (window.__stageRedraw) window.__stageRedraw();
     };
-    logo.src = src;
+    img.onerror = function () { logo = true; };
+    logo = img;          // evita recargas mientras tanto
+    img.src = src;
   }
-  function textureQuad(g, cam, x0, x1, y0, y1, z, img) {
-    var N = 26, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
-    for (var i = 0; i < N; i++) {
-      var t0 = i / N, t1 = (i + 1) / N;
-      var xa = x0 + (x1 - x0) * t0, xb = x0 + (x1 - x0) * t1;
-      var pA = cam.cam(xa, y1, z), pB = cam.cam(xb, y1, z), pC = cam.cam(xa, y0, z);
-      if (pA.d < NEAR || pB.d < NEAR || pC.d < NEAR) continue;
-      var a = cam.proj(pA), b = cam.proj(pB), c = cam.proj(pC);
-      var sw = iw / N, sh = ih, sx = i * sw;
-      var m11 = (b[0] - a[0]) / sw, m12 = (b[1] - a[1]) / sw;
-      var m21 = (c[0] - a[0]) / sh, m22 = (c[1] - a[1]) / sh;
-      if (!isFinite(m11) || !isFinite(m22)) continue;
-      g.save();
+
+  /* textura en escorzo: un solo recorte y tiras según calidad */
+  function screenLogo(g, x0, x1, y0, y1, z, strips) {
+    if (!logoReady) return;
+    var img = logo, iw = img.width, ih = img.height;
+    /* recorte único alrededor de toda la pantalla */
+    toCam(0, x0, y1, z); toCam(1, x1, y1, z); toCam(2, x1, y0, z); toCam(3, x0, y0, z);
+    for (var k = 0; k < 4; k++) if (CD[k] < NEAR) return;
+    g.save();
+    g.beginPath();
+    for (var q = 0; q < 4; q++) {
+      var s = cam.f / CD[q], sx = cam.ox + CR[q] * s, sy = cam.oy - CH[q] * s;
+      if (q) g.lineTo(sx, sy); else g.moveTo(sx, sy);
+    }
+    g.closePath(); g.clip();
+    var sw = iw / strips;
+    for (var i = 0; i < strips; i++) {
+      var xa = x0 + (x1 - x0) * (i / strips), xb = x0 + (x1 - x0) * ((i + 1) / strips);
+      toCam(0, xa, y1, z); toCam(1, xb, y1, z); toCam(2, xa, y0, z);
+      var s0 = cam.f / CD[0], s1 = cam.f / CD[1], s2 = cam.f / CD[2];
+      var ax = cam.ox + CR[0] * s0, ay = cam.oy - CH[0] * s0;
+      var bx = cam.ox + CR[1] * s1, by = cam.oy - CH[1] * s1;
+      var cx3 = cam.ox + CR[2] * s2, cy3 = cam.oy - CH[2] * s2;
+      var m11 = (bx - ax) / sw, m12 = (by - ay) / sw;
+      var m21 = (cx3 - ax) / ih, m22 = (cy3 - ay) / ih;
+      g.setTransform(m11, m12, m21, m22, ax, ay);
+      g.drawImage(img, i * sw, 0, sw, ih, 0, 0, sw + 0.6, ih);
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.restore();
+  }
+
+  /* ---------- elenco ---------- */
+  var CAST = [
+    [-1.5, 0.95, 1.68, '#e8d7c4', '#7a2340'],
+    [0.1, 0.65, 1.74, '#f0e2cf', '#9a2c3e'],
+    [1.6, 1.05, 1.62, '#e6d4c0', '#4a2a6b'],
+    [2.9, 1.4, 1.55, '#dfcdb8', '#2f5a6b']
+  ];
+  function drawCast(g, hi) {
+    for (var i = CAST.length - 1; i >= 0; i--) {
+      var p = CAST[i], x = p[0], z = p[1], hh = p[2];
+      toCam(0, x, HALL.stageH, z); toCam(1, x, HALL.stageH + hh, z);
+      if (CD[0] < NEAR) continue;
+      var s0 = cam.f / CD[0], s1 = cam.f / CD[1];
+      var bx = cam.ox + CR[0] * s0, by = cam.oy - CH[0] * s0;
+      var ty = cam.oy - CH[1] * s1;
+      var hpx = by - ty;
+      if (hpx < 7 || bx < -80 || bx > cam.W + 80) continue;
+
+      if (hi) {   // pool de luz solo en calidad alta
+        toCam(0, x - 0.85, HALL.stageH + 0.01, z - 0.5);
+        toCam(1, x + 0.85, HALL.stageH + 0.01, z - 0.5);
+        toCam(2, x + 1.0, HALL.stageH + 0.01, z + 0.55);
+        toCam(3, x - 1.0, HALL.stageH + 0.01, z + 0.55);
+        paintPoly(g, 4, 'rgba(255,226,170,.12)');
+      }
+
+      var headR = Math.max(1.1, hpx * .052);
+      var shoulderY = ty + hpx * .19, hipY = ty + hpx * .52;
+      g.lineCap = 'round';
+      g.strokeStyle = '#141018'; g.lineWidth = Math.max(1, hpx * .045);
       g.beginPath();
-      g.moveTo(a[0] - .5, a[1] - .5); g.lineTo(b[0] + .5, b[1] - .5);
-      var dq = cam.cam(xb, y0, z); if (dq.d < NEAR) { g.restore(); continue; }
-      var d2 = cam.proj(dq);
-      g.lineTo(d2[0] + .5, d2[1] + .5); g.lineTo(c[0] - .5, c[1] + .5);
-      g.closePath(); g.clip();
-      g.setTransform(m11, m12, m21, m22, a[0], a[1]);
-      g.drawImage(img, sx, 0, sw, sh, 0, 0, sw, sh);
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.restore();
+      g.moveTo(bx - hpx * .018, hipY); g.lineTo(bx - hpx * .035, by);
+      g.moveTo(bx + hpx * .018, hipY); g.lineTo(bx + hpx * .032, by);
+      g.stroke();
+      g.fillStyle = p[4];
+      g.beginPath();
+      g.moveTo(bx - hpx * .052, hipY + hpx * .03);
+      g.lineTo(bx - hpx * .045, shoulderY);
+      g.quadraticCurveTo(bx, shoulderY - hpx * .03, bx + hpx * .045, shoulderY);
+      g.lineTo(bx + hpx * .052, hipY + hpx * .03);
+      g.closePath(); g.fill();
+      g.strokeStyle = p[4]; g.lineWidth = Math.max(.9, hpx * .032);
+      g.beginPath();
+      g.moveTo(bx - hpx * .042, shoulderY + hpx * .02); g.lineTo(bx - hpx * .085, shoulderY + hpx * .2);
+      g.moveTo(bx + hpx * .042, shoulderY + hpx * .02); g.lineTo(bx + hpx * .09, shoulderY + hpx * .14);
+      g.stroke();
+      g.strokeStyle = p[3]; g.lineWidth = Math.max(.8, headR * .7);
+      g.beginPath(); g.moveTo(bx, shoulderY); g.lineTo(bx, shoulderY - headR * .6); g.stroke();
+      g.fillStyle = p[3];
+      g.beginPath(); g.arc(bx, shoulderY - headR * 1.5, headR * .9, 0, 6.2832); g.fill();
     }
   }
 
-  /* ---------- personas en escena (billboards) ---------- */
-  var CAST = [
-    { x: -1.5, z: 0.95, h: 1.68, c: '#e8d7c4', o: '#6d2240' },
-    { x: 0.1, z: 0.65, h: 1.74, c: '#f0e2cf', o: '#8d2a3c' },
-    { x: 1.6, z: 1.05, h: 1.62, c: '#e6d4c0', o: '#4a2a6b' },
-    { x: 2.9, z: 1.4, h: 1.55, c: '#dfcdb8', o: '#2f5a6b' }
-  ];
-  function drawCast(g, cam) {
-    var list = CAST.slice().sort(function (a, b) { return a.z - b.z; });
-    list.forEach(function (p) {
-      var base = cam.cam(p.x, HALL.stageH, p.z), top = cam.cam(p.x, HALL.stageH + p.h, p.z);
-      if (base.d < NEAR) return;
-      var b = cam.proj(base), t = cam.proj(top);
-      var hpx = b[1] - t[1];
-      if (hpx < 6) return;
-      var w = hpx * 0.23;
-
-      /* pool de luz en el piso del escenario */
-      var ring = [];
-      for (var k = 0; k < 14; k++) {
-        var an = k / 14 * 6.2832;
-        ring.push([p.x + Math.cos(an) * 0.85, HALL.stageH + 0.01, p.z + Math.sin(an) * 0.55]);
-      }
-      var rs = cam.screen(ring);
-      if (rs) {
-        g.save(); g.beginPath(); g.moveTo(rs[0][0], rs[0][1]);
-        for (var q = 1; q < rs.length; q++) g.lineTo(rs[q][0], rs[q][1]);
-        g.closePath();
-        g.fillStyle = 'rgba(255,226,170,.13)'; g.fill(); g.restore();
-      }
-
-      var cxp = b[0], headR = Math.max(1.1, hpx * .052);
-      var shoulderY = t[1] + hpx * .19, hipY = t[1] + hpx * .52;
-      /* piernas */
-      g.strokeStyle = '#141018'; g.lineCap = 'round';
-      g.lineWidth = Math.max(1, hpx * .045);
-      g.beginPath();
-      g.moveTo(cxp - hpx * .018, hipY); g.lineTo(cxp - hpx * .035, b[1]);
-      g.moveTo(cxp + hpx * .018, hipY); g.lineTo(cxp + hpx * .032, b[1]);
-      g.stroke();
-      /* torso */
-      g.fillStyle = p.o;
-      g.beginPath();
-      g.moveTo(cxp - hpx * .052, hipY + hpx * .03);
-      g.lineTo(cxp - hpx * .045, shoulderY);
-      g.quadraticCurveTo(cxp, shoulderY - hpx * .03, cxp + hpx * .045, shoulderY);
-      g.lineTo(cxp + hpx * .052, hipY + hpx * .03);
-      g.closePath(); g.fill();
-      /* brazos */
-      g.strokeStyle = p.o; g.lineWidth = Math.max(.9, hpx * .032);
-      g.beginPath();
-      g.moveTo(cxp - hpx * .042, shoulderY + hpx * .02); g.lineTo(cxp - hpx * .085, shoulderY + hpx * .2);
-      g.moveTo(cxp + hpx * .042, shoulderY + hpx * .02); g.lineTo(cxp + hpx * .09, shoulderY + hpx * .14);
-      g.stroke();
-      /* cuello y cabeza */
-      g.strokeStyle = p.c; g.lineWidth = Math.max(.8, headR * .7);
-      g.beginPath(); g.moveTo(cxp, shoulderY); g.lineTo(cxp, shoulderY - headR * .6); g.stroke();
-      g.fillStyle = p.c;
-      g.beginPath(); g.ellipse(cxp, shoulderY - headR * 1.5, headR * .82, headR, 0, 0, 6.2832); g.fill();
-      /* luz de recorte */
-      g.strokeStyle = 'rgba(255,230,180,.45)'; g.lineWidth = Math.max(.5, hpx * .012);
-      g.beginPath(); g.moveTo(cxp + hpx * .05, shoulderY + hpx * .02); g.lineTo(cxp + hpx * .056, hipY); g.stroke();
-    });
+  /* ---------- viñeta cacheada ---------- */
+  var vigKey = '', vig = null;
+  function vignette(g, W, H) {
+    var k = W + 'x' + H;
+    if (k !== vigKey) {
+      vig = g.createRadialGradient(W / 2, H * .5, H * .22, W / 2, H * .5, H * 1.05);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(2,1,2,.92)');
+      vigKey = k;
+    }
+    g.fillStyle = vig; g.fillRect(0, 0, W, H);
   }
 
+  var GELS = ['#ff5a7a', '#5aa8ff', '#ffd27a', '#8affb0', '#c87aff'];
+  var BARS = [2.1, 4.1, 6.3, 8.6];
+
   /* ---------- escena ---------- */
-  function draw(cv, cx, cz) {
-    var g = cv.getContext('2d');
+  function draw(cv, cx, cz, hi) {
+    var g = cv.__g || (cv.__g = cv.getContext('2d', { alpha: false }));
     var W = cv.width, H = cv.height;
-    var cam = new Cam(W, H, cx, cz);
-    var hw = HALL.halfW, D = HALL.depth, CH = HALL.ceil, SZ = HALL.stageZ, SH = HALL.stageH;
+    cam.set(W, H, cx, cz);
+    var hw = HALL.halfW, D = HALL.depth, CE = HALL.ceil, SZ = HALL.stageZ, SH = HALL.stageH;
 
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, W, H);
     g.fillStyle = '#07040a'; g.fillRect(0, 0, W, H);
 
-    /* pared y cortinados del escenario */
-    fillQuad(g, cam, wall(-hw, hw, -0.6, CH, 0), '#4a0a14');
-    fillQuad(g, cam, wall(-hw, -3.1, -0.3, CH - .15, 0.06), '#2d0710');
-    fillQuad(g, cam, wall(3.1, hw, -0.3, CH - .15, 0.06), '#2d0710');
+    quadZ(g, -hw, hw, -0.6, CE, 0, '#4a0a14');
+    quadZ(g, -hw, -3.1, -0.3, CE - .15, 0.06, '#2d0710');
+    quadZ(g, 3.1, hw, -0.3, CE - .15, 0.06, '#2d0710');
 
-    /* paredes laterales y cielorraso */
-    fillQuad(g, cam, [[-hw, 0, 0], [-hw, CH, 0], [-hw, CH, D], [-hw, floorY(D), D]], '#3c0a13');
-    fillQuad(g, cam, [[hw, 0, 0], [hw, CH, 0], [hw, CH, D], [hw, floorY(D), D]], '#3c0a13');
-    fillQuad(g, cam, [[-hw, CH, 0], [hw, CH, 0], [hw, CH, D], [-hw, CH, D]], '#08070a');
+    quad(g, -hw, 0, 0, -hw, CE, 0, -hw, CE, D, -hw, floorY(D), D, '#3c0a13');
+    quad(g, hw, 0, 0, hw, CE, 0, hw, CE, D, hw, floorY(D), D, '#3c0a13');
+    quad(g, -hw, CE, 0, hw, CE, 0, hw, CE, D, -hw, CE, D, '#08070a');
 
-    /* pantalla: marco, fondo y logo en escorzo */
-    var sx0 = -HALL.screenW / 2, sx1 = HALL.screenW / 2, sy0 = HALL.screenY, sy1 = HALL.screenY + HALL.screenH;
-    fillQuad(g, cam, wall(sx0 - .12, sx1 + .12, sy0 - .12, sy1 + .12, 0.1), '#0b0b0b');
-    fillQuad(g, cam, wall(sx0, sx1, sy0, sy1, 0.12), '#ece7dd');
+    var sx0 = -HALL.screenW / 2, sx1 = HALL.screenW / 2;
+    var sy0 = HALL.screenY, sy1 = HALL.screenY + HALL.screenH;
+    quadZ(g, sx0 - .12, sx1 + .12, sy0 - .12, sy1 + .12, 0.1, '#0b0b0b');
+    quadZ(g, sx0, sx1, sy0, sy1, 0.12, '#ece7dd');
     ensureLogo();
-    if (logoReady) textureQuad(g, cam, sx0 + HALL.screenW * .19, sx1 - HALL.screenW * .19, sy0 + HALL.screenH * .3, sy1 - HALL.screenH * .3, 0.125, logo);
+    screenLogo(g, sx0 + HALL.screenW * .19, sx1 - HALL.screenW * .19,
+               sy0 + HALL.screenH * .3, sy1 - HALL.screenH * .3, 0.125, hi ? 22 : 9);
 
-    /* piso y frente del escenario, escalerita */
-    fillQuad(g, cam, [[-hw, SH, 0], [hw, SH, 0], [hw, SH, SZ], [-hw, SH, SZ]], '#2b1307');
-    fillQuad(g, cam, wall(-hw, hw, 0, SH, SZ), '#120809');
-    fillQuad(g, cam, wall(-0.75, 0.75, 0, SH * .55, SZ + .45), '#3a2410');
+    quad(g, -hw, SH, 0, hw, SH, 0, hw, SH, SZ, -hw, SH, SZ, '#2b1307');
+    quadZ(g, -hw, hw, 0, SH, SZ, '#120809');
+    quadZ(g, -0.75, 0.75, 0, SH * .55, SZ + .45, '#3a2410');
 
     /* parrilla de luces */
-    var gels = ['#ff5a7a', '#5aa8ff', '#ffd27a', '#8affb0', '#c87aff'];
-    [2.1, 4.1, 6.3, 8.6].forEach(function (z, bi) {
-      fillQuad(g, cam, wall(-hw + .3, hw - .3, CH - .3, CH - .18, z), '#101014');
+    var nb = hi ? BARS.length : 2;
+    for (var bi = 0; bi < nb; bi++) {
+      var z = BARS[bi];
+      quadZ(g, -hw + .3, hw - .3, CE - .3, CE - .18, z, '#101014');
       for (var i = 0; i < 9; i++) {
-        var x = -4.4 + i * 1.1, col = gels[(i + bi) % gels.length];
-        fillQuad(g, cam, wall(x - .13, x + .13, CH - .62, CH - .3, z), '#121216');
+        var x = -4.4 + i * 1.1, col = GELS[(i + bi) % 5];
+        quadZ(g, x - .13, x + .13, CE - .62, CE - .3, z, '#121216');
         g.globalAlpha = .55;
-        fillQuad(g, cam, wall(x - .1, x + .1, CH - .55, CH - .42, z - .01), col);
+        quadZ(g, x - .1, x + .1, CE - .55, CE - .42, z - .01, col);
         g.globalAlpha = 1;
-        if (bi < 2) {
+        if (hi && bi < 2) {
           g.globalAlpha = .035;
-          fillQuad(g, cam, [[x - .14, CH - .62, z], [x + .14, CH - .62, z], [x * .3 + 1.1, SH, .35], [x * .3 - 1.1, SH, .35]], col);
+          quad(g, x - .14, CE - .62, z, x + .14, CE - .62, z, x * .3 + 1.1, SH, .35, x * .3 - 1.1, SH, .35, col);
           g.globalAlpha = 1;
         }
       }
-    });
-
-    /* bafles */
-    [-1, 1].forEach(function (sgn) {
-      [3.2, 6.4].forEach(function (z) {
-        fillQuad(g, cam, [[sgn * (hw - .04), 2.45, z], [sgn * (hw - .04), 3.1, z], [sgn * (hw - .04), 3.1, z + .55], [sgn * (hw - .04), 2.45, z + .55]], '#0a0a0c');
-      });
-    });
-
-    /* cartel de salida */
-    fillQuad(g, cam, wall(hw - 1.5, hw - .75, 2.5, 2.82, 0.2), '#0d3a1c');
-    g.globalAlpha = .9;
-    fillQuad(g, cam, wall(hw - 1.42, hw - .83, 2.58, 2.74, 0.19), '#54e08a');
-    g.globalAlpha = 1;
-
-    /* elenco en escena */
-    drawCast(g, cam);
-
-    /* piso de platea y pasillo */
-    fillQuad(g, cam, [[-hw, 0, SZ], [hw, 0, SZ], [hw, floorY(D), D], [-hw, floorY(D), D]], '#3a2512');
-    fillQuad(g, cam, [[-HALL.aisle, 0, SZ], [HALL.aisle, 0, SZ], [HALL.aisle, floorY(D), D], [-HALL.aisle, floorY(D), D]], '#54371c');
-    for (var z2 = SZ; z2 < D; z2 += 0.95) {
-      fillQuad(g, cam, [[-hw, floorY(z2), z2], [hw, floorY(z2), z2], [hw, floorY(z2) - .004, z2], [-hw, floorY(z2) - .004, z2]], 'rgba(0,0,0,.4)');
     }
 
-    /* butacas delante de la cámara, de adelante hacia atrás */
-    var per = 20;
-    for (var ri = 0; ri < 11; ri++) {
-      var z = rowZ(ri);
-      if (z >= cz - 0.35) break;
-      var fy = floorY(z), dd = cz - z, lit = Math.max(0, Math.min(1, dd / 11));
-      for (var n = 1; n <= per; n++) {
-        var x = seatX(n, per), hwS = HALL.seatGap * 0.46;
-        var body = 'rgb(' + (10 + lit * 20) + ',' + (9 + lit * 18) + ',' + (11 + lit * 19) + ')';
-        fillQuad(g, cam, wall(x - hwS, x + hwS, fy + 0.46, fy + 0.98, z + 0.18), body);
-        fillQuad(g, cam, wall(x - hwS, x + hwS, fy + 0.93, fy + 0.98, z + 0.17), 'rgba(243,213,141,' + (0.18 - lit * 0.09) + ')');
-        fillQuad(g, cam, wall(x - hwS - .05, x - hwS + .02, fy + 0.5, fy + 0.62, z + 0.1), 'rgba(8,7,9,.95)');
-        fillQuad(g, cam, wall(x + hwS - .02, x + hwS + .05, fy + 0.5, fy + 0.62, z + 0.1), 'rgba(8,7,9,.95)');
+    if (hi) {
+      quad(g, -hw + .04, 2.45, 3.2, -hw + .04, 3.1, 3.2, -hw + .04, 3.1, 3.75, -hw + .04, 2.45, 3.75, '#0a0a0c');
+      quad(g, hw - .04, 2.45, 3.2, hw - .04, 3.1, 3.2, hw - .04, 3.1, 3.75, hw - .04, 2.45, 3.75, '#0a0a0c');
+      quad(g, -hw + .04, 2.45, 6.4, -hw + .04, 3.1, 6.4, -hw + .04, 3.1, 6.95, -hw + .04, 2.45, 6.95, '#0a0a0c');
+      quad(g, hw - .04, 2.45, 6.4, hw - .04, 3.1, 6.4, hw - .04, 3.1, 6.95, hw - .04, 2.45, 6.95, '#0a0a0c');
+    }
+
+    quadZ(g, hw - 1.5, hw - .75, 2.5, 2.82, 0.2, '#0d3a1c');
+    g.globalAlpha = .9;
+    quadZ(g, hw - 1.42, hw - .83, 2.58, 2.74, 0.19, '#54e08a');
+    g.globalAlpha = 1;
+
+    drawCast(g, hi);
+
+    /* piso y pasillo */
+    quad(g, -hw, 0, SZ, hw, 0, SZ, hw, floorY(D), D, -hw, floorY(D), D, '#3a2512');
+    quad(g, -HALL.aisle, 0, SZ, HALL.aisle, 0, SZ, HALL.aisle, floorY(D), D, -HALL.aisle, floorY(D), D, '#54371c');
+    if (hi) {
+      for (var z2 = SZ; z2 < D; z2 += 0.95) {
+        var fy2 = floorY(z2);
+        quad(g, -hw, fy2, z2, hw, fy2, z2, hw, fy2 - .004, z2, -hw, fy2 - .004, z2, 'rgba(0,0,0,.4)');
       }
     }
 
-    /* atmósfera */
-    g.globalCompositeOperation = 'lighter';
-    for (var i3 = 0; i3 < 24; i3++) {
-      var ax = Math.abs((Math.sin(i3 * 12.9898) * 43758.5453) % 1) * W;
-      var ay = Math.abs((Math.sin(i3 * 78.233) * 12345.678) % 1) * H * .8;
-      g.fillStyle = 'rgba(243,213,141,.05)';
-      g.beginPath(); g.arc(ax, ay, 1.7, 0, 6.2832); g.fill();
+    /* butacas delante de la cámara: agrupadas cuando quedan chicas */
+    var hwS = HALL.seatGap * 0.46;
+    for (var ri = 0; ri < ROWS; ri++) {
+      var zr = rowZ(ri);
+      if (zr >= cz - 0.35) break;
+      var fy = floorY(zr), dd = cz - zr, lit = dd / 11; if (lit > 1) lit = 1;
+      var body = 'rgb(' + (10 + lit * 20 | 0) + ',' + (9 + lit * 18 | 0) + ',' + (11 + lit * 19 | 0) + ')';
+      var rim = 'rgba(243,213,141,' + (0.18 - lit * 0.09).toFixed(3) + ')';
+      /* ancho aparente de una butaca en píxeles */
+      var wpx = (2 * hwS) * cam.f / dd;
+      if (!hi || wpx < 7) {
+        /* dos bloques por fila en lugar de 20 butacas */
+        var lx0 = seatX(1) - hwS, lx1 = seatX(PER / 2) + hwS;
+        var rx0 = seatX(PER / 2 + 1) - hwS, rx1 = seatX(PER) + hwS;
+        quadZ(g, lx0, lx1, fy + 0.46, fy + 0.98, zr + 0.18, body);
+        quadZ(g, rx0, rx1, fy + 0.46, fy + 0.98, zr + 0.18, body);
+        quadZ(g, lx0, lx1, fy + 0.93, fy + 0.98, zr + 0.17, rim);
+        quadZ(g, rx0, rx1, fy + 0.93, fy + 0.98, zr + 0.17, rim);
+        if (wpx > 3.2) {
+          g.globalAlpha = .55;
+          for (var n2 = 1; n2 < PER; n2++) {
+            if (n2 === PER / 2) continue;
+            var xs = (seatX(n2) + seatX(n2 + 1)) / 2;
+            quadZ(g, xs - .012, xs + .012, fy + 0.46, fy + 0.98, zr + 0.175, '#07040a');
+          }
+          g.globalAlpha = 1;
+        }
+      } else {
+        for (var n = 1; n <= PER; n++) {
+          var xx = seatX(n);
+          quadZ(g, xx - hwS, xx + hwS, fy + 0.46, fy + 0.98, zr + 0.18, body);
+          quadZ(g, xx - hwS, xx + hwS, fy + 0.93, fy + 0.98, zr + 0.17, rim);
+          if (wpx > 13) {
+            quadZ(g, xx - hwS - .05, xx - hwS + .02, fy + 0.5, fy + 0.62, zr + 0.1, 'rgba(8,7,9,.95)');
+            quadZ(g, xx + hwS - .02, xx + hwS + .05, fy + 0.5, fy + 0.62, zr + 0.1, 'rgba(8,7,9,.95)');
+          }
+        }
+      }
     }
-    g.globalCompositeOperation = 'source-over';
-    var vg = g.createRadialGradient(W / 2, H * .5, H * .22, W / 2, H * .5, H * 1.05);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(2,1,2,.92)');
-    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+
+    if (hi) {
+      g.globalCompositeOperation = 'lighter';
+      g.fillStyle = 'rgba(243,213,141,.05)';
+      for (var i3 = 0; i3 < 22; i3++) {
+        var ax = Math.abs((Math.sin(i3 * 12.9898) * 43758.5453) % 1) * W;
+        var ay = Math.abs((Math.sin(i3 * 78.233) * 12345.678) % 1) * H * .8;
+        g.beginPath(); g.arc(ax, ay, 1.7, 0, 6.2832); g.fill();
+      }
+      g.globalCompositeOperation = 'source-over';
+    }
+    vignette(g, W, H);
   }
 
-  /* ---------- cámara animada entre butacas ---------- */
+  /* ---------- control: calidad adaptativa, pausa y animación ---------- */
   var cur = { x: 0, z: 14.5 }, tgt = { x: 0, z: 14.5 }, raf = 0, canvas = null;
+  var slow = false, cost = 0, samples = 0, visible = true;
+
+  function timedDraw(hi) {
+    var t0 = performance.now();
+    draw(canvas, cur.x, cur.z, hi && !slow);
+    var dt = performance.now() - t0;
+    if (hi) {
+      cost = samples ? cost * 0.7 + dt * 0.3 : dt;
+      samples++;
+      if (samples > 2 && cost > 14) slow = true;     // equipo lento: calidad reducida fija
+    }
+    return dt;
+  }
+
   function tick() {
     raf = 0;
-    if (!canvas) return;
-    cur.x += (tgt.x - cur.x) * .14;
-    cur.z += (tgt.z - cur.z) * .14;
-    draw(canvas, cur.x, cur.z);
-    if (Math.abs(tgt.x - cur.x) > .004 || Math.abs(tgt.z - cur.z) > .004) raf = requestAnimationFrame(tick);
+    if (!canvas || !visible) return;
+    var dx = tgt.x - cur.x, dz = tgt.z - cur.z;
+    var moving = Math.abs(dx) > 0.004 || Math.abs(dz) > 0.004;
+    if (moving) {
+      cur.x += dx * 0.14; cur.z += dz * 0.14;
+      draw(canvas, cur.x, cur.z, false);            // en movimiento: calidad liviana
+      raf = requestAnimationFrame(tick);
+    } else {
+      cur.x = tgt.x; cur.z = tgt.z;
+      timedDraw(true);                               // al frenar: cuadro completo
+    }
   }
-  function kick() { if (!raf) raf = requestAnimationFrame(tick); }
+  function kick() {
+    if (RM) { cur.x = tgt.x; cur.z = tgt.z; if (canvas && visible) timedDraw(true); return; }
+    if (!raf && visible) raf = requestAnimationFrame(tick);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    visible = !document.hidden;
+    if (visible) kick(); else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+  });
 
   return {
     attach: function (cv) {
       canvas = cv;
-      var fit = function () {
-        var r = cv.getBoundingClientRect();
-        var dpr = Math.min(devicePixelRatio || 1, 2);
-        cv.width = Math.max(320, Math.round(r.width * dpr));
-        cv.height = Math.max(180, Math.round(r.height * dpr));
-        draw(cv, cur.x, cur.z);
-      };
-      fit();
-      addEventListener('resize', fit);
-      window.__stageRedraw = function () { if (canvas) draw(canvas, cur.x, cur.z); };
+      if (!cv.__fit) {
+        cv.__fit = function () {
+          var r = cv.getBoundingClientRect();
+          if (!r.width) return;
+          /* resolución acotada: nunca más de ~0,8 Mpx ni DPR mayor a 1,6,
+             y menos todavía en equipos con pocos núcleos */
+          var dpr = Math.min(devicePixelRatio || 1, 2);
+          if (slow) dpr = Math.min(dpr, 1.25);   // si los cuadros tardan, bajamos resolución
+          var w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+          var px = w * h, cap = 820000;
+          if (px > cap) { var k = Math.sqrt(cap / px); w = Math.round(w * k); h = Math.round(h * k); }
+          if (cv.width !== w || cv.height !== h) { cv.width = Math.max(320, w); cv.height = Math.max(180, h); }
+          draw(cv, cur.x, cur.z, !slow);
+        };
+        addEventListener('resize', function () { clearTimeout(cv.__rt); cv.__rt = setTimeout(cv.__fit, 150); });
+        /* el mapa se arma con el modal todavía oculto: al mostrarse hay que
+           volver a medir, si no el lienzo queda en su tamaño por defecto */
+        if (window.ResizeObserver) new ResizeObserver(function () { cv.__fit(); }).observe(cv);
+        /* pausa el bucle cuando el mapa no está en pantalla */
+        if (window.IntersectionObserver) {
+          new IntersectionObserver(function (es) {
+            visible = es[0].isIntersecting && !document.hidden;
+            if (visible) kick(); else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+          }, { threshold: 0.05 }).observe(cv);
+        }
+      }
+      visible = true;
+      cv.__fit();
+      window.__stageRedraw = function () { if (canvas) draw(canvas, cur.x, cur.z, !slow); };
     },
     seat: function (ri, n, instant) {
-      tgt.x = seatX(n, 20); tgt.z = rowZ(ri);
+      tgt.x = seatX(n); tgt.z = rowZ(ri);
       if (instant) { cur.x = tgt.x; cur.z = tgt.z; }
       kick();
     },
