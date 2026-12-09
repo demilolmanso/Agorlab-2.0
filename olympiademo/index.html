@@ -140,8 +140,9 @@ h1,h2,h3,h4,p{margin:0}
 .c-r{color:#f0a2ad;border-color:rgba(240,162,173,.38);background:rgba(240,162,173,.08)}
 .c-g{color:var(--gr);border-color:rgba(143,209,166,.38);background:rgba(143,209,166,.08)}
 .c-p{color:var(--marble);border-color:rgba(244,238,228,.24);background:rgba(244,238,228,.05)}
-.live{width:7px;height:7px;border-radius:50%;background:#e0485f;display:inline-block;animation:pl 1.8s infinite}
-@keyframes pl{0%{box-shadow:0 0 0 0 rgba(224,72,95,.6)}100%{box-shadow:0 0 0 10px transparent}}
+.live{position:relative;width:7px;height:7px;border-radius:50%;background:#e0485f;display:inline-block}
+.live::after{content:'';position:absolute;inset:0;border-radius:50%;background:rgba(224,72,95,.6);animation:pl 1.8s infinite;will-change:transform,opacity}
+@keyframes pl{0%{transform:scale(1);opacity:1}100%{transform:scale(3.8);opacity:0}}
 
 .in{color-scheme:dark;width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:13px 15px;color:var(--marble);font-size:15px;outline:none;transition:border-color .3s,box-shadow .3s}
 .in::placeholder{color:rgba(244,238,228,.35)}
@@ -171,6 +172,7 @@ select.in option{background:#140d0f}
 /* ======================= LA PELÍCULA (portada) ======================= */
 #film{position:relative}
 .frame{contain:layout paint;position:sticky;top:var(--f);margin:var(--f) var(--f) 0;height:calc(100svh - 2 * var(--f));border-radius:var(--r);overflow:clip;background:#000;isolation:isolate}
+
 .sc{position:absolute;inset:0;overflow:hidden}
 .sc .blur{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(38px) saturate(1.15) brightness(.55);transform:scale(1.08)}
 .sc .poster{position:absolute;right:clamp(110px,11vw,210px);top:50%;height:min(78%,780px);aspect-ratio:9/16;width:auto;object-fit:cover;
@@ -2594,11 +2596,11 @@ window.OlympiaGL = (function () {
   /* La iluminación es fija (solo se mueve la cámara): se calcula una vez por vértice
      al cargar, y cada píxel solo aplica textura, niebla y tono. */
   var VS = '#version 300 es\nin vec3 aP;in vec3 aL;in vec2 aT;uniform mat4 uPV;uniform mat4 uM;out vec3 vP;out vec3 vL;out vec2 vT;void main(){vec4 w=uM*vec4(aP,1.);vP=w.xyz;vL=aL;vT=aT;gl_Position=uPV*w;}';
-  var FS = '#version 300 es\nprecision highp float;in vec3 vP;in vec3 vL;in vec2 vT;out vec4 o;' +
-    'uniform sampler2D uTex;uniform vec3 uTint;uniform float uEmis,uAlpha,uLit;uniform vec3 uCam;' +
+  var FS = '#version 300 es\nprecision mediump float;in highp vec3 vP;in vec3 vL;in vec2 vT;out vec4 o;' +
+    'uniform sampler2D uTex;uniform vec3 uTint;uniform float uEmis,uAlpha,uLit;uniform highp vec3 uCam;' +
     'uniform vec3 uFogC;uniform float uFog,uExp;uniform vec2 uRes;' +
     'vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}' +
-    'void main(){vec4 tx=texture(uTex,vT);if(tx.a<uAlpha)discard;vec3 al=pow(tx.rgb,vec3(2.2))*uTint;' +
+    'void main(){vec4 tx=texture(uTex,vT);if(tx.a<uAlpha)discard;vec3 al=tx.rgb*uTint;' +
     'vec3 c=uLit>.5?al*(vL+uEmis):al*uEmis;' +
     'float dist=length(uCam-vP);c=mix(uFogC,c,exp(-dist*uFog));c*=uExp;c=aces(c);c=pow(c,vec3(1./2.2));' +
     'vec2 q=gl_FragCoord.xy/uRes-.5;c*=1.-dot(q,q)*.9;c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;o=vec4(c,1.);}';
@@ -2631,7 +2633,7 @@ window.OlympiaGL = (function () {
   function tex(c, repeat) {
     var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, c);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -2643,11 +2645,13 @@ window.OlympiaGL = (function () {
   function noise(g, w, h, n, a, r, size) {
     for (var i = 0; i < n; i++) { var v = r() > .5 ? 255 : 0; g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + (r() * a) + ')'; var s = (size || 1) * (0.5 + r()); g.fillRect(r() * w, r() * h, s, s); }
   }
+  var TQ = LOW ? .5 : 1;
+  function cnvS(w, h) { var c = cnv(Math.round(w * TQ), Math.round(h * TQ)); c.getContext('2d').scale(TQ, TQ); return c; }
   function solid(col) { var c = cnv(4, 4), g = c.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, 4, 4); return c; }
   var T = {};
   /* madera de la platea: tablas a lo largo del pasillo */
   T.wood = (function () {
-    var c = cnv(1024, 1024), g = c.getContext('2d'), r = rnd(7), cols = 14, pw = 1024 / cols;
+    var c = cnvS(1024, 1024), g = c.getContext('2d'), r = rnd(7), cols = 14, pw = 1024 / cols;
     for (var i = 0; i < cols; i++) {
       var y = -r() * 400;
       while (y < 1024) {
@@ -2697,7 +2701,7 @@ window.OlympiaGL = (function () {
   T.brass = (function () { var c = cnv(128, 128), g = c.getContext('2d'), r = rnd(71); g.fillStyle = '#c49a52'; g.fillRect(0, 0, 128, 128); noise(g, 128, 128, 900, .035, r, 1); return tex(c, true); })();
   /* foyer: baldosas en diagonal, revoque, piedra en lajas */
   T.tiles = (function () {
-    var c = cnv(1024, 1024), g = c.getContext('2d'), r = rnd(17), n = 4, s = 1024 / n;
+    var c = cnvS(1024, 1024), g = c.getContext('2d'), r = rnd(17), n = 4, s = 1024 / n;
     g.fillStyle = '#8a7660'; g.fillRect(0, 0, 1024, 1024);
     g.save(); g.translate(512, 512); g.rotate(Math.PI / 4); var d = 1024 * 1.42 / 2, st = s * .72;
     for (var y = -d; y < d; y += st) for (var x = -d; x < d; x += st) {
@@ -2723,7 +2727,7 @@ window.OlympiaGL = (function () {
     g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 2); return c;
   }
   T.exit = tex(sign('SALIDA', 256, 80, '#0d7a3d', '#e9fff1', '700 44px Arial, sans-serif'), false);
-  var olyC = cnv(2048, 640);
+  var olyC = cnvS(2048, 640);
   function paintOly(img) {
     var c = olyC, x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 640);
     gr.addColorStop(0, '#120b0c'); gr.addColorStop(1, '#0a0607'); x.fillStyle = gr; x.fillRect(0, 0, 2048, 640);
@@ -2733,7 +2737,7 @@ window.OlympiaGL = (function () {
   paintOly(null); T.olyS = tex(olyC, false);
   T.box = tex(sign('BOLETERÍA', 512, 96, '#1b1214', '#e7c07a', '600 46px "Instrument Sans", Arial, sans-serif'), false);
   /* pantalla con el logo: los trazos claros del logo pasan a oscuro, el sillón rojo queda */
-  var screenC = cnv(2048, 944);
+  var screenC = cnvS(2048, 944);
   function paintScreen(img) {
     var g = screenC.getContext('2d'), W = 2048, H = 944, gr = g.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, W * .62);
     gr.addColorStop(0, '#f6f1e8'); gr.addColorStop(1, '#d9d1c3'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
@@ -2744,7 +2748,7 @@ window.OlympiaGL = (function () {
       for (var i = 0; i < p.length; i += 4) { var red = p[i] > 110 && p[i] > p[i + 1] * 1.7 && p[i] > p[i + 2] * 1.6; if (!red) { p[i] = 38; p[i + 1] = 24; p[i + 2] = 17; } else { p[i] = Math.min(255, p[i] * .95); } }
       og.putImageData(d, 0, 0); g.drawImage(oc, (W - lw) / 2, (H - lh) / 2);
     }
-    if (T.screen) { gl.bindTexture(gl.TEXTURE_2D, T.screen); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, screenC); gl.generateMipmap(gl.TEXTURE_2D); }
+    if (T.screen) { gl.bindTexture(gl.TEXTURE_2D, T.screen); gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, screenC); gl.generateMipmap(gl.TEXTURE_2D); }
   }
   paintScreen(null); T.screen = tex(screenC, false);
   T.cast = tex(cnv(4, 4), false);
@@ -2795,7 +2799,7 @@ window.OlympiaGL = (function () {
     return c;
   }
   T.p0 = tex(poster(0), false); T.p1 = tex(poster(1), false); T.p2 = tex(poster(2), false);
-  function retex(t, c) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); }
+  function retex(t, c) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); }
 
   /* ---------------- materiales y geometría ---------------- */
   var M = {};
@@ -3227,8 +3231,10 @@ window.OlympiaGL = (function () {
      Las vistas chicas (compra, galería, login) se dibujan y se copian; después
      la portada se repinta sola cuando vuelve a estar a la vista. */
   var live = [], direct = null, stale = false, lastCopy = 0, scale = 1, ema = 16, lastT = 0, slowN = 0;
+  var SIZE = new WeakMap(), SEEN = new WeakMap();
+  function measure(el) { var r = el.getBoundingClientRect(); SIZE.set(el, { width: r.width, height: r.height }); return SIZE.get(el); }
   function fit(cv, big, ref) {
-    var r = (ref || cv).getBoundingClientRect(); if (!r.width || !r.height) return false;
+    var el = ref || cv, r = SIZE.get(el) || measure(el); if (!r.width || !r.height) return false;
     var dpr = Math.min(devicePixelRatio || 1, COARSE ? 1.5 : (LOW ? 1 : 1.75)), cap = big ? (COARSE ? 900000 : (LOW ? 1000000 : 2200000)) * scale : (LOW ? 600000 : 1000000);
     var w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
     if (w * h > cap) { var k = Math.sqrt(cap / (w * h)); w = Math.round(w * k); h = Math.round(h * k); }
@@ -3236,7 +3242,7 @@ window.OlympiaGL = (function () {
     return true;
   }
   function paintDirect() {
-    var l = direct; if (!l || l.ref.offsetParent === null || !fit(glc, true, l.ref)) return;
+    var l = direct; if (!l || SEEN.get(l.ref) === false || !fit(glc, true, l.ref)) return;
     var t = performance.now(), dt = t - lastT; lastT = t;
     /* equipos lentos: si se sostiene por debajo de ~40 cuadros por segundo, baja un poco la resolución */
     if (dt < 120) { ema = ema * .9 + dt * .1;
@@ -3259,7 +3265,7 @@ window.OlympiaGL = (function () {
     schedule.t = setTimeout(function () { if (stale && performance.now() - lastCopy > 180) { if (direct.ref.offsetParent !== null) paintDirect(); else schedule(); } }, 220);
   }
   function redraw() { live.forEach(function (l) { if (l === direct || (l.cv.isConnected && l.cv.offsetParent !== null)) paint(l); }); }
-  addEventListener('resize', function () { clearTimeout(redraw.t); redraw.t = setTimeout(redraw, 120); });
+  addEventListener('resize', function () { clearTimeout(redraw.t); redraw.t = setTimeout(function () { live.forEach(function (l) { measure(l.ref || l.cv); }); redraw(); }, 120); });
 
   /* texturas que dependen de imágenes y tipografías */
   (function () {
@@ -3288,7 +3294,9 @@ window.OlympiaGL = (function () {
           cv.removeAttribute('id'); cv.style.display = 'none'; cv.parentNode.insertBefore(glc, cv);
           l.ref = glc; direct = l;
         }
-        if (window.ResizeObserver) new ResizeObserver(function () { paint(l); }).observe(l.ref || cv);
+        var el = l.ref || cv;
+        if (window.ResizeObserver) new ResizeObserver(function (es) { var b = es[0].contentRect; SIZE.set(el, { width: b.width, height: b.height }); paint(l); }).observe(el);
+        if (window.IntersectionObserver) new IntersectionObserver(function (es) { var on = es[0].isIntersecting; SEEN.set(el, on); if (on && l === direct && stale) paintDirect(); }).observe(el);
       }
       l.pose = pose; paint(l);
       return function (p) { l.pose = p; paint(l); };
