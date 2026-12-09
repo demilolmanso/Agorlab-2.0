@@ -3058,10 +3058,12 @@ window.OlympiaGL = (function () {
   });
   /* gigantografía del elenco en la esquina, girada hacia el foyer */
   (function () {
-    var cx = 3.78, cz = D + .78, w = 1.72, h = 1.8, th = .48, hx = Math.cos(th) * w / 2, hz = Math.sin(th) * w / 2, y0 = FY + .01;
-    quadUV('standee', [cx - hx, y0 + h, cz + hz], [cx + hx, y0 + h, cz - hz], [cx + hx, y0, cz - hz], [cx - hx, y0, cz + hz]);
-    box('pot', cx - .025 - .1, cx + .025 - .1, FY, FY + 1.05, cz - .38, cz - .05);
-    OCC.push([cx - .1, cz - .1, 1.0, .38]);
+    /* mira hacia afuera de la esquina (en diagonal hacia el centro del foyer y la entrada) */
+    var cx = 3.68, cz = D + .9, w = 1.72, h = 1.8, th = .5, hx = Math.cos(th) * w / 2, hz = Math.sin(th) * w / 2, y0 = FY + .01;
+    quadUV('standee', [cx - hx, y0 + h, cz - hz], [cx + hx, y0 + h, cz + hz], [cx + hx, y0, cz + hz], [cx - hx, y0, cz - hz]);
+    var bx = cx + Math.sin(th) * .2, bz = cz - Math.cos(th) * .2;
+    box('pot', bx - .025, bx + .025, FY, FY + 1.05, bz - .16, bz + .02);
+    OCC.push([bx, bz, 1.0, .38]);
   })();
   /* alfombra roja desde la calle hasta la sala, con postes de bronce y cordón de terciopelo */
   flat('carpet', -.75, .75, D + .2, F2 - .35, FY + .006);
