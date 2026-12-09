@@ -186,8 +186,8 @@ select.in option{background:#140d0f}
 .tv.bad{display:none}
 .shade{position:absolute;inset:0;z-index:9;pointer-events:none;
   background:linear-gradient(180deg,rgba(0,0,0,.5),transparent 22%,transparent 46%,rgba(0,0,0,.82)),linear-gradient(90deg,rgba(0,0,0,.55),transparent 55%)}
-.cap{position:absolute;z-index:12;left:var(--g);right:var(--g);bottom:calc(var(--g) + 64px);visibility:hidden;max-width:640px}
-.cap h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(54px,8.4vw,138px);line-height:.9;letter-spacing:-.02em;color:var(--marble)}
+.cap{position:absolute;z-index:12;left:var(--g);right:var(--g);bottom:calc(var(--g) + 64px);max-height:calc(100% - 150px);visibility:hidden;max-width:640px}
+.cap h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:min(clamp(54px,8.4vw,138px),12.5svh);line-height:.9;letter-spacing:-.02em;color:var(--marble)}
 .cap h2 em{font-style:italic}
 .cap .ln{display:block;overflow:hidden;padding-bottom:.06em}.cap .ln>span{display:block}
 .cap p{margin-top:18px;max-width:42ch;font-size:15px;color:rgba(244,238,228,.82)}
@@ -2725,7 +2725,15 @@ window.OlympiaGL = (function () {
     g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 2); return c;
   }
   T.exit = tex(sign('SALIDA', 256, 80, '#0d7a3d', '#e9fff1', '700 44px Arial, sans-serif'), false);
-  T.olyS = tex(sign('TEATRO OLYMPIA', 1024, 160, '#4a0a14', '#e7c07a', '400 92px "Instrument Serif", Georgia, serif'), false);
+  var olyC = cnv(2048, 640);
+  function paintOly(img) {
+    var c = olyC, x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 640);
+    gr.addColorStop(0, '#120b0c'); gr.addColorStop(1, '#0a0607'); x.fillStyle = gr; x.fillRect(0, 0, 2048, 640);
+    x.strokeStyle = 'rgba(200,150,70,.55)'; x.lineWidth = 10; x.strokeRect(14, 14, 2020, 612);
+    if (img) { var w = 1640, h = w * img.naturalHeight / img.naturalWidth; x.drawImage(img, (2048 - w) / 2, (640 - h) / 2, w, h); }
+    if (T.olyS) retex(T.olyS, c);
+  }
+  paintOly(null); T.olyS = tex(olyC, false);
   T.box = tex(sign('BOLETERÍA', 512, 96, '#1b1214', '#e7c07a', '600 46px "Instrument Sans", Arial, sans-serif'), false);
   /* pantalla con el logo: los trazos claros del logo pasan a oscuro, el sillón rojo queda */
   var screenC = cnv(2048, 944);
@@ -2767,7 +2775,7 @@ window.OlympiaGL = (function () {
   mat('brass', T.brass, .6, { spec: .9, shin: 60 }); mat('tiles', T.tiles, 2.6, { spec: .35, shin: 50 }); mat('plaster', T.plaster, 2.4);
   mat('stone', T.stone, 1.6, { spec: .1 }); mat('screen', T.screen, 1, { emis: .1, spec: 0, tint: [.8, .79, .77] });
   mat('cast', T.cast, 1, { alpha: .45, emis: 0, spec: 0, tint: [.62, .6, .6] }); mat('glass', T.glass, 1, { emis: 1.1, lit: false });
-  mat('exit', T.exit, 1, { emis: 1.4, lit: false }); mat('olyS', T.olyS, 1, { emis: .5, spec: .2 }); mat('boxS', T.box, 1, { emis: .45 });
+  mat('exit', T.exit, 1, { emis: 1.4, lit: false }); mat('olyS', T.olyS, 1, { emis: .03, spec: .06, shin: 20, tint: [.85, .85, .85] }); mat('boxS', T.box, 1, { emis: .45 });
   mat('lamp', T.lamp, 1, { emis: 1.8, lit: false, tint: [1, .9, .75] });
   mat('p0', T.p0, 1, { emis: .35 }); mat('p1', T.p1, 1, { emis: .35 }); mat('p2', T.p2, 1, { emis: .35 });
   mat('lacquer', tex(solid('#5a1020'), true), 1, { spec: .5, shin: 40 });
@@ -2863,7 +2871,8 @@ window.OlympiaGL = (function () {
   wallZ('plaster', -FW, -DOOR, FY, TOP, D + .001); wallZ('plaster', DOOR, FW, FY, TOP, D + .001); wallZ('plaster', -DOOR, DOOR, FY + DOORH, TOP, D + .001);
   wallZ('plaster', -FW, FW, FY, TOP, F2);
   box('stone', -FW, -FW + .03, FY, FY + .12, D, F2); box('stone', FW - .03, FW, FY, FY + .12, D, F2);
-  quadUV('olyS', [-1.4, FY + DOORH + .72, D + .03], [1.4, FY + DOORH + .72, D + .03], [1.4, FY + DOORH + .28, D + .03], [-1.4, FY + DOORH + .28, D + .03]);
+  box('black', -1.12, 1.12, FY + DOORH + .14, FY + DOORH + .78, D, D + .05);
+  quadUV('olyS', [-1.09, FY + DOORH + .75, D + .055], [1.09, FY + DOORH + .75, D + .055], [1.09, FY + DOORH + .17, D + .055], [-1.09, FY + DOORH + .17, D + .055]);
   quadUV('glass', [-1.4, FY + 2.45, F2 - .02], [1.4, FY + 2.45, F2 - .02], [1.4, FY, F2 - .02], [-1.4, FY, F2 - .02]);
   box('metal', -1.5, 1.5, FY + 2.45, FY + 2.6, F2 - .1, F2); box('metal', -1.5, -1.4, FY, FY + 2.45, F2 - .1, F2); box('metal', 1.4, 1.5, FY, FY + 2.45, F2 - .1, F2);
   [D + 2.6, D + 6.2].forEach(function (z) { box('stone', -FW, -FW + .55, FY, TOP, z - .32, z + .32); box('stone', FW - .55, FW, FY, TOP, z - .32, z + .32); });
@@ -3013,10 +3022,9 @@ window.OlympiaGL = (function () {
   /* texturas que dependen de imágenes y tipografías */
   (function () {
     var el = document.querySelector('.wm'), src = el ? getComputedStyle(el).backgroundImage.replace(/^url\(["']?/, '').replace(/["']?\)$/, '') : '';
-    if (src && src !== 'none') { var im = new Image(); im.onload = function () { paintScreen(im); redraw(); }; im.src = src; }
+    if (src && src !== 'none') { var im = new Image(); im.onload = function () { paintScreen(im); paintOly(im); redraw(); }; im.src = src; }
     if (S.castSrc) { var ci = new Image(); ci.onload = function () { castImg = ci; retex(T.cast, ci); retex(T.p0, poster(0)); redraw(); }; ci.src = S.castSrc; }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
-      retex(T.olyS, sign('TEATRO OLYMPIA', 1024, 160, '#4a0a14', '#e7c07a', '400 92px "Instrument Serif", Georgia, serif'));
       retex(T.box, sign('BOLETERÍA', 512, 96, '#1b1214', '#e7c07a', '600 46px "Instrument Sans", Arial, sans-serif'));
       retex(T.p0, poster(0)); retex(T.p1, poster(1)); retex(T.p2, poster(2)); redraw();
     });
