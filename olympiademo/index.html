@@ -171,7 +171,7 @@ select.in option{background:#140d0f}
 
 /* ======================= LA PELÍCULA (portada) ======================= */
 #film{position:relative}
-.frame{contain:layout paint;position:sticky;top:var(--f);margin:var(--f) var(--f) 0;height:calc(100svh - 2 * var(--f));border-radius:var(--r);overflow:clip;background:#000;isolation:isolate}
+.frame{contain:layout paint;position:sticky;top:var(--f);margin:var(--f) var(--f) 0;height:calc(100vh - 2 * var(--f));height:calc(100svh - 2 * var(--f));border-radius:var(--r);overflow:hidden;overflow:clip;background:#000;isolation:isolate}
 
 .sc{position:absolute;inset:0;overflow:hidden}
 .sc .blur{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(38px) saturate(1.15) brightness(.55);transform:scale(1.08)}
@@ -189,7 +189,7 @@ select.in option{background:#140d0f}
 .shade{position:absolute;inset:0;z-index:9;pointer-events:none;
   background:linear-gradient(180deg,rgba(0,0,0,.5),transparent 22%,transparent 46%,rgba(0,0,0,.82)),linear-gradient(90deg,rgba(0,0,0,.55),transparent 55%)}
 .cap{position:absolute;z-index:12;left:var(--g);right:var(--g);bottom:calc(var(--g) + 64px);max-height:calc(100% - 150px);visibility:hidden;max-width:640px}
-.cap h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:min(clamp(54px,8.4vw,138px),12.5svh);line-height:.9;letter-spacing:-.02em;color:var(--marble)}
+.cap h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(46px,8.4vw,120px);font-size:min(clamp(54px,8.4vw,138px),12.5vh);font-size:min(clamp(54px,8.4vw,138px),12.5svh);line-height:.9;letter-spacing:-.02em;color:var(--marble)}
 .cap h2 em{font-style:italic}
 .cap .ln{display:block;overflow:hidden;padding-bottom:.06em}.cap .ln>span{display:block}
 .cap p{margin-top:18px;max-width:42ch;font-size:15px;color:rgba(244,238,228,.82)}
@@ -227,7 +227,7 @@ select.in option{background:#140d0f}
 .after{max-width:calc(1180px + 2 * var(--g));margin:0 auto;padding:40px var(--g) 0}
 
 /* ---------- login ---------- */
-#view-login{position:relative;min-height:calc(100svh - 260px);display:grid;place-items:center;text-align:center;border-radius:28px;overflow:hidden;border:1px solid var(--line)}
+#view-login{position:relative;min-height:calc(100vh - 260px);min-height:calc(100svh - 260px);display:grid;place-items:center;text-align:center;border-radius:28px;overflow:hidden;border:1px solid var(--line)}
 #view-login .lg-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.38) saturate(1.1)}
 #view-login .lg-in{position:relative;z-index:2;padding:54px 24px}
 #view-login h2{font-family:"Instrument Serif",serif;font-weight:400;font-size:clamp(48px,7vw,92px);line-height:.92}
@@ -3361,9 +3361,10 @@ window.OlympiaGL = (function () {
   };
 
   /* ---------- scroll suave ---------- */
-  gsap.registerPlugin(ScrollTrigger);
+  var HAS = !!(window.gsap && window.ScrollTrigger);
+  if (HAS) gsap.registerPlugin(ScrollTrigger);
   var lenis = null;
-  if (!reduce && window.Lenis) {
+  if (HAS && !reduce && window.Lenis) {
     lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 });
     window.lenis = lenis;
     lenis.on('scroll', ScrollTrigger.update);
@@ -3411,7 +3412,7 @@ window.OlympiaGL = (function () {
       sv(v);
       $('#main').classList.toggle('film-on', shopOn());
       if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
-      ScrollTrigger.refresh();
+      if (HAS) ScrollTrigger.refresh();
       measure(); solid();
     };
     window.switchView.__film = true;
@@ -3424,6 +3425,8 @@ window.OlympiaGL = (function () {
     };
   });
 
+  try {
+    if (!HAS) throw new Error('sin GSAP');
   /* ======================= la película: un plano secuencia ======================= */
   var Wk = window.OlympiaGL || window.OlympiaWalkInit(), St = window.OlympiaStage, frame = $('#frame'), CAPS = $$('#film .cap');
   var D = Wk.D, PI = Math.PI;
@@ -3454,7 +3457,9 @@ window.OlympiaGL = (function () {
   var TOTAL = KF[KF.length - 1][0];
   var CAPT = [[0, 1.25], [3.4, 4.7], [5.0, 6.4], [8.7, 9.9], [14.1, 15.25], [15.5, 99]];
   var CH = [['Foyer', 0], ['La sala', 3.5], ['Pasillo', 5.0], ['Escenario', 8.6], ['Tu butaca', 14.0], ['Funciones', 15.5]];
-  film.style.height = 'calc(' + Math.round(TOTAL * 62) + 'vh + 100svh)';
+  /* svh solo existe en navegadores de 2022 en adelante: si no, se usa vh */
+  var SVH = window.CSS && CSS.supports && CSS.supports('height', '100svh') ? 'svh' : 'vh';
+  film.style.height = 'calc(' + Math.round(TOTAL * 62) + 'vh + 100' + SVH + ')';
 
   /* curva de Hermite con tangentes por tiempo: velocidad continua, sin frenadas en cada punto */
   var MT = KF.map(function (k, i) {
@@ -3546,7 +3551,11 @@ window.OlympiaGL = (function () {
     window.switchView = function (v) { sv(v); window.__paintPoses(); };
   });
 
-  addEventListener('load', function () { ScrollTrigger.refresh(); measure(); solid(); });
+  } catch (err) {
+    console.warn('Recorrido 3D desactivado en este navegador:', err);
+    film.style.display = 'none'; $('#cartelera').style.paddingTop = 'calc(110px + env(safe-area-inset-top))';
+  }
+  if (HAS) addEventListener('load', function () { ScrollTrigger.refresh(); measure(); solid(); });
   measure(); solid();
 })();
 </script>
