@@ -2765,14 +2765,14 @@ window.OlympiaGL = (function () {
   mat('wall', T.wall, 2.6); mat('curtain', T.curtain, 1.7, { spec: .08, shin: 8 }); mat('ceil', T.ceil, 3);
   mat('leather', T.leather, .55, { spec: .55, shin: 22, tint: [1.35, 1.25, 1.25] }); mat('metal', T.metal, 1, { spec: .3, shin: 30 }); mat('black', T.black, 1);
   mat('brass', T.brass, .6, { spec: .9, shin: 60 }); mat('tiles', T.tiles, 2.6, { spec: .35, shin: 50 }); mat('plaster', T.plaster, 2.4);
-  mat('stone', T.stone, 1.6, { spec: .1 }); mat('screen', T.screen, 1, { emis: .3, spec: 0, tint: [.93, .92, .9] });
-  mat('cast', T.cast, 1, { alpha: .45, emis: .04, spec: 0, tint: [.62, .6, .6] }); mat('glass', T.glass, 1, { emis: 1.6, lit: false });
-  mat('exit', T.exit, 1, { emis: 2.2, lit: false }); mat('olyS', T.olyS, 1, { emis: .5, spec: .2 }); mat('boxS', T.box, 1, { emis: .45 });
-  mat('lamp', T.lamp, 1, { emis: 3, lit: false, tint: [1, .9, .75] });
+  mat('stone', T.stone, 1.6, { spec: .1 }); mat('screen', T.screen, 1, { emis: .1, spec: 0, tint: [.8, .79, .77] });
+  mat('cast', T.cast, 1, { alpha: .45, emis: 0, spec: 0, tint: [.62, .6, .6] }); mat('glass', T.glass, 1, { emis: 1.1, lit: false });
+  mat('exit', T.exit, 1, { emis: 1.4, lit: false }); mat('olyS', T.olyS, 1, { emis: .5, spec: .2 }); mat('boxS', T.box, 1, { emis: .45 });
+  mat('lamp', T.lamp, 1, { emis: 1.8, lit: false, tint: [1, .9, .75] });
   mat('p0', T.p0, 1, { emis: .35 }); mat('p1', T.p1, 1, { emis: .35 }); mat('p2', T.p2, 1, { emis: .35 });
   mat('lacquer', tex(solid('#5a1020'), true), 1, { spec: .5, shin: 40 });
   var GELS = [[1, .35, .5], [.35, .6, 1], [1, .8, .45], [.5, 1, .7], [.8, .45, 1]];
-  GELS.forEach(function (c, i) { mat('gel' + i, T.lamp, 1, { emis: 1.1, lit: false, tint: c }); });
+  GELS.forEach(function (c, i) { mat('gel' + i, T.lamp, 1, { emis: .75, lit: false, tint: c }); });
 
   function push(m, p, n, uv) { var v = M[m].v; v.push(p[0], p[1], p[2], n[0], n[1], n[2], uv[0], uv[1]); }
   function tri4(m, a, b, c, d, n, ua, ub, uc, ud) { push(m, a, n, ua); push(m, b, n, ub); push(m, c, n, uc); push(m, a, n, ua); push(m, c, n, uc); push(m, d, n, ud); }
@@ -2921,19 +2921,19 @@ window.OlympiaGL = (function () {
   function spot(px, py, pz, tx, ty, tz, col, k, range, deg) { var dx = tx - px, dy = ty - py, dz = tz - pz, l = Math.hypot(dx, dy, dz); return [px, py, pz, range, col[0], col[1], col[2], k, dx / l, dy / l, dz / l, Math.cos(deg * Math.PI / 180)]; }
   function point(px, py, pz, col, k, range) { return [px, py, pz, range, col[0], col[1], col[2], k, 0, 0, 0, -2]; }
   var LIGHTS = [
-    spot(-2.4, CE - .5, 4.6, -.2, SH + .3, 1.1, [1, .82, .62], 8.5, 8.5, 21),
-    spot(2.4, CE - .5, 4.6, .2, SH + .3, 1.1, [1, .82, .62], 8.5, 8.5, 21),
-    point(0, 2.3, 1.6, [.9, .93, 1], 1.8, 6),
-    point(-2.5, CE - .3, 7.5, [1, .74, .5], 6.5, 8.5),
-    point(2.5, CE - .3, 12, [1, .74, .5], 6.5, 8.5),
-    point(-1.5, CE - .3, 17, [1, .74, .5], 6, 8.5),
-    point(-5, CE - .7, 4, [1, .3, .45], 1.6, 5.5),
-    point(5, CE - .7, 6, [.35, .5, 1], 1.6, 5.5),
+    spot(-2.4, CE - .5, 4.6, -.2, SH + .3, 1.1, [1, .8, .6], 4.6, 8.5, 19),
+    spot(2.4, CE - .5, 4.6, .2, SH + .3, 1.1, [1, .8, .6], 4.6, 8.5, 19),
+    point(0, 2.3, 1.6, [.9, .93, 1], .6, 5),
+    point(-2.5, CE - .3, 7.5, [1, .7, .45], 2.6, 8),
+    point(2.5, CE - .3, 12, [1, .7, .45], 2.6, 8),
+    point(-1.5, CE - .3, 17, [1, .7, .45], 2.4, 8),
+    point(-5, CE - .7, 4, [1, .3, .45], .9, 5),
+    point(5, CE - .7, 6, [.35, .5, 1], .9, 5),
     point(hw - 1.1, 2.6, .5, [.2, 1, .5], .8, 2.2),
-    point(0, TOP - .35, D + 2.2, [1, .84, .64], 6, 6.5),
-    point(0, TOP - .35, D + 5.4, [1, .84, .64], 6, 6.5),
-    point(0, TOP - .35, D + 8.4, [1, .84, .64], 5, 6.5),
-    point(0, FY + 1.3, F2 - .7, [.45, 1, .85], 2.4, 4),
+    point(0, TOP - .35, D + 2.2, [1, .82, .6], 3.6, 6.5),
+    point(0, TOP - .35, D + 5.4, [1, .82, .6], 3.6, 6.5),
+    point(0, TOP - .35, D + 8.4, [1, .82, .6], 3, 6.5),
+    point(0, FY + 1.3, F2 - .7, [.45, 1, .85], 1.4, 4),
     point(0, FY + 1.8, D - .6, [1, .8, .6], 1.6, 4)
   ];
   var LP = new Float32Array(NL * 4), LC = new Float32Array(NL * 4), LD = new Float32Array(NL * 4);
@@ -2960,15 +2960,15 @@ window.OlympiaGL = (function () {
     gl.useProgram(P);
     gl.uniformMatrix4fv(U.uPV, false, PV); gl.uniform3f(U.uCam, pose.x, pose.y, pose.z);
     gl.uniform4fv(U.uLP, LP); gl.uniform4fv(U.uLC, LC); gl.uniform4fv(U.uLD, LD); gl.uniform1i(U.uN, LIGHTS.length);
-    gl.uniform3f(U.uAmb, .16, .12, .11); gl.uniform3f(U.uFogC, .012, .007, .009); gl.uniform1f(U.uFog, foy ? .01 : .018);
-    gl.uniform1f(U.uExp, .97); gl.uniform2f(U.uRes, W, H); gl.uniform1i(U.uTex, 0); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform3f(U.uAmb, .085, .065, .06); gl.uniform3f(U.uFogC, .012, .007, .009); gl.uniform1f(U.uFog, foy ? .012 : .028);
+    gl.uniform1f(U.uExp, .92); gl.uniform2f(U.uRes, W, H); gl.uniform1i(U.uTex, 0); gl.activeTexture(gl.TEXTURE0);
     for (var i = 0; i < VAO.length; i++) {
       var m = VAO[i];
       gl.bindTexture(gl.TEXTURE_2D, m.t); gl.uniform3fv(U.uTint, m.tint); gl.uniform1f(U.uEmis, m.emis);
       gl.uniform1f(U.uSpec, m.spec); gl.uniform1f(U.uShin, m.shin); gl.uniform1f(U.uAlpha, m.alpha); gl.uniform1f(U.uLit, m.lit);
       gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.count);
     }
-    gl.useProgram(PB); gl.uniformMatrix4fv(UB.uPV, false, PV); gl.uniform3f(UB.uCam, pose.x, pose.y, pose.z); gl.uniform1f(UB.uK, .04);
+    gl.useProgram(PB); gl.uniformMatrix4fv(UB.uPV, false, PV); gl.uniform3f(UB.uCam, pose.x, pose.y, pose.z); gl.uniform1f(UB.uK, .028);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
     gl.bindVertexArray(bvao); gl.drawArrays(gl.TRIANGLES, 0, bcount);
     gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
