@@ -2726,7 +2726,6 @@ window.OlympiaGL = (function () {
   function paintOly(img) {
     var c = olyC, x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 640);
     gr.addColorStop(0, '#120b0c'); gr.addColorStop(1, '#0a0607'); x.fillStyle = gr; x.fillRect(0, 0, 2048, 640);
-    x.strokeStyle = 'rgba(200,150,70,.55)'; x.lineWidth = 10; x.strokeRect(14, 14, 2020, 612);
     if (img) { var w = 1640, h = w * img.naturalHeight / img.naturalWidth; x.drawImage(img, (2048 - w) / 2, (640 - h) / 2, w, h); }
     if (T.olyS) retex(T.olyS, c);
   }
@@ -2766,14 +2765,12 @@ window.OlympiaGL = (function () {
     g.fillStyle = P[5]; g.font = '600 22px "Instrument Sans", Arial'; g.fillText('TEATRO OLYMPIA', 256, 70);
     g.fillStyle = P[4]; g.font = '400 84px "Instrument Serif", Georgia, serif'; g.fillText(P[2], 256, 160);
     g.font = 'italic 400 36px "Instrument Serif", Georgia, serif'; g.fillStyle = i === 0 ? '#fff4fa' : P[5]; g.fillText(P[3], 256, 690);
-    g.strokeStyle = i === 0 ? 'rgba(255,255,255,.7)' : 'rgba(231,192,122,.6)'; g.lineWidth = 4; g.strokeRect(18, 18, 476, 732);
     return c;
   }
   /* afiche con el plano de butacas real del Olympia (sin texto, decorativo) */
   var logoImg = null;
   function seatPoster(c, g) {
     var gr = g.createLinearGradient(0, 0, 0, 768); gr.addColorStop(0, '#1d0a10'); gr.addColorStop(1, '#0b0507'); g.fillStyle = gr; g.fillRect(0, 0, 512, 768);
-    g.strokeStyle = 'rgba(217,178,106,.7)'; g.lineWidth = 4; g.strokeRect(18, 18, 476, 732); g.lineWidth = 1.5; g.strokeRect(28, 28, 456, 712);
     /* escenario */
     var sg = g.createLinearGradient(0, 70, 0, 120); sg.addColorStop(0, '#f0d49a'); sg.addColorStop(1, '#a8772f'); g.fillStyle = sg;
     g.beginPath(); g.moveTo(96, 70); g.lineTo(416, 70); g.quadraticCurveTo(256, 150, 96, 70); g.fill();
@@ -2822,8 +2819,6 @@ window.OlympiaGL = (function () {
       x.beginPath(); x.moveTo(cx, yy - s / 2); x.lineTo(cx + s / 2, yy); x.lineTo(cx, yy + s / 2); x.lineTo(cx - s / 2, yy); x.closePath(); x.fill();
     }
     for (yy = 0; yy <= 640; yy += s / 2) for (xx = 0; xx <= 256; xx += s / 2) { if (((xx + yy) / (s / 2)) % 2) continue; x.fillStyle = '#d9a95a'; x.beginPath(); x.arc(xx, yy, 3.2, 0, 6.3); x.fill(); x.fillStyle = 'rgba(255,240,200,.8)'; x.beginPath(); x.arc(xx - 1, yy - 1, 1.2, 0, 6.3); x.fill(); }
-    x.strokeStyle = '#c9974a'; x.lineWidth = 8; x.strokeRect(4, 4, 248, 632);
-    var kg = x.createLinearGradient(0, 560, 0, 640); kg.addColorStop(0, '#e9c383'); kg.addColorStop(1, '#8a5f22'); x.fillStyle = kg; x.fillRect(8, 572, 240, 60);
     noise(x, 256, 640, 3000, .05, r, 1.5); return tex(c, false);
   })();
   mat('doorL', T.door, 1, { spec: .3 }); mat('doorR', T.door, 1, { spec: .3 });
@@ -2888,19 +2883,17 @@ window.OlympiaGL = (function () {
   /* marco con espesor: jambas y dintel de madera oscura, filete de bronce a cada lado, umbral */
   box('jamb', -DOOR - .16, -DOOR, FY, FY + DOORH + .16, D - .13, D + .13); box('jamb', DOOR, DOOR + .16, FY, FY + DOORH + .16, D - .13, D + .13);
   box('jamb', -DOOR - .16, DOOR + .16, FY + DOORH, FY + DOORH + .16, D - .13, D + .13);
-  [D - .14, D + .14].forEach(function (z) {
-    box('brass', -DOOR - .2, -DOOR - .14, FY, FY + DOORH + .2, z - .01, z + .01); box('brass', DOOR + .14, DOOR + .2, FY, FY + DOORH + .2, z - .01, z + .01);
-    box('brass', -DOOR - .2, DOOR + .2, FY + DOORH + .14, FY + DOORH + .2, z - .01, z + .01);
-  });
-  box('brass', -DOOR, DOOR, FY, FY + .015, D - .13, D + .13);
+  box('jamb', -DOOR, DOOR, FY, FY + .015, D - .13, D + .13);
+  tri4('jamb', [-DOOR, FY + DOORH, D - .13], [DOOR, FY + DOORH, D - .13], [DOOR, FY + DOORH, D + .13], [-DOOR, FY + DOORH, D + .13], [0, -1, 0], [0, 0], [1.6, 0], [1.6, .2], [0, .2]);
   /* puertas dobles de cuero capitoneado: se abren hacia la sala */
   [['doorL', -DOOR, -.004], ['doorR', .004, DOOR]].forEach(function (d) {
     var x0 = d[1], x1 = d[2], y0 = FY + .02, y1 = FY + DOORH - .01, z0 = D - .028, z1 = D + .028;
     quadUV(d[0], [x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]);
     quadUV(d[0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0]);
-    quad(d[0], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 2]);
-    quad(d[0], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [2, 1]);
-    quad(d[0], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [2, 1]);
+    var E = [.1, .04], edge = function (a, b, c, dd, n) { tri4(d[0], a, b, c, dd, n, E, E, E, E); };
+    edge([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0]);
+    edge([x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [-1, 0, 0]);
+    edge([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [1, 0, 0]);
     var hx = d[0] === 'doorL' ? x1 - .1 : x0 + .1;
     box(d[0], hx - .015, hx + .015, FY + .9, FY + 1.35, D + .028, D + .045); box(d[0], hx - .015, hx + .015, FY + .9, FY + 1.35, D - .045, D - .028);
   });
@@ -2942,7 +2935,7 @@ window.OlympiaGL = (function () {
         boxR('leather', x, fy + .43, zr - .03, .47, .11, .44, .05, false);
         boxR('leather', x, fy + .72, zr + .21, .49, .6, .09, .2, false);
         boxR('metal', x, fy + .21, zr + .03, .3, .42, .05, 0, false);
-        boxR('brass', x, fy + 1.01, zr + .275, .5, .025, .03, .2, false);
+        boxR('metal', x, fy + 1.01, zr + .275, .5, .025, .03, .2, false);
         boxR('metal', x - .275, fy + .33, zr, .045, .66, .5, 0, false);
         if (j === xs.length - 1) boxR('metal', x + .275, fy + .33, zr, .045, .66, .5, 0, false);
       });
@@ -2971,20 +2964,18 @@ window.OlympiaGL = (function () {
   /* afiches: marco de cartelera negro satinado, fino, con filete dorado interior y el afiche un poco hundido */
   mat('frame', tex(solid('#121012'), true), 1, { spec: .4, shin: 50 });
   [[D + 1.3, 'p0', 1], [D + 4.4, 'p1', 1], [D + 7.8, 'p2', 1], [D + 1.6, 'p1', -1], [D + 7.6, 'p0', -1]].forEach(function (p) {
-    var s = p[2], wx = s > 0 ? FW : -FW, zc = p[0], hz = .44, y0 = FY + 1.08, y1 = FY + 2.34, fw = .045, dep = .04, lip = .008;
+    var s = p[2], wx = s > 0 ? FW : -FW, zc = p[0], hz = .44, y0 = FY + 1.08, y1 = FY + 2.34, fw = .045, dep = .04, lip = 0;
     var out = wx - s * dep, X = function (a, b) { return [Math.min(a, b), Math.max(a, b)]; }, xr = X(wx, out), xl = X(wx, wx - s * .024), xb = X(wx, wx - s * .008);
     box('black', xb[0], xb[1], y0 - .01, y1 + .01, zc - hz - .01, zc + hz + .01);
     box('frame', xr[0], xr[1], y1, y1 + fw, zc - hz - fw, zc + hz + fw);
     box('frame', xr[0], xr[1], y0 - fw, y0, zc - hz - fw, zc + hz + fw);
     box('frame', xr[0], xr[1], y0, y1, zc - hz - fw, zc - hz);
     box('frame', xr[0], xr[1], y0, y1, zc + hz, zc + hz + fw);
-    box('brass', xl[0], xl[1], y1 - lip, y1, zc - hz, zc + hz); box('brass', xl[0], xl[1], y0, y0 + lip, zc - hz, zc + hz);
-    box('brass', xl[0], xl[1], y0, y1, zc - hz, zc - hz + lip); box('brass', xl[0], xl[1], y0, y1, zc + hz - lip, zc + hz);
     var xx = wx - s * .014;
     quadUV(p[1], [xx, y1 - lip, zc - s * (hz - lip)], [xx, y1 - lip, zc + s * (hz - lip)], [xx, y0 + lip, zc + s * (hz - lip)], [xx, y0 + lip, zc - s * (hz - lip)]);
   });
   box('lacquer', -FW + .55, -FW + 1.55, FY, FY + 1.08, D + 4.1, D + 5.9);
-  box('brass', -FW + .5, -FW + 1.6, FY + 1.08, FY + 1.12, D + 4.05, D + 5.95);
+  box('jamb', -FW + .5, -FW + 1.6, FY + 1.08, FY + 1.12, D + 4.05, D + 5.95);
   quadUV('boxS', [-FW + 1.56, FY + 1.0, D + 5.5], [-FW + 1.56, FY + 1.0, D + 4.5], [-FW + 1.56, FY + .8, D + 4.5], [-FW + 1.56, FY + .8, D + 5.5]);
 
   /* conos de luz desde los tachos hacia el escenario */
