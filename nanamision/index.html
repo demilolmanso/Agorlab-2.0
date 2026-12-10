@@ -15,6 +15,7 @@ body{background:#14122b;color:#f4f1ff;font:15px/1.45 system-ui,sans-serif;paddin
 header{display:flex;gap:10px;align-items:center}h1{font-size:22px;margin-right:auto}#hearts{color:#ff6fae;font-weight:700}
 button,input,select{font:inherit;color:inherit;background:#211e45;border:1px solid #4a4580;border-radius:8px;padding:9px 11px;max-width:100%}
 button{cursor:pointer;font-weight:600}button:disabled{opacity:.5}.go{background:#2ee6b6;color:#08241c}
+#wa{display:block;text-align:center;background:#25d366;color:#08241c;font-weight:700;padding:10px;border-radius:8px;margin-top:8px;text-decoration:none}
 #status{color:#b6b0e0;font-size:13px;margin:8px 0}#map{height:52vh;border-radius:12px;margin-bottom:8px}
 form{display:grid;gap:8px;margin-top:10px}ul{padding:0;list-style:none}
 li{background:#211e45;border-left:4px solid #ff6fae;border-radius:8px;padding:10px 12px;margin-top:8px}
@@ -35,6 +36,7 @@ li div{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
   <label>Foto (opcional) <input name="photo" type="file" accept="image/*"></label>
   <button class="go">Enviar misión</button>
 </form>
+<a id="wa" target="_blank" rel="noopener" hidden>💬 Avisarle por WhatsApp</a>
 <ul id="list"></ul>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script type="module">
@@ -209,7 +211,12 @@ async function start() {
     await navigator.serviceWorker.ready;
     if (!messaging) {
       messaging = M.getMessaging(app);
-      M.onMessage(messaging, (p) => say(`🔔 ${p.notification?.title}: ${p.notification?.body}`));
+      // con la web abierta Firebase no muestra nada solo: lo mostramos nosotros
+      M.onMessage(messaging, (p) => {
+        const { title, body } = p.notification ?? {};
+        say(`🔔 ${title}: ${body}`);
+        serviceWorkerRegistration.showNotification(title, { body, icon: "icon.png" });
+      });
     }
     token = await M.getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration });
     await F.setDoc(F.doc(db, "tokens", token), { email: user.email });
@@ -239,6 +246,7 @@ async function start() {
     targetPin = target = null;
     render();
     $("#notify").hidden = !u;
+    $("#wa").hidden = true;
     if (!u) return say("Iniciá sesión para ver y enviar misiones.");
     say(isDemi() ? "Tus misiones aparecen acá." : "Tocá el mapa para marcar dónde es la misión.");
     if (globalThis.Notification?.permission === "granted" && VAPID_KEY) guard(enableNotifications());
@@ -271,6 +279,8 @@ async function start() {
         lat: target.lat, lng: target.lng,
         image, status: "nueva", at: Date.now(),
       });
+      $("#wa").href = "https://wa.me/?text=" + encodeURIComponent(`Te mandé una misión: ${form.elements.title.value.trim()} https://agorlab.com/nanamision/`);
+      $("#wa").hidden = false;
       form.elements.title.value = form.elements.note.value = form.elements.photo.value = "";
       targetPin.remove();
       targetPin = target = null;
