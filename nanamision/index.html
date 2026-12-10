@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<base href="/nanamision/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Misión Cumplida</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:#14122b;color:#f4f1ff;font:15px/1.45 system-ui,sans-serif;padding:12px;max-width:640px;margin:auto}
+header{display:flex;gap:10px;align-items:center}h1{font-size:22px;margin-right:auto}#hearts{color:#ff6fae;font-weight:700}
+button,input,select{font:inherit;color:inherit;background:#211e45;border:1px solid #4a4580;border-radius:8px;padding:9px 11px;max-width:100%}
+button{cursor:pointer;font-weight:600}button:disabled{opacity:.5}.go{background:#2ee6b6;color:#08241c}
+#status{color:#b6b0e0;font-size:13px;margin:8px 0}#map{height:52vh;border-radius:12px;margin-bottom:8px}
+form{display:grid;gap:8px;margin-top:10px}ul{padding:0;list-style:none}
+li{background:#211e45;border-left:4px solid #ff6fae;border-radius:8px;padding:10px 12px;margin-top:8px}
+li.completada{opacity:.6;border-color:#2ee6b6}li img{display:block;max-width:100%;max-height:220px;border-radius:8px;margin:6px 0}
+li div{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><h1>Misión Cumplida</h1><span id="mode"></span><span id="hearts">♥ 0</span><button id="auth" disabled>Entrar con Google</button></header>
+<p id="status" role="status">Cargando…</p>
+<div id="map"></div>
+<button id="locate" type="button">📍 Mi ubicación</button>
+<button id="notify" type="button" hidden>🔔 Activar avisos</button>
+<form id="form" hidden>
+  <input name="title" required maxlength="60" placeholder="Misión (ej: traeme un café)">
+  <input name="note" maxlength="200" placeholder="Mensaje (opcional)">
+  <select name="reward" aria-label="Recompensa"><option value="1">♥</option><option value="2">♥♥</option><option value="3">♥♥♥</option></select>
+  <label>Foto (opcional) <input name="photo" type="file" accept="image/*"></label>
+  <button class="go">Enviar misión</button>
+</form>
+<ul id="list"></ul>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module">
+// ===== Credenciales =====
+const firebaseConfig = {
+  apiKey: "AIzaSyDXgpRC8FMYX158hL4o-HKbl-rtw2Iu9qg",
+  authDomain: "nanamision.firebaseapp.com",
+  projectId: "nanamision",
+  storageBucket: "nanamision.firebasestorage.app",
+  messagingSenderId: "394696699075",
+  appId: "1:394696699075:web:4fb9aa69d3d5fcab57c676"
+};
+
+// Esta clave queda visible en el navegador.
+const IMGBB_API_KEY = "a096f645c20e8b7d0120f537e5e8373d";
+
+const DEMI = "cepedademian2005@gmail.com"; // cumple misiones. Cualquier otra cuenta es Nani
+const isDemi = () => user?.email === DEMI;
+// Firebase > Configuración del proyecto > Cloud Messaging > Certificados push web
+const VAPID_KEY = "";
+// Dirección de tu Worker de Cloudflare (ej: https://avisos.tunombre.workers.dev)
+const WORKER_URL = "";
+const MAR_DEL_PLATA = [-38.0055, -57.5426];
+const FIREBASE = "https://www.gstatic.com/firebasejs/13.4.0";
+const $ = (s) => document.querySelector(s);
+const say = (t) => ($("#status").textContent = t);
+
+// ---------- Mapa y GPS ----------
+const map = L.map("map").setView(MAR_DEL_PLATA, 13);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+}).addTo(map);
+const markers = L.layerGroup().addTo(map);
+let me = null, meDot = null, target = null, targetPin = null, user = null, missions = [];
+
+map.on("click", (e) => {
+  if (!user || isDemi()) return; // solo Nani marca lugares
+  target = e.latlng;
+  if (targetPin) targetPin.setLatLng(target);
+  else targetPin = L.marker(target).addTo(map);
+});
+
+if (navigator.geolocation) {
+  navigator.geolocation.watchPosition(
+    (p) => {
+      const first = !me;
+      me = L.latLng(p.coords.latitude, p.coords.longitude);
+      if (meDot) meDot.setLatLng(me);
+      else meDot = L.circleMarker(me, { radius: 8, color: "#fff", fillColor: "#2979ff", fillOpacity: 1 }).addTo(map);
+      if (first) render();
+      else updateDistances();
+    },
+    () => say("No pude acceder al GPS. Revisá el permiso de ubicación."),
+    { enableHighAccuracy: true, maximumAge: 5000 }
+  );
+}
+$("#locate").onclick = () => (me ? map.setView(me, 16) : say("Todavía no tengo tu ubicación."));
+
+// ---------- Lista de misiones ----------
+const distanceText = (m) => {
+  if (!me) return "";
+  const d = map.distance(me, [m.lat, m.lng]);
+  return d < 1000 ? ` · a ${Math.round(d)} m` : ` · a ${(d / 1000).toFixed(1)} km`;
+};
+function updateDistances() {
+  for (const el of document.querySelectorAll("[data-id]")) {
+    const m = missions.find((x) => x.id === el.dataset.id);
+    if (m) el.textContent = info(m);
+  }
+}
+const info = (m) =>
+  `${isDemi() ? "De Nani (" + m.from + ")" : "Para Demi"} · ${m.status} · ${"♥".repeat(m.reward)}${distanceText(m)}`;
+
+function add(parent, tag, text) {
+  const el = document.createElement(tag);
+  if (text) el.textContent = text;
+  parent.appendChild(el);
+  return el;
+}
+
+let actions = null; // se define al conectar Firebase
+
+function render() {
+  markers.clearLayers();
+  const list = $("#list");
+  list.textContent = "";
+  let hearts = 0;
+  if (!user) { $("#hearts").textContent = "♥ 0"; return; }
+  for (const m of missions) {
+    if (m.status === "completada") hearts += m.reward;
+    if (m.status !== "completada") {
+      const label = document.createElement("span");
+      label.textContent = m.title;
+      L.marker([m.lat, m.lng], { opacity: 0.85 }).bindTooltip(label, { permanent: true }).addTo(markers);
+    }
+    const li = add(list, "li");
+    li.className = m.status;
+    add(li, "strong", m.title);
+    if (m.note) add(li, "p", m.note);
+    if (m.image.startsWith("https://i.ibb.co/")) {
+      const img = add(li, "img");
+      img.src = m.image;
+      img.alt = "Foto de la misión";
+    }
+    add(li, "small", info(m)).dataset.id = m.id;
+    const row = add(li, "div");
+    add(row, "button", "Ver en mapa").onclick = () => map.setView([m.lat, m.lng], 16);
+    if (isDemi() && m.status === "nueva") add(row, "button", "Aceptar").onclick = () => actions.setStatus(m.id, "aceptada");
+    if (isDemi() && m.status === "aceptada") add(row, "button", "Completar").onclick = () => actions.setStatus(m.id, "completada");
+    if (!isDemi()) add(row, "button", "Borrar").onclick = () => actions.remove(m.id);
+  }
+  if (!missions.length) add(list, "li", "Todavía no hay misiones.");
+  $("#hearts").textContent = "♥ " + hearts;
+}
+
+// ---------- ImgBB ----------
+async function uploadImage(file) {
+  if (!IMGBB_API_KEY) throw new Error("Falta la clave de ImgBB en index.html");
+  if (file.size > 10 * 1024 * 1024) throw new Error("La foto supera los 10 MB");
+  const body = new FormData();
+  body.append("image", file);
+  const res = await fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(IMGBB_API_KEY)}`, { method: "POST", body });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error("ImgBB rechazó la imagen");
+  return json.data.url;
+}
+
+// ---------- Firebase ----------
+async function start() {
+  if (Object.values(firebaseConfig).some((v) => !v)) {
+    say("Faltan las credenciales de Firebase en index.html. El mapa y el GPS ya funcionan.");
+    return;
+  }
+  const [{ initializeApp }, A, F] = await Promise.all([
+    import(`${FIREBASE}/firebase-app.js`),
+    import(`${FIREBASE}/firebase-auth.js`),
+    import(`${FIREBASE}/firebase-firestore.js`),
+  ]);
+  const app = initializeApp(firebaseConfig);
+  const auth = A.getAuth(app);
+  const db = F.getFirestore(app);
+  const col = F.collection(db, "missions");
+  const guard = (p) => p.catch((e) => say("Error: " + e.message));
+  // pide al Worker que mande el aviso
+  async function aviso(missionId) {
+    if (!WORKER_URL) return;
+    try {
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken: await auth.currentUser.getIdToken(), missionId }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+    } catch (e) {
+      say("La misión se guardó, pero no pude mandar el aviso: " + e.message);
+    }
+  }
+  actions = {
+    setStatus: (id, status) => guard(F.updateDoc(F.doc(db, "missions", id), { status }).then(() => aviso(id))),
+    remove: (id) => guard(F.deleteDoc(F.doc(db, "missions", id))),
+  };
+
+  // ---------- Notificaciones ----------
+  let token = null, messaging = null, M = null;
+  async function enableNotifications() {
+    if (!VAPID_KEY) throw new Error("Falta la VAPID_KEY en index.html");
+    M ??= await import(`${FIREBASE}/firebase-messaging.js`);
+    if (!(await M.isSupported())) throw new Error("Este navegador no admite avisos. En iPhone, agregá la web a la pantalla de inicio.");
+    if ((await Notification.requestPermission()) !== "granted") throw new Error("No diste permiso para los avisos");
+    const serviceWorkerRegistration = await navigator.serviceWorker.register("firebase-messaging-sw.js");
+    await navigator.serviceWorker.ready;
+    if (!messaging) {
+      messaging = M.getMessaging(app);
+      M.onMessage(messaging, (p) => say(`🔔 ${p.notification?.title}: ${p.notification?.body}`));
+    }
+    token = await M.getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration });
+    await F.setDoc(F.doc(db, "tokens", token), { email: user.email });
+    $("#notify").hidden = true;
+    say("Avisos activados en este dispositivo.");
+  }
+  $("#notify").onclick = () => guard(enableNotifications());
+  async function logout() {
+    // este dispositivo deja de recibir avisos de la cuenta que sale
+    if (token) await F.deleteDoc(F.doc(db, "tokens", token)).catch(() => {});
+    token = null;
+    await A.signOut(auth);
+  }
+
+  let stop = null;
+  $("#auth").disabled = false;
+  $("#auth").onclick = () => guard(user ? logout() : A.signInWithPopup(auth, new A.GoogleAuthProvider()));
+
+  A.onAuthStateChanged(auth, (u) => {
+    stop?.();
+    user = u;
+    missions = [];
+    $("#auth").textContent = u ? "Salir" : "Entrar con Google";
+    $("#form").hidden = !u || isDemi();
+    $("#mode").textContent = u ? (isDemi() ? "Modo Demi" : "Modo Nani") : "";
+    targetPin?.remove();
+    targetPin = target = null;
+    render();
+    $("#notify").hidden = !u;
+    if (!u) return say("Iniciá sesión para ver y enviar misiones.");
+    say(isDemi() ? "Tus misiones aparecen acá." : "Tocá el mapa para marcar dónde es la misión.");
+    if (globalThis.Notification?.permission === "granted" && VAPID_KEY) guard(enableNotifications());
+    stop = F.onSnapshot(
+      F.query(col, F.where("members", "array-contains", u.email)),
+      (snap) => {
+        missions = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.at - a.at);
+        render();
+      },
+      (e) => say("No pude leer las misiones: " + e.message)
+    );
+  });
+
+  $("#form").onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (!target) return say("Primero tocá el mapa para elegir el lugar.");
+    const form = ev.target;
+    const button = form.querySelector(".go");
+    const to = DEMI;
+    button.disabled = true;
+    try {
+      const file = form.elements.photo.files[0];
+      if (file) say("Subiendo foto…");
+      const image = file ? await uploadImage(file) : "";
+      const ref = await F.addDoc(col, {
+        from: user.email, to, members: [user.email, to],
+        title: form.elements.title.value.trim(),
+        note: form.elements.note.value.trim(),
+        reward: Number(form.elements.reward.value),
+        lat: target.lat, lng: target.lng,
+        image, status: "nueva", at: Date.now(),
+      });
+      form.elements.title.value = form.elements.note.value = form.elements.photo.value = "";
+      targetPin.remove();
+      targetPin = target = null;
+      say("Misión enviada.");
+      aviso(ref.id);
+    } catch (e) {
+      say("Error: " + e.message);
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
+start().catch((e) => say("No pude iniciar Firebase: " + e.message));
+</script>
+</body>
+</html>
