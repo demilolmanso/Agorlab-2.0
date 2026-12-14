@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#CCFF00" />
+  <title>IRON.OS // PWA Gestión de Gimnasios (Demo)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg-raw:#F4F3EE; --ink:#0D0D0D; --acid:#CCFF00; --red:#FF3333; --blue:#3B82F6; --yellow:#FFD600; }
+    body { background-color:var(--bg-raw); color:var(--ink); font-family:'Space Mono',monospace;
+      background-image:radial-gradient(#0D0D0D22 1px, transparent 1px); background-size:24px 24px; }
+    h1,h2,h3,.font-display { font-family:'Space Grotesk',sans-serif; }
+    .b3 { border:3px solid var(--ink); } .bb3 { border-bottom:3px solid var(--ink); }
+    .brutal-box { background:#fff; border:3px solid var(--ink); box-shadow:6px 6px 0 var(--ink); }
+    .brutal-box-sm { background:#fff; border:2px solid var(--ink); box-shadow:4px 4px 0 var(--ink); }
+    .brutal-btn { border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); font-weight:700; text-transform:uppercase; transition:all .1s ease; cursor:pointer; }
+    .brutal-btn:hover { transform:translate(-1px,-1px); box-shadow:6px 6px 0 var(--ink); }
+    .brutal-btn:active { transform:translate(3px,3px); box-shadow:0 0 0 var(--ink); }
+    .brutal-btn:focus-visible, button:focus-visible, input:focus-visible { outline:3px dashed var(--blue); outline-offset:2px; }
+    @keyframes scanline { 0%{top:0%} 50%{top:96%} 100%{top:0%} }
+    .scanner-bar { animation:scanline 2.2s infinite linear; }
+    @keyframes pop { 0%{transform:scale(.96)} 60%{transform:scale(1.02)} 100%{transform:scale(1)} }
+    .pop { animation:pop .25s ease-out; }
+    @keyframes slidein { from{transform:translateY(12px);opacity:0} to{transform:none;opacity:1} }
+    .toast { animation:slidein .2s ease-out; }
+    .bar-fill { transition:width .4s ease; }
+    #qr-box canvas, #qr-box img { width:100% !important; height:100% !important; image-rendering:pixelated; }
+    ::-webkit-scrollbar { width:8px; } ::-webkit-scrollbar-track { background:var(--bg-raw); border-left:2px solid var(--ink); } ::-webkit-scrollbar-thumb { background:var(--ink); }
+    @media (prefers-reduced-motion: reduce) { .scanner-bar,.pop,.toast { animation:none; } }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+  <!-- TOP BAR -->
+  <header class="max-w-7xl mx-auto mb-8 brutal-box p-4 bg-[#CCFF00] flex flex-col md:flex-row items-start md:items-center justify-between gap-4" style="background:#CCFF00">
+    <div>
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="bg-black text-[#CCFF00] px-2 py-0.5 text-xs font-bold tracking-widest">PWA v3.0 // DEMO</span>
+        <span id="net-status" class="text-xs font-bold uppercase">● Online</span>
+      </div>
+      <h1 class="text-3xl md:text-4xl font-bold tracking-tight mt-1">IRON.OS — SISTEMA GYM</h1>
+      <p class="text-xs mt-1">Credencial QR dinámica · Débito automático · Rutinas · Bot de WhatsApp</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <button onclick="startTour()" class="brutal-btn bg-black text-[#CCFF00] px-3 py-1.5">▶ Tour guiado</button>
+      <button onclick="resetDemo()" class="brutal-btn bg-white px-3 py-1.5">↻ Reiniciar</button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+    <!-- ================= PWA SOCIO ================= -->
+    <section class="lg:col-span-5 flex flex-col items-center lg:sticky lg:top-6">
+      <div class="w-full max-w-[400px] mb-3 flex justify-between items-center">
+        <span class="bg-black text-white px-2 py-1 text-xs font-bold">1. VISTA SOCIO (PWA)</span>
+        <span class="text-xs font-bold">iOS / ANDROID</span>
+      </div>
+
+      <div id="phone" class="w-full max-w-[400px] brutal-box overflow-hidden flex flex-col" style="background:#F4F3EE">
+        <div class="bg-black text-white px-4 pt-2 pb-1 flex justify-between text-[10px]">
+          <span id="phone-clock">--:--</span><span>5G ▮▮▮ 87%</span>
+        </div>
+        <div class="bg-black text-white px-4 pb-4 pt-1 flex justify-between items-center">
+          <div>
+            <p class="text-[10px] text-[#CCFF00] tracking-widest uppercase">CLUB ATLÉTICO FIERRO</p>
+            <h2 class="text-lg font-bold leading-none mt-0.5">MARTÍN GÓMEZ</h2>
+            <p class="text-[10px] text-gray-400 mt-1">Socio #0342 · 🔥 <span id="streak">12</span> días de racha</p>
+          </div>
+          <div id="member-badge" class="bg-[#CCFF00] text-black px-2.5 py-1 text-xs font-bold border border-white">ACTIVO</div>
+        </div>
+
+        <nav class="grid grid-cols-3 bb3 bg-white" role="tablist">
+          <button id="tab-credencial" onclick="switchTab('credencial')" class="py-3 font-bold text-[11px] uppercase border-r-2 border-black">[ QR ]</button>
+          <button id="tab-rutina" onclick="switchTab('rutina')" class="py-3 font-bold text-[11px] uppercase border-r-2 border-black">[ Rutina ]</button>
+          <button id="tab-progreso" onclick="switchTab('progreso')" class="py-3 font-bold text-[11px] uppercase">[ Progreso ]</button>
+        </nav>
+
+        <!-- VISTA QR -->
+        <div id="view-credencial" class="p-5 space-y-5">
+          <div id="qr-card" class="brutal-box-sm p-5 bg-white text-center relative">
+            <div class="flex justify-between items-center text-xs font-bold mb-3 pb-2 border-b-2 border-black">
+              <span>PASE LIBRE // MUSCULACIÓN</span>
+              <span id="qr-timer" class="bg-black text-[#CCFF00] px-2 py-0.5">15s</span>
+            </div>
+            <div class="relative w-48 h-48 mx-auto my-2 border-4 border-black p-2 bg-white">
+              <div id="qr-box" class="w-full h-full"></div>
+              <div id="qr-scanline" class="scanner-bar absolute left-0 right-0 h-1 bg-[#FF3333] opacity-80"></div>
+              <div id="qr-blocked-overlay" class="hidden absolute inset-0 bg-[#FF3333]/95 text-white flex-col items-center justify-center p-3 text-center">
+                <span class="text-3xl font-bold">✖</span>
+                <p class="font-bold text-sm mt-1 uppercase">ACCESO DENEGADO</p>
+                <p class="text-[10px] mt-1">Cuota vencida. Regularizá tu pago abajo.</p>
+              </div>
+            </div>
+            <div class="h-1.5 border border-black mt-3 bg-white"><div id="qr-progress" class="h-full bg-black bar-fill" style="width:100%"></div></div>
+            <p id="qr-token-text" class="text-[11px] font-bold tracking-widest mt-2 text-gray-600">TOKEN: —</p>
+            <p class="text-[10px] mt-1 text-gray-500">* QR real, firmado y rotativo cada 15s: una captura de pantalla no sirve.</p>
+          </div>
+
+          <div class="brutal-box-sm p-4 bg-white space-y-3">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-[10px] uppercase font-bold text-gray-500">Suscripción Mercado Pago</p>
+                <p id="sub-status-text" class="text-sm font-bold text-green-700">● DÉBITO AUTOMÁTICO OK</p>
+              </div>
+              <span class="text-sm font-bold">$28.000/mes</span>
+            </div>
+            <div class="text-xs border-t-2 border-dashed border-black pt-2 flex justify-between">
+              <span>Próximo cobro:</span><span class="font-bold">14/01/2027</span>
+            </div>
+            <button id="btn-toggle-payment" onclick="togglePaymentStatus()" class="w-full brutal-btn bg-[#FF3333] text-white py-2 text-xs">⚡ Simular Rebote de Tarjeta</button>
+          </div>
+        </div>
+
+        <!-- VISTA RUTINA -->
+        <div id="view-rutina" class="hidden p-5 space-y-4">
+          <div class="bg-black text-white p-3">
+            <div class="flex justify-between items-center">
+              <div>
+                <p class="text-[10px] text-[#CCFF00]">DÍA 1 // HIPERTROFIA</p>
+                <h3 class="font-bold text-sm">PECHO + TRÍCEPS</h3>
+              </div>
+              <span id="workout-progress" class="text-xs font-bold bg-[#CCFF00] text-black px-2 py-1">0/3 LISTO</span>
+            </div>
+            <div class="h-2 mt-2 bg-white/20"><div id="workout-bar" class="h-full bg-[#CCFF00] bar-fill" style="width:0%"></div></div>
+          </div>
+
+          <!-- Timer de descanso -->
+          <div id="rest-box" class="brutal-box-sm p-3 bg-white flex items-center justify-between">
+            <div>
+              <p class="text-[10px] font-bold text-gray-500 uppercase">Descanso entre series</p>
+              <p id="rest-display" class="font-display text-2xl font-bold">01:30</p>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="setRest(60)" class="border-2 border-black px-1.5 py-1 text-[10px] font-bold bg-white">60s</button>
+              <button onclick="setRest(90)" class="border-2 border-black px-1.5 py-1 text-[10px] font-bold bg-white">90s</button>
+              <button id="rest-btn" onclick="toggleRest()" class="brutal-btn bg-[#CCFF00] px-2 py-1 text-[10px]">▶ Iniciar</button>
+            </div>
+          </div>
+
+          <div id="exercises-list" class="space-y-3"></div>
+          <p class="text-[10px] text-center text-gray-600 pt-1">💾 Las cargas se guardan en este dispositivo para tu próxima sesión.</p>
+        </div>
+
+        <!-- VISTA PROGRESO -->
+        <div id="view-progreso" class="hidden p-5 space-y-4">
+          <div class="brutal-box-sm p-4 bg-white">
+            <p class="text-[10px] font-bold uppercase text-gray-500">Asistencias — últimas 5 semanas</p>
+            <div id="heatmap" class="grid grid-cols-7 gap-1 mt-3"></div>
+            <div class="flex justify-between text-[10px] mt-2"><span>L M M J V S D</span><span><b id="visits-month">14</b> visitas este mes</span></div>
+          </div>
+          <div class="brutal-box-sm p-4 bg-white">
+            <p class="text-[10px] font-bold uppercase text-gray-500">Press banca — carga (kg)</p>
+            <div id="bench-chart" class="flex items-end gap-2 h-28 mt-3 border-b-2 border-l-2 border-black px-1"></div>
+            <p class="text-[10px] mt-2">Récord personal: <b id="pr">70 kg</b></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PANEL ADMIN ================= -->
+    <section class="lg:col-span-7 space-y-6">
+      <div class="flex justify-between items-center">
+        <span class="bg-black text-white px-2 py-1 text-xs font-bold">2. PANEL ADMINISTRACIÓN & RECEPCIÓN</span>
+        <span class="text-xs font-bold">VISTA DUEÑO / MOLINETE</span>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="brutal-box p-4 bg-white">
+          <p class="text-[10px] font-bold text-gray-500 uppercase">Socios activos</p>
+          <p id="kpi-active" class="text-3xl font-bold mt-1 font-display">342</p>
+          <span class="inline-block mt-2 text-[10px] bg-[#CCFF00] border border-black px-1.5 py-0.5 font-bold">+14 este mes</span>
+        </div>
+        <div class="brutal-box p-4 bg-white">
+          <p class="text-[10px] font-bold text-gray-500 uppercase">Cobrado (mes)</p>
+          <p id="kpi-revenue" class="text-3xl font-bold mt-1 font-display">$9.57M</p>
+          <span id="kpi-rate" class="inline-block mt-2 text-[10px] bg-black text-white px-1.5 py-0.5 font-bold">94% éxito</span>
+        </div>
+        <div class="brutal-box p-4 bg-white">
+          <p class="text-[10px] font-bold text-gray-500 uppercase">Morosos</p>
+          <p id="kpi-debtors" class="text-3xl font-bold mt-1 font-display">4</p>
+          <span class="inline-block mt-2 text-[10px] bg-[#FFD600] border border-black px-1.5 py-0.5 font-bold">Bot reclamando</span>
+        </div>
+        <div class="brutal-box p-4 bg-white">
+          <p class="text-[10px] font-bold text-gray-500 uppercase">En el gym ahora</p>
+          <p class="text-3xl font-bold mt-1 font-display"><span id="kpi-inside">37</span><span class="text-base">/80</span></p>
+          <div class="h-2 border border-black mt-2"><div id="occ-bar" class="h-full bg-[#3B82F6] bar-fill" style="width:46%"></div></div>
+        </div>
+      </div>
+
+      <!-- ESCÁNER -->
+      <div class="brutal-box p-5 bg-white">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bb3 pb-3 mb-4">
+          <div>
+            <h3 class="text-xl font-bold uppercase">Escáner de Acceso</h3>
+            <p class="text-xs text-gray-600">Validá el QR de Martín según su estado de pago. También probá un QR capturado (vencido).</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="simulateScan('live')" class="brutal-btn bg-[#CCFF00] px-3 py-2 text-xs">📷 Escanear QR</button>
+            <button onclick="simulateScan('screenshot')" class="brutal-btn bg-white px-3 py-2 text-xs">🖼 QR capturado</button>
+          </div>
+        </div>
+        <div id="scanner-result" class="b3 p-4 bg-[#F4F3EE] flex items-center justify-between gap-3">
+          <div class="flex items-center gap-4">
+            <div id="scan-icon" class="w-12 h-12 border-2 border-black bg-white flex items-center justify-center text-xl font-bold shrink-0">?</div>
+            <div>
+              <p id="scan-title" class="font-bold text-sm uppercase">Esperando lectura de QR...</p>
+              <p id="scan-desc" class="text-xs opacity-80">Tocá "Escanear QR" para validar el pase.</p>
+            </div>
+          </div>
+          <span id="scan-time" class="text-xs font-bold hidden sm:inline">--:--</span>
+        </div>
+        <div class="mt-4">
+          <p class="text-[10px] font-bold uppercase text-gray-500 mb-2">Últimos ingresos</p>
+          <ul id="access-log" class="text-xs divide-y-2 divide-dashed divide-black border-2 border-black max-h-40 overflow-y-auto"></ul>
+        </div>
+      </div>
+
+      <!-- SOCIOS -->
+      <div class="brutal-box p-5 bg-white">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bb3 pb-3 mb-4">
+          <h3 class="text-xl font-bold uppercase">Socios</h3>
+          <div class="flex gap-2 text-[11px]">
+            <input id="member-search" oninput="renderMembers()" placeholder="Buscar socio..." class="border-2 border-black px-2 py-1.5 w-36 bg-[#F4F3EE]" />
+            <button data-f="all" onclick="setFilter('all')" class="filter-btn border-2 border-black px-2 font-bold">Todos</button>
+            <button data-f="debt" onclick="setFilter('debt')" class="filter-btn border-2 border-black px-2 font-bold">Morosos</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead><tr class="text-left border-b-2 border-black"><th class="py-1.5">Socio</th><th>Plan</th><th>Última visita</th><th>Estado</th><th></th></tr></thead>
+            <tbody id="members-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- BOT -->
+      <div class="brutal-box p-5 bg-white">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bb3 pb-3 mb-4">
+          <div>
+            <h3 class="text-xl font-bold uppercase">Bot WhatsApp</h3>
+            <p class="text-xs text-gray-600">Retención y cobranza sin intervención humana.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="triggerBotAction('absent')" class="brutal-btn bg-[#FFD600] px-3 py-1.5 text-[11px]">+ 10 días sin venir</button>
+            <button onclick="triggerBotAction('reminder')" class="brutal-btn bg-white px-3 py-1.5 text-[11px]">+ Aviso vencimiento</button>
+            <button onclick="triggerBotAction('birthday')" class="brutal-btn bg-white px-3 py-1.5 text-[11px]">+ Cumpleaños</button>
+          </div>
+        </div>
+        <div id="bot-logs" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto mt-10 text-[10px] text-center text-gray-600">Demo interactiva · Datos ficticios · Hecho por Agorlab</footer>
+
+  <div id="toasts" class="fixed bottom-4 right-4 space-y-2 z-50 max-w-xs"></div>
+
+  <!-- Tour -->
+  <div id="tour" class="hidden fixed inset-x-4 bottom-4 md:left-auto md:right-8 md:w-96 z-40 brutal-box p-4 bg-[#FFD600]" style="background:#FFD600">
+    <p class="text-[10px] font-bold">TOUR <span id="tour-step"></span></p>
+    <p id="tour-text" class="text-sm font-bold mt-1"></p>
+    <div class="flex justify-end gap-2 mt-3">
+      <button onclick="endTour()" class="border-2 border-black px-2 py-1 text-xs font-bold bg-white">Salir</button>
+      <button onclick="nextTour()" class="brutal-btn bg-black text-[#CCFF00] px-3 py-1 text-xs">Siguiente →</button>
+    </div>
+  </div>
+
+  <script>
+    // ---------- ESTADO ----------
+    const STORE = 'ironos-demo-v3';
+    const MONTHLY = 28000;
+    const defaultExercises = [
+      { id:1, name:"Press Banca Plano c/ Barra", sets:"4 x 8-10", weight:70, done:false },
+      { id:2, name:"Aperturas Inclinadas c/ Mancuernas", sets:"3 x 12", weight:18, done:false },
+      { id:3, name:"Extensión Tríceps en Polea Alta", sets:"4 x 12-15", weight:25, done:false }
+    ];
+    const defaultMembers = [
+      { id:'m', name:'Martín Gómez', plan:'Pase libre', last:'Ayer', ok:true },
+      { id:'s', name:'Sofía Ruiz', plan:'Pase libre', last:'Hoy', ok:true },
+      { id:'l', name:'Lucas Pereyra', plan:'3x semana', last:'Hace 10 d', ok:true },
+      { id:'c', name:'Camila Torres', plan:'Pase libre', last:'Hace 11 d', ok:true },
+      { id:'f', name:'Federico Díaz', plan:'Funcional', last:'Hoy', ok:true },
+      { id:'v', name:'Valentina Sosa', plan:'3x semana', last:'Hace 4 d', ok:false },
+      { id:'n', name:'Nicolás Ibarra', plan:'Pase libre', last:'Hace 21 d', ok:false },
+      { id:'j', name:'Julieta Romero', plan:'Funcional', last:'Hace 7 d', ok:false },
+      { id:'t', name:'Tomás Acosta', plan:'Pase libre', last:'Hace 15 d', ok:false },
+    ];
+    const benchHistory = [55, 57.5, 60, 62.5, 65, 67.5, 70];
+
+    let state = load() || freshState();
+    let qrCountdown = 15, qrToken = '', prevToken = '';
+    let filter = 'all';
+    let rest = { total:90, left:90, timer:null };
+
+    function freshState() {
+      return { active:true, exercises:structuredClone(defaultExercises), members:structuredClone(defaultMembers),
+               inside:37, revenue:9576000, logs:[], access:[], visits:14 };
+    }
+    function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch(e){} }
+    function load() { try { return JSON.parse(localStorage.getItem(STORE)); } catch(e){ return null; } }
+    const $ = id => document.getElementById(id);
+    const nowHM = () => new Date().toTimeString().slice(0,5);
+    const money = n => '$' + (n/1e6).toFixed(2) + 'M';
+    const debtors = () => state.members.filter(m => !m.ok).length;
+
+    // ---------- TOASTS ----------
+    function toast(msg, color='#CCFF00') {
+      const t = document.createElement('div');
+      t.className = 'toast brutal-box-sm px-3 py-2 text-xs font-bold';
+      t.style.background = color;
+      t.textContent = msg;
+      $('toasts').appendChild(t);
+      setTimeout(() => t.remove(), 3200);
+    }
+    function beep(ok) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = ok ? 880 : 220; o.type = ok ? 'sine' : 'square';
+        g.gain.value = 0.05; o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + (ok ? 0.12 : 0.35));
+      } catch(e){}
+    }
+
+    // ---------- QR REAL ----------
+    function generateQR() {
+      prevToken = qrToken;
+      const rnd = Math.random().toString(36).slice(2,8).toUpperCase();
+      qrToken = `IRON-0342-${Date.now().toString(36).toUpperCase()}-${rnd}`;
+      const box = $('qr-box'); box.innerHTML = '';
+      if (window.QRCode) {
+        new QRCode(box, { text: qrToken, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M });
+      } else {
+        box.innerHTML = '<div class="w-full h-full flex items-center justify-center text-xs font-bold">QR offline</div>';
+      }
+      $('qr-token-text').innerText = 'TOKEN: #' + rnd;
+    }
+
+    setInterval(() => {
+      $('phone-clock').innerText = nowHM();
+      if (!state.active) return;
+      qrCountdown--;
+      if (qrCountdown <= 0) { qrCountdown = 15; generateQR(); }
+      $('qr-timer').innerText = qrCountdown + 's';
+      $('qr-progress').style.width = (qrCountdown/15*100) + '%';
+    }, 1000);
+
+    // ---------- TABS ----------
+    function switchTab(tab) {
+      ['credencial','rutina','progreso'].forEach(t => {
+        $('view-'+t).classList.toggle('hidden', t !== tab);
+        $('tab-'+t).style.background = t === tab ? '#CCFF00' : '';
+        $('tab-'+t).setAttribute('aria-selected', t === tab);
+      });
+      if (tab === 'progreso') renderProgress();
+    }
+
+    // ---------- PAGO ----------
+    function applyMemberUI() {
+      const a = state.active;
+      const badge = $('member-badge');
+      badge.innerText = a ? 'ACTIVO' : 'BLOQUEADO';
+      badge.className = (a ? 'bg-[#CCFF00] text-black' : 'bg-[#FF3333] text-white') + ' px-2.5 py-1 text-xs font-bold border border-white';
+      $('sub-status-text').innerText = a ? '● DÉBITO AUTOMÁTICO OK' : '✖ DÉBITO RECHAZADO (SIN FONDOS)';
+      $('sub-status-text').className = 'text-sm font-bold ' + (a ? 'text-green-700' : 'text-[#FF3333]');
+      const btn = $('btn-toggle-payment');
+      btn.innerText = a ? '⚡ Simular Rebote de Tarjeta' : '✔ Pagar con link de Mercado Pago';
+      btn.className = 'w-full brutal-btn py-2 text-xs ' + (a ? 'bg-[#FF3333] text-white' : 'bg-[#CCFF00] text-black');
+      $('qr-blocked-overlay').classList.toggle('hidden', a);
+      $('qr-blocked-overlay').classList.toggle('flex', !a);
+      $('qr-scanline').classList.toggle('hidden', !a);
+      $('qr-box').style.filter = a ? '' : 'blur(3px)';
+    }
+
+    function togglePaymentStatus() {
+      state.active = !state.active;
+      const m = state.members.find(x => x.id === 'm'); m.ok = state.active;
+      if (!state.active) {
+        state.revenue -= MONTHLY;
+        addBotLog('PAGO RECHAZADO','bg-[#FF3333] text-white', `WhatsApp a <strong>Martín Gómez</strong>: <em>"¡Hola Martín! Rebotó el débito de tu cuota. Tocá acá para pagar con link y reactivar tu QR al instante."</em>`);
+        toast('Débito rechazado → QR bloqueado y WhatsApp enviado', '#FF3333');
+      } else {
+        state.revenue += MONTHLY; qrCountdown = 15; generateQR();
+        addBotLog('PASE REACTIVADO','bg-[#CCFF00] text-black', `Pago acreditado de <strong>Martín Gómez</strong> ($28.000). Su QR vuelve a estar habilitado.`);
+        toast('Pago acreditado → QR reactivado');
+      }
+      applyMemberUI(); renderKPIs(); renderMembers(); save();
+    }
+
+    // ---------- ESCÁNER ----------
+    function simulateScan(mode) {
+      const box = $('scanner-result'), icon = $('scan-icon');
+      $('scan-time').innerText = nowHM() + ' HS';
+      let ok, title, desc;
+      if (!state.active) {
+        ok = false; title = 'ACCESO DENEGADO — CUOTA IMPAGA'; desc = 'El débito fue rechazado. El bot ya le envió el link de pago.';
+      } else if (mode === 'screenshot') {
+        ok = false; title = 'QR VENCIDO — POSIBLE CAPTURA'; desc = 'El token ya rotó. Pedile al socio que abra la app.';
+      } else {
+        ok = true; title = 'ACCESO PERMITIDO — MARTÍN GÓMEZ'; desc = 'Cuota al día (vence 14/01/2027). Molinete liberado 5 s.';
+      }
+      box.className = 'pop b3 p-4 flex items-center justify-between gap-3 ' + (ok ? 'bg-[#CCFF00]' : 'bg-[#FF3333] text-white');
+      icon.innerText = ok ? '✔' : '✖';
+      icon.className = 'w-12 h-12 border-2 border-black bg-black flex items-center justify-center text-2xl font-bold shrink-0 ' + (ok ? 'text-[#CCFF00]' : 'text-[#FF3333]');
+      $('scan-title').innerText = title; $('scan-desc').innerText = desc;
+      beep(ok);
+      state.access.unshift({ t: nowHM(), name:'Martín Gómez', ok, note: ok ? 'Ingreso' : (mode==='screenshot' && state.active ? 'QR vencido' : 'Impago') });
+      state.access = state.access.slice(0, 20);
+      if (ok) {
+        state.inside = Math.min(80, state.inside + 1); state.visits++;
+        state.members.find(x => x.id==='m').last = 'Hoy';
+        $('streak').innerText = 13;
+      }
+      renderAccess(); renderKPIs(); renderMembers(); save();
+    }
+
+    function renderAccess() {
+      const ul = $('access-log');
+      if (!state.access.length) { ul.innerHTML = '<li class="p-2 text-gray-500">Sin lecturas todavía.</li>'; return; }
+      ul.innerHTML = state.access.map(a => `<li class="p-2 flex justify-between ${a.ok?'':'bg-[#FF3333]/10'}"><span>${a.t} · <b>${a.name}</b></span><span class="font-bold">${a.ok?'✔':'✖'} ${a.note}</span></li>`).join('');
+    }
+
+    // ---------- KPIs ----------
+    function renderKPIs() {
+      const d = debtors();
+      $('kpi-debtors').innerText = d;
+      $('kpi-revenue').innerText = money(state.revenue);
+      $('kpi-active').innerText = 342 - (state.active ? 0 : 1);
+      $('kpi-rate').innerText = Math.round((342 - d) / 346 * 100) + '% éxito';
+      $('kpi-inside').innerText = state.inside;
+      $('occ-bar').style.width = (state.inside/80*100) + '%';
+    }
+
+    // ---------- SOCIOS ----------
+    function setFilter(f) { filter = f; renderMembers(); }
+    function renderMembers() {
+      document.querySelectorAll('.filter-btn').forEach(b => b.style.background = b.dataset.f === filter ? '#0D0D0D' : '#fff');
+      document.querySelectorAll('.filter-btn').forEach(b => b.style.color = b.dataset.f === filter ? '#CCFF00' : '#0D0D0D');
+      const q = $('member-search').value.toLowerCase();
+      const rows = state.members.filter(m => (filter==='all' || !m.ok) && m.name.toLowerCase().includes(q));
+      $('members-body').innerHTML = rows.map(m => `
+        <tr class="border-b border-dashed border-black">
+          <td class="py-2 font-bold">${m.name}</td><td>${m.plan}</td><td>${m.last}</td>
+          <td><span class="px-1.5 py-0.5 border border-black font-bold ${m.ok?'bg-[#CCFF00]':'bg-[#FF3333] text-white'}">${m.ok?'AL DÍA':'MOROSO'}</span></td>
+          <td class="text-right">${m.ok ? '' : `<button onclick="remind('${m.id}')" class="border-2 border-black px-1.5 py-0.5 font-bold bg-white hover:bg-black hover:text-white">💬 Reclamar</button>`}</td>
+        </tr>`).join('') || '<tr><td colspan="5" class="py-3 text-gray-500">Sin resultados.</td></tr>';
+    }
+    function remind(id) {
+      const m = state.members.find(x => x.id === id);
+      addBotLog('RECLAMO MANUAL','bg-[#FFD600] text-black', `WhatsApp a <strong>${m.name}</strong>: <em>"Hola ${m.name.split(' ')[0]}, tu cuota está pendiente. Pagá en 1 toque acá 👉 mpago.la/iron"</em>`);
+      toast('Recordatorio enviado a ' + m.name, '#FFD600');
+    }
+
+    // ---------- RUTINA ----------
+    function renderExercises() {
+      const ex = state.exercises;
+      const done = ex.filter(e => e.done).length;
+      $('exercises-list').innerHTML = ex.map(e => `
+        <div class="brutal-box-sm p-3 ${e.done ? 'bg-[#CCFF00]/40' : 'bg-white'}" style="${e.done?'background:#EBFF99':''}">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="font-bold text-xs ${e.done ? 'line-through' : ''}">${e.name}</p>
+              <span class="inline-block mt-1 text-[10px] bg-black text-white px-1.5 py-0.5 font-bold">${e.sets}</span>
+            </div>
+            <button onclick="toggleExercise(${e.id})" class="border-2 border-black px-2 py-1 text-xs font-bold ${e.done ? 'bg-black text-[#CCFF00]' : 'bg-white'}">${e.done ? '✔ HECHO' : 'MARCAR'}</button>
+          </div>
+          <div class="mt-3 pt-2 border-t border-dashed border-black flex items-center justify-between text-xs">
+            <span>Carga:</span>
+            <div class="flex items-center gap-1.5">
+              <button aria-label="Bajar carga" onclick="changeWeight(${e.id}, -2.5)" class="border border-black w-7 h-7 font-bold bg-white hover:bg-black hover:text-white">-</button>
+              <span class="font-bold w-14 text-center">${e.weight} kg</span>
+              <button aria-label="Subir carga" onclick="changeWeight(${e.id}, 2.5)" class="border border-black w-7 h-7 font-bold bg-white hover:bg-black hover:text-white">+</button>
+            </div>
+          </div>
+        </div>`).join('');
+      $('workout-progress').innerText = `${done}/${ex.length} LISTO`;
+      $('workout-bar').style.width = (done/ex.length*100) + '%';
+    }
+    function toggleExercise(id) {
+      const e = state.exercises.find(x => x.id === id); e.done = !e.done;
+      if (e.done) startRest();
+      if (state.exercises.every(x => x.done)) toast('🏆 ¡Rutina completa! +1 a tu racha');
+      renderExercises(); save();
+    }
+    function changeWeight(id, d) {
+      const e = state.exercises.find(x => x.id === id);
+      if (e.weight + d < 0) return;
+      e.weight += d; renderExercises(); save();
+    }
+
+    // Timer de descanso
+    const fmt = s => String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+    function setRest(s) { stopRest(); rest.total = rest.left = s; $('rest-display').innerText = fmt(s); }
+    function startRest() {
+      stopRest(); rest.left = rest.total; $('rest-btn').innerText = '■ Parar';
+      $('rest-display').innerText = fmt(rest.left);
+      rest.timer = setInterval(() => {
+        rest.left--; $('rest-display').innerText = fmt(rest.left);
+        if (rest.left <= 0) { stopRest(); beep(true); toast('⏱ ¡Descanso terminado! Siguiente serie'); setRest(rest.total); }
+      }, 1000);
+    }
+    function stopRest() { clearInterval(rest.timer); rest.timer = null; $('rest-btn').innerText = '▶ Iniciar'; }
+    function toggleRest() { rest.timer ? setRest(rest.total) : startRest(); }
+
+    // ---------- PROGRESO ----------
+    function renderProgress() {
+      // heatmap determinista
+      let html = '';
+      for (let i = 0; i < 35; i++) {
+        const lvl = (i * 7 + 3) % 5;
+        const on = i === 34 ? state.visits > 14 : lvl > 1 && i % 7 !== 6;
+        html += `<div class="aspect-square border border-black" style="background:${on ? (lvl>3?'#0D0D0D':'#CCFF00') : '#fff'}"></div>`;
+      }
+      $('heatmap').innerHTML = html;
+      $('visits-month').innerText = state.visits;
+      const hist = [...benchHistory]; hist[hist.length-1] = state.exercises[0].weight;
+      const max = Math.max(...hist), min = Math.min(...hist) - 10;
+      $('bench-chart').innerHTML = hist.map((v,i) => `
+        <div class="flex-1 flex flex-col items-center justify-end h-full">
+          <span class="text-[9px] font-bold">${v}</span>
+          <div class="w-full border-2 border-black ${i===hist.length-1?'bg-[#CCFF00]':'bg-white'}" style="height:${(v-min)/(max-min)*85}%"></div>
+        </div>`).join('');
+      $('pr').innerText = max + ' kg';
+    }
+
+    // ---------- BOT ----------
+    function addBotLog(tag, cls, html, time) {
+      state.logs.unshift({ tag, cls, html, time: time || 'Hoy, ' + nowHM() });
+      state.logs = state.logs.slice(0, 30);
+      renderLogs(); save();
+    }
+    function renderLogs() {
+      $('bot-logs').innerHTML = state.logs.map((l, i) => `
+        <div class="${i===0?'pop':''} border-2 border-black p-3 text-xs" style="background:${i===0?'#fff':'#F4F3EE'}">
+          <div class="flex justify-between font-bold mb-1 gap-2"><span class="${l.cls} border border-black px-1.5">${l.tag}</span><span class="shrink-0">${l.time}</span></div>
+          <p>${l.html}</p>
+        </div>`).join('');
+    }
+    function seedLogs() {
+      state.logs = [
+        { tag:'COBRO AUTOMÁTICO OK', cls:'bg-black text-[#CCFF00]', time:'Hoy, 09:00', html:'WhatsApp a <strong>Sofía Ruiz</strong>: <em>"¡Hola Sofi! Se debitó tu cuota de Diciembre ($28.000). Tu QR sigue activo. ¡A entrenar!"</em>' },
+        { tag:'ALERTA ABANDONO (10 DÍAS)', cls:'bg-[#FFD600] text-black', time:'Ayer, 18:30', html:'WhatsApp a <strong>Lucas Pereyra</strong>: <em>"¡Ey Lucas! Hace 10 días no escaneás tu pase. ¿Todo bien? Te esperamos hoy."</em>' }
+      ];
+    }
+    function triggerBotAction(type) {
+      if (type === 'absent') addBotLog('ALERTA ABANDONO (10 DÍAS)','bg-[#FFD600] text-black', 'WhatsApp a <strong>Camila Torres</strong>: <em>"¡Hola Cami! Hace 10 días no te vemos. ¿Querés que el profe te ajuste la rutina? ¡Te esperamos!"</em>');
+      if (type === 'reminder') addBotLog('AVISO PREVENTIVO (3 DÍAS)','bg-[#3B82F6] text-white', 'WhatsApp a <strong>Federico Díaz</strong>: <em>"Recordatorio: en 3 días se procesa tu débito automático de $28.000."</em>');
+      if (type === 'birthday') addBotLog('CUMPLEAÑOS 🎂','bg-white text-black', 'WhatsApp a <strong>Sofía Ruiz</strong>: <em>"¡Feliz cumple Sofi! 🎉 Traé a un amigo esta semana y entrena gratis."</em>');
+      toast('Mensaje de WhatsApp enviado', '#FFD600');
+    }
+
+    // ---------- TOUR ----------
+    const tourSteps = [
+      ['Esta es la app del socio: un QR real que rota cada 15 segundos.', () => switchTab('credencial')],
+      ['Escaneá el QR desde la recepción: el molinete se libera y se registra el ingreso.', () => simulateScan('live')],
+      ['Probá con una captura de pantalla: el token ya rotó y el acceso se rechaza.', () => simulateScan('screenshot')],
+      ['Si rebota la tarjeta, el QR se bloquea y el bot manda el link de pago solo.', () => { if (state.active) togglePaymentStatus(); }],
+      ['Al pagar, todo se reactiva al instante y los KPIs se actualizan.', () => { if (!state.active) togglePaymentStatus(); }],
+      ['El socio también ve su rutina, con cargas guardadas y timer de descanso.', () => switchTab('rutina')],
+      ['Y su progreso: asistencias y evolución de cargas. ¡Fin del tour!', () => switchTab('progreso')],
+    ];
+    let tourIdx = 0;
+    function startTour() { tourIdx = 0; $('tour').classList.remove('hidden'); showTour(); }
+    function showTour() { const [t, fn] = tourSteps[tourIdx]; $('tour-step').innerText = `${tourIdx+1}/${tourSteps.length}`; $('tour-text').innerText = t; fn(); }
+    function nextTour() { tourIdx++; tourIdx >= tourSteps.length ? endTour() : showTour(); }
+    function endTour() { $('tour').classList.add('hidden'); }
+
+    // ---------- RESET / RED ----------
+    function resetDemo() {
+      stopRest(); state = freshState(); seedLogs(); save();
+      $('scanner-result').className = 'b3 p-4 bg-[#F4F3EE] flex items-center justify-between gap-3';
+      $('scan-icon').innerText = '?';
+      $('scan-icon').className = 'w-12 h-12 border-2 border-black bg-white flex items-center justify-center text-xl font-bold shrink-0';
+      $('scan-title').innerText = 'Esperando lectura de QR...';
+      $('scan-desc').innerText = 'Tocá "Escanear QR" para validar el pase.';
+      $('streak').innerText = 12;
+      init(); toast('Demo reiniciada');
+    }
+    function updateNet() { $('net-status').innerText = navigator.onLine ? '● Online · Offline ready' : '○ Sin conexión — modo offline'; }
+    addEventListener('online', updateNet); addEventListener('offline', updateNet);
+
+    function init() {
+      if (!state.logs.length) seedLogs();
+      applyMemberUI(); generateQR(); renderExercises(); renderKPIs(); renderMembers(); renderAccess(); renderLogs();
+      switchTab('credencial'); updateNet(); $('phone-clock').innerText = nowHM();
+    }
+    init();
+  </script>
+</body>
+</html>
