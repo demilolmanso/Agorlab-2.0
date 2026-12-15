@@ -282,6 +282,30 @@ body.dead #gl{filter:grayscale(1) brightness(.72) contrast(1.05)}
 .acc_btn:disabled{opacity:.5}
 #help .acc_lnk{display:block;margin:8px 12px;background:none;border:0;color:#53bdeb;font:500 12px system-ui,Arial;cursor:pointer;padding:0}
 .acc_err{color:#f15c6d;margin:4px 12px;min-height:14px}
+.sk_prev{display:flex;align-items:center;gap:12px;margin:6px 12px;background:#202c33;border-radius:10px;padding:8px}
+.sk_prev b{display:block;font:600 14px system-ui,Arial;color:#e9edef;margin-bottom:6px}
+#help .sk_prev .acc_btn{margin:0;width:auto;padding:7px 14px}
+.sk_on{display:inline-block;color:#00a884;font:600 12px system-ui,Arial}
+.sk_pic{display:block;image-rendering:pixelated;background-repeat:no-repeat;width:44px;height:72px;border-radius:6px;background-color:#2a3942}
+.sk_pic.big{width:88px;height:144px}
+.sk_pic.none{display:flex;align-items:center;justify-content:center;color:#55636d;font:700 18px system-ui,Arial}
+.sk_grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:6px 12px}
+#help .sk_it{padding:2px;border:2px solid transparent;border-radius:8px;background:#1a252b;cursor:pointer;display:flex;justify-content:center}
+#help .sk_it.sel{border-color:#00a884}
+#help .sk_it.lock{opacity:.55}
+.ach_grid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:6px 12px}
+#help .ach_it{aspect-ratio:1;padding:0;border:1px solid #2a3942;border-radius:5px;background:#1a252b;color:#55636d;font:600 9px system-ui,Arial;cursor:pointer}
+#help .ach_it.got{background:#3b2f0a;border-color:#d9a514;color:#ffd24a;font-size:12px}
+#help .ach_it.sel{outline:2px solid #00a884}
+.ach_d b{color:#e9edef}
+#prog_pop{position:fixed;left:50%;top:18px;z-index:60;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 12px;border-radius:14px;background:rgba(12,14,18,.92);color:#fff;font:400 13px/1.3 system-ui,Arial;transform:translate(-50%,-30px);opacity:0;transition:transform .35s,opacity .35s;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#prog_pop.on{transform:translate(-50%,0);opacity:1}
+#prog_pop.ach{border:2px solid #d9a514}
+#prog_pop.skin{border:2px solid #00a884}
+#prog_pop i{font-style:normal;font-size:26px}
+#prog_pop span{display:block;color:#aab4ba;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+#prog_pop b{display:block;font-size:15px}
+
 .acc_row{display:flex;align-items:center;gap:4px;margin:6px 12px;background:#2a3942;border-radius:8px;padding:6px 10px}
 .acc_row span{color:#8696a0}
 #help .acc_row input,#help .acc_l input{flex:1;min-width:0;background:none;border:0;outline:0;color:#e9edef;font:400 13px system-ui,Arial}
@@ -443,14 +467,14 @@ body.camapp #bars,body.camapp #prompt,body.camapp #cmp,body.camapp #gm_hud,body.
 <section id="p_net" hidden><p>Jugá con un amigo: uno hostea y le pasa el código de 4 números, el otro lo escribe y se une.</p><label>Código <input id="ncode" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="0000" autocomplete="off"></label><div class="row"><button id="nhost">Hostear</button><button id="njoin">Unirse</button><button id="nleave" hidden>Salir de la sala</button></div><p id="nwho"></p><p id="nst"></p></section><section id="p_set" hidden><label>Resolución<select id="sres"><option value="auto">Automática</option><option value="180">Baja (más fluido)</option><option value="250">Media</option><option value="330">Alta</option><option value="420">Muy alta</option></select></label>
 <label>Hora del día <span id="shl">--:--</span><input id="shour" type="range" min="0" max="23.98" step="0.05"></label>
 <label>Velocidad del tiempo<select id="sspd"><option value="0">Pausado</option><option value="0.25">Lenta (4 min = 1 h)</option><option value="1">Normal (1 min = 1 h)</option><option value="4">Rápida</option></select></label>
-<label class="ck"><input id="srt" type="checkbox"> Hora real de Mar del Plata</label><p style="margin:0 0 8px">Si la activás, el reloj del juego sigue la hora real de Mar del Plata, y el sol y la noche también. Mientras esté activa no se puede mover la hora a mano.</p><label>Clima <span id="swl"></span><select id="swx"><option value="sol">☀ Soleado</option><option value="nub">☁ Nublado frío</option><option value="llu">🌧 Nublado lluvioso</option><option value="tor">⛈ Tormenta eléctrica</option></select></label><label class="ck"><input id="swrt" type="checkbox"> Clima real de Mar del Plata</label><p style="margin:0 0 8px">Si lo activás, el clima del juego sigue al de Mar del Plata ahora mismo (se actualiza cada 10 minutos). Mientras esté activo no se puede cambiar a mano.</p><label class="ck"><input id="swsnd" type="checkbox"> Sonido de lluvia y truenos</label><label class="ck"><input id="snani" type="checkbox"> Mostrar la carpeta Nani en el celular</label><label>Personaje para jugar<select id="schar"></select></label><div class="wsec"><b>Fondo del celular</b><div class="row"><button id="wpick">Cambiar fondo</button><button id="wdel">Quitar</button></div><input id="wfile" type="file" accept="image/*" hidden><div id="wedit" hidden><canvas id="wcv" width="358" height="714"></canvas><label>Zoom<input id="wz" type="range" min="1" max="4" step="0.01" value="1"></label><p>Arrastrá la imagen sobre la pantalla para encuadrarla. Lo que ves es lo que queda guardado.</p><div class="row"><button id="wok">Aplicar</button><button id="wno">Cancelar</button></div></div></div><label class="ck"><input id="ssh" type="checkbox"> Sombras de gente y autos</label><label class="ck"><input id="sdc" type="checkbox"> Cámara por defecto</label><p id="sdcw" hidden style="margin:4px 0 8px;font-size:12px;color:#ffffff99">Ojo: desactivarla puede cambiar un poco la experiencia que preparó el desarrollador (encuadre, distancia y ángulo de la cámara).</p><label class="ck" hidden><input id="slb" type="checkbox"> Franjas de cine automáticas al alejar</label><div class="row" id="dsk" hidden><button id="dfs">Pantalla completa (F11)</button><button id="dq">Salir del juego</button></div><label class="ck" hidden><input id="scin" type="checkbox"> Modo cine: al activar las franjas con B se ocultan reloj, brújula y "?"</label><label class="ck"><input id="smk" type="checkbox"> Marcador del jugador (K)</label><label class="ck"><input id="sccar" type="checkbox"> Cámara detrás del auto al manejar</label><label>Color del marcador <select id="smc"><option value="y">Amarillo</option><option value="r">Rojo</option><option value="g">Verde</option><option value="b">Celeste</option><option value="m">Rosa</option><option value="w">Blanco</option></select></label></section></div></div><div id="nbadge" hidden></div><div id="jb" hidden><div id="jk"></div></div>
+<label class="ck"><input id="srt" type="checkbox"> Hora real de Mar del Plata</label><p style="margin:0 0 8px">Si la activás, el reloj del juego sigue la hora real de Mar del Plata, y el sol y la noche también. Mientras esté activa no se puede mover la hora a mano.</p><label>Clima <span id="swl"></span><select id="swx"><option value="sol">☀ Soleado</option><option value="nub">☁ Nublado frío</option><option value="llu">🌧 Nublado lluvioso</option><option value="tor">⛈ Tormenta eléctrica</option></select></label><label class="ck"><input id="swrt" type="checkbox"> Clima real de Mar del Plata</label><p style="margin:0 0 8px">Si lo activás, el clima del juego sigue al de Mar del Plata ahora mismo (se actualiza cada 10 minutos). Mientras esté activo no se puede cambiar a mano.</p><label class="ck"><input id="swsnd" type="checkbox"> Sonido de lluvia y truenos</label><label class="ck"><input id="snani" type="checkbox"> Mostrar la carpeta Nani en el celular</label><div class="wsec"><b>Fondo del celular</b><div class="row"><button id="wpick">Cambiar fondo</button><button id="wdel">Quitar</button></div><input id="wfile" type="file" accept="image/*" hidden><div id="wedit" hidden><canvas id="wcv" width="358" height="714"></canvas><label>Zoom<input id="wz" type="range" min="1" max="4" step="0.01" value="1"></label><p>Arrastrá la imagen sobre la pantalla para encuadrarla. Lo que ves es lo que queda guardado.</p><div class="row"><button id="wok">Aplicar</button><button id="wno">Cancelar</button></div></div></div><label class="ck"><input id="ssh" type="checkbox"> Sombras de gente y autos</label><label class="ck"><input id="sdc" type="checkbox"> Cámara por defecto</label><p id="sdcw" hidden style="margin:4px 0 8px;font-size:12px;color:#ffffff99">Ojo: desactivarla puede cambiar un poco la experiencia que preparó el desarrollador (encuadre, distancia y ángulo de la cámara).</p><label class="ck" hidden><input id="slb" type="checkbox"> Franjas de cine automáticas al alejar</label><div class="row" id="dsk" hidden><button id="dfs">Pantalla completa (F11)</button><button id="dq">Salir del juego</button></div><label class="ck" hidden><input id="scin" type="checkbox"> Modo cine: al activar las franjas con B se ocultan reloj, brújula y "?"</label><label class="ck"><input id="smk" type="checkbox"> Marcador del jugador (K)</label><label class="ck"><input id="sccar" type="checkbox"> Cámara detrás del auto al manejar</label><label>Color del marcador <select id="smc"><option value="y">Amarillo</option><option value="r">Rojo</option><option value="g">Verde</option><option value="b">Celeste</option><option value="m">Rosa</option><option value="w">Blanco</option></select></label></section></div></div><div id="nbadge" hidden></div><div id="jb" hidden><div id="jk"></div></div>
 
 
 <script type="text/plain" id="d_mdj">ewogIm1vZGVscyI6IHsKICAiYnVzaF8xIjogewogICAidiI6IDExNTQ0LAogICAiaSI6IDE3OTUyLAogICAid2lkZSI6IGZhbHNlLAogICAibyI6IDAsCiAgICJ2YiI6IDIzMDg4MCwKICAgInRleCI6ICJmMjBkOGJmNyIsCiAgICJtbiI6IFsKICAgIC0xLjAxNjYsCiAgICAtMC4wMDEsCiAgICAtMS4wNzA2CiAgIF0sCiAgICJteCI6IFsKICAgIDAuOTgwOCwKICAgIDEuOTAzMiwKICAgIDEuMDgzCiAgIF0KICB9LAogICJzaGFycGVuZWRfc3RpY2siOiB7CiAgICJ2IjogNTQ0LAogICAiaSI6IDgyOCwKICAgIndpZGUiOiBmYWxzZSwKICAgIm8iOiAyNjY3ODQsCiAgICJ2YiI6IDEwODgwLAogICAidGV4IjogImYyMGQ4YmY3IiwKICAgIm1uIjogWwogICAgLTAuMDMyOSwKICAgIC0wLjg2NjksCiAgICAtMC4wNAogICBdLAogICAibXgiOiBbCiAgICAwLjAzODEsCiAgICAxLjM3OTIsCiAgICAwLjAzMjQKICAgXQogIH0sCiAgInNsZWVwaW5nX2JhZyI6IHsKICAgInYiOiAyNTg2LAogICAiaSI6IDQwNzQsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogMjc5MzIwLAogICAidmIiOiA1MTcyMCwKICAgInRleCI6ICJmMjBkOGJmNyIsCiAgICJtbiI6IFsKICAgIC0wLjgzNDUsCiAgICAtMC4xNTcxLAogICAgLTEuMTI2MQogICBdLAogICAibXgiOiBbCiAgICAwLjc3OTUsCiAgICAwLjIwNDcsCiAgICAxLjIwMDIKICAgXQogIH0sCiAgIm1lZHBhY2tfMSI6IHsKICAgInYiOiAyMDgyLAogICAiaSI6IDQyNzgsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogMzM5MTg4LAogICAidmIiOiA0MTY0MCwKICAgInRleCI6ICI5NTJhZDk2ZiIsCiAgICJtbiI6IFsKICAgIC0wLjIwMDUsCiAgICAwLjAsCiAgICAtMC4xNTE1CiAgIF0sCiAgICJteCI6IFsKICAgIDAuMjAwNSwKICAgIDAuMjk0MSwKICAgIDAuMTU3MwogICBdCiAgfSwKICAic2Npc3NvcnMiOiB7CiAgICJ2IjogNDYwLAogICAiaSI6IDY5NiwKICAgIndpZGUiOiBmYWxzZSwKICAgIm8iOiAzODkzODQsCiAgICJ2YiI6IDkyMDAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMC4wNTAxLAogICAgLTAuMDEzLAogICAgLTAuMDg2NQogICBdLAogICAibXgiOiBbCiAgICAwLjA0ODIsCiAgICAwLjAwMDUsCiAgICAwLjEwOTMKICAgXQogIH0sCiAgInNoZWxmXzMiOiB7CiAgICJ2IjogMTQ2OCwKICAgImkiOiAyODQ0LAogICAid2lkZSI6IGZhbHNlLAogICAibyI6IDM5OTk3NiwKICAgInZiIjogMjkzNjAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMC40MzYzLAogICAgMC4wLAogICAgLTAuMjExMwogICBdLAogICAibXgiOiBbCiAgICAwLjM5NTYsCiAgICAwLjUxNjQsCiAgICAwLjU1MzkKICAgXQogIH0sCiAgInNtYWxsX2JvdHRsZV8xIjogewogICAidiI6IDg2OCwKICAgImkiOiAxMzMyLAogICAid2lkZSI6IGZhbHNlLAogICAibyI6IDQzNTAyNCwKICAgInZiIjogMTczNjAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMC4wNTI4LAogICAgMC4wLAogICAgLTAuMDUyOAogICBdLAogICAibXgiOiBbCiAgICAwLjA1MjgsCiAgICAwLjE1OTUsCiAgICAwLjA1MjgKICAgXQogIH0sCiAgInNtYWxsX2JvdHRsZV8yIjogewogICAidiI6IDUzMiwKICAgImkiOiA4MjgsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogNDU1MDQ4LAogICAidmIiOiAxMDY0MCwKICAgInRleCI6ICI5NTJhZDk2ZiIsCiAgICJtbiI6IFsKICAgIC0wLjA1MzksCiAgICAtMC4wLAogICAgLTAuMDUzOQogICBdLAogICAibXgiOiBbCiAgICAwLjA1MzksCiAgICAwLjE1OTcsCiAgICAwLjA1MzkKICAgXQogIH0sCiAgInNtYWxsX2JvdHRsZV90YWxsXzEiOiB7CiAgICJ2IjogNzcyLAogICAiaSI6IDExODgsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogNDY3MzQ0LAogICAidmIiOiAxNTQ0MCwKICAgInRleCI6ICI5NTJhZDk2ZiIsCiAgICJtbiI6IFsKICAgIC0wLjAzODQsCiAgICAwLjAsCiAgICAtMC4wMzg0CiAgIF0sCiAgICJteCI6IFsKICAgIDAuMDM4NCwKICAgIDAuMTc4NCwKICAgIDAuMDM4NAogICBdCiAgfSwKICAic21hbGxfYm90dGxlX3RhbGxfMiI6IHsKICAgInYiOiA1MzIsCiAgICJpIjogODI4LAogICAid2lkZSI6IGZhbHNlLAogICAibyI6IDQ4NTE2MCwKICAgInZiIjogMTA2NDAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMC4wMzczLAogICAgLTAuMCwKICAgIC0wLjAzNzMKICAgXSwKICAgIm14IjogWwogICAgMC4wMzczLAogICAgMC4xNzg0LAogICAgMC4wMzczCiAgIF0KICB9LAogICJ0ZXN0X3R1YmVfMSI6IHsKICAgInYiOiAzNjAsCiAgICJpIjogNTg4LAogICAid2lkZSI6IGZhbHNlLAogICAibyI6IDQ5NzQ1NiwKICAgInZiIjogNzIwMCwKICAgInRleCI6ICI5NTJhZDk2ZiIsCiAgICJtbiI6IFsKICAgIC0wLjAxMzgsCiAgICAwLjAsCiAgICAtMC4wMTQ1CiAgIF0sCiAgICJteCI6IFsKICAgIDAuMDEzOCwKICAgIDAuMTE2OCwKICAgIDAuMDE0NQogICBdCiAgfSwKICAidGVzdF90dWJlXzIiOiB7CiAgICJ2IjogMjQwLAogICAiaSI6IDQwOCwKICAgIndpZGUiOiBmYWxzZSwKICAgIm8iOiA1MDU4MzIsCiAgICJ2YiI6IDQ4MDAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMC4wMTQyLAogICAgMC4wLAogICAgLTAuMDE0OQogICBdLAogICAibXgiOiBbCiAgICAwLjAxNDIsCiAgICAwLjEyNjIsCiAgICAwLjAxNDkKICAgXQogIH0sCiAgInRlc3RfdHViZV8zIjogewogICAidiI6IDM2MCwKICAgImkiOiA1ODgsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogNTExNDQ4LAogICAidmIiOiA3MjAwLAogICAidGV4IjogIjk1MmFkOTZmIiwKICAgIm1uIjogWwogICAgLTAuMDE0NSwKICAgIDAuMCwKICAgIC0wLjAxMzkKICAgXSwKICAgIm14IjogWwogICAgMC4wMTQ1LAogICAgMC4wNzM3LAogICAgMC4wMTM5CiAgIF0KICB9LAogICJ0ZXN0X3R1YmVfNCI6IHsKICAgInYiOiAyNDAsCiAgICJpIjogNDA4LAogICAid2lkZSI6IGZhbHNlLAogICAibyI6IDUxOTgyNCwKICAgInZiIjogNDgwMCwKICAgInRleCI6ICI5NTJhZDk2ZiIsCiAgICJtbiI6IFsKICAgIC0wLjAxNDksCiAgICAwLjAsCiAgICAtMC4wMTQyCiAgIF0sCiAgICJteCI6IFsKICAgIDAuMDE0OSwKICAgIDAuMDgzMSwKICAgIDAuMDE0MgogICBdCiAgfSwKICAiQm9va3NoZWxmXzEiOiB7CiAgICJ2IjogMjAwLAogICAiaSI6IDM2MCwKICAgIndpZGUiOiBmYWxzZSwKICAgIm8iOiA1MjU0NDAsCiAgICJ2YiI6IDQwMDAsCiAgICJ0ZXgiOiAiN2U2ZWFkZDYiLAogICAibW4iOiBbCiAgICAtMC41MTM0LAogICAgMC4wLAogICAgLTAuMAogICBdLAogICAibXgiOiBbCiAgICAwLjQ4NjYsCiAgICAyLjAsCiAgICAwLjQKICAgXQogIH0sCiAgIk1vbml0b3JfMSI6IHsKICAgInYiOiAxMDkwLAogICAiaSI6IDMzMjQsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogNTMwMTYwLAogICAidmIiOiAyMTgwMCwKICAgInRleCI6ICIyZWM2NmVlMyIsCiAgICJtbiI6IFsKICAgIC0wLjI4NzgsCiAgICAtMC4wLAogICAgLTAuMjc4MgogICBdLAogICAibXgiOiBbCiAgICAwLjI2MDQsCiAgICAwLjY1NjQsCiAgICAwLjI1ODYKICAgXQogIH0sCiAgImJhcnJlbCI6IHsKICAgInYiOiAxODM2LAogICAiaSI6IDMwOTYsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogNTU4NjA4LAogICAidmIiOiAzNjcyMCwKICAgInRleCI6ICI5NTJhZDk2ZiIsCiAgICJtbiI6IFsKICAgIC0wLjM0MDgsCiAgICAwLjAsCiAgICAtMC4zMzYxCiAgIF0sCiAgICJteCI6IFsKICAgIDAuMzQwOSwKICAgIDAuOTA3OSwKICAgIDAuMzYzMQogICBdCiAgfSwKICAiYm94XzEiOiB7CiAgICJ2IjogMjIwMiwKICAgImkiOiA1MTM2LAogICAid2lkZSI6IGZhbHNlLAogICAibyI6IDYwMTUyMCwKICAgInZiIjogNDQwNDAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMC41NjMsCiAgICAwLjAsCiAgICAtMC41NjI2CiAgIF0sCiAgICJteCI6IFsKICAgIDAuNTYyMiwKICAgIDEuMTU5MSwKICAgIDAuNTYyNgogICBdCiAgfSwKICAiY2FyIjogewogICAidiI6IDEwMDk5LAogICAiaSI6IDE2MDkyLAogICAid2lkZSI6IGZhbHNlLAogICAibyI6IDY1NTgzMiwKICAgInZiIjogMjAxOTgwLAogICAidGV4IjogIjk1MmFkOTZmIiwKICAgIm1uIjogWwogICAgLTEuMDg2OCwKICAgIC0wLjMxNzIsCiAgICAtNC4yOTg3CiAgIF0sCiAgICJteCI6IFsKICAgIDEuMDY2OCwKICAgIDEuNDgzNiwKICAgIDAuOTk3CiAgIF0KICB9LAogICJlbGVjdHJpY19wb2xlXzEiOiB7CiAgICJ2IjogODkyLAogICAiaSI6IDE1ODQsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogODg5OTk2LAogICAidmIiOiAxNzg0MCwKICAgInRleCI6ICI5NTJhZDk2ZiIsCiAgICJtbiI6IFsKICAgIC0xLjcwOTEsCiAgICAtMC43Mjk3LAogICAgLTAuNDA3NgogICBdLAogICAibXgiOiBbCiAgICAxLjcwOTEsCiAgICA2LjY2LAogICAgMC4zMzQ5CiAgIF0KICB9LAogICJncm91bmRfMSI6IHsKICAgInYiOiAzODUsCiAgICJpIjogMTcwNCwKICAgIndpZGUiOiBmYWxzZSwKICAgIm8iOiA5MTEwMDQsCiAgICJ2YiI6IDc3MDAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMS4wLAogICAgMC4wLAogICAgLTEuMAogICBdLAogICAibXgiOiBbCiAgICAxLjAsCiAgICAwLjE2NTMsCiAgICAxLjAKICAgXQogIH0sCiAgImdyb3VuZF8yIjogewogICAidiI6IDI3MiwKICAgImkiOiAxMTQwLAogICAid2lkZSI6IGZhbHNlLAogICAibyI6IDkyMjExMiwKICAgInZiIjogNTQ0MCwKICAgInRleCI6ICI5NTJhZDk2ZiIsCiAgICJtbiI6IFsKICAgIC0xLjAsCiAgICAwLjAsCiAgICAtMS4wCiAgIF0sCiAgICJteCI6IFsKICAgIDEuMCwKICAgIDAuMTQ4MSwKICAgIDEuMAogICBdCiAgfSwKICAiZ3JvdW5kX3BsYW5rcyI6IHsKICAgInYiOiA4MDQsCiAgICJpIjogMjk0MCwKICAgIndpZGUiOiBmYWxzZSwKICAgIm8iOiA5Mjk4MzIsCiAgICJ2YiI6IDE2MDgwLAogICAidGV4IjogIjk1MmFkOTZmIiwKICAgIm1uIjogWwogICAgLTEuMCwKICAgIDAuMCwKICAgIC0xLjAKICAgXSwKICAgIm14IjogWwogICAgMS4wLAogICAgMC4xNzI0LAogICAgMS4wCiAgIF0KICB9LAogICJncm91bmRfcm9hZF8xX0wiOiB7CiAgICJ2IjogMzEyLAogICAiaSI6IDEyMjQsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogOTUxNzkyLAogICAidmIiOiA2MjQwLAogICAidGV4IjogIjk1MmFkOTZmIiwKICAgIm1uIjogWwogICAgLTEuMCwKICAgIDAuMCwKICAgIC0xLjAKICAgXSwKICAgIm14IjogWwogICAgMS4wLAogICAgMC4xMTkzLAogICAgMS4wCiAgIF0KICB9LAogICJncm91bmRfcm9hZF8xX1IiOiB7CiAgICJ2IjogMzM4LAogICAiaSI6IDEzMzIsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogOTYwNDgwLAogICAidmIiOiA2NzYwLAogICAidGV4IjogIjk1MmFkOTZmIiwKICAgIm1uIjogWwogICAgLTEuMCwKICAgIDAuMCwKICAgIC0xLjAKICAgXSwKICAgIm14IjogWwogICAgMS4wLAogICAgMC4xMTkzLAogICAgMS4wCiAgIF0KICB9LAogICJncm91bmRfcm9hZF8yX0wiOiB7CiAgICJ2IjogMzE2LAogICAiaSI6IDEyMjQsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogOTY5OTA0LAogICAidmIiOiA2MzIwLAogICAidGV4IjogIjk1MmFkOTZmIiwKICAgIm1uIjogWwogICAgLTEuMCwKICAgIDAuMCwKICAgIC0xLjAKICAgXSwKICAgIm14IjogWwogICAgMS4wLAogICAgMC4xMTkzLAogICAgMS4wCiAgIF0KICB9LAogICJncm91bmRfcm9hZF8yX1IiOiB7CiAgICJ2IjogMzM4LAogICAiaSI6IDEzMzIsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogOTc4NjcyLAogICAidmIiOiA2NzYwLAogICAidGV4IjogIjk1MmFkOTZmIiwKICAgIm1uIjogWwogICAgLTEuMCwKICAgIDAuMCwKICAgIC0xLjAKICAgXSwKICAgIm14IjogWwogICAgMS4wLAogICAgMC4xMTkzLAogICAgMS4wCiAgIF0KICB9LAogICJtZXRhbF9ib2FyZF8xIjogewogICAidiI6IDI4MCwKICAgImkiOiA0MjAsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogOTg4MDk2LAogICAidmIiOiA1NjAwLAogICAidGV4IjogIjk1MmFkOTZmIiwKICAgIm1uIjogWwogICAgLTAuNTUyLAogICAgLTAuNTU0OSwKICAgIC0wLjA0MDMKICAgXSwKICAgIm14IjogWwogICAgMC41NTYzLAogICAgMC41NTQ5LAogICAgMC4wMzU4CiAgIF0KICB9LAogICJtZXRhbF9ib2FyZF8yIjogewogICAidiI6IDI4MCwKICAgImkiOiA0MjAsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogOTk0NTM2LAogICAidmIiOiA1NjAwLAogICAidGV4IjogIjk1MmFkOTZmIiwKICAgIm1uIjogWwogICAgLTAuNTUyLAogICAgLTAuNzg4NSwKICAgIC0wLjA0MDMKICAgXSwKICAgIm14IjogWwogICAgMC41NTYzLAogICAgMC43ODg1LAogICAgMC4wMzU4CiAgIF0KICB9LAogICJtZXRhbF9ib2FyZF8zIjogewogICAidiI6IDM4NCwKICAgImkiOiA2MTIsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogMTAwMDk3NiwKICAgInZiIjogNzY4MCwKICAgInRleCI6ICI5NTJhZDk2ZiIsCiAgICJtbiI6IFsKICAgIC0wLjc2NTEsCiAgICAtMC40NzQ4LAogICAgLTAuMDUwMgogICBdLAogICAibXgiOiBbCiAgICAwLjgxODQsCiAgICAwLjQ3NDcsCiAgICAwLjA0OQogICBdCiAgfSwKICAidGlyZSI6IHsKICAgInYiOiAxNTEyLAogICAiaSI6IDIzNzYsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogMTAwOTg4MCwKICAgInZiIjogMzAyNDAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMC40MDQ1LAogICAgMC4wLAogICAgLTAuNDEwNwogICBdLAogICAibXgiOiBbCiAgICAwLjQwNDUsCiAgICAwLjI2NDUsCiAgICAwLjQxMDcKICAgXQogIH0sCiAgIndhbGxfMSI6IHsKICAgInYiOiAxNTAsCiAgICJpIjogMzcyLAogICAid2lkZSI6IGZhbHNlLAogICAibyI6IDEwNDQ4NzIsCiAgICJ2YiI6IDMwMDAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMS4wLAogICAgMC4wLAogICAgLTAuMzE0CiAgIF0sCiAgICJteCI6IFsKICAgIDEuMCwKICAgIDIuMCwKICAgIC0wLjAKICAgXQogIH0sCiAgIndhbGxfMV9icmljayI6IHsKICAgInYiOiAxMzQ4MywKICAgImkiOiAyMjY0NCwKICAgIndpZGUiOiBmYWxzZSwKICAgIm8iOiAxMDQ4NjE2LAogICAidmIiOiAyNjk2NjAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMS4wLAogICAgLTAuMDY1MSwKICAgIC0wLjMxNAogICBdLAogICAibXgiOiBbCiAgICAxLjAsCiAgICAyLjAsCiAgICAwLjE5NzIKICAgXQogIH0sCiAgIndhbGxfMV9kb29yX2JvYXJkZWQiOiB7CiAgICJ2IjogMTY5NCwKICAgImkiOiA0MDA4LAogICAid2lkZSI6IGZhbHNlLAogICAibyI6IDEzNjM1NjQsCiAgICJ2YiI6IDMzODgwLAogICAidGV4IjogIjk1MmFkOTZmIiwKICAgIm1uIjogWwogICAgLTEuMCwKICAgIC0wLjU3NTMsCiAgICAtMC4zMTQ5CiAgIF0sCiAgICJteCI6IFsKICAgIDEuMCwKICAgIDIuMCwKICAgIDAuMDUxNwogICBdCiAgfSwKICAid2FsbF8xX2hvbGUiOiB7CiAgICJ2IjogMTAzNDIsCiAgICJpIjogMTc5NzYsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogMTQwNTQ2MCwKICAgInZiIjogMjA2ODQwLAogICAidGV4IjogIjk1MmFkOTZmIiwKICAgIm1uIjogWwogICAgLTEuMCwKICAgIC0wLjA2NTEsCiAgICAtMC4zMTQKICAgXSwKICAgIm14IjogWwogICAgMS4wLAogICAgMi4wLAogICAgMC4xOTcyCiAgIF0KICB9LAogICJ3YWxsXzFfd2luZG93XzEiOiB7CiAgICJ2IjogNzIyLAogICAiaSI6IDE3NjQsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogMTY0ODI1MiwKICAgInZiIjogMTQ0NDAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMS4wLAogICAgMC4wLAogICAgLTAuMzU2OAogICBdLAogICAibXgiOiBbCiAgICAxLjAsCiAgICAyLjAsCiAgICAtMC4wCiAgIF0KICB9LAogICJ3YWxsXzFfd2luZG93XzIiOiB7CiAgICJ2IjogNjg2LAogICAiaSI6IDE2NjgsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogMTY2NjIyMCwKICAgInZiIjogMTM3MjAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMC45OTk5LAogICAgMC4wLAogICAgLTAuMzU2OAogICBdLAogICAibXgiOiBbCiAgICAxLjAwMDEsCiAgICAyLjAsCiAgICAtMC4wCiAgIF0KICB9LAogICJ3YWxsX2NvbHVtbiI6IHsKICAgInYiOiAyNCwKICAgImkiOiAzNiwKICAgIndpZGUiOiBmYWxzZSwKICAgIm8iOiAxNjgzMjc2LAogICAidmIiOiA0ODAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMC4xNTcsCiAgICAwLjAsCiAgICAtMC4xNTYKICAgXSwKICAgIm14IjogWwogICAgMC4xNTcsCiAgICAyLjAsCiAgICAwLjE1NgogICBdCiAgfSwKICAid2FsbF9jb25jcmV0ZV9tZXRhbCI6IHsKICAgInYiOiAxMTA4LAogICAiaSI6IDI1ODAsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogMTY4MzgyOCwKICAgInZiIjogMjIxNjAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMS4wMDgsCiAgICAwLjAsCiAgICAtMC4zODQ0CiAgIF0sCiAgICJteCI6IFsKICAgIDAuOTkyNCwKICAgIDIuMCwKICAgIC0wLjAKICAgXQogIH0sCiAgIndhbGxfbWV0YWxfMSI6IHsKICAgInYiOiAyMTYsCiAgICJpIjogNDIwLAogICAid2lkZSI6IGZhbHNlLAogICAibyI6IDE3MTExNDgsCiAgICJ2YiI6IDQzMjAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMC45OTg4LAogICAgMC4wLAogICAgLTAuMTc1MQogICBdLAogICAibXgiOiBbCiAgICAxLjAwMTIsCiAgICAyLjAsCiAgICAtMC4wCiAgIF0KICB9LAogICJ3YWxsX21ldGFsXzIiOiB7CiAgICJ2IjogMjE2LAogICAiaSI6IDQyMCwKICAgIndpZGUiOiBmYWxzZSwKICAgIm8iOiAxNzE2MzA4LAogICAidmIiOiA0MzIwLAogICAidGV4IjogIjk1MmFkOTZmIiwKICAgIm1uIjogWwogICAgLTAuOTgwMSwKICAgIDAuMCwKICAgIC0wLjE3NTEKICAgXSwKICAgIm14IjogWwogICAgMS4wMTk5LAogICAgMi4wLAogICAgLTAuMAogICBdCiAgfSwKICAid2FsbF9zcGlrZWQiOiB7CiAgICJ2IjogMTk4NCwKICAgImkiOiAzODY0LAogICAid2lkZSI6IGZhbHNlLAogICAibyI6IDE3MjE0NjgsCiAgICJ2YiI6IDM5NjgwLAogICAidGV4IjogIjk1MmFkOTZmIiwKICAgIm1uIjogWwogICAgLTEuMDAxOCwKICAgIDAuMCwKICAgIC0wLjMxMDMKICAgXSwKICAgIm14IjogWwogICAgMS4wMDAxLAogICAgMi4wLAogICAgLTAuMAogICBdCiAgfSwKICAid2hlZWwiOiB7CiAgICJ2IjogMjM0MCwKICAgImkiOiAzNzY4LAogICAid2lkZSI6IGZhbHNlLAogICAibyI6IDE3Njg4NzYsCiAgICJ2YiI6IDQ2ODAwLAogICAidGV4IjogIjk1MmFkOTZmIiwKICAgIm1uIjogWwogICAgLTAuNDEwNywKICAgIDAuMCwKICAgIC0wLjQwNDUKICAgXSwKICAgIm14IjogWwogICAgMC40MTA3LAogICAgMC4yNjQ1LAogICAgMC40MDQ1CiAgIF0KICB9LAogICJ3b29kZW5fc3Bpa2VfYmFycmljYWRlIjogewogICAidiI6IDMyMzQsCiAgICJpIjogNDkzMiwKICAgIndpZGUiOiBmYWxzZSwKICAgIm8iOiAxODIzMjEyLAogICAidmIiOiA2NDY4MCwKICAgInRleCI6ICI5NTJhZDk2ZiIsCiAgICJtbiI6IFsKICAgIC0wLjkwMDQsCiAgICAtMC45NzI3LAogICAgLTEuNDkzMwogICBdLAogICAibXgiOiBbCiAgICAwLjg5LAogICAgMC45NTY0LAogICAgMC4wCiAgIF0KICB9LAogICJ3b29kZW5fd2FsbCI6IHsKICAgInYiOiAxNjY2LAogICAiaSI6IDI5NTIsCiAgICJ3aWRlIjogZmFsc2UsCiAgICJvIjogMTg5Nzc1NiwKICAgInZiIjogMzMzMjAsCiAgICJ0ZXgiOiAiOTUyYWQ5NmYiLAogICAibW4iOiBbCiAgICAtMS4wMDkxLAogICAgLTAuMDc4NCwKICAgIC0wLjI0NjUKICAgXSwKICAgIm14IjogWwogICAgMS4wMDA2LAogICAgMi4wLAogICAgMC4xNDA1CiAgIF0KICB9CiB9LAogInRleHR1cmVzIjogewogICJmMjBkOGJmNyI6ICJ0ZXhfZjIwZDhiZjcucG5nIiwKICAiOTUyYWQ5NmYiOiAidGV4Xzk1MmFkOTZmLnBuZyIsCiAgIjdlNmVhZGQ2IjogInRleF83ZTZlYWRkNi5wbmciLAogICIyZWM2NmVlMyI6ICJ0ZXhfMmVjNjZlZTMucG5nIgogfQp9</script>
 <script>
 'use strict';
 // archivos de datos (fuera del HTML: se descargan en paralelo y quedan guardados en el navegador)
-const DFILES = {"d_geo":{"u":"data/geo.7238c14ebb.bin","n":10659414,"k":"idxd"},"d_city":{"u":"data/city.c75f418071.webp","n":601794},"d_act":{"u":"data/act.3b6550cfe2.webp","n":894030},"d_mdl":{"u":"data/mdl.33f63c8acf.bin","n":795091,"gz":1},"d_mt_f20d8bf7":{"u":"data/mt_f20d8bf7.6757aa77d3.png","n":613503},"d_mt_952ad96f":{"u":"data/mt_952ad96f.6def4d8440.png","n":645636},"d_mt_7e6eadd6":{"u":"data/mt_7e6eadd6.ff39171c13.png","n":358672},"d_mt_2ec66ee3":{"u":"data/mt_2ec66ee3.5383ac866e.png","n":114650},"d_nana":{"u":"data/nana.0941a3636c.html","n":181031},"d_maggie":{"u":"data/maggie.213f65e048.html","n":52057},"d_pocket":{"u":"data/pocket.8bb3b5c314.html","n":149606}};
+const DFILES = {"d_geo":{"u":"data/geo.ef30617204.bin","n":10902572,"k":"idxd"},"d_city":{"u":"data/city.c75f418071.webp","n":601794},"d_act":{"u":"data/act.3b6550cfe2.webp","n":894030},"d_mdl":{"u":"data/mdl.33f63c8acf.bin","n":795091,"gz":1},"d_mt_f20d8bf7":{"u":"data/mt_f20d8bf7.6757aa77d3.png","n":613503},"d_mt_952ad96f":{"u":"data/mt_952ad96f.6def4d8440.png","n":645636},"d_mt_7e6eadd6":{"u":"data/mt_7e6eadd6.ff39171c13.png","n":358672},"d_mt_2ec66ee3":{"u":"data/mt_2ec66ee3.5383ac866e.png","n":114650},"d_nana":{"u":"data/nana.0941a3636c.html","n":181031},"d_maggie":{"u":"data/maggie.213f65e048.html","n":52057},"d_pocket":{"u":"data/pocket.8bb3b5c314.html","n":149606},"d_act2":{"u":"data/act2.5123d521b3.webp","n":30404},"d_skins":{"u":"data/skins.d267895b2a.webp","n":161846}};
 /* =====================================================================
    AGORCITY · motor WebGL2 con pipeline pixel art (port de Lago Saltarín)
    1) Escena 3D -> render target de baja resolución (Nearest, sin AA)
@@ -498,7 +522,7 @@ function dFetch(id) {
     if (DFILES[id].gz) b = await gunzip(b); DBUF.set(id, b); return b
   })())
 }
-const D_CORE = Object.keys(DFILES).filter(id => !/^d_(nana|maggie|pocket)$/.test(id));
+const D_CORE = Object.keys(DFILES).filter(id => !/^d_(nana|maggie|pocket|skins)$/.test(id));
 async function dPreload() { dShow(); await Promise.all(D_CORE.map(dFetch)); dShow.done = 1 }
 function dCleanup() {   // borra del navegador versiones viejas de los archivos de datos
   if (!/^https?:/.test(location.protocol)) return; const keep = new Set(Object.keys(DFILES).map(dUrl));
@@ -527,8 +551,8 @@ async function loadData() {
   if (DFILES.d_geo && DFILES.d_geo.k === 'idxd') geoUnpackIdx(raw, base + B.idx[0], B.idx[1]);
   const cp = (k, T, sz) => new T(buf.slice(base + B[k][0], base + B[k][0] + B[k][1]));
   GEO = { pos: cp('pos', Float32Array), nrm: cp('nrm', Uint8Array), uv: cp('uv', Uint16Array), idx: cp('idx', Uint32Array), rig: cp('rig', Int8Array) }; window.ANIMBUF = cp('anim', Float32Array);
-  const [ci, ai] = await Promise.all([imgPixels('d_city'), imgPixels('d_act')]);
-  return { ci, ai }
+  const [ci, ai, a2] = await Promise.all([imgPixels('d_city'), imgPixels('d_act'), DFILES.d_act2 ? imgPixels('d_act2') : null]);
+  return { ci, ai, a2 }
 }
 
 // ---------------------------------------------------------------- shaders
@@ -540,7 +564,7 @@ layout(location=3) in vec2 aUv;
 layout(location=4) in vec4 aRig;
 layout(location=5) in vec4 iA;
 layout(location=6) in vec4 iB;
-uniform mat4 uVP;uniform vec4 uBox;uniform vec4 uRigP;uniform highp sampler2D uAnim;uniform vec3 uPiv[11];uniform vec2 uClip[40];uniform float uAT,uAH;uniform highp sampler2D uMatT;uniform vec3 uPal[16];
+uniform mat4 uVP;uniform vec4 uBox;uniform vec4 uRigP;uniform highp sampler2D uAnim;uniform vec3 uPiv[11];uniform vec2 uClip[48];uniform float uAT,uAH;uniform highp sampler2D uMatT;uniform vec3 uPal[16];
 out vec3 vW;out vec3 vN;out vec2 vUv;flat out int vMat;flat out float vL;flat out vec3 vTint;flat out float vFade;
 #if defined(CHAR)
 const int PAR[11]=int[11](-1,0,1,1,3,1,5,0,7,0,9);
@@ -689,13 +713,14 @@ void main(){vec2 t=1./uRes;vec3 col=texture(tC,vU).rgb;if(texture(tN,vU).a<.5){o
  o=vec4(col,1.);}`;
 // (4)+(5) blit final: escalado entero Nearest, corrección subpíxel y cuantización sutil
 const FS_BLIT = `
-uniform sampler2D tO;uniform vec2 uRT,uBuf,uOff;uniform float uPx,uLv;uniform vec4 uFx;uniform float uFm;uniform vec4 uWx;out vec4 o;
+uniform sampler2D tO;uniform vec2 uRT,uBuf,uOff;uniform float uPx,uLv;uniform vec4 uFx;uniform float uFm;uniform vec4 uWx;uniform float uRed;out vec4 o;
 void main(){vec2 tc=(gl_FragCoord.xy-uBuf*.5)/uPx+uRT*.5+uOff;vec3 c=texture(tO,(floor(tc)+.5)/uRT).rgb;
  if(uFx.x!=1.||uFx.y!=1.||uFx.z>0.||uFm>0.){float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,uFx.x);c=(c-.5)*uFx.y+.5+uFx.w;
   if(uFm>.5&&uFm<1.5)c=vec3(dot(c,vec3(.299,.587,.114)));else if(uFm<2.5&&uFm>1.5){float g=dot(c,vec3(.299,.587,.114));c=vec3(g*1.07,g*.9,g*.68)+.04;}else if(uFm>2.5&&uFm<3.5)c*=vec3(1.1,1.,.84);else if(uFm>3.5)c*=vec3(.86,.98,1.14);
   vec2 q=gl_FragCoord.xy/uBuf-.5;c*=1.-uFx.z*smoothstep(.25,.75,length(q*vec2(1.,uBuf.y/uBuf.x))*1.25);c=clamp(c,0.,1.);}
  if(uWx.w>0.){float l=dot(c,vec3(.299,.587,.114));c=mix(c,vec3(l)*vec3(.96,1.,1.05),uWx.w*.3);}
  c=clamp(c+uWx.y*.22,0.,1.);
+ if(uRed>0.){float l=dot(c,vec3(.299,.587,.114));c=mix(c,vec3(1.,.06,.1)*(.3+l*1.5),uRed);}
  c=floor(c*uLv+.5)/uLv;o=vec4(c,1.);}`;
 
 function mkSh(type, src) {
@@ -723,7 +748,7 @@ function buildPrograms() {
 }
 
 // ---------------------------------------------------------------- texturas
-function texArray(img, tile, cols, layers, pad) {
+function texArray(img, tile, cols, layers, pad, x2) {   // x2: atlas extra con capas que van después (personajes y autos nuevos)
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
   const lv = Math.log2(tile) + 1; gl.texStorage3D(gl.TEXTURE_2D_ARRAY, lv, gl.RGBA8, tile, tile, layers);
   gl.pixelStorei(gl.UNPACK_ROW_LENGTH, img.w); gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, img.h);
@@ -731,6 +756,9 @@ function texArray(img, tile, cols, layers, pad) {
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, (l % cols) * (tile + 2 * pad) + pad); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, Math.floor(l / cols) * (tile + 2 * pad) + pad);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, l, tile, tile, 1, gl.RGBA, gl.UNSIGNED_BYTE, img.px);
   }
+  if (x2) { gl.pixelStorei(gl.UNPACK_ROW_LENGTH, x2.img.w); gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, x2.img.h);
+    for (let k = 0; k < x2.n; k++) { gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, (k % x2.cols) * (tile + 2 * pad) + pad); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, Math.floor(k / x2.cols) * (tile + 2 * pad) + pad);
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layers - x2.n + k, tile, tile, 1, gl.RGBA, gl.UNSIGNED_BYTE, x2.img.px) } }
   gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, 0); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
   gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
@@ -1175,7 +1203,8 @@ function genPlaza(x0, z0, x1, z1, bi, bj, name) {
   for (const a of [.3, .7]) for (const [u, v, r] of [[a, a, -Math.PI / 4], [a, 1 - a, Math.PI / 4]]) place('bench', x0 + (x1 - x0) * u + 2.4, 0, z0 + (z1 - z0) * v, r)
   sidewalkDeco(x0, z0, x1, z1, 15, 1.3)
 }
-const rciv = () => ri(0, META.chars.filter(c => !c.n.startsWith('cop') && c.n !== 'ken').length - 1), rcop = () => META.chars.findIndex(c => c.n.startsWith('cop')) + ri(0, 2);
+const rciv = () => ri(0, META.chars.findIndex(c => c.n === 'ken') - 1),   // los 60 vecinos (sin Ken, policías ni los personajes especiales del final)
+  rcop = () => META.chars.findIndex(c => c.n.startsWith('cop')) + ri(0, 2);
 function genBlock(x0, z0, x1, z1, bi, bj) {
   if (bi === 2 && bj === 5) return genStation(x0, z0, x1, z1);
   RECTS.length = 0; const dname = district(bi, bj);
@@ -1447,11 +1476,13 @@ function makeWorldMeshes() {
   // cartel verde de ruta
   t = PM(); for (const x of [-1.6, 1.6]) t.box(x - .06, 0, -.06, x + .06, 3.2, .06, MAT.P_Metal); t.box(-2, 2.2, -.03, 2, 3.4, .03, MAT.P_Hedge); t.box(-1.8, 2.75, .031, 1.6, 2.85, .04, MAT.P_White); t.box(-1.8, 2.45, .031, .8, 2.55, .04, MAT.P_White); t.done('cartel');
   // casa de campo (para las abandonadas y los puesteros)
-  for (const [nm, wm, rm] of [['casa', MAT.P_White, MAT.P_Red], ['casa_ab', MAT.P_StoneMDP, MAT.P_Wood]]) {
+  for (const [nm, wm0, rm0] of [['casa', MAT.P_White, MAT.P_Red], ['casa_ab', MAT.P_StoneMDP, MAT.P_Wood], ['casa_negra', MAT.P_StoneMDP, MAT.P_Wood]]) {
+    // la casa negra del ritual: la abandonada, pero toda negra (paredes, techo, puerta y ventanas en distintos negros)
+    const NEG = nm === 'casa_negra', K = m => !NEG ? m : m === rm0 ? MAT.P_Skid0 : m === MAT.P_Wood ? MAT.P_Skid2 : m === MAT.P_Rock ? MAT.P_Skid0 : MAT.P_Skid1, wm = K(wm0), rm = K(rm0);
     t = PM(); t.box(-4, 0, -3, 4, 3, 3, wm, false); t.tri([-4.4, 3, 3.3], [0, 5, 3.3], [4.4, 3, 3.3], wm); t.tri([4.4, 3, -3.3], [0, 5, -3.3], [-4.4, 3, -3.3], wm);
     t.quad([-4.4, 3, 3.3], [-4.4, 3, -3.3], [0, 5, -3.3], [0, 5, 3.3], rm); t.quad([4.4, 3, -3.3], [4.4, 3, 3.3], [0, 5, 3.3], [0, 5, -3.3], rm);
-    t.box(-.6, 0, 3, .6, 2.1, 3.06, MAT.P_Wood); for (const x of [-2.6, 2.6]) t.box(x - .6, 1, 3, x + .6, 2, 3.06, nm === 'casa' ? MAT.P_Glass : MAT.P_Rock); t.box(2, 3.5, -1, 2.7, 5.6, -.3, MAT.P_StoneMDP);
-    if (nm === 'casa_ab') { t.quad([.5, 4.2, 3.31], [2, 3.6, 3.31], [2.1, 4.4, 1.5], [.7, 4.9, 1.5], MAT.P_Rock); t.seg([-3, 3.1, 3.4], [-1, 4.4, 2], .08, MAT.P_Wood) }
+    t.box(-.6, 0, 3, .6, 2.1, 3.06, K(MAT.P_Wood)); for (const x of [-2.6, 2.6]) t.box(x - .6, 1, 3, x + .6, 2, 3.06, nm === 'casa' ? MAT.P_Glass : K(MAT.P_Rock)); t.box(2, 3.5, -1, 2.7, 5.6, -.3, K(MAT.P_StoneMDP));
+    if (nm !== 'casa') { t.quad([.5, 4.2, 3.31], [2, 3.6, 3.31], [2.1, 4.4, 1.5], [.7, 4.9, 1.5], K(MAT.P_Rock)); t.seg([-3, 3.1, 3.4], [-1, 4.4, 2], .08, K(MAT.P_Wood)) }
     t.done(nm)
   }
   for (let k = 0; k < 3; k++) { t = PM(); t.quad([-.11, 0, -.3], [.11, 0, -.3], [.11, 0, .3], [-.11, 0, .3], MAT['P_Skid' + k]); t.done('skid' + k); names.push('skid' + k) }
@@ -1561,7 +1592,7 @@ function genWorld() {
   // ---- cementerio abandonado y casas abandonadas
   dirtRoad(-1150, RZ + 6, -1150, RZ + 330, 4.5);
   cemetery(-1150, RZ + 370);
-  abandonedHouse(-1240, RZ + 300); abandonedHouse(-1650, RZ - 60); abandonedHouse(-330, RZ - 230);
+  abandonedHouse(-1240, RZ + 300, true); abandonedHouse(-1650, RZ - 60); abandonedHouse(-330, RZ - 230);
   // bosque con ciervos y conejos
   for (let k = 0; k < 260; k++) { const x = rr(-1500, -1200), z = rr(-560, -260); if (keepOut(x, z, 3)) continue; tree(x, z, rnd() < .5 ? 'T_Pine_' + pick([1, 2, 4, 5]) : rnd() < .5 ? 'T_Tree_' + ri(1, 4) : 'T_DeadTree_' + ri(1, 3)) }
   for (let k = 0; k < 8; k++) animal('Deer', rr(-1480, -1220), rr(-540, -280), 'wild', [-1500, -560, -1200, -260]);
@@ -1713,11 +1744,19 @@ function cemetery(cx, cz) {
   FISHERS.push({ x: cx + 6, z: cz + 2, y: GY, yaw: Math.PI, ch: rciv(), pose: 3 + 25 })   // alguien visitando una tumba
   for (let k = 0; k < 4; k++) { const w = wped(cx + rr(-20, 20), cz + rr(-14, 14), [[cx - 24, cz - 16], [cx + 22, cz - 10], [cx + 20, cz + 14], [cx - 18, cz + 12]].sort(() => rnd() - .5)); w.zombie = 1; WPEDS.push(w) }
 }
-function abandonedHouse(cx, cz) {
+function abandonedHouse(cx, cz, black) {   // black: la casa negra, con la carroza gótica y el lugar del ritual de medianoche
   KEEP.push([cx - 16, cz - 16, cx + 16, cz + 16]); const yaw = rr(0, TAU);
-  place('casa_ab', cx, GY, cz, yaw); { const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), ex = 4 * c + 3 * s, ez = 4 * s + 3 * c; addRectSolid([cx - ex, cz - ez, cx + ex, cz + ez]) }
-  for (let k = 0; k < 5; k++) place(rnd() < .5 ? 'K_tree_dead_medium' : 'T_DeadTree_' + ri(1, 3), cx + rr(-14, 14), GY, cz + rr(-14, 14), rr(0, TAU));
-  for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; if (rnd() < .35) continue; place('K_fence_broken', cx + Math.cos(a) * 11, GY, cz + Math.sin(a) * 11, -a + Math.PI / 2) }
+  place(black ? 'casa_negra' : 'casa_ab', cx, GY, cz, yaw); { const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), ex = 4 * c + 3 * s, ez = 4 * s + 3 * c; addRectSolid([cx - ex, cz - ez, cx + ex, cz + ez]) }
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw), rcx = cx + fx * 10, rcz = cz + fz * 10, gcx = cx + rx * 7.5 + fx * 1.5, gcz = cz + rz * 7.5 + fz * 1.5;
+  const clear = (x, z, r) => !black || (Math.hypot(x - rcx, z - rcz) > 6 + r && Math.hypot(x - gcx, z - gcz) > 3.5 + r);   // (se sortea igual que siempre; solo no se pone lo que molesta)
+  for (let k = 0; k < 5; k++) { const n = rnd() < .5 ? 'K_tree_dead_medium' : 'T_DeadTree_' + ri(1, 3), x = cx + rr(-14, 14), z = cz + rr(-14, 14), a = rr(0, TAU); if (clear(x, z, 1)) place(n, x, GY, z, a) }
+  for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; if (rnd() < .35) continue; const x = cx + Math.cos(a) * 11, z = cz + Math.sin(a) * 11; if (clear(x, z, 2)) place('K_fence_broken', x, GY, z, -a + Math.PI / 2) }
+  if (black) {   // la carroza gótica (el único auto antiguo del juego) y el círculo del ritual con velas
+    const cy = rr(0, TAU), mi = META.cars.findIndex(c => c.n === 'Car7'), md = META.cars[mi]; void cy;
+    PARKED.push({ mi, layer: md.goth || md.layers[1], len: md.len, x: gcx, z: gcz, y: GY, yaw, goth: 1 });
+    for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + yaw; place('K_candle_triple', rcx + Math.sin(a) * 4.6, GY, rcz + Math.cos(a) * 4.6, a) }
+    LAMPS.push([rcx, rcz]); RIT.x = rcx; RIT.z = rcz; RIT.yaw = yaw; RIT.gy = GY
+  } else
   PARKED.push({ mi: META.cars.findIndex(c => c.n === 'Car6'), layer: META.cars[META.cars.findIndex(c => c.n === 'Car6')].layers[0], len: 4, x: cx + 8, z: cz + 6, y: GY, yaw: rr(0, TAU), abandoned: 1 });
   place('K_pumpkin_yellow_small', cx + 3, GY, cz + 5, 0); animal('Crow', cx + 2, cz - 6, 'bird'); animal('Cat', cx - 4, cz + 6, 'town', [cx - 10, cz - 10, cx + 10, cz + 10])
 }
@@ -1854,7 +1893,7 @@ function updWorld(dt, px, pz) {
   }
   // regalos
   if (PLAYER) for (let i = GIFTS.length - 1; i >= 0; i--) { const g = GIFTS[i]; if (!ACT.has(g)) { g.yaw += dt * 1.2; g.y = groundYW(g.x, g.z) + .1 + Math.sin(SIMT * 2 + i) * .08 }
-    if (Math.hypot(g.x - PLAYER.x, g.z - PLAYER.z) < (DRV.car ? 2.6 : 1.3)) { GIFTS.splice(i, 1); const k = PROPS.indexOf(g); if (k >= 0) PROPS.splice(k, 1); ACT.delete(g); toast('Regalo ' + (GIFTN - GIFTS.length) + ' / ' + GIFTN + (GIFTS.length ? '' : ' · ¡encontraste todos!')) } }
+    if (Math.hypot(g.x - PLAYER.x, g.z - PLAYER.z) < (DRV.car ? 2.6 : 1.3)) { GIFTS.splice(i, 1); const k = PROPS.indexOf(g); if (k >= 0) PROPS.splice(k, 1); ACT.delete(g); toast('Regalo ' + (GIFTN - GIFTS.length) + ' / ' + GIFTN + (GIFTS.length ? '' : ' · ¡encontraste todos!')); if (Math.random() < .5) skinUnlockRandom('venía en el regalo') } }
   updHwy(dt); updSkids(); if (DRV.car) skidStep(DRV.car, dt)
 }
 function offMapW(x, z) { if (x > 6000) return !inInterior(x, z); return x < WX0 + 20 || z < WZ0 + 20 || z > WZ1 - 20 || x > WXS - 20 }
@@ -2296,7 +2335,7 @@ function knockStep(p, dt) {
 
 // ================================================================ parkour: techos de autos y edificios, escaleras, trepar, saltos con estilo
 const CL = { idle: 0, walk: 1, jog: 2, jumpL: 3, sit: 4, talk: 5, sitTalk: 6, sprint: 7, jumpS: 8, jumpLand: 9, roll: 10, climb: 11, njS: 12, njL: 13, njLand: 14, hit: 15, getup: 16, fold: 17,
-  phone: 18, rail: 19, zWalk: 20, zIdle: 21, water: 22, chop: 23, fix: 24, crouch: 25, dance: 26, formal: 27, drive: 28, push: 29, slide: 30, swim: 31, swimIdle: 32, interact: 33, pickup: 34, yes: 35, no: 36, death: 37, pistol: 38, sitEnter: 39 };
+  phone: 18, rail: 19, zWalk: 20, zIdle: 21, water: 22, chop: 23, fix: 24, crouch: 25, dance: 26, formal: 27, drive: 28, push: 29, slide: 30, swim: 31, swimIdle: 32, interact: 33, pickup: 34, yes: 35, no: 36, death: 37, pistol: 38, sitEnter: 39, spell: 40, torch: 41, maca: 42 };
 const AL = c => 3 + c, AO = (c, t) => 3 + c + clamp(t, .002, .998);   // clip en bucle / clip de una vez en t∈(0,1)
 const ROOFG = new Map(), LADDERS = [];
 function roofIndex() {
@@ -3360,6 +3399,199 @@ function updDayNight() {
 }
 
 
+// ================================================================ LOGROS Y SKINS: se guardan en el perfil (este navegador y, con sesión, la cuenta)
+const SKIN_PICS = {"list":["18_man_in_teal_jacket","01_man_in_peacoat","02_man_in_work_vest","03_woman_in_knit_dress","04_baker_in_apron","05_woman_in_tweed_coat","06_woman_in_floral_blouse","07_woman_in_pleated_skirt","08_man_in_flannel_shirt","09_man_in_parka","10_woman_in_sweater","11_woman_in_puffer_vest","12_woman_in_blue_dress","13_grandma_in_cardigan","14_woman_in_long_skirt","15_man_in_blue_tee","16_man_in_long_coat","17_woman_in_cream_coat","19_woman_in_waistcoat","20_woman_in_maxi_skirt","21_grandma_in_lilac_cardigan","22_old_man_with_beard","23_man_in_green_shirt","24_man_in_sweater_vest","25_girl_in_pinafore","26_woman_in_running_gear","27_man_in_half_zip","28_old_man_in_vest","29_grandma_in_wrap_top","30_man_in_red_jacket","31_woman_in_mustard_skirt","32_woman_in_shirt_dress","33_man_in_yellow_polo","34_woman_in_patched_trousers","35_man_in_utility_vest","36_man_in_cargo_shorts","37_woman_with_braid","38_man_in_pink_shirt","39_grandma_in_teal_dress","40_teen_in_hoodie_vest","41_woman_in_culottes","42_man_in_fisherman_sweater","43_old_man_in_waistcoat","44_man_in_maroon_shirt","45_girl_in_moon_jacket","46_woman_in_sarong","47_girl_in_mint_jacket","48_girl_in_red_skirt","49_man_in_lilac_polo","50_man_in_denim_vest","51_man_in_pocket_shirt","52_man_in_coral_shirt","53_man_in_suspenders","54_man_in_rust_sweater","55_woman_with_white_hair","56_woman_in_lilac_coat","57_old_man_in_cardigan","58_man_in_mustard_coat","59_man_in_yellow_jacket","60_woman_in_teal_tunic","gt_elfa"],"cols":10,"rows":7,"w":88,"h":144};   // retratos de la app Cuenta (generados desde el juego)
+const ACH_N = 100;
+const ACHS = { 67: { n: 'Qué carajo', d: 'Mirá un ritual de medianoche hasta el final y hablá con lo que aparece.' } };   // los demás todavía no existen: se ven bloqueados
+const GREG = '18_man_in_teal_jacket';
+const PROG = { ach: {}, skins: [] };   // ach: {número: fecha} · skins: nombres de personajes desbloqueados
+function progKey() { return uidOk() ? 'cv_prog_' + ONL.user.uid : 'cv_prog_guest' }
+function progLoad() { try { const v = JSON.parse(localStorage.getItem(progKey()) || 'null'); PROG.ach = v && v.ach && typeof v.ach === 'object' ? v.ach : {}; PROG.skins = v && Array.isArray(v.skins) ? v.skins : [] } catch (e) { PROG.ach = {}; PROG.skins = [] } }
+function progSave() {
+  try { localStorage.setItem(progKey(), JSON.stringify(PROG)) } catch (e) { }
+  if (uidOk()) try { ONL.db.collection('users').doc(ONL.user.uid).set({ prog: { ach: PROG.ach, skins: PROG.skins } }, { merge: true }).catch(() => { }) } catch (e) { }
+}
+function progMerge(o) { if (!o) return; if (o.ach && typeof o.ach === 'object') for (const k in o.ach) if (!PROG.ach[k]) PROG.ach[k] = o.ach[k]; if (Array.isArray(o.skins)) for (const n of o.skins) if (!PROG.skins.includes(n)) PROG.skins.push(n) }
+function progLogin() {   // al iniciar sesión: lo de la cuenta + lo conseguido sin sesión en este dispositivo
+  if (!uidOk()) { progLoad(); skinFix(); return }
+  progLoad(); progMerge(ONL.me && ONL.me.prog);
+  let g = null; try { g = JSON.parse(localStorage.getItem('cv_prog_guest') || 'null') } catch (e) { }
+  if (g) { progMerge(g); try { localStorage.removeItem('cv_prog_guest') } catch (e) { } }
+  progSave(); skinFix(); progRender()
+}
+// ---- skins
+const SKIN_EXTRA = { gt_elfa: 'Elfa gótica' };
+function skinIdx(n) { return META.chars.findIndex(c => c.n === n) }
+function skinName(i) { const c = META.chars[i]; if (!c) return ''; if (c.n === GREG) return 'Gregory Maheswaran (Greg)'; return SKIN_EXTRA[c.n] || CHAR_LABELS[i] || c.n }
+function skinHas(i) { const c = META.chars[i]; return !!c && (c.n === GREG || PROG.skins.includes(c.n)) }
+function skinList() {   // Greg primero, después los vecinos y al final las especiales
+  const g = skinIdx(GREG), civ = skinIdx('ken'), L = [g];
+  for (let i = 0; i < civ; i++) if (i !== g) L.push(i);
+  for (const n in SKIN_EXTRA) { const i = skinIdx(n); if (i >= 0) L.push(i) }
+  return L
+}
+function skinCur() { return Number.isInteger(SET.char) && skinHas(SET.char) ? SET.char : skinIdx(GREG) }
+function skinFix() { const i = skinCur(); if (SET.char !== i) { SET.char = i; try { saveSet() } catch (e) { } } if (PLAYER && PLAYER.ch !== i) PLAYER.ch = i }
+function skinUse(i) { if (!skinHas(i)) return; SET.char = i; if (PLAYER) PLAYER.ch = i; saveSet(); toast('Ahora jugás con ' + skinName(i)); progRender() }
+function skinUnlock(i, why) {
+  const c = META.chars[i]; if (!c || skinHas(i)) return false;
+  PROG.skins.push(c.n); progSave(); progPop('👕', 'Skin nueva', skinName(i) + (why ? ' · ' + why : ''), 'skin'); progRender(); return true
+}
+function skinUnlockRandom(why) {   // una de las que te faltan, al azar
+  const L = skinList().filter(i => !skinHas(i) && !SKIN_EXTRA[META.chars[i].n]); if (!L.length) return false;
+  return skinUnlock(L[Math.floor(Math.random() * L.length)], why)
+}
+// ---- logros
+function achHas(id) { return !!PROG.ach[id] }
+function achUnlock(id) {
+  if (achHas(id) || !ACHS[id]) return false; PROG.ach[id] = Date.now(); progSave();
+  progPop('🏆', 'Logro ' + id + ' de ' + ACH_N, ACHS[id].n, 'ach'); progRender(); return true
+}
+// cartel arriba de la pantalla (cola: si llegan dos, se muestran uno después del otro)
+const POPQ = [];
+function progPop(ic, t1, t2, kind) {
+  POPQ.push([ic, t1, t2, kind]); if (POPQ.length > 1) return; popNext()
+}
+function popNext() {
+  const q = POPQ[0]; if (!q) return; let el = $('prog_pop');
+  if (!el) { el = document.createElement('div'); el.id = 'prog_pop'; document.body.appendChild(el) }
+  el.className = q[3]; el.innerHTML = '<i>' + q[0] + '</i><div><span>' + escH(q[1]) + '</span><b>' + escH(q[2]) + '</b></div>'; el.hidden = false;
+  requestAnimationFrame(() => el.classList.add('on')); try { progChime(q[3]) } catch (e) { }
+  setTimeout(() => { el.classList.remove('on'); setTimeout(() => { el.hidden = true; POPQ.shift(); popNext() }, 400) }, 4200)
+}
+function progChime(kind) {
+  AUDIO_CTX = AUDIO_CTX || new AudioContext(); const a = AUDIO_CTX, t = a.currentTime; if (a.state === 'suspended') a.resume();
+  const notes = kind === 'ach' ? [523, 659, 784, 1047] : [659, 880];
+  notes.forEach((f, i) => { const o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t + i * .09); g.gain.linearRampToValueAtTime(.07, t + i * .09 + .01); g.gain.exponentialRampToValueAtTime(.001, t + i * .09 + .5); o.connect(g); g.connect(a.destination); o.start(t + i * .09); o.stop(t + i * .09 + .55) })
+}
+// ---- en la app Cuenta: personaje (con vista previa) y logros
+const PUI = { sel: null, ach: null };
+function skinPic(i, big) {   // retrato del personaje (hoja de retratos generada a partir del juego)
+  const S = typeof SKIN_PICS !== "undefined" ? SKIN_PICS : null, k = S ? S.list.indexOf(META.chars[i].n) : -1;
+  if (k < 0 || !DFILES.d_skins) return '<span class="sk_pic' + (big ? ' big' : '') + ' none"></span>';
+  const c = k % S.cols, r = Math.floor(k / S.cols), z = big ? 1 : .5;
+  return '<span class="sk_pic' + (big ? ' big' : '') + '" style="background-image:url(' + DFILES.d_skins.u + ');background-size:' + S.w * S.cols * z + 'px ' + S.h * S.rows * z + 'px;background-position:-' + c * S.w * z + 'px -' + r * S.h * z + 'px;width:' + S.w * z + 'px;height:' + S.h * z + 'px"></span>'
+}
+function progRender() {
+  const box = $('acc_prog'); if (!box || typeof META === 'undefined') return;
+  const L = skinList(), cur = skinCur(), sel = PUI.sel !== null && skinHas(PUI.sel) ? PUI.sel : cur, got = L.filter(skinHas).length;
+  let h = '<div class="acc_t">Personaje · ' + got + ' / ' + L.length + '</div><div class="sk_prev">' + skinPic(sel, true) + '<div><b>' + escH(skinName(sel)) + '</b>' +
+    (sel === cur ? '<span class="sk_on">En uso</span>' : '<button id="sk_use" class="acc_btn">Usar esta skin</button>') + '</div></div><div class="sk_grid">';
+  for (const i of L) { const ok = skinHas(i); h += '<button class="sk_it' + (ok ? '' : ' lock') + (i === sel ? ' sel' : '') + '" data-i="' + i + '" title="' + (ok ? escA(skinName(i)) : 'Bloqueada') + '">' + (ok ? skinPic(i) : '<span class="sk_pic none">?</span>') + '</button>' }
+  h += '</div><p class="acc_p">Las skins se desbloquean jugando: abriendo regalos, con buenos viajes de Uber y en lugares raros de noche…</p>';
+  const na = Object.keys(PROG.ach).length;
+  h += '<div class="acc_t">Logros · ' + na + ' / ' + ACH_N + '</div><div class="ach_grid">';
+  for (let n = 1; n <= ACH_N; n++) h += '<button class="ach_it' + (achHas(n) ? ' got' : '') + (PUI.ach === n ? ' sel' : '') + '" data-n="' + n + '">' + (achHas(n) ? '🏆' : n) + '</button>';
+  const A = PUI.ach && ACHS[PUI.ach];
+  h += '</div><p class="acc_p ach_d">' + (PUI.ach ? (achHas(PUI.ach) && A ? '<b>' + PUI.ach + ' · ' + escH(A.n) + '</b><br>' + escH(A.d) : '<b>Logro ' + PUI.ach + '</b><br>Bloqueado.') : 'Tocá un logro para ver de qué se trata.') + '</p>';
+  box.innerHTML = h;
+  box.querySelectorAll('.sk_it').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (!skinHas(i)) { toast('Todavía no la desbloqueaste'); return } PUI.sel = i; progRender() });
+  box.querySelectorAll('.ach_it').forEach(b => b.onclick = () => { PUI.ach = +b.dataset.n; progRender() });
+  const u = $('sk_use'); if (u) u.onclick = () => skinUse(sel)
+}
+
+// ================================================================ RITUAL DE MEDIANOCHE en la casa negra (00:00 a 03:00)
+// pueblerinos en círculo, sangre, y si mirás hasta el final: destello rojo, música siniestra y una elfa gótica bailando la Macarena
+const RIT = { x: 0, z: 0, yaw: 0, gy: 0, on: false, peds: [], elf: null, ph: 0, t: 0, red: 0, beam: 0, blood: [], au: null, hint: 0, talk: 0, dance: 0 };
+const RIT_T = 24;   // segundos que hay que quedarse mirando
+function ritTime() { const h = CLOCK.h; return h >= 0 && h < 3 }
+function ritSpawn() {
+  RIT.on = true; RIT.ph = 0; RIT.t = 0; RIT.dance = 0; const N = 7, gy = groundYW(RIT.x, RIT.z), V = ['gt_aldeano', 'gt_aldeano_b', 'gt_aldeano_c'].map(skinIdx);
+  for (let k = 0; k < N; k++) {
+    const a = k / N * TAU + RIT.yaw + .3, x = RIT.x + Math.sin(a) * 3.3, z = RIT.z + Math.cos(a) * 3.3;
+    const p = mkPed({ fixed: 1, x, z, y: gy, yaw: Math.atan2(RIT.x - x, RIT.z - z), ch: V[k % 3], pose: AL(k % 2 ? CL.torch : CL.spell) }); PEDS.push(p); RIT.peds.push(p)
+  }
+}
+function ritClear() {
+  for (const p of RIT.peds.concat(RIT.elf ? [RIT.elf] : [])) { p.hidden = 1; const i = PEDS.indexOf(p); if (i >= 0) PEDS.splice(i, 1) }
+  for (const q of RIT.blood) { const i = PROPS.indexOf(q); if (i >= 0) PROPS.splice(i, 1) }
+  RIT.peds = []; RIT.elf = null; RIT.blood = []; RIT.on = false; RIT.ph = 0; ritAudio(null)
+}
+function ritBlood(r) {   // charco de sangre que aparece en el piso del círculo
+  const a = Math.random() * TAU, d = Math.random() * r, q = mkq(ptype('sangre' + (2 + (Math.random() < .5 ? 1 : 0)), 0, 0, { decal: 1 }), RIT.x + Math.sin(a) * d, RIT.z + Math.cos(a) * d);
+  q.y = groundYW(q.x, q.z) + .02 + RIT.blood.length * .001; q.rest = 1; RIT.blood.push(q)
+}
+function ritUpdate(dt) {
+  RIT.red = Math.max(0, RIT.red - dt * .55); RIT.beam = Math.max(0, RIT.beam - dt * .35);
+  if (!PLAYER || !RIT.x) return;
+  const d = Math.hypot(PLAYER.x - RIT.x, PLAYER.z - RIT.z), ok = ritTime() && !INSIDE;
+  if (ok && d < 170 && !RIT.on) ritSpawn();
+  if (RIT.on && (!ok || d > 240)) { if (RIT.ph === 3 && d < 60) { RIT.red = 1; ritAudio('boom') } ritClear() }
+  if (!RIT.on) return;
+  const watch = d < 34;
+  if (RIT.ph === 0 && watch) { RIT.ph = 1; RIT.t = 0; ritAudio('chant') }
+  if (RIT.ph === 1) {
+    if (d > 48) { RIT.ph = 0; RIT.t = 0; ritAudio(null) }   // se fue: hay que volver a mirar desde el principio
+    else if (watch) {
+      const t0 = RIT.t; RIT.t += dt;
+      if (Math.floor(RIT.t / 2.6) > Math.floor(t0 / 2.6) && RIT.t > 4) ritBlood(2.2);
+      RIT.peds.forEach((p, k) => { p.pose = AL(RIT.t > RIT_T * .6 || (k + Math.floor(RIT.t / 4)) % 2 ? CL.spell : CL.torch) });
+      if (RIT.t >= RIT_T) {   // ¡aparece!
+        RIT.ph = 3; RIT.red = 1; RIT.beam = 1; ritAudio('boom'); ritAudio('music'); for (let k = 0; k < 4; k++) ritBlood(1.2);
+        const gy = groundYW(RIT.x, RIT.z), e = mkPed({ fixed: 1, x: RIT.x, z: RIT.z, y: gy, yaw: Math.atan2(PLAYER.x - RIT.x, PLAYER.z - RIT.z), ch: skinIdx('gt_elfa'), pose: AO(CL.maca, .01) }); PEDS.push(e); RIT.elf = e;
+        RIT.peds.forEach(p => { p.pose = AL(CL.crouch) })
+      }
+    }
+  }
+  if (RIT.ph === 3 && RIT.elf) {
+    const e = RIT.elf, C = META.clips[CL.maca]; RIT.dance = (RIT.dance + dt / C.dur) % 1; if (!(e.down > 0)) e.pose = AO(CL.maca, RIT.dance);
+    const de = Math.hypot(PLAYER.x - e.x, PLAYER.z - e.z);
+    if (de < 3 && !DRV.car && SIMT - RIT.hint > 12) { RIT.hint = SIMT; toast(MOBILE ? 'Tocá «Hablar» para hablarle a la elfa' : 'Tocá E para hablarle a la elfa') }
+    if (RIT.au) RIT.au.g.gain.setTargetAtTime(clamp(1 - d / 110, 0, 1) * .55, AUDIO_CTX.currentTime, .3)
+  } else if (RIT.au) RIT.au.g.gain.setTargetAtTime(clamp(1 - d / 60, 0, 1) * .5, AUDIO_CTX.currentTime, .3)
+}
+function ritNear() { const e = RIT.elf; return !!(e && RIT.ph === 3 && PLAYER && !DRV.car && Math.hypot(PLAYER.x - e.x, PLAYER.z - e.z) < 3) }
+const RIT_LINES = ['¿Qué mirás? Me invocaron para algo oscurísimo… y justo sonaba la Macarena.', 'Hace 600 años que nadie me invoca. Igual la Macarena no se olvida.', 'Shhh, no le digas a los encapuchados que me aburre su ritual.'];
+function ritTalk() {
+  if (!ritNear()) return false;
+  const e = RIT.elf; e.yaw = Math.atan2(PLAYER.x - e.x, PLAYER.z - e.z);
+  const first = !skinHas(skinIdx('gt_elfa'));
+  toast(first ? RIT_LINES[RIT.talk++ % RIT_LINES.length] + ' Tomá, quedate con mi look. 🖤' : RIT_LINES[RIT.talk++ % RIT_LINES.length]);
+  skinUnlock(skinIdx('gt_elfa'), 'la elegís en la app Cuenta'); achUnlock(67); RIT.red = Math.max(RIT.red, .5); return true
+}
+// destello: columna de luz roja en el centro del círculo
+function drawRitual() { if (RIT.beam > 0 && RIT.on && !INSIDE) drawBeam(RIT.x, RIT.gy, RIT.z, .4 + 2.6 * RIT.beam, 70, [2.6, .1, .18]) }
+// ---- sonido: canto grave, golpe y música siniestra (todo sintetizado, sin archivos)
+function ritAudio(kind) {
+  let a; try { AUDIO_CTX = AUDIO_CTX || new AudioContext(); a = AUDIO_CTX; if (a.state === 'suspended') a.resume() } catch (e) { return }
+  const t = a.currentTime;
+  if (kind === 'boom') {
+    const n = a.createBufferSource(), b = a.createBuffer(1, a.sampleRate * 2.5, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5);
+    n.buffer = b; const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(1800, t); f.frequency.exponentialRampToValueAtTime(60, t + 2); const g = a.createGain(); g.gain.value = .7; n.connect(f); f.connect(g); g.connect(a.destination); n.start(t);
+    const o = a.createOscillator(), og = a.createGain(); o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(28, t + 1.6); og.gain.setValueAtTime(.6, t); og.gain.exponentialRampToValueAtTime(.001, t + 2); o.connect(og); og.connect(a.destination); o.start(t); o.stop(t + 2.1);
+    return
+  }
+  if (RIT.au) { const o = RIT.au; o.g.gain.setTargetAtTime(0, t, .4); clearInterval(o.iv); setTimeout(() => { o.nodes.forEach(n => { try { n.stop() } catch (e) { } }); o.g.disconnect() }, 2500); RIT.au = null }
+  if (!kind) return;
+  const g = a.createGain(); g.gain.value = 0; g.connect(a.destination); const nodes = [], au = { g, nodes, kind, iv: 0 }; RIT.au = au;
+  const osc = (type, f, dst, det = 0) => { const o = a.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det; o.connect(dst); o.start(); nodes.push(o); return o };
+  if (kind === 'chant') {   // zumbido grave disonante + coro de "aaah" que respira
+    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.connect(g);
+    [55, 58.27, 82.41].forEach((f, i) => osc('sawtooth', f, lp, i * 7));
+    const vg = a.createGain(); vg.gain.value = .25; const f1 = a.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 720; f1.Q.value = 6; const f2 = a.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 1150; f2.Q.value = 8;
+    vg.connect(f1); vg.connect(f2); f1.connect(g); f2.connect(g);
+    [220, 261.6, 311.1].forEach((f, i) => { const o = osc('sawtooth', f, vg, i * 4); const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = 4.6 + i * .3; lg.gain.value = 3.5; l.connect(lg); lg.connect(o.detune); l.start(); nodes.push(l) });
+    const br = a.createOscillator(), bg = a.createGain(); br.frequency.value = .12; bg.gain.value = .12; br.connect(bg); bg.connect(vg.gain); br.start(); nodes.push(br);
+    return
+  }
+  // música: órgano en La menor armónica a 103 ppm (Am · F · Dm · E), bajo, campana y un arpegio
+  const BPM = 103, e8 = 60 / BPM / 2, prog = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], mf = m => 440 * Math.pow(2, (m - 69) / 12);
+  const org = a.createBiquadFilter(); org.type = 'lowpass'; org.frequency.value = 1400; org.connect(g);
+  let step = 0, next = t + .1;
+  const note = (type, f, t0, dur, vol, dst = g) => { const o = a.createOscillator(), og = a.createGain(); o.type = type; o.frequency.value = f; og.gain.setValueAtTime(0, t0); og.gain.linearRampToValueAtTime(vol, t0 + .015); og.gain.exponentialRampToValueAtTime(.001, t0 + dur); o.connect(og); og.connect(dst); o.start(t0); o.stop(t0 + dur + .05) };
+  const sched = () => {
+    while (next < a.currentTime + .25) {
+      const bar = Math.floor(step / 8) % 4, b8 = step % 8, ch = prog[bar];
+      if (b8 === 0) { ch.forEach(m => { note('sawtooth', mf(m), next, e8 * 7.5, .05, org); note('square', mf(m + 12), next, e8 * 7.5, .02, org) }); note('sine', mf(ch[0] + 24), next, 2.5, .09); note('sine', mf(ch[0] + 31), next, 1.8, .03) }
+      if (b8 % 2 === 0) note('triangle', mf(ch[0] - 24), next, e8 * 1.6, .18);
+      const arp = [0, 1, 2, 1, 2, 0, 1, 2][b8], m = ch[arp] + 12 + (bar === 3 && b8 === 7 ? 1 : 0); note('triangle', mf(m), next, e8 * .9, .06);
+      if (b8 === 4) { const k = a.createBufferSource(), kb = a.createBuffer(1, a.sampleRate * .15, a.sampleRate), kd = kb.getChannelData(0); for (let i = 0; i < kd.length; i++) kd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / kd.length, 4) * .4; k.buffer = kb; k.connect(g); k.start(next) }
+      step++; next += e8
+    }
+  };
+  sched(); au.iv = setInterval(sched, 90)
+}
+
 // ================================================================ MERCADO PAGO: billetera del jugador (en la cuenta de Google si hay sesión, si no en este dispositivo)
 const MP = { bal: 0, mov: [], unread: 0 };
 function mpKey() { return uidOk() ? 'cv_mp_' + ONL.user.uid : 'cv_mp_guest' }
@@ -3541,6 +3773,7 @@ function ubDrop() {
   UB.cash += fare + tip; UB.tips += tip; UB.trips++; UB.clk += tb; UB.rate.push(stars);
   mpAdd(fare + tip, 'Uber · viaje con ' + R.name + ' a ' + R.dst.n, '🚗');
   ubOut(R.p, c); R.p.pose = AL(CL.yes); UB.ride = null; $('ub_ride').hidden = true; if (GM.dest && GM.dest.ub) { GM.dest = null; GPS.path = null }
+  if (stars === 5 && Math.random() < .25) skinUnlock(R.p.ch, 'le copiaste el look a ' + R.name);
   ubPop('+' + ubMoney(fare + tip), lab + (tip ? ' · propina ' + ubMoney(tip) : '') + ' · ' + '★'.repeat(stars), 'big'); ubSnd('cash')
 }
 function ubFail(why) {
@@ -3960,7 +4193,7 @@ function render() {
     pushInst(PLAYER.x, y, PLAYER.z, 0, .04, .03, .02, k * 1.35); { const C = MKC[SET.mc] || MKC.y; pushInst(PLAYER.x, y, PLAYER.z, 0, C[0], C[1], C[2], k) }
     gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferSubData(gl.ARRAY_BUFFER, o * 32, instData, o * 8, 16); drawInst([[o, 2]], () => LIB.marker, p); gl.enable(gl.DEPTH_TEST)
   }
-  drawUberMarkers();
+  drawUberMarkers(); drawRitual();
   gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST);
   // (c) contorno
   gl.bindFramebuffer(gl.FRAMEBUFFER, FBO.f); gl.viewport(0, 0, rtW, rtH);
@@ -3973,7 +4206,7 @@ function render() {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, bufW, bufH);
   gl.useProgram(PR.blit.p); const bu = PR.blit.u;
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FBO.c); gl.uniform1i(bu.tO, 0);
-  gl.uniform2f(bu.uRT, rtW, rtH); gl.uniform2f(bu.uBuf, bufW, bufH); gl.uniform2f(bu.uOff, CAMS.off[0], CAMS.off[1]); gl.uniform1f(bu.uPx, pxs); gl.uniform1f(bu.uLv, PHOTO.on ? PHOTO.lv : 22); gl.uniform4f(bu.uFx, PHOTO.on ? PHOTO.sat : 1, PHOTO.on ? PHOTO.con : 1, PHOTO.on ? PHOTO.vig : 0, PHOTO.on ? PHOTO.bri : 0); gl.uniform1f(bu.uFm, PHOTO.on ? PHOTO.fx : 0); if (bu.uWx) gl.uniform4f(bu.uWx, INSIDE ? 0 : WX.rn, INSIDE ? 0 : WX.fl, SIMT % 600, INSIDE ? 0 : WX.cl);
+  gl.uniform2f(bu.uRT, rtW, rtH); gl.uniform2f(bu.uBuf, bufW, bufH); gl.uniform2f(bu.uOff, CAMS.off[0], CAMS.off[1]); gl.uniform1f(bu.uPx, pxs); gl.uniform1f(bu.uLv, PHOTO.on ? PHOTO.lv : 22); gl.uniform4f(bu.uFx, PHOTO.on ? PHOTO.sat : 1, PHOTO.on ? PHOTO.con : 1, PHOTO.on ? PHOTO.vig : 0, PHOTO.on ? PHOTO.bri : 0); gl.uniform1f(bu.uFm, PHOTO.on ? PHOTO.fx : 0); if (bu.uRed) gl.uniform1f(bu.uRed, PHOTO.on ? 0 : Math.min(.9, RIT.red * .85 + (RIT.ph === 3 && PLAYER && Math.hypot(PLAYER.x - RIT.x, PLAYER.z - RIT.z) < 30 ? .05 + .04 * Math.sin(SIMT * 5.4) : 0))); if (bu.uWx) gl.uniform4f(bu.uWx, INSIDE ? 0 : WX.rn, INSIDE ? 0 : WX.fl, SIMT % 600, INSIDE ? 0 : WX.cl);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
@@ -4108,11 +4341,11 @@ function vcDown() { const el = document.elementFromPoint(VC.x, VC.y); VC.down = 
 function vcUp() { const el = VC.el; VC.down = false; VC.drag = null; VC.el = null; placeVC(); if (!el || !el.closest) return; const t = el.closest('button,label,input,select'); if (!t || (t.type === 'range')) return;
   if (t.tagName === 'SELECT') { t.selectedIndex = (t.selectedIndex + 1) % t.options.length; t.dispatchEvent(new Event('change', { bubbles: true })) } else t.click() }
 function rangeFrom(el) { const r = el.getBoundingClientRect(), f = clamp((VC.x - r.left) / Math.max(1, r.width), 0, 1), mn = +el.min || 0, mx = +el.max || 100, st = +el.step || 1; const v = Math.round((mn + f * (mx - mn)) / st) * st; if (String(el.value) !== String(v)) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })) } }
-function syncSet() { fillChars(); $('sres').value = SET.res; $('sspd').value = SET.speed; $('shour').value = CLOCK.h.toFixed(2); $('shl').textContent = fmtH(CLOCK.h); $('ssh').checked = SET.actSh; $('sdc').checked = SET.dcam !== false; $('sdcw').hidden = SET.dcam === false; $('slb').checked = SET.lb; $('smk').checked = SET.mk; $('smc').value = SET.mc; $('scin').checked = SET.cin; $('srt').checked = !!SET.rt; $('shour').disabled = $('ph_h').disabled = !!SET.rt; $('schar').value = String(SET.char); wxUI(); naniVis() }
+function syncSet() { fillChars(); $('sres').value = SET.res; $('sspd').value = SET.speed; $('shour').value = CLOCK.h.toFixed(2); $('shl').textContent = fmtH(CLOCK.h); $('ssh').checked = SET.actSh; $('sdc').checked = SET.dcam !== false; $('sdcw').hidden = SET.dcam === false; $('slb').checked = SET.lb; $('smk').checked = SET.mk; $('smc').value = SET.mc; $('scin').checked = SET.cin; $('srt').checked = !!SET.rt; $('shour').disabled = $('ph_h').disabled = !!SET.rt;  wxUI(); naniVis() }
 function fmtH(h) { const m = Math.floor(h * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') }
 function setTab(t) { for (const k of ['ctl', 'set']) { $('t_' + k).classList.toggle('on', k === t); $('p_' + k).hidden = k !== t } }
 const TDRV = { l: 0, r: 0, g: 0, b: 0 };
-function updBtn() { const dp = $('dpad'); if (dp) { const on = MOBILE && !!DRV.car; dp.hidden = !on; document.body.classList.toggle('driving', on); if (!on) TDRV.l = TDRV.r = TDRV.g = TDRV.b = 0 } const lb = $('bl'); if (lb) { lb.hidden = !(MOBILE && DRV.car && !DRV.car.boat); lb.textContent = DRV.car && litCar(DRV.car) ? 'Luces: sí' : 'Luces: no' } const b = $('be'); if (!b || !PLAYER) return; const dr = !DRV.car && nearDoor(), st = !DRV.car && !dr && (PLAYER.sitting || nearSeat()), near = DRV.car || dr || st || nearestCar(); b.hidden = !near || !MOBILE; b.textContent = DRV.car ? 'Bajar (E)' : dr ? (dr.exit ? 'Salir' : 'Entrar') : st ? (PLAYER.sitting ? 'Levantarse' : 'Sentarse') : 'Subir (E)'; const j = $('bj'); if (j) j.textContent = DRV.car ? 'Freno' : 'Saltar' }
+function updBtn() { const dp = $('dpad'); if (dp) { const on = MOBILE && !!DRV.car; dp.hidden = !on; document.body.classList.toggle('driving', on); if (!on) TDRV.l = TDRV.r = TDRV.g = TDRV.b = 0 } const lb = $('bl'); if (lb) { lb.hidden = !(MOBILE && DRV.car && !DRV.car.boat); lb.textContent = DRV.car && litCar(DRV.car) ? 'Luces: sí' : 'Luces: no' } const b = $('be'); if (!b || !PLAYER) return; const rt = ritNear(), dr = !DRV.car && !rt && nearDoor(), st = !DRV.car && !dr && !rt && (PLAYER.sitting || nearSeat()), near = DRV.car || rt || dr || st || nearestCar(); b.hidden = !near || !MOBILE; b.textContent = DRV.car ? 'Bajar (E)' : rt ? 'Hablar' : dr ? (dr.exit ? 'Salir' : 'Entrar') : st ? (PLAYER.sitting ? 'Levantarse' : 'Sentarse') : 'Subir (E)'; const j = $('bj'); if (j) j.textContent = DRV.car ? 'Freno' : 'Saltar' }
 function waterFor(c, x, z) { return c.wy === LAG.y ? inLag(x, z, .95) && !PIER.some(r => x > r[0] - .6 && x < r[2] + .6 && z > r[1] - .6 && z < r[3] + .6) : x > XB && isWater(x, z) }
 function boatHit(x, z, c) { for (const b of BOATS) if (b !== c && Math.hypot(b.x - x, b.z - z) < 1.8) return true; for (const b of NPCBOATS) if (Math.hypot(b.x - x, b.z - z) < 4) return true; return false }
 function propBlock(x, z, r) {   // objetos fijos (bolardos, hidrantes) y pesados a baja velocidad frenan al auto
@@ -4132,6 +4365,7 @@ const CARPF = {
   Car5:    { n: 'Sedán largo', vmax: 34, acc: 6.8, brake: 9, lock: .55, srate: 1.7, mu: .92, align: 7, hbAlign: 1.0, drift: .5, roll: 1.25, pitch: 1.2 },
   Car5_Police: { n: 'Patrullero', vmax: 37, acc: 7.8, brake: 11, lock: .57, srate: 1.9, mu: 1.05, align: 8, drift: .35, roll: .9 },
   Car5_Taxi:   { n: 'Taxi', vmax: 32, acc: 6, brake: 9, lock: .56, srate: 1.75, mu: .93, align: 7.2, drift: .3, roll: 1.2, pitch: 1.15 },
+  Car7:    { n: 'Carroza gótica', vmax: 27, acc: 4.6, brake: 8, lock: .55, srate: 1.6, mu: .9, align: 7, drift: .15, roll: 1.6, pitch: 1.3 },
   Car8:    { n: 'Furgón', vmax: 27, acc: 4.1, brake: 7.5, lock: .52, srate: 1.5, mu: .8, align: 6, drift: .08, scrub: 1, roll: 2.2, pitch: 1.6 }
 };
 const CARPF_C = [];
@@ -4258,11 +4492,11 @@ function pedAnim(p) {
 }
 function pickPlayer() {
   let best = null, bd = 1e9; for (const p of PEDS) { if (p.fixed) continue; const d = Math.hypot(p.x - CAM.tx, p.z - CAM.tz); if (d < bd) { bd = d; best = p } }
-  PLAYER = best; if (SET.char >= 0) best.ch = SET.char; best.fixed = 1; best.player = 1; best.y = 0; best.walk = 0; CAM.tx = best.x; CAM.tz = best.z
+  PLAYER = best; best.ch = skinCur(); best.fixed = 1; best.player = 1; best.y = 0; best.walk = 0; CAM.tx = best.x; CAM.tz = best.z
 }
 
 // ---------------------------------------------------------------- controles: arrastrar = rotar, 2 dedos/derecho = mover, rueda/pellizco = zoom
-const keys = {}; addEventListener('keydown', e => { if (e.code === 'F3' && !e.repeat) { e.preventDefault(); DBG = !DBG; return } if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range') return; keys[e.code] = true; if (e.code === 'KeyR' && !e.repeat && DEATH.on) { respawnPlayer(); return } if (e.code === 'KeyV' && !e.repeat) { setMode(0); CAM.pitch = DEFCAM.pitch; CAM.vh = DEFCAM.vh; CAM.pT = null; CAM.yawV = 0 } if (e.code === 'KeyE' && !e.repeat && PLAYER && !PHOTO.on && !DEATH.on) { DRV.car ? exitCar() : PLAYER.sitting ? standUp() : (useDoor() || sitDown() || enterCar()) } if (e.code === 'KeyL' && !e.repeat && !PHOTO.on) toggleLights();  if (e.code === 'KeyK' && !e.repeat) { SET.mk = !SET.mk; saveSet(); if ($('smk')) $('smk').checked = SET.mk } if (e.code === 'KeyC' && !e.repeat && !PHOTO.on) toggleHelp(); if (e.code === 'KeyH' && !e.repeat) { if (PHOTO.on) $('photo').classList.toggle('min') }  if (PHOTO.on && e.code === 'Enter') PHOTO.snap = 1;  if (e.code === 'Escape') { if (PHOTO.on) togglePhoto(); if (MAPV.open) toggleMap(); $('help').hidden = true } if (MAPV.open && (e.code === 'Equal' || e.code === 'NumpadAdd')) { MAPV.z = Math.min(8, MAPV.z * 1.6); drawMap() } if (MAPV.open && (e.code === 'Minus' || e.code === 'NumpadSubtract')) { MAPV.z = Math.max(1, MAPV.z / 1.6); drawMap() } if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyR' && !e.repeat && CAM.mode !== 2) setMode(CAM.mode) }); addEventListener('keyup', e => { keys[e.code] = false }); addEventListener('blur', () => { for (const k in keys) keys[k] = false });
+const keys = {}; addEventListener('keydown', e => { if (e.code === 'F3' && !e.repeat) { e.preventDefault(); DBG = !DBG; return } if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range') return; keys[e.code] = true; if (e.code === 'KeyR' && !e.repeat && DEATH.on) { respawnPlayer(); return } if (e.code === 'KeyV' && !e.repeat) { setMode(0); CAM.pitch = DEFCAM.pitch; CAM.vh = DEFCAM.vh; CAM.pT = null; CAM.yawV = 0 } if (e.code === 'KeyE' && !e.repeat && PLAYER && !PHOTO.on && !DEATH.on) { DRV.car ? exitCar() : PLAYER.sitting ? standUp() : (ritTalk() || useDoor() || sitDown() || enterCar()) } if (e.code === 'KeyL' && !e.repeat && !PHOTO.on) toggleLights();  if (e.code === 'KeyK' && !e.repeat) { SET.mk = !SET.mk; saveSet(); if ($('smk')) $('smk').checked = SET.mk } if (e.code === 'KeyC' && !e.repeat && !PHOTO.on) toggleHelp(); if (e.code === 'KeyH' && !e.repeat) { if (PHOTO.on) $('photo').classList.toggle('min') }  if (PHOTO.on && e.code === 'Enter') PHOTO.snap = 1;  if (e.code === 'Escape') { if (PHOTO.on) togglePhoto(); if (MAPV.open) toggleMap(); $('help').hidden = true } if (MAPV.open && (e.code === 'Equal' || e.code === 'NumpadAdd')) { MAPV.z = Math.min(8, MAPV.z * 1.6); drawMap() } if (MAPV.open && (e.code === 'Minus' || e.code === 'NumpadSubtract')) { MAPV.z = Math.max(1, MAPV.z / 1.6); drawMap() } if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyR' && !e.repeat && CAM.mode !== 2) setMode(CAM.mode) }); addEventListener('keyup', e => { keys[e.code] = false }); addEventListener('blur', () => { for (const k in keys) keys[k] = false });
 const drag = { on: false, pts: new Map(), mode: '', lx: 0, ly: 0, ld: 0, la: 0, mx: 0, my: 0, lastTap: 0, moved: 0 };
 function groundAt(sx, sy) {   // pantalla (px CSS) -> punto del suelo
   const nx = (sx / SW) * 2 - 1, ny = 1 - (sy / SH) * 2, w = CAMS.hw - CAMS.texel, h = CAMS.hh - CAMS.texel;
@@ -4351,24 +4585,24 @@ function frame(now) {
     SIMT += dt; GTIME += dt * SET.speed; const n = Math.ceil(dt / (1 / 60)), h = dt / Math.max(1, n);
     if (!NETCLI()) for (let i = 0; i < n; i++) updCars(h);
     updDayNight(); frame.ct = (frame.ct || 0) + dt; if (frame.ct > .5) { frame.ct = 0; updCrowd() }
-    updPeds(dt); updPlayer(dt); ubUpd(dt); updWorld(dt, CAM.tx, CAM.tz); updInteriors(dt); updDoorWalkers(dt); updProps(dt); updCam(dt); pickLamps(); pickCarLights(); updCompass(); updPrompt(); updBars(); updNet(dt); camTick(dt); autoSaveTick(dt); if (!embShown() || (FRAMES & 3) === 0) render(); camAfterRender(); FRAMES++
+    updPeds(dt); updPlayer(dt); ubUpd(dt); ritUpdate(dt); updWorld(dt, CAM.tx, CAM.tz); updInteriors(dt); updDoorWalkers(dt); updProps(dt); updCam(dt); pickLamps(); pickCarLights(); updCompass(); updPrompt(); updBars(); updNet(dt); camTick(dt); autoSaveTick(dt); if (!embShown() || (FRAMES & 3) === 0) render(); camAfterRender(); FRAMES++
   } catch (err) { if (!frame.err) { frame.err = 1; console.error(err); $('msg').textContent = 'Error: ' + err.message; $('msg').hidden = false } }
 }
 async function boot() {
   if (!gl) { $('msg').textContent = 'Tu navegador no soporta WebGL2: no se puede dibujar la ciudad.'; return }
   const t0 = performance.now();
   await dPreload(); $('msg').textContent = 'ARMANDO LA CIUDAD…'; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-  const { ci, ai } = await loadData();
+  const { ci, ai, a2 } = await loadData();
   buildPrograms();
   TEXC = texArray(ci, META.cityTile, META.cityCols, META.cityLayers, META.cityPad);
   mdlParse(); await mdlLoadTextures();
-  TEXA = texArray(ai, META.actTile, META.actCols, META.actLayers, META.actPad);
+  TEXA = texArray(ai, META.actTile, META.actCols, META.actLayers + (a2 && META.act2 ? META.act2.n : 0), META.actPad, a2 && META.act2 ? Object.assign({ img: a2 }, META.act2) : null);
   initLib(); makeProps(); appendShared(['sighead', 'marker', 'prop_cone', 'prop_bin', 'prop_dump', 'prop_mail', 'prop_box', 'hydrant', ...makeWorldMeshes()]);
   MATA = new Float32Array(512 * 4); MATB = new Float32Array(512 * 4);
   INTL = [META.layerIdx.T_lit_interior_1, META.layerIdx.T_lit_interior_2, META.layerIdx.T_dark_interior];
   META.mats.forEach((m, i) => { MATA.set([m.t[0], m.t[1], m.t[2], m.l], i * 4); MATB[i * 4] = m.f; MATB[i * 4 + 1] = m.s === undefined ? -1 : m.s });
   { const T = new Float32Array(2 * 512 * 4); for (let i = 0; i < 512; i++) { T.set(MATA.subarray(i * 4, i * 4 + 4), i * 8); T.set(MATB.subarray(i * 4, i * 4 + 4), i * 8 + 4) } const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 2, 512, 0, gl.RGBA, gl.FLOAT, T); gl.activeTexture(gl.TEXTURE0) }
-  CLIPU = new Float32Array(80); META.clips.forEach((c, i) => { CLIPU[i * 2] = c.f0; CLIPU[i * 2 + 1] = c.nf });
+  CLIPU = new Float32Array(96); META.clips.forEach((c, i) => { CLIPU[i * 2] = c.f0; CLIPU[i * 2 + 1] = c.nf });
   { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 12, META.animRows, 0, gl.RGBA, gl.FLOAT, ANIMBUF); gl.activeTexture(gl.TEXTURE0) }
   instBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferData(gl.ARRAY_BUFFER, instData.byteLength, gl.DYNAMIC_DRAW);
@@ -4379,7 +4613,7 @@ async function boot() {
   FISHERS.forEach(f => PEDS.push(mkPed({ fixed: 1, x: f.x, z: f.z, y: f.y, yaw: f.yaw, ch: f.ch, ph: 0, walk: 0, pose: f.pose !== undefined ? f.pose : f.rod ? (rnd() < .3 ? AL(CL.rail) : 0) : AL(pick([CL.talk, CL.talk, CL.phone, CL.fold, CL.no])) })));
   initDoorWalkers(MOBILE ? 8 : 14); WPEDS.forEach(w => { w.p = mkPed({ fixed: 1, x: w.x, z: w.z, y: groundY(w.x, w.z), yaw: 0, ch: w.ch, ph: 0, walk: 0 }); PEDS.push(w.p) }); seed = 7774; initHwy(MOBILE ? 10 : 18); netInitLists();
   CAM.mode = 0; CAM.pT = null; setMode(0); CAM.pitch = MODES[0].pitch; CAM.vh = MODES[0].vh;
- $('be').onclick = () => { DRV.car ? exitCar() : PLAYER.sitting ? standUp() : (useDoor() || sitDown() || enterCar()) };
+ $('be').onclick = () => { DRV.car ? exitCar() : PLAYER.sitting ? standUp() : (ritTalk() || useDoor() || sitDown() || enterCar()) };
   for (const [id, k] of [['dl', 'l'], ['dr', 'r'], ['dg', 'g'], ['db', 'b']]) { const el = $(id); el.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); TDRV[k] = 1; el.classList.add('on'); try { el.setPointerCapture(e.pointerId) } catch (_) { } }; el.onpointerup = el.onpointercancel = el.onlostpointercapture = () => { TDRV[k] = 0; el.classList.remove('on') } } $('bl').onclick = e => { e.stopPropagation(); toggleLights() };
   $('bh').onclick = e => { e.stopPropagation(); toggleHelp() }; $('help').onclick = e => { if (e.target.id === 'hx') toggleHelp() };
   $('dead_r').onclick = respawnPlayer; $('t_ctl').onclick = () => setTab('ctl'); $('t_set').onclick = () => setTab('set'); initNet(); initPhone(); if (window.agorDesktop) { $('dsk').hidden = false; $('dfs').onclick = () => agorDesktop.toggleFullscreen(); $('dq').onclick = () => agorDesktop.quit() }
@@ -4391,7 +4625,6 @@ async function boot() {
   $('slb').onchange = e => { SET.lb = e.target.checked; saveSet() }; $('smk').onchange = e => { SET.mk = e.target.checked; saveSet() }; $('smc').onchange = e => { SET.mc = e.target.value; saveSet() }; $('scin').onchange = e => { SET.cin = e.target.checked; saveSet() };
   wxInit();
   $('srt').onchange = e => { SET.rt = e.target.checked; SUNSTEP = -1; SHREG = null; saveSet(); syncSet() };
-  $('schar').onchange = e => { SET.char = +e.target.value; if (PLAYER) PLAYER.ch = SET.char >= 0 ? SET.char : rciv(); saveSet() };
   $('ph_btn').onclick = e => { e.stopPropagation(); togglePhoto() }; $('ph_x').onclick = () => togglePhoto(); $('ph_snap').onclick = () => { PHOTO.snap = 1 }; $('ph_min').onclick = () => $('photo').classList.toggle('min');
   $('ph_h').oninput = e => { const h = +e.target.value; SET.hour = h; saveSet(); CLOCK.h0 = h - GTIME / 60; $('ph_hl').textContent = fmtH(h); SUNSTEP = -1; SHREG = null };
   $('ph_p').onchange = e => { PHOTO.persp = e.target.checked; CAM.mode = PHOTO.persp ? 3 : 2; C3.t = null; C3.tp = .2; CAM.z3 = 1.4 };
@@ -4410,7 +4643,7 @@ async function boot() {
   updCam(0);
   // pre-simulación para arrancar con el tráfico ya distribuido
   for (let i = 0; i < 240; i++) { SIMT += 1 / 20; updCars(1 / 20); updPeds(1 / 20) }
-  pickPlayer(); mdlPopulate(); mdlBake();
+  progLoad(); pickPlayer(); mdlPopulate(); mdlBake();
   window.__city = { PROPS, CHUNKS, BINST, CARS, PEDS, CAM, LANES, CWS, stats: () => ({ chunks: CHUNKS.length, tris: CHUNKS.reduce((s, c) => s + c.tris, 0), bld: BINST.length, cars: CARS.length, peds: PEDS.length, load: Math.round(performance.now() - t0) }) };
   console.log('ciudad', JSON.stringify(window.__city.stats()));
   requestAnimationFrame(frame); setTimeout(dCleanup, 8000)
@@ -4430,7 +4663,7 @@ let PXLAST = '';
 function phTime() { const c = $('clk'), t = c ? c.textContent : '--:--'; if (t !== PXLAST && $('ph_time')) { PXLAST = t; $('ph_time').innerHTML = pxSVG(t) } }
 
 // personajes jugables: los 60 civiles (la policía queda fuera)
-const CHAR_LABELS = ['Hombre de abrigo marino', 'Hombre con chaleco de trabajo', 'Mujer con vestido de punto', 'Panadero con delantal', 'Mujer con abrigo de tweed', 'Mujer con blusa floreada', 'Mujer con pollera plisada', 'Hombre con camisa de franela', 'Hombre con parka', 'Mujer con suéter', 'Mujer con chaleco inflable', 'Mujer con vestido azul', 'Abuela con cardigan', 'Mujer con pollera larga', 'Hombre con remera azul', 'Hombre con abrigo largo', 'Mujer con abrigo crema', 'Hombre con campera verde azulado', 'Mujer con chaleco', 'Mujer con pollera maxi', 'Abuela con cardigan lila', 'Hombre mayor con barba', 'Hombre con camisa verde', 'Hombre con chaleco y suéter', 'Nena con delantal', 'Mujer con ropa de running', 'Hombre con buzo de medio cierre', 'Hombre mayor con chaleco', 'Abuela con top envolvente', 'Hombre con campera roja', 'Mujer con pollera mostaza', 'Mujer con vestido camisero', 'Hombre con polo amarillo', 'Mujer con pantalón remendado', 'Hombre con chaleco utilitario', 'Hombre con bermuda cargo', 'Mujer con trenza', 'Hombre con camisa rosa', 'Abuela con vestido verde azulado', 'Adolescente con buzo y chaleco', 'Mujer con culotte', 'Hombre con suéter de pescador', 'Hombre mayor con chaleco de vestir', 'Hombre con camisa bordó', 'Nena con campera lunar', 'Mujer con sarong', 'Nena con campera verde menta', 'Nena con pollera roja', 'Hombre con polo lila', 'Hombre con chaleco de jean', 'Hombre con camisa de bolsillos', 'Hombre con camisa coral', 'Hombre con tirantes', 'Hombre con suéter óxido', 'Mujer de pelo blanco', 'Mujer con abrigo lila', 'Hombre mayor con cardigan', 'Hombre con abrigo mostaza', 'Hombre con campera amarilla', 'Mujer con túnica verde azulado', 'Ken'];
+const CHAR_LABELS = ['Hombre de abrigo marino', 'Hombre con chaleco de trabajo', 'Mujer con vestido de punto', 'Panadero con delantal', 'Mujer con abrigo de tweed', 'Mujer con blusa floreada', 'Mujer con pollera plisada', 'Hombre con camisa de franela', 'Hombre con parka', 'Mujer con suéter', 'Mujer con chaleco inflable', 'Mujer con vestido azul', 'Abuela con cardigan', 'Mujer con pollera larga', 'Hombre con remera azul', 'Hombre con abrigo largo', 'Mujer con abrigo crema', 'Gregory Maheswaran (Greg)', 'Mujer con chaleco', 'Mujer con pollera maxi', 'Abuela con cardigan lila', 'Hombre mayor con barba', 'Hombre con camisa verde', 'Hombre con chaleco y suéter', 'Nena con delantal', 'Mujer con ropa de running', 'Hombre con buzo de medio cierre', 'Hombre mayor con chaleco', 'Abuela con top envolvente', 'Hombre con campera roja', 'Mujer con pollera mostaza', 'Mujer con vestido camisero', 'Hombre con polo amarillo', 'Mujer con pantalón remendado', 'Hombre con chaleco utilitario', 'Hombre con bermuda cargo', 'Mujer con trenza', 'Hombre con camisa rosa', 'Abuela con vestido verde azulado', 'Adolescente con buzo y chaleco', 'Mujer con culotte', 'Hombre con suéter de pescador', 'Hombre mayor con chaleco de vestir', 'Hombre con camisa bordó', 'Nena con campera lunar', 'Mujer con sarong', 'Nena con campera verde menta', 'Nena con pollera roja', 'Hombre con polo lila', 'Hombre con chaleco de jean', 'Hombre con camisa de bolsillos', 'Hombre con camisa coral', 'Hombre con tirantes', 'Hombre con suéter óxido', 'Mujer de pelo blanco', 'Mujer con abrigo lila', 'Hombre mayor con cardigan', 'Hombre con abrigo mostaza', 'Hombre con campera amarilla', 'Mujer con túnica verde azulado', 'Ken'];
 function fillChars() { const s = $('schar'); if (!s || s.options.length > 1 || typeof META === 'undefined' || !META.chars) return; s.add(new Option('Aleatorio (como antes)', '-1')); CHAR_LABELS.forEach((l, i) => s.add(new Option(String(i + 1).padStart(2, '0') + ' · ' + l, String(i)))) }
 
 // fondo de pantalla: se sube una imagen, se encuadra con vista previa y se guarda en localStorage
@@ -4897,7 +5130,7 @@ async function initOnline() {
         if (ONL.me.name) onlPullCloud();
         onlPresence()
       }
-      ONL.ready = true; accRender(); mpAuth(); onlEmit()
+      ONL.ready = true; accRender(); mpAuth(); if (!uidOk()) progLogin(); onlEmit()
     })
   } catch (e) { console.error(e); ONL.fail = true; ONL.ready = true; accRender(); onlEmit() }
 }
@@ -4962,11 +5195,11 @@ function onlPushSettings(now) {
 }
 async function onlPullCloud() {
   if (!uidOk()) return; const me = ONL.me;
-  if (me.settings) { for (const k of SYNC_KEYS) if (me.settings[k] !== undefined) SET[k] = me.settings[k]; try { localStorage.setItem('cv_set', JSON.stringify(SET)) } catch (e) { } if (typeof syncSet === 'function') try { syncSet() } catch (e) { } if (PLAYER && SET.char >= 0) PLAYER.ch = SET.char }
+  if (me.settings) { for (const k of SYNC_KEYS) if (me.settings[k] !== undefined) SET[k] = me.settings[k]; try { localStorage.setItem('cv_set', JSON.stringify(SET)) } catch (e) { } if (typeof syncSet === 'function') try { syncSet() } catch (e) { } progLogin() }
   if (me.wall !== undefined) { try { me.wall ? localStorage.setItem('cv_wall', me.wall) : localStorage.removeItem('cv_wall') } catch (e) { } wallApply(me.wall || null) }
   else { let u = null; try { u = localStorage.getItem('cv_wall') } catch (e) { } if (u) onlPushWall(u) }   // subir el fondo local la primera vez
   if (typeof musCloudLoad === 'function') musCloudLoad();
-  mpLogin()
+  mpLogin(); progLogin()
 }
 async function onlPushWall(dataUrl) {
   if (!uidOk()) return;
@@ -4998,7 +5231,7 @@ async function listSaves() {
 function loadGame(s) {
   if (!s || !PLAYER) return; if (INSIDE) { toast('Salí del interior para cargar'); return }
   if (DEATH.on) respawnPlayer(); if (DRV.car) exitCar(); if (PLAYER.sitting) standUp();
-  const p = PLAYER; p.x = s.x; p.z = s.z; p.y = Math.max(s.y, groundY(s.x, s.z)); p.yaw = s.yaw; if (s.ch !== undefined) { p.ch = s.ch }
+  const p = PLAYER; p.x = s.x; p.z = s.z; p.y = Math.max(s.y, groundY(s.x, s.z)); p.yaw = s.yaw; if (s.ch !== undefined) { p.ch = skinCur() }
   PK.air = false; PK.climb = null; PK.ladder = null; PK.vy = 0; CAM.tx = p.x; CAM.tz = p.z;
   if (!SET.rt && typeof s.hour === 'number') { CLOCK.h0 = s.hour - GTIME / 60; SET.hour = s.hour; saveSet() }
   GM.dest = s.dest ? Object.assign({}, s.dest) : null; GPS.path = null;
@@ -5044,9 +5277,9 @@ const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<':
 const escA = escH;
 function initAccount() {
   const v = document.createElement('div'); v.id = 'ph_acc'; v.dataset.v = 'acc'; v.hidden = true; v.className = 'ph_view';
-  v.innerHTML = '<div class="app_bar"><button class="app_back">‹</button><b>Cuenta</b></div><div id="acc_body"></div>'; $('ph_scr').appendChild(v);
+  v.innerHTML = '<div class="app_bar"><button class="app_back">‹</button><b>Cuenta</b></div><div id="acc_prog"></div><div id="acc_body"></div>'; $('ph_scr').appendChild(v);
   v.querySelector('.app_back').onclick = () => phOpen(false);
-  phAddApp('ph_acc_b', $('ico_acc').src, 'Cuenta', () => { phOpen('acc'); accRender() });
+  phAddApp('ph_acc_b', $('ico_acc').src, 'Cuenta', () => { phOpen('acc'); accRender(); progRender() });
   accRender(); initOnline()
 }
 function phAddApp(id, src, label, fn) { const b = document.createElement('button'); b.className = 'ph_app'; b.id = id; b.innerHTML = '<img alt="" src="' + src + '"><span class="ph_lab">' + label + '</span><i class="ph_badge" hidden></i>'; b.onclick = fn; $('ph_grid').appendChild(b); return b }
