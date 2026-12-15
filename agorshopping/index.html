@@ -983,7 +983,7 @@ function renderBanner(){const b=$('#banner'),t=norm(S.config.banner);b.hidden=!t
 function renderFooter(){
   const C=S.config,img=safeUrl(C.contratapaImagen),wa=waLink('¡Hola '+(C.title||'')+'! Tengo una consulta.');
   $('#foot').innerHTML=(img?'<div class="foot-img" style="'+esc('background-image:url('+cssUrl(img)+')')+'"></div>':'')+
-    '<div class="foot-in"><b class="foot-nm">'+esc(norm(C.title)||'AgorShopping')+' '+ICON.heart+'</b>'+(norm(C.tagline)?'<span>'+esc(C.tagline)+'</span>':'')+
+    '<div class="foot-in"><b class="foot-nm">'+esc(norm(C.title)||'AgorShopping')+'</b>'+(norm(C.tagline)?'<span>'+esc(C.tagline)+'</span>':'')+
     (wa?'<a class="btn-mini wa" target="_blank" rel="noopener" href="'+esc(wa)+'">'+ICON.wa+' Escribinos por WhatsApp</a>':'')+
     '</div>';
 }
