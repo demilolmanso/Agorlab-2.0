@@ -18,7 +18,7 @@
 <canvas id="cv"></canvas>
 <div id="jb" hidden><div id="jk"></div></div>
 <div id="jump">Saltar</div>
-<div id="hint">WASD / flechas: caminar · Shift: correr · Espacio: saltar · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cámara por defecto</div>
+<div id="hint">WASD / flechas: caminar · Shift: correr · Espacio: saltar · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cámara por defecto</div>
 <div id="msg">Tu navegador no soporta WebGL2.</div>
 <script>
 'use strict';
@@ -150,7 +150,7 @@ function updCam(dt) {
   CAM.tx += (PL.x + CAM.lx - CAM.tx) * q; CAM.tz += (PL.z + CAM.lz - CAM.tz) * q;
   CAM.ty += (Math.max(0, PL.y) - CAM.ty) * (1 - Math.exp(-dt * 4));
   CAM.pitch = clamp(CAM.pitch, .175, 1.32);
-  CAM.vh = DEFCAM.vh;   // zoom fijo, como en el viejo (ajuste "cámara por defecto")
+  CAM.vh = clamp(CAM.vh, 6, 95);   // límites de zoom del viejo
   const asp = bufW / bufH, vh = asp >= 1 ? CAM.vh : Math.min(CAM.vh / asp, CAM.vh * 1.9);
   const e = [Math.sin(CAM.yaw) * Math.cos(CAM.pitch), Math.sin(CAM.pitch), Math.cos(CAM.yaw) * Math.cos(CAM.pitch)];
   const F = [-e[0], -e[1], -e[2]], R = norm(cross(F, [0, 1, 0])), Up = cross(R, F);
@@ -296,7 +296,7 @@ const endPtr = e => {
   drag.delete(e.pointerId); if (!drag.size) dragging = false
 };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-cv.addEventListener('wheel', e => e.preventDefault(), { passive: false });   // zoom fijo por defecto
+cv.addEventListener('wheel', e => { e.preventDefault(); CAM.vh = clamp(CAM.vh * Math.exp(e.deltaY * (e.deltaMode === 1 ? .05 : .0012)), 6, 95) }, { passive: false });   // rueda = zoom (misma fórmula que el viejo)
 
 // ---------------------------------------------------------------- entrada: táctil
 function joyShow(on) { const b = $('jb'); b.hidden = !on; if (on) { b.style.left = (JOY.ox - 56) + 'px'; b.style.top = (JOY.oy - 56) + 'px' } joyKnob() }
