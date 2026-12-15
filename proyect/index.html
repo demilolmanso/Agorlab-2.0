@@ -378,7 +378,7 @@ function updPlayer(dt) {
   const jm = Math.hypot(JOY.x, JOY.y); if (JOY.id !== null && jm > .15) { mx = JOY.x; mz = JOY.y }
   let dx = 0, dz = 0;
   if (mx || mz) { const c = Math.cos(CAM.yaw), s = Math.sin(CAM.yaw); dx = mx * c + mz * s; dz = -mx * s + mz * c }   // relativo a la cámara
-  const l = Math.hypot(dx, dz), run = (k.ShiftLeft || k.ShiftRight || (JOY.id !== null && jm > .9)) && l > 0 && !p.crouch;
+  const l = Math.hypot(dx, dz), run = (k.ShiftLeft || (JOY.id !== null && jm > .9)) && l > 0 && !p.crouch;
   p.run += ((run ? 1 : 0) - p.run) * Math.min(1, dt * 6);
   let sp = (1.9 + 5.3 * p.run) * (JOY.id !== null && jm > .15 ? clamp(jm * 1.4, .45, 1) : 1);
   if (p.crouch) sp = Math.min(sp, 1.0);   // agachado: más lento
