@@ -1,0 +1,4 @@
+El modo Policía de Zascandealer usa Tiny Strike (https://github.com/guyz/tinystrike),
+de Guy Zyskind, con licencia ISC (ver LICENSE). Modelos de Quaternius (CC0), código gráfico de
+mshumer/Claude-of-Duty (MIT, ver src/gfx/LICENSE) y three.js (MIT, ver vendor/three/LICENSE.txt).
+Cambios para Zascandealer: src/zd-bridge.js, textos en español y arranque directo del operativo.

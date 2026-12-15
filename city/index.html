@@ -44,6 +44,26 @@
 #ub_end .mpn{margin-top:10px;font-size:12px;color:#009ee3;font-weight:600}
 #ub_end .btns{display:flex;gap:8px;margin-top:14px}#ub_end button{flex:1;border:0;border-radius:10px;padding:12px;font:700 14px system-ui,Arial,sans-serif;cursor:pointer}
 #ub_again{background:#000;color:#fff}#ub_close{background:#eee;color:#000}
+#help .pol_app{background:#0b1426;color:#e8eefc;font:400 12px/1.45 system-ui,Arial,sans-serif}
+#help .pol_app .app_bar{background:#0b2a6b}
+#pol_body{padding:10px 10px 16px}
+.pol_card{background:#13203d;border:1px solid #23376a;border-radius:10px;padding:10px 12px;margin:8px 0}
+.pol_card b{color:#fff}.pol_card p{margin:6px 0}.pol_card small{color:#9fb2dd}
+.pol_card.chief{border-color:#f2c230;background:#1c2237}
+.pol_card.op{border-color:#e5484d;background:#2a1520}
+#help .pol_btn{display:block;width:100%;margin-top:8px;padding:9px;border:0;border-radius:8px;background:#f2c230;color:#0b1426;font:800 13px system-ui,Arial;cursor:pointer}
+.pol_badge{display:flex;gap:10px;align-items:center;background:linear-gradient(135deg,#0b2a6b,#13203d);border-radius:12px;padding:10px 12px;margin:6px 0}
+.pol_shield{width:44px;height:48px;display:grid;place-items:center;background:#f2c230;color:#0b2a6b;font:900 22px system-ui;clip-path:polygon(50% 0,100% 15%,92% 70%,50% 100%,8% 70%,0 15%)}
+.pol_badge span{display:block;color:#f2c230;font:800 11px system-ui;letter-spacing:.08em;text-transform:uppercase}.pol_badge b{display:block;font-size:16px;color:#fff}.pol_badge small{display:block;color:#9fb2dd}
+#help .pol_go{display:block;width:100%;margin:10px 0 4px;padding:13px;border:0;border-radius:10px;background:#1e5eff;color:#fff;font:900 14px system-ui,Arial;letter-spacing:.06em;cursor:pointer}
+#help .pol_go.off{background:#e5484d}
+.pol_dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc84;margin-right:6px;animation:polb 1s infinite alternate}
+@keyframes polb{to{background:#1e5eff}}
+.pol_big{font:900 22px system-ui;color:#f2c230;margin:6px 0 2px}.pol_lbl{color:#9fb2dd}
+.pol_note{color:#7d8fb8;font-size:11px;margin:10px 2px 0}
+#raid{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:8999;background:#000}
+#wipe{position:fixed;inset:0;width:100%;height:100%;z-index:9000;pointer-events:none}
+
 #help .ub_app{background:#000;color:#fff;font:400 12px/1.4 system-ui,Arial,sans-serif}
 #help .ub_app .app_bar{background:#000}
 #help .ub_app #ub_body{padding:10px 12px 16px}
@@ -2816,7 +2836,7 @@ function standUp() { const p = PLAYER, s = p.sitting; if (!s) return; s.occ = nu
   for (let r = .6; r < 2.6; r += .25) for (let k = 0; k < 16; k++) { const a = s.yaw + k / 16 * TAU * (k % 2 ? 1 : -1) / 2, x = s.x + Math.sin(a) * r, z = s.z + Math.cos(a) * r; if (!blockedH(x, z, p.y)) { p.x = x; p.z = z; p.y = groundY(x, z); PK.air = false; return } } }
 let PROMPT_LAST = '';
 function updPrompt() {
-  let s = ''; if (PLAYER && !FADE.phase) { const d = nearDoor(); if (d) s = (d.exit ? 'Salir' : 'Entrar: ' + d.name); else if (PLAYER.sitting) s = 'Levantarse'; else if (nearSeat()) s = 'Sentarse' }
+  let s = ''; if (PLAYER && !FADE.phase) { const d = nearDoor(); if (polNearChief()) s = 'Hablar con el jefe de policía'; else if (d) s = (d.exit ? 'Salir' : 'Entrar: ' + d.name); else if (PLAYER.sitting) s = 'Levantarse'; else if (nearSeat()) s = 'Sentarse' }
   if (s && !MOBILE) s = 'E · ' + s;
   if (s !== PROMPT_LAST) { PROMPT_LAST = s; const el = $('prompt'); el.textContent = s; el.hidden = !s }
 }
@@ -3405,20 +3425,22 @@ const SKIN_PICS = {"list":["18_man_in_teal_jacket","01_man_in_peacoat","02_man_i
 const ACH_N = 100;
 const ACHS = { 67: { n: 'Qué carajo', d: 'Mirá un ritual de medianoche hasta el final e interactuá con lo que aparece.' } };   // los demás todavía no existen: se ven bloqueados
 const GREG = '18_man_in_teal_jacket';
-const PROG = { ach: {}, skins: [] };   // ach: {número: fecha} · skins: nombres de personajes desbloqueados
+const PROG = { ach: {}, skins: [], pol: {} };   // ach: {número: fecha} · skins: nombres de personajes desbloqueados
 function progKey() { return uidOk() ? 'cv_prog_' + ONL.user.uid : 'cv_prog_guest' }
-function progLoad() { try { const v = JSON.parse(localStorage.getItem(progKey()) || 'null'); PROG.ach = v && v.ach && typeof v.ach === 'object' ? v.ach : {}; PROG.skins = v && Array.isArray(v.skins) ? v.skins : [] } catch (e) { PROG.ach = {}; PROG.skins = [] } }
+function progLoad() { try { const v = JSON.parse(localStorage.getItem(progKey()) || 'null'); PROG.ach = v && v.ach && typeof v.ach === 'object' ? v.ach : {}; PROG.skins = v && Array.isArray(v.skins) ? v.skins : []; PROG.pol = v && v.pol && typeof v.pol === 'object' ? v.pol : {} } catch (e) { PROG.ach = {}; PROG.skins = []; PROG.pol = {} } }
 function progSave() {
   try { localStorage.setItem(progKey(), JSON.stringify(PROG)) } catch (e) { }
-  if (uidOk()) try { ONL.db.collection('users').doc(ONL.user.uid).set({ prog: { ach: PROG.ach, skins: PROG.skins } }, { merge: true }).catch(() => { }) } catch (e) { }
+  if (uidOk()) try { ONL.db.collection('users').doc(ONL.user.uid).set({ prog: { ach: PROG.ach, skins: PROG.skins, pol: PROG.pol || {} } }, { merge: true }).catch(() => { }) } catch (e) { }
 }
-function progMerge(o) { if (!o) return; if (o.ach && typeof o.ach === 'object') for (const k in o.ach) if (!PROG.ach[k]) PROG.ach[k] = o.ach[k]; if (Array.isArray(o.skins)) for (const n of o.skins) if (!PROG.skins.includes(n)) PROG.skins.push(n) }
+function progMerge(o, add) { if (!o) return;
+  if (o.pol && typeof o.pol === 'object') { if (add) { const p = polD(); p.e = p.e || o.pol.e || 0; for (const k of ['h', 'ops', 'won', 'tot']) p[k] += +o.pol[k] || 0 } else PROG.pol = Object.assign({}, o.pol) }
+  if (o.ach && typeof o.ach === 'object') for (const k in o.ach) if (!PROG.ach[k]) PROG.ach[k] = o.ach[k]; if (Array.isArray(o.skins)) for (const n of o.skins) if (!PROG.skins.includes(n)) PROG.skins.push(n) }
 function progLogin() {   // al iniciar sesión: lo de la cuenta + lo conseguido sin sesión en este dispositivo
-  if (!uidOk()) { progLoad(); skinFix(); return }
+  if (!uidOk()) { progLoad(); skinFix(); polBtn(); polApp(); return }
   progLoad(); progMerge(ONL.me && ONL.me.prog);
   let g = null; try { g = JSON.parse(localStorage.getItem('cv_prog_guest') || 'null') } catch (e) { }
-  if (g) { progMerge(g); try { localStorage.removeItem('cv_prog_guest') } catch (e) { } }
-  progSave(); skinFix(); progRender()
+  if (g) { progMerge(g, true); try { localStorage.removeItem('cv_prog_guest') } catch (e) { } }
+  progSave(); skinFix(); progRender(); polBtn(); polApp()
 }
 // ---- skins
 const SKIN_EXTRA = { gt_elfa: 'Elfa gótica' };
@@ -3676,6 +3698,135 @@ function ritSfx(kind, k = 0) {
   setTimeout(() => out.disconnect(), 9000)
 }
 
+// ================================================================ POLICÍA: el jefe de la comisaría te alista; la app Policía da turnos con operativos en la ciudad.
+// Al llegar a un operativo, barrido de reloj a negro y entrás a la redada en primera persona (Tiny Strike, en city/raid);
+// al terminar te dan puntos de honor, que el jefe te cambia por plata.
+const POL_MAPS = [['harbor', 'el puerto'], ['dustyard', 'el mercado'], ['neon_foundry', 'la fundición'], ['citadel', 'la fortaleza']];
+const POL_TYPES = ['Toma de rehenes', 'Banda atrincherada', 'Amenaza de bomba', 'Célula terrorista', 'Depósito de explosivos', 'Fuga de un búnker'];
+const POL_RANKS = [[0, 'Cadete'], [1, 'Agente'], [3, 'Cabo'], [6, 'Sargento'], [10, 'Oficial'], [15, 'Inspector'], [25, 'Comisario']];
+const POL_PESO = 50;   // cuánto paga el jefe por cada punto de honor
+const POL = { on: false, clk: 0, op: null, next: 0, sum: '', btn: null, chief: false };
+const RAID = { on: false, el: null, op: null, t0: 0 };
+function polD() { const p = PROG.pol || (PROG.pol = {}); for (const k of ['e', 'h', 'ops', 'won', 'tot']) if (!(p[k] >= 0)) p[k] = 0; return p }
+function polRank() { const w = polD().won; let r = POL_RANKS[0][1]; for (const [n, name] of POL_RANKS) if (w >= n) r = name; return r }
+function polChiefPos() { const R = ROOMS.policia0; return R ? [R.ox + 4, R.oz + 12.85] : null }
+function polNearChief() { if (!PLAYER || !INSIDE || INSIDE.int !== 'policia0' || PLAYER.sitting) return false; const c = polChiefPos(); return !!c && Math.hypot(PLAYER.x - c[0], PLAYER.z - c[1]) < 3.4 }
+function polTalk() { if (!polNearChief()) return false; POL.chief = true; if (!PHONE.on) toggleHelp(); phOpen('pol'); polApp(); return true }
+function polBtn() { if (POL.btn) POL.btn.hidden = !polD().e }
+function polEnlist() {
+  const p = polD(); if (p.e) return; p.e = 1; progSave(); polBtn();
+  progPop('🚓', 'Te sumaste a la Policía', 'Ya tenés la app Policía en el celular', 'skin'); polSnd('ok'); polApp()
+}
+function polRedeem() {
+  const p = polD(), n = p.h; if (!n) { toast('No tenés puntos de honor para canjear'); return }
+  p.h = 0; progSave(); mpAdd(n * POL_PESO, 'Policía · canje de ' + n + ' puntos de honor', '🚓'); polSnd('ok');
+  toast('El jefe te dio ' + ubMoney(n * POL_PESO) + ' por tu aporte a la ciudad. Ya está en tu Mercado Pago'); polApp()
+}
+function polSnd(k) {   // sirena corta y sonidos de la app
+  let a; try { AUDIO_CTX = AUDIO_CTX || new AudioContext(); a = AUDIO_CTX; if (a.state === 'suspended') a.resume() } catch (e) { return }
+  const t = a.currentTime, seq = k === 'op' ? [[960, 0], [720, .18], [960, .36], [720, .54]] : k === 'ok' ? [[660, 0], [990, .1]] : [[520, 0], [390, .14]];
+  for (const [f, d] of seq) { const o = a.createOscillator(), g = a.createGain(); o.type = k === 'op' ? 'square' : 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(k === 'op' ? .04 : .06, t + d + .01); g.gain.exponentialRampToValueAtTime(.001, t + d + .17); o.connect(g); g.connect(a.destination); o.start(t + d); o.stop(t + d + .2) }
+}
+function polStart() {
+  if (!polD().e) return; if (UB.on) { toast('Terminá el turno de Uber primero'); return } if (DEATH.on) return;
+  Object.assign(POL, { on: true, clk: 0, op: null, next: 4 + Math.random() * 4, sum: '' }); polSnd('ok'); toast('Arrancaste tu turno. Esperá el próximo operativo'); polApp()
+}
+function polEnd(why) {
+  if (!POL.on) return; POL.on = false; if (POL.op && GM.dest && GM.dest.pol) { GM.dest = null; GPS.path = null } POL.op = null; polSnd('off'); if (why) toast(why); polApp()
+}
+function polNewOp() {
+  const me = gmMe(), D = ubDest(me[0], me[1], { d0: 250, d1: 900 }); if (!D) { POL.next = 5; return }
+  const [map, place] = POL_MAPS[Math.floor(Math.random() * POL_MAPS.length)], type = POL_TYPES[Math.floor(Math.random() * POL_TYPES.length)];
+  const lvl = Math.min(3, 1 + Math.floor(polD().won / 4) + (Math.random() < .3 ? 1 : 0));   // a más experiencia, operativos más duros
+  POL.op = { type, map, place, x: D.x, z: D.z, calle: D.n, r: lvl >= 3 ? 3 : 2, b: 2 + lvl };
+  GM.dest = { n: '🚨 ' + type, x: D.x, z: D.z, k: 'p', pol: 1 }; GPS.path = null; GM.follow = true; try { gpsUpdate(0) } catch (e) { }
+  polSnd('op'); toast('🚨 Operativo: ' + type + ' en ' + D.n + '. Seguí el GPS hasta las luces'); phBadge('ph_pol_b', 1); polApp()
+}
+function polUpd(dt) {
+  if (!POL.on || RAID.on) return; POL.clk += dt;
+  if (POL.chief && !polNearChief()) { POL.chief = false; polApp() }
+  if (DEATH.on) { polEnd('Se terminó tu turno'); return }
+  const op = POL.op;
+  if (!op) { POL.next -= dt; if (POL.next <= 0) polNewOp(); return }
+  if (!UB.on && (!GM.dest || !GM.dest.pol)) GM.dest = { n: '🚨 ' + op.type, x: op.x, z: op.z, k: 'p', pol: 1 };   // el destino vuelve si lo borraste
+  const d = Math.hypot(PLAYER.x - op.x, PLAYER.z - op.z) - (DRV.car ? 2 : 0);
+  if (d < 16 && !INSIDE && !FADE.phase && (!DRV.car || Math.abs(DRV.sp) < 4)) raidStart(op)
+}
+// luces del operativo: columna que alterna azul y rojo
+function drawPolice() { const op = POL.on && POL.op; if (!op || INSIDE || RAID.on) return; const blue = Math.floor(SIMT * 3) % 2; drawBeam(op.x, groundY(op.x, op.z), op.z, 1.4, 45, blue ? [.3, .55, 2.8] : [2.8, .15, .2]) }
+// ---- barrido de reloj (como en Star Wars): cubre o descubre la pantalla girando desde las 12
+function clockWipe(cover, ms, done) {
+  let c = $('wipe'); if (!c) { c = document.createElement('canvas'); c.id = 'wipe'; document.body.appendChild(c) }
+  const W = c.width = innerWidth, H = c.height = innerHeight, g = c.getContext('2d'), cx = W / 2, cy = H / 2, R = Math.hypot(W, H), a0 = -Math.PI / 2, t0 = performance.now(); c.hidden = false;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / ms); g.clearRect(0, 0, W, H); g.fillStyle = '#000'; g.beginPath(); g.moveTo(cx, cy);
+    if (cover) g.arc(cx, cy, R, a0, a0 + k * TAU); else g.arc(cx, cy, R, a0 + k * TAU, a0 + TAU); g.closePath(); g.fill();
+    if (k < 1) requestAnimationFrame(step); else { if (!cover) c.hidden = true; if (done) done() }
+  };
+  requestAnimationFrame(step)
+}
+// ---- la redada: Tiny Strike en un marco encima de la ciudad (la ciudad queda en pausa)
+function raidStart(op) {
+  if (RAID.on) return; RAID.on = 1; RAID.op = op; RAID.t0 = performance.now(); phBadge('ph_pol_b', 0);
+  if (PHONE.on) toggleHelp(); if (document.pointerLockElement) document.exitPointerLock(); if (GM.dest && GM.dest.pol) { GM.dest = null; GPS.path = null }
+  clockWipe(true, 650, () => {
+    RAID.on = 2; try { if (AUDIO_CTX) AUDIO_CTX.suspend() } catch (e) { }
+    const f = document.createElement('iframe'); f.id = 'raid'; f.allow = 'autoplay; fullscreen; pointer-lock'; f.setAttribute('allowfullscreen', '');
+    f.src = 'raid/index.html?zd&map=' + op.map + '&r=' + op.r + '&b=' + op.b + '&n=' + encodeURIComponent(op.type + ' en ' + op.place);
+    document.body.appendChild(f); RAID.el = f; setTimeout(() => { try { f.focus() } catch (e) { } clockWipe(false, 650) }, 250)
+  })
+}
+function raidEnd(res) {
+  if (RAID.on !== 2) return; RAID.on = 3;
+  clockWipe(true, 650, () => {
+    if (RAID.el) { RAID.el.remove(); RAID.el = null } try { if (AUDIO_CTX) AUDIO_CTX.resume() } catch (e) { } try { window.focus() } catch (e) { }
+    RAID.on = 0; last = 0; const op = RAID.op; RAID.op = null; POL.op = null; POL.next = 18 + Math.random() * 20;
+    const p = polD(); let pts = 0, txt;
+    if (res.type === 'end') {
+      pts = (res.win ? 60 + 10 * (res.rounds || 0) : 10) + 15 * (res.kills || 0) + 10 * (res.hs || 0) + 30 * (res.defuse || 0);
+      p.tot++; if (res.win) p.won++; txt = res.win ? '¡Operativo cumplido!' : 'El operativo salió mal';
+    } else txt = 'Abandonaste el operativo';
+    p.h += pts; p.ops++; progSave();
+    POL.sum = '<div class="pol_card"><b>' + txt + '</b> ' + escH(op.type) + ' en ' + escH(op.place) + '.<div class="pol_big">+' + pts + ' puntos de honor</div><div class="pol_lbl">' +
+      (res.kills || 0) + ' abatidos · ' + (res.hs || 0) + ' en la cabeza' + (res.defuse ? ' · bomba desactivada' : '') + ' · ' + (res.deaths || 0) + (res.deaths === 1 ? ' caída' : ' caídas') + '</div></div>';
+    setTimeout(() => clockWipe(false, 650, () => { if (pts) progPop('🚓', txt, '+' + pts + ' puntos de honor · ' + polRank(), res.win ? 'ach' : 'skin'); if (!PHONE.on) toggleHelp(); phOpen('pol'); polApp() }), 120)
+  })
+}
+addEventListener('message', e => { const m = e.data; if (!m || !m.zd || !RAID.el || e.source !== RAID.el.contentWindow) return; if (m.type === 'end' || m.type === 'quit') raidEnd(m) });
+// ---- app Policía
+function polIcon() {   // pixel art 18x18: escudo con estrella
+  const c = document.createElement('canvas'); c.width = c.height = 18; const g = c.getContext('2d');
+  g.fillStyle = '#0b2a6b'; g.fillRect(0, 0, 18, 18); g.fillStyle = '#f2c230'; g.fillRect(4, 3, 10, 9); g.fillRect(5, 12, 8, 2); g.fillRect(7, 14, 4, 1); g.fillRect(3, 4, 12, 7);
+  g.fillStyle = '#0b2a6b'; for (const [x, y, w, h] of [[8, 5, 2, 6], [6, 7, 6, 2], [7, 6, 4, 4]]) g.fillRect(x, y, w, h); g.fillStyle = '#ffffff'; g.fillRect(8, 7, 2, 2); return c.toDataURL()
+}
+function polApp() {
+  const b = $('pol_body'); if (!b) return; const p = polD(), near = polNearChief(), op = POL.op;
+  let h = '';
+  if (near || POL.chief) h += '<div class="pol_card chief"><b>👮 Jefe de policía</b><p>' + (!p.e
+    ? 'La ciudad necesita gente valiente. Si te sumás a la fuerza vas a poder hacer turnos y meterte en operativos contra terroristas en cualquier punto de Mar del Plata. Cada operativo te da puntos de honor, y yo te los cambio por plata.'
+    : p.h ? 'Buen trabajo, ' + polRank().toLowerCase() + '. Tenés <b>' + p.h + ' puntos de honor</b>: te los cambio por <b>' + ubMoney(p.h * POL_PESO) + '</b> por tu aporte a la ciudad.' : 'Todavía no tenés puntos de honor para canjear. Salí a patrullar.') + '</p>' +
+    (!p.e ? '<button class="pol_btn" id="pol_enl">Alistarme</button>' : p.h ? '<button class="pol_btn" id="pol_red">Canjear ' + p.h + ' puntos</button>' : '') + '</div>';
+  if (!p.e) { b.innerHTML = h || '<div class="pol_card"><b>Todavía no sos policía.</b> Andá a la comisaría y hablá con el jefe.</div>'; polWire(); return }
+  h += '<div class="pol_badge"><div class="pol_shield">★</div><div><span>' + polRank() + '</span><b>' + p.h + ' puntos de honor</b><small>' + p.won + ' operativos cumplidos de ' + p.tot + '</small></div></div>';
+  h += '<button class="pol_go' + (POL.on ? ' off' : '') + '" id="pol_go">' + (POL.on ? 'TERMINAR TURNO' : 'ARRANCAR TURNO') + '</button>';
+  if (POL.on) h += op
+    ? '<div class="pol_card op"><b>🚨 ' + escH(op.type) + '</b><p>' + escH(op.calle) + ' · a ' + Math.round(Math.hypot(PLAYER.x - op.x, PLAYER.z - op.z)) + ' m<br>Escenario: ' + escH(op.place) + ' · ' + (op.b + 1) + ' terroristas · ganás con ' + op.r + ' rondas</p><small>Seguí el GPS hasta las luces azules y rojas.</small></div>'
+    : '<div class="pol_card"><b><span class="pol_dot"></span>En turno · ' + ubTime(POL.clk) + '</b><p>Esperando el próximo operativo…</p></div>';
+  if (POL.sum) h += POL.sum;
+  h += '<p class="pol_note">Los puntos de honor se canjean por plata hablando con el jefe en la comisaría (1 punto = ' + ubMoney(POL_PESO) + '). En la redada: WASD y mouse, R recarga, B compra, E desactiva la bomba.</p>';
+  b.innerHTML = h; polWire()
+}
+function polWire() {
+  const e = $('pol_enl'); if (e) e.onclick = polEnlist; const r = $('pol_red'); if (r) r.onclick = polRedeem;
+  const g = $('pol_go'); if (g) g.onclick = () => { if (POL.on) polEnd('Terminaste tu turno'); else polStart() }
+}
+function initPolice() {
+  const v = document.createElement('div'); v.id = 'ph_pol'; v.dataset.v = 'pol'; v.hidden = true; v.className = 'ph_view pol_app';
+  v.innerHTML = '<div class="app_bar"><button class="app_back">‹</button><b>Policía</b></div><div id="pol_body"></div>'; $('ph_scr').appendChild(v);
+  v.querySelector('.app_back').onclick = () => { POL.chief = false; phOpen(false) };
+  POL.btn = phAddApp('ph_pol_b', polIcon(), 'Policía', () => { phOpen('pol'); polApp() }); polBtn(); polApp()
+}
+
 // ================================================================ MERCADO PAGO: billetera del jugador (en la cuenta de Google si hay sesión, si no en este dispositivo)
 const MP = { bal: 0, mov: [], unread: 0 };
 function mpKey() { return uidOk() ? 'cv_mp_' + ONL.user.uid : 'cv_mp_guest' }
@@ -3810,6 +3961,7 @@ function ubCurb(D, px, pz) {   // mueve el destino al carril de la vereda, del l
   return best ? { n: D.n, x: best[0], z: best[1] } : D
 }
 function ubStart() {
+  if (POL.on) { toast('Terminá el turno policial primero'); return }
   if (!ubCan()) { toast('Subite a un auto para conectarte'); return }
   UB.sum = ''; Object.assign(UB, { on: true, clk: 0, cash: 0, tips: 0, trips: 0, rate: [], ride: null, combo: 0, comboT: -9, drift: 0, turbo: 0, spawnT: 0, lastHit: -9, tick: -1 }); UB.wait.length = 0; UB.nm.clear();
   $('ub_end').hidden = true; if (PHONE.on) toggleHelp(); $('ub_hud').hidden = false; UB.hudHid = false;
@@ -4277,7 +4429,7 @@ function render() {
     pushInst(PLAYER.x, y, PLAYER.z, 0, .04, .03, .02, k * 1.35); { const C = MKC[SET.mc] || MKC.y; pushInst(PLAYER.x, y, PLAYER.z, 0, C[0], C[1], C[2], k) }
     gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferSubData(gl.ARRAY_BUFFER, o * 32, instData, o * 8, 16); drawInst([[o, 2]], () => LIB.marker, p); gl.enable(gl.DEPTH_TEST)
   }
-  drawUberMarkers(); drawRitual();
+  drawUberMarkers(); drawRitual(); drawPolice();
   gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST);
   // (c) contorno
   gl.bindFramebuffer(gl.FRAMEBUFFER, FBO.f); gl.viewport(0, 0, rtW, rtH);
@@ -4429,7 +4581,7 @@ function syncSet() { fillChars(); $('sres').value = SET.res; $('sspd').value = S
 function fmtH(h) { const m = Math.floor(h * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') }
 function setTab(t) { for (const k of ['ctl', 'set']) { $('t_' + k).classList.toggle('on', k === t); $('p_' + k).hidden = k !== t } }
 const TDRV = { l: 0, r: 0, g: 0, b: 0 };
-function updBtn() { const dp = $('dpad'); if (dp) { const on = MOBILE && !!DRV.car; dp.hidden = !on; document.body.classList.toggle('driving', on); if (!on) TDRV.l = TDRV.r = TDRV.g = TDRV.b = 0 } const lb = $('bl'); if (lb) { lb.hidden = !(MOBILE && DRV.car && !DRV.car.boat); lb.textContent = DRV.car && litCar(DRV.car) ? 'Luces: sí' : 'Luces: no' } const b = $('be'); if (!b || !PLAYER) return; const rt = ritNear(), dr = !DRV.car && !rt && nearDoor(), st = !DRV.car && !dr && !rt && (PLAYER.sitting || nearSeat()), near = DRV.car || rt || dr || st || nearestCar(); b.hidden = !near || !MOBILE; b.textContent = DRV.car ? 'Bajar (E)' : rt ? 'Interactuar' : dr ? (dr.exit ? 'Salir' : 'Entrar') : st ? (PLAYER.sitting ? 'Levantarse' : 'Sentarse') : 'Subir (E)'; const j = $('bj'); if (j) j.textContent = DRV.car ? 'Freno' : 'Saltar' }
+function updBtn() { const dp = $('dpad'); if (dp) { const on = MOBILE && !!DRV.car; dp.hidden = !on; document.body.classList.toggle('driving', on); if (!on) TDRV.l = TDRV.r = TDRV.g = TDRV.b = 0 } const lb = $('bl'); if (lb) { lb.hidden = !(MOBILE && DRV.car && !DRV.car.boat); lb.textContent = DRV.car && litCar(DRV.car) ? 'Luces: sí' : 'Luces: no' } const b = $('be'); if (!b || !PLAYER) return; const rt = ritNear() || polNearChief(), dr = !DRV.car && !rt && nearDoor(), st = !DRV.car && !dr && !rt && (PLAYER.sitting || nearSeat()), near = DRV.car || rt || dr || st || nearestCar(); b.hidden = !near || !MOBILE; b.textContent = DRV.car ? 'Bajar (E)' : rt ? (polNearChief() ? 'Hablar' : 'Interactuar') : dr ? (dr.exit ? 'Salir' : 'Entrar') : st ? (PLAYER.sitting ? 'Levantarse' : 'Sentarse') : 'Subir (E)'; const j = $('bj'); if (j) j.textContent = DRV.car ? 'Freno' : 'Saltar' }
 function waterFor(c, x, z) { return c.wy === LAG.y ? inLag(x, z, .95) && !PIER.some(r => x > r[0] - .6 && x < r[2] + .6 && z > r[1] - .6 && z < r[3] + .6) : x > XB && isWater(x, z) }
 function boatHit(x, z, c) { for (const b of BOATS) if (b !== c && Math.hypot(b.x - x, b.z - z) < 1.8) return true; for (const b of NPCBOATS) if (Math.hypot(b.x - x, b.z - z) < 4) return true; return false }
 function propBlock(x, z, r) {   // objetos fijos (bolardos, hidrantes) y pesados a baja velocidad frenan al auto
@@ -4580,7 +4732,7 @@ function pickPlayer() {
 }
 
 // ---------------------------------------------------------------- controles: arrastrar = rotar, 2 dedos/derecho = mover, rueda/pellizco = zoom
-const keys = {}; addEventListener('keydown', e => { if (e.code === 'F3' && !e.repeat) { e.preventDefault(); DBG = !DBG; return } if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range') return; keys[e.code] = true; if (e.code === 'KeyR' && !e.repeat && DEATH.on) { respawnPlayer(); return } if (e.code === 'KeyV' && !e.repeat) { setMode(0); CAM.pitch = DEFCAM.pitch; CAM.vh = DEFCAM.vh; CAM.pT = null; CAM.yawV = 0 } if (e.code === 'KeyE' && !e.repeat && PLAYER && !PHOTO.on && !DEATH.on) { DRV.car ? exitCar() : PLAYER.sitting ? standUp() : (ritTalk() || useDoor() || sitDown() || enterCar()) } if (e.code === 'KeyL' && !e.repeat && !PHOTO.on) toggleLights();  if (e.code === 'KeyK' && !e.repeat) { SET.mk = !SET.mk; saveSet(); if ($('smk')) $('smk').checked = SET.mk } if (e.code === 'KeyC' && !e.repeat && !PHOTO.on) toggleHelp(); if (e.code === 'KeyH' && !e.repeat) { if (PHOTO.on) $('photo').classList.toggle('min') }  if (PHOTO.on && e.code === 'Enter') PHOTO.snap = 1;  if (e.code === 'Escape') { if (PHOTO.on) togglePhoto(); if (MAPV.open) toggleMap(); $('help').hidden = true } if (MAPV.open && (e.code === 'Equal' || e.code === 'NumpadAdd')) { MAPV.z = Math.min(8, MAPV.z * 1.6); drawMap() } if (MAPV.open && (e.code === 'Minus' || e.code === 'NumpadSubtract')) { MAPV.z = Math.max(1, MAPV.z / 1.6); drawMap() } if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyR' && !e.repeat && CAM.mode !== 2) setMode(CAM.mode) }); addEventListener('keyup', e => { keys[e.code] = false }); addEventListener('blur', () => { for (const k in keys) keys[k] = false });
+const keys = {}; addEventListener('keydown', e => { if (e.code === 'F3' && !e.repeat) { e.preventDefault(); DBG = !DBG; return } if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range') return; keys[e.code] = true; if (e.code === 'KeyR' && !e.repeat && DEATH.on) { respawnPlayer(); return } if (e.code === 'KeyV' && !e.repeat) { setMode(0); CAM.pitch = DEFCAM.pitch; CAM.vh = DEFCAM.vh; CAM.pT = null; CAM.yawV = 0 } if (e.code === 'KeyE' && !e.repeat && PLAYER && !PHOTO.on && !DEATH.on) { DRV.car ? exitCar() : PLAYER.sitting ? standUp() : (ritTalk() || polTalk() || useDoor() || sitDown() || enterCar()) } if (e.code === 'KeyL' && !e.repeat && !PHOTO.on) toggleLights();  if (e.code === 'KeyK' && !e.repeat) { SET.mk = !SET.mk; saveSet(); if ($('smk')) $('smk').checked = SET.mk } if (e.code === 'KeyC' && !e.repeat && !PHOTO.on) toggleHelp(); if (e.code === 'KeyH' && !e.repeat) { if (PHOTO.on) $('photo').classList.toggle('min') }  if (PHOTO.on && e.code === 'Enter') PHOTO.snap = 1;  if (e.code === 'Escape') { if (PHOTO.on) togglePhoto(); if (MAPV.open) toggleMap(); $('help').hidden = true } if (MAPV.open && (e.code === 'Equal' || e.code === 'NumpadAdd')) { MAPV.z = Math.min(8, MAPV.z * 1.6); drawMap() } if (MAPV.open && (e.code === 'Minus' || e.code === 'NumpadSubtract')) { MAPV.z = Math.max(1, MAPV.z / 1.6); drawMap() } if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyR' && !e.repeat && CAM.mode !== 2) setMode(CAM.mode) }); addEventListener('keyup', e => { keys[e.code] = false }); addEventListener('blur', () => { for (const k in keys) keys[k] = false });
 const drag = { on: false, pts: new Map(), mode: '', lx: 0, ly: 0, ld: 0, la: 0, mx: 0, my: 0, lastTap: 0, moved: 0 };
 function groundAt(sx, sy) {   // pantalla (px CSS) -> punto del suelo
   const nx = (sx / SW) * 2 - 1, ny = 1 - (sy / SH) * 2, w = CAMS.hw - CAMS.texel, h = CAMS.hh - CAMS.texel;
@@ -4659,7 +4811,7 @@ function dbgUpdate() {
   $('dbg').textContent = 'x ' + PLAYER.x.toFixed(2) + '  z ' + PLAYER.z.toFixed(2) + '\npies y ' + PLAYER.y.toFixed(3) + '\ngroundY ' + groundY(PLAYER.x, PLAYER.z).toFixed(3) + '\nroofTop ' + roofTop(PLAYER.x, PLAYER.z).toFixed(3) + '\nair ' + PK.air + '  dead ' + DEATH.on;
 }
 function frame(now) {
-  requestAnimationFrame(frame); dbgUpdate(); updMaps(frameDt || 0);
+  requestAnimationFrame(frame); if (RAID.on >= 2) { last = 0; return } dbgUpdate(); updMaps(frameDt || 0);
   const dt = Math.min((now - (last || now)) / 1000, .05); last = now; frameDt = dt || frameDt;
   // resolución dinámica: si los cuadros tardan, los píxeles lógicos se agrandan un poco (y vuelven cuando sobra)
   frame.acc = (frame.acc || 0) * .97 + dt * .03; frame.t = (frame.t || 0) + dt;
@@ -4669,7 +4821,7 @@ function frame(now) {
     SIMT += dt; GTIME += dt * SET.speed; const n = Math.ceil(dt / (1 / 60)), h = dt / Math.max(1, n);
     if (!NETCLI()) for (let i = 0; i < n; i++) updCars(h);
     updDayNight(); frame.ct = (frame.ct || 0) + dt; if (frame.ct > .5) { frame.ct = 0; updCrowd() }
-    updPeds(dt); updPlayer(dt); ubUpd(dt); ritUpdate(dt); updWorld(dt, CAM.tx, CAM.tz); updInteriors(dt); updDoorWalkers(dt); updProps(dt); updCam(dt); pickLamps(); pickCarLights(); updCompass(); updPrompt(); updBars(); updNet(dt); camTick(dt); autoSaveTick(dt); if (!embShown() || (FRAMES & 3) === 0) render(); camAfterRender(); FRAMES++
+    updPeds(dt); updPlayer(dt); ubUpd(dt); polUpd(dt); ritUpdate(dt); updWorld(dt, CAM.tx, CAM.tz); updInteriors(dt); updDoorWalkers(dt); updProps(dt); updCam(dt); pickLamps(); pickCarLights(); updCompass(); updPrompt(); updBars(); updNet(dt); camTick(dt); autoSaveTick(dt); if (!embShown() || (FRAMES & 3) === 0) render(); camAfterRender(); FRAMES++
   } catch (err) { if (!frame.err) { frame.err = 1; console.error(err); $('msg').textContent = 'Error: ' + err.message; $('msg').hidden = false } }
 }
 async function boot() {
@@ -4697,7 +4849,7 @@ async function boot() {
   FISHERS.forEach(f => PEDS.push(mkPed({ fixed: 1, x: f.x, z: f.z, y: f.y, yaw: f.yaw, ch: f.ch, ph: 0, walk: 0, pose: f.pose !== undefined ? f.pose : f.rod ? (rnd() < .3 ? AL(CL.rail) : 0) : AL(pick([CL.talk, CL.talk, CL.phone, CL.fold, CL.no])) })));
   initDoorWalkers(MOBILE ? 8 : 14); WPEDS.forEach(w => { w.p = mkPed({ fixed: 1, x: w.x, z: w.z, y: groundY(w.x, w.z), yaw: 0, ch: w.ch, ph: 0, walk: 0 }); PEDS.push(w.p) }); seed = 7774; initHwy(MOBILE ? 10 : 18); netInitLists();
   CAM.mode = 0; CAM.pT = null; setMode(0); CAM.pitch = MODES[0].pitch; CAM.vh = MODES[0].vh;
- $('be').onclick = () => { DRV.car ? exitCar() : PLAYER.sitting ? standUp() : (ritTalk() || useDoor() || sitDown() || enterCar()) };
+ $('be').onclick = () => { DRV.car ? exitCar() : PLAYER.sitting ? standUp() : (ritTalk() || polTalk() || useDoor() || sitDown() || enterCar()) };
   for (const [id, k] of [['dl', 'l'], ['dr', 'r'], ['dg', 'g'], ['db', 'b']]) { const el = $(id); el.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); TDRV[k] = 1; el.classList.add('on'); try { el.setPointerCapture(e.pointerId) } catch (_) { } }; el.onpointerup = el.onpointercancel = el.onlostpointercapture = () => { TDRV[k] = 0; el.classList.remove('on') } } $('bl').onclick = e => { e.stopPropagation(); toggleLights() };
   $('bh').onclick = e => { e.stopPropagation(); toggleHelp() }; $('help').onclick = e => { if (e.target.id === 'hx') toggleHelp() };
   $('dead_r').onclick = respawnPlayer; $('t_ctl').onclick = () => setTab('ctl'); $('t_set').onclick = () => setTab('set'); initNet(); initPhone(); if (window.agorDesktop) { $('dsk').hidden = false; $('dfs').onclick = () => agorDesktop.toggleFullscreen(); $('dq').onclick = () => agorDesktop.quit() }
@@ -4789,7 +4941,7 @@ function initPhone() {
   cv.addEventListener('pointermove', e => { const d = WALL.drag; if (!d) return; const k = WCW / cv.getBoundingClientRect().width, s = wallS(); WALL.cx = d.cx - (e.clientX - d.x) * k / s; WALL.cy = d.cy - (e.clientY - d.y) * k / s; wallDraw() });
   cv.addEventListener('pointerup', () => { WALL.drag = null }); cv.addEventListener('pointercancel', () => { WALL.drag = null });
   $('wz').oninput = e => { WALL.z = +e.target.value; if (WALL.img) wallDraw() };
-  setInterval(phTime, 500); phTime(); wallLoad(); initMusic(); initMaps(); initWhatsApp(); initCamera(); initAccount(); initMP(); initUber(); initEmbeds(); phOpen(false)
+  setInterval(phTime, 500); phTime(); wallLoad(); initMusic(); initMaps(); initWhatsApp(); initCamera(); initAccount(); initMP(); initUber(); initPolice(); initEmbeds(); phOpen(false)
 }
 
 // ---- app Música del celular: pistas generadas dentro del juego + mp3/ogg/wav propios (guardados en IndexedDB) ----
