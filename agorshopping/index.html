@@ -137,7 +137,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
 .deco svg{width:100%;height:100%}
 .d1{width:44px;height:44px;top:22px;right:9%;animation:float 6s ease-in-out infinite}
 .d2{width:30px;height:30px;top:64%;right:10%;opacity:.35;animation:float 7s ease-in-out infinite .8s}
-.d3{width:64px;height:64px;bottom:-14px;right:4%;opacity:.3;animation:spin 30s linear infinite}
+.d3{width:64px;height:64px;bottom:-14px;right:4%;opacity:.3;animation:float 8s ease-in-out infinite .4s}
 .d4{width:22px;height:22px;top:12%;right:26%;opacity:.4;animation:float 5s ease-in-out infinite 1.4s}
 @keyframes float{50%{transform:translateY(-8px) rotate(6deg)}}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -973,7 +973,7 @@ function renderBrand(){
 }
 function renderHero(){
   const C=S.config,img=safeUrl(C.tapaImagen);
-  const deco='<span class="deco d1">'+ICON.spark+'</span><span class="deco d2">'+ICON.heart+'</span><span class="deco d3">'+ICON.flower+'</span><span class="deco d4">'+ICON.star+'</span>';
+  const deco='<span class="deco d1">'+ICON.spark+'</span><span class="deco d2">'+ICON.heart+'</span><span class="deco d3">'+ICON.bag+'</span><span class="deco d4">'+ICON.star+'</span>';
   $('#hero').innerHTML='<div class="hero'+(img?' has-img':'')+'">'+(img?'<div class="hero-img" style="'+esc('background-image:url('+cssUrl(img)+')')+'"></div>':'')+
     '<div class="hero-tx">'+(norm(C.tagline)?'<span class="kicker">'+ICON.spark+esc(C.tagline)+'</span>':'')+
     '<h1>'+esc(norm(C.title)||'AgorShopping')+'</h1>'+(norm(C.heroText)?'<p>'+esc(C.heroText)+'</p>':'')+
@@ -1007,7 +1007,7 @@ function renderGrid(){
   const g=$('#grid');
   if(!S.loaded){g.innerHTML=Array.from({length:6},()=>'<div class="pc sk"><div class="pimg"></div><div class="pinfo"><span></span><span></span></div></div>').join('');return}
   const list=S.productos.filter(p=>!S.cat||norm(p.categoria)===S.cat);
-  g.innerHTML=list.length?list.map(cardHtml).join(''):'<div class="empty">'+ICON.flower+'<b>Estamos armando la colección</b><span>Todavía no hay nada por acá ♡ Volvé prontito.</span></div>';
+  g.innerHTML=list.length?list.map(cardHtml).join(''):'<div class="empty">'+ICON.bag+'<b>Estamos armando la colección</b><span>Todavía no hay nada por acá ♡ Volvé prontito.</span></div>';
 }
 let rbT=0;
 function scheduleRender(){clearTimeout(rbT);rbT=setTimeout(()=>{renderChips();renderGrid()},40)}
@@ -1785,7 +1785,7 @@ function renderStockList(force){
             (open?'<div class="vlist">'+Object.keys(vmap).map(k=>'<div class="vline" data-vk="'+esc(k)+'"><span class="vn">'+esc(varLabel(k))+'</span>'+ctrls(vmap[k],'<button class="sb soft" data-rep>Reponer</button>')+'</div>').join('')+'</div>':'')
           :ctrls(t,'<button class="sb soft" data-rep>Reponer</button><button class="sb soft" data-ago>Agotar</button><button class="sb soft" data-hist>'+ICON.clock+' Historial</button>'))+
         (gs?'<label class="sw sm"><input type="checkbox" data-vtog'+(vm?' checked':'')+'><span></span>Controlar stock por talle y color</label>':'')+
-        '</div>'}).join(''):'<div class="empty sm">'+ICON.flower+'<b>No hay productos con ese filtro</b></div>');
+        '</div>'}).join(''):'<div class="empty sm">'+ICON.bag+'<b>No hay productos con ese filtro</b></div>');
   renderLote();
 }
 function renderLote(){
