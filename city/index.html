@@ -895,7 +895,7 @@ const LAMPS = [], SIGS = [], TREES_AT = [], PARKED = [], BRECTS = [], ESC = [];
 // objetos con física simple (se pueden derribar)
 const PTYPES = [{ n: 'prop_cone', r: .3, m: .3, lift: .26 }, { n: 'prop_bin', r: .34, m: .9, lift: .3 }, { n: 'prop_dump', r: 1.05, m: 7, lift: .7 }, { n: 'prop_mail', r: .3, m: 3, lift: .22 }, { n: 'prop_box', r: .38, m: .4, lift: .3 }, { n: 'Prop_Bollard', r: .16, m: 1e9, lift: 0 }, { n: 'hydrant', r: .3, m: 1e9, lift: 0 }];
 const PROPS = [];
-function addProp(t, x, z, yaw = rr(0, TAU)) { PROPS.push({ t, x, z, y: 0, yaw, fy: 0, tl: 0, av: 0, vx: 0, vz: 0, vy: 0, py: 0, rest: 1 }) }
+function addProp(t, x, z, yaw = rr(0, TAU)) { PROPS.push(mkProp({ t, x, z, y: 0, yaw, fy: 0, tl: 0, av: 0, vx: 0, vz: 0, vy: 0, py: 0, rest: 1 })) }
 // colisiones estáticas: círculos (árboles, postes, bancos, fuentes) y rectángulos (edificios) en una grilla hash de 10 m
 const SOLID_R = { tree: .32, pine: .3, lamp: .14, sigpole: .14, planter: .95, bench: .85, fountain: 2.7, monument: 2.3, umb: .12, Prop_Planter_Single: 1, hydrant: .3 };
 const SOL = new Map(), sKey = (i, j) => i * 100003 + j;
@@ -1333,7 +1333,7 @@ function genWorld() {
   for (let x = -40; x > RX1 + 10; x -= 60) at('via', x, RAILZ, -Math.PI / 2, { y: GY + .02 });
   for (const xs of [-60, RX1 + 30]) { const t = PM(); t.box(xs - 20, GY, RAILZ + 1.8, xs + 20, .6, RAILZ + 5, MAT.MI_Concrete); t.done('anden' + xs); placeAbs('anden' + xs); at('garita', xs, RAILZ + 4, Math.PI); addRectSolid([xs - 20, RAILZ + 1.8, xs + 20, RAILZ + 5]) }
   for (const [n, r] of [['R_train_locomotive', 1.5], ['R_train_tender_coal', 1.4], ['R_train_wagon', 1.4], ['R_train_wagon', 1.4], ['R_train_wagon', 1.4]]) {
-    const ti = PTYPES.length; PTYPES.push({ n, r, m: 1e9, lift: 0, train: 1 }); const q = { t: ti, x: 0, z: RAILZ, y: GY + .3, yaw: Math.PI / 2, fy: 0, tl: 0, av: 0, vx: 0, vz: 0, vy: 0, py: 0, rest: 1 };
+    const ti = PTYPES.length; PTYPES.push({ n, r, m: 1e9, lift: 0, train: 1 }); const q = mkProp({ t: ti, x: 0, z: RAILZ, y: GY + .3, yaw: Math.PI / 2, fy: 0, tl: 0, av: 0, vx: 0, vz: 0, vy: 0, py: 0, rest: 1 });
     PROPS.push(q); TRAIN.cars.push(q)
   }
   TRAIN.x = RX1 + 60; TRAIN.dir = 1;
@@ -1455,7 +1455,7 @@ function dirtRoad(x0, z0, x1, z1, w) {
 }
 function parkAt(x, z, yaw, mi) { mi = mi === undefined ? ri(0, META.cars.length - 1) : mi; if (META.cars[mi].n === 'Car6') mi = 0; const md = META.cars[mi]; PARKED.push({ mi, layer: pick(md.layers), len: md.len, x, z, y: groundYW(x, z), yaw }) }
 function ptype(n, r, m, extra) { let i = PTYPES.findIndex(t => t.n === n && t.m === m); if (i < 0) { i = PTYPES.length; PTYPES.push(Object.assign({ n, r, m, lift: 0 }, extra || {})) } return i }
-function mkq(t, x, z, yaw = rr(0, TAU)) { const q = { t, x, z, y: 0, yaw, fy: 0, tl: 0, av: 0, vx: 0, vz: 0, vy: 0, py: 0, rest: 1 }; PROPS.push(q); return q }
+function mkq(t, x, z, yaw = rr(0, TAU)) { const q = mkProp({ t, x, z, y: 0, yaw, fy: 0, tl: 0, av: 0, vx: 0, vz: 0, vy: 0, py: 0, rest: 1 }); PROPS.push(q); return q }
 function boat(kind, x, z, yaw, wy) { const L = kind === 'bote' ? 4.2 : 6.2, q = mkq(ptype(kind, L * .3, 1e9, { boat: 1 }), x, z, yaw); q.y = wy; q.wy = wy; q.boat = 1; q.len = L; q.kind = kind; BOATS.push(q); return q }
 const ANI_MASS = { farm: 300, wild: 40, town: 15, bird: .3, duck: .5, seal: 120 };
 function animal(n, x, z, kind, box) {
@@ -1945,25 +1945,27 @@ function canGo(c, toEnd) {
   return exitFree(cn, c)
 }
 function commit(c) { c.committed = true; for (const cw of c.next.cws) cw.cars++ }
+const LDR_ = [.5, .5];
+function LDP(g, v) { LDR_[0] = g; LDR_[1] = v; return LDR_ }
 function leaderOf(c) {
   if (c.lane) {
     const L = c.lane, i = L.cars.indexOf(c);
-    if (i > 0) { const q = L.cars[i - 1]; return [q.s - q.len / 2 - (c.s + c.len / 2), q.v] }
+    if (i > 0) { const q = L.cars[i - 1]; return LDP(q.s - q.len / 2 - (c.s + c.len / 2), q.v) }
     const toEnd = L.len - c.s - c.len / 2;
     if (!c.committed) {
       const ready = c.wantL === L.l && c.next && c.man === c.next.m;
-      if (!ready || !canGo(c, toEnd)) return [toEnd + 1.6, 0];
-      if (toEnd < Math.max(6, c.v * c.v / 6 + 2)) commit(c); else return [999, c.v0];
+      if (!ready || !canGo(c, toEnd)) return LDP(toEnd + 1.6, 0);
+      if (toEnd < Math.max(6, c.v * c.v / 6 + 2)) commit(c); else return LDP(999, c.v0);
     }
     const cn = c.next;
-    if (cn.cars.length) { const q = cn.cars[cn.cars.length - 1]; return [toEnd + q.s - q.len / 2, q.v] }
-    const ex = cn.exit.cars; if (ex.length) { const q = ex[ex.length - 1]; return [toEnd + cn.len + q.s - q.len / 2, q.v] }
-    return [999, c.v0]
+    if (cn.cars.length) { const q = cn.cars[cn.cars.length - 1]; return LDP(toEnd + q.s - q.len / 2, q.v) }
+    const ex = cn.exit.cars; if (ex.length) { const q = ex[ex.length - 1]; return LDP(toEnd + cn.len + q.s - q.len / 2, q.v) }
+    return LDP(999, c.v0)
   }
   const cn = c.conn, i = cn.cars.indexOf(c);
-  if (i > 0) { const q = cn.cars[i - 1]; return [q.s - q.len / 2 - (c.s + c.len / 2), q.v] }
-  const ex = cn.exit.cars; if (ex.length) { const q = ex[ex.length - 1]; return [cn.len - c.s - c.len / 2 + q.s - q.len / 2, q.v] }
-  return [999, c.v0]
+  if (i > 0) { const q = cn.cars[i - 1]; return LDP(q.s - q.len / 2 - (c.s + c.len / 2), q.v) }
+  const ex = cn.exit.cars; if (ex.length) { const q = ex[ex.length - 1]; return LDP(cn.len - c.s - c.len / 2 + q.s - q.len / 2, q.v) }
+  return LDP(999, c.v0)
 }
 function pushSorted(arr, c) { arr.push(c); for (let k = arr.length - 1; k > 0 && arr[k - 1].s < arr[k].s; k--) { const t = arr[k]; arr[k] = arr[k - 1]; arr[k - 1] = t } }
 function tryLaneChange(c) {
@@ -2049,7 +2051,7 @@ function spawnPeds(n) {
   const walk = PE.filter(e => !e.cw);
   for (let k = 0; k < n; k++) {
     const e = pick(walk), dir = rnd() < .5 ? 1 : -1, ch = rciv();
-    PEDS.push({ e, dir, s: rr(0, e.len), sp: rr(1.0, 1.5), off: rr(.18, .55), ch, ph: rr(0, TAU), walk: 1, yaw: 0, wait: 0, cross: false, x: 0, z: 0, pause: 0, wx: 0, wz: 0 });
+    PEDS.push(mkPed({ e, dir, s: rr(0, e.len), sp: rr(1.0, 1.5), off: rr(.18, .55), ch, ph: rr(0, TAU), walk: 1, yaw: 0, wait: 0, cross: false, x: 0, z: 0, pause: 0, wx: 0, wz: 0 }));
   }
 }
 function pedEnd(p) { return p.dir > 0 ? p.e.b : p.e.a }
@@ -2523,8 +2525,8 @@ function genInteriors() {
     const wm = pick([MAT.P_White, MAT.P_Card, MAT.P_Hedge, MAT.P_StoneMDP, MAT.P_Wood]);
     const R = newRoom(ty, v, W, D, fm, wm); FURNISH[ty](R);
     // clientes / visitantes que entran y salen
-    for (let k = 0; k < (T.cust || 0); k++) { const p = { fixed: 1, x: R.door[0], z: R.door[1], y: 0, yaw: Math.PI, ch: rciv(), ph: 0, walk: 0, hidden: 1, intp: 1 }; R.ipeds.push({ p, st: 'out', t: rr(0, 6) }) }
-    if (R.waiter) { const p = { fixed: 1, x: R.ox + W / 2, z: R.oz + 6, y: 0, yaw: 0, ch: rciv(), ph: 0, walk: 0, intp: 1 }; R.ipeds.push({ p, st: 'wander', t: 0, staff: 1 }) }
+    for (let k = 0; k < (T.cust || 0); k++) { const p = mkPed({ fixed: 1, x: R.door[0], z: R.door[1], y: 0, yaw: Math.PI, ch: rciv(), ph: 0, walk: 0, hidden: 1, intp: 1 }); R.ipeds.push({ p, st: 'out', t: rr(0, 6) }) }
+    if (R.waiter) { const p = mkPed({ fixed: 1, x: R.ox + W / 2, z: R.oz + 6, y: 0, yaw: 0, ch: rciv(), ph: 0, walk: 0, intp: 1 }); R.ipeds.push({ p, st: 'wander', t: 0, staff: 1 }) }
   } }
   // puertas: comisaría ya tiene la suya; el resto se reparte por tipo y variante
   const W8 = { bar: 10, cafe: 8, resto: 6, casa: 18, almacen: 7, kiosco: 7, libreria: 4, oficina: 6, banco: 3, hotel: 3 }, tot = Object.values(W8).reduce((a, b) => a + b, 0), used = [];
@@ -2610,7 +2612,7 @@ function updPrompt() {
 }
 // ---------------------------------------------------------------- gente que entra y sale de los lugares de la ciudad
 const DOORW = [];
-function initDoorWalkers(n) { for (let k = 0; k < n; k++) { const p = { fixed: 1, x: 0, z: 0, y: 0, yaw: 0, ch: rciv(), ph: 0, walk: 0, hidden: 1 }; PEDS.push(p); DOORW.push({ p, st: 'idle', t: rr(0, 4) }) } for (const R of Object.values(ROOMS)) for (const I of R.ipeds) PEDS.push(I.p) }
+function initDoorWalkers(n) { for (let k = 0; k < n; k++) { const p = mkPed({ fixed: 1, x: 0, z: 0, y: 0, yaw: 0, ch: rciv(), ph: 0, walk: 0, hidden: 1 }); PEDS.push(p); DOORW.push({ p, st: 'idle', t: rr(0, 4) }) } for (const R of Object.values(ROOMS)) for (const I of R.ipeds) PEDS.push(I.p) }
 function updDoorWalkers(dt) {
   if (INSIDE) return; const px = CAM.tx, pz = CAM.tz;
   for (const W of DOORW) {
@@ -2685,7 +2687,7 @@ function netPeers(list) {
     seen.add(pr.peer); n++;
     if (pr.presence.h && !NET.host) { if (!NET.found) netMsg('Conectado a la sala ' + NET.code + '.'); NET.found = true; const c = pr.presence.clk; if (typeof c === 'number' && isFinite(c)) { const d = ((c - CLOCK.h) % 24 + 36) % 24 - 12; if (Math.abs(d) > .15) CLOCK.h0 = (((CLOCK.h0 + d) % 24) + 24) % 24 } }
     let r = NET.remotes.get(pr.peer);
-    if (!r) { const ch = Number.isInteger(s.ch) && s.ch >= 0 && s.ch < META.chars.length ? s.ch : rciv(); r = { p: { fixed: 1, remote: 1, x: s.x, y: s.y || 0, z: s.z, yaw: s.yaw || 0, ch, ph: 0, walk: 0, ra: [0, 0] } }; PEDS.push(r.p); NET.remotes.set(pr.peer, r); if (NET.host) netMsg('Se unió alguien a la sala ' + NET.code + '.') }
+    if (!r) { const ch = Number.isInteger(s.ch) && s.ch >= 0 && s.ch < META.chars.length ? s.ch : rciv(); r = { p: mkPed({ fixed: 1, remote: 1, x: s.x, y: s.y || 0, z: s.z, yaw: s.yaw || 0, ch, ph: 0, walk: 0, ra: [0, 0] }) }; PEDS.push(r.p); NET.remotes.set(pr.peer, r); if (NET.host) netMsg('Se unió alguien a la sala ' + NET.code + '.') }
     r.s = s
   }
   for (const [k, r] of NET.remotes) if (!seen.has(k)) { netDrop(r); NET.remotes.delete(k); netMsg('El otro jugador se fue de la sala.') }
@@ -2871,8 +2873,8 @@ function drawModels() {
   if (!MDL.bk.length) return;
   const p = useP(PR.litMDL, CAMS.VP); setLit(p); gl.uniform1i(p.u.uMT, 6);
   for (const b of MDL.bk) {
-    if (!visC([b.cx, b.cy, b.cz], b.rad)) continue;
-    if (Math.hypot(b.cx - CAM.tx, b.cz - CAM.tz) > 260) continue;
+    if (!visP(b.cx, b.cy, b.cz, b.rad)) continue;
+    { const dx = b.cx - CAM.tx, dz = b.cz - CAM.tz; if (dx * dx + dz * dz > 67600) continue }
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, MDL.tex[b.tex]);
     gl.bindVertexArray(b.vao); gl.drawElements(gl.TRIANGLES, b.ni, gl.UNSIGNED_INT, 0)
   }
@@ -3006,9 +3008,10 @@ function updCam(dt) {
   if (CAM.mode === 3) cam3(dt);
   if (CAM.mode === 4) camFP(dt);
 }
-function visC(c, r) {
-  const v = [c[0] - CAMS.eye[0], c[1] - CAMS.eye[1], c[2] - CAMS.eye[2]];
-  const x = dot(v, CAMS.R), y = dot(v, CAMS.U), z = dot(v, CAMS.F);
+function visC(c, r) { return visP(c[0], c[1], c[2], r) }
+function visP(cx, cy, cz, r) {   // igual que visC pero con números sueltos: no genera basura
+  const E = CAMS.eye, R = CAMS.R, U = CAMS.U, F = CAMS.F, vx = cx - E[0], vy = cy - E[1], vz = cz - E[2];
+  const x = vx * R[0] + vy * R[1] + vz * R[2], y = vx * U[0] + vy * U[1] + vz * U[2], z = vx * F[0] + vy * F[1] + vz * F[2];
   if (CAMS.persp) return z >= CAMS.near - r && z <= CAMS.far + r && Math.abs(x) <= z * CAMS.tx + r * 1.2 && Math.abs(y) <= z * CAMS.ty + r * 1.2;
   return Math.abs(x) <= CAMS.hw + r && Math.abs(y) <= CAMS.hh + r && z >= CAMS.near - r && z <= CAMS.far + r
 }
@@ -3028,6 +3031,9 @@ let IC = 0;
 const GROUPS = { bld: [], car: [], chr: [], sig: null };
 function pushInst(a, b, c, d, e, f, g, h) { const o = IC * 8; instData[o] = a; instData[o + 1] = b; instData[o + 2] = c; instData[o + 3] = d; instData[o + 4] = e; instData[o + 5] = f; instData[o + 6] = g; instData[o + 7] = h; IC++ }
 const bTmp = [], cTmp = [], hTmp = [], pTmp = [];
+// grupos [offset, cantidad] reutilizados entre cuadros (antes se creaban cientos de arrays nuevos por cuadro)
+const GSTORE = { bT: [], b0: [], b1: [], b2: [], cS: [], hS: [], pS: [], cV: [], hV: [], pV: [], lists: { cS: [], cV: [], hS: [], hV: [], pS: [], pV: [] } };
+function gSet(dst, i, o, n) { const g = dst[i]; if (g) { g[0] = o; g[1] = n } else dst[i] = [o, n] }
 // edificios que tapan al jugador (o al auto que maneja): rayo hacia la cámara contra la caja de cada edificio
 function rayBox(o, d, b) { let t0 = 0, t1 = 1e9; for (let k = 0; k < 3; k++) { const lo = b[k], hi = b[k + 3]; if (Math.abs(d[k]) < 1e-6) { if (o[k] < lo || o[k] > hi) return false; continue } let a = (lo - o[k]) / d[k], c = (hi - o[k]) / d[k]; if (a > c) { const tt = a; a = c; c = tt } t0 = Math.max(t0, a); t1 = Math.min(t1, c); if (t0 > t1) return false } return true }
 function updFades(dt) {
@@ -3070,32 +3076,55 @@ function occluded(b) {
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (OCC[j * OCW + i] >= r[4]) return false;
   return true
 }
+// ---- clasificación de actores en funciones chicas (así el optimizador de JS las compila enteras, sin empaquetar números)
+let CL_E0 = 0, CL_E1 = 0, CL_E2 = 0, CL_R0 = 0, CL_R1 = 0, CL_R2 = 0, CL_U0 = 0, CL_U1 = 0, CL_U2 = 0, CL_F0 = 0, CL_F1 = 0, CL_F2 = 0, CL_PER = false, CL_HW = 0, CL_HH = 0, CL_NR = 0, CL_FR = 0, CL_TX = 0, CL_TY = 0, CL_RS = 0;
+function clsSetup(shR) {
+  const E = CAMS.eye, R = CAMS.R, U = CAMS.U, F = CAMS.F; CL_E0 = E[0]; CL_E1 = E[1]; CL_E2 = E[2]; CL_R0 = R[0]; CL_R1 = R[1]; CL_R2 = R[2]; CL_U0 = U[0]; CL_U1 = U[1]; CL_U2 = U[2]; CL_F0 = F[0]; CL_F1 = F[1]; CL_F2 = F[2];
+  CL_PER = !!CAMS.persp; CL_HW = CAMS.hw; CL_HH = CAMS.hh; CL_NR = CAMS.near; CL_FR = CAMS.far; CL_TX = CAMS.tx || 0; CL_TY = CAMS.ty || 0; CL_RS = shR
+}
+// 0 = fuera, 1 = solo sombra (radio ampliado), 2 = visible (radio 3)
+function clsXYZ(x, y, z) {
+  const dx = x - CL_E0, dy = y - CL_E1, dz = z - CL_E2, rS = CL_RS; if (CL_PER && dx * dx + dz * dz > 8100) return 0;
+  const px = Math.abs(dx * CL_R0 + dy * CL_R1 + dz * CL_R2), py = Math.abs(dx * CL_U0 + dy * CL_U1 + dz * CL_U2), pz = dx * CL_F0 + dy * CL_F1 + dz * CL_F2;
+  if (CL_PER) { if (!(pz >= CL_NR - rS && pz <= CL_FR + rS && px <= pz * CL_TX + rS * 1.2 && py <= pz * CL_TY + rS * 1.2)) return 0; return pz >= CL_NR - 3 && pz <= CL_FR + 3 && px <= pz * CL_TX + 3.6 && py <= pz * CL_TY + 3.6 ? 2 : 1 }
+  if (!(px <= CL_HW + rS && py <= CL_HH + rS && pz >= CL_NR - rS && pz <= CL_FR + rS)) return 0; return px <= CL_HW + 3 && py <= CL_HH + 3 && pz >= CL_NR - 3 && pz <= CL_FR + 3 ? 2 : 1
+}
+function clrLists(a, n) { for (let i = 0; i < n; i++) { const l = a[i]; if (l) l.length = 0; else a[i] = [] } }
+function clsCars(L, S, V) { for (let k = 0; k < L.length; k++) { const c = L[k], v = clsXYZ(c.x, (c.y || 0) + 1, c.z); if (v) { S[c.mi].push(c); if (v === 2) V[c.mi].push(c) } } }
+function clsCarsP(L, S, V) { for (let k = 0; k < L.length; k++) { const c = L[k], v = clsXYZ(c.x, (c.y || 0) + 1, c.z); if (v) { S[c.mi].push(c); if (v === 2) V[c.mi].push(c) } } }
+function clsCarsH(L, S, V) { for (let k = 0; k < L.length; k++) { const c = L[k], v = clsXYZ(c.x, (c.y || 0) + 1, c.z); if (v) { S[c.mi].push(c); if (v === 2) V[c.mi].push(c) } } }
+function clsPeds(S, V) { for (let k = 0; k < PEDS.length; k++) { const p = PEDS[k]; if (p.hidden) continue; const v = clsXYZ(p.x, (p.y || 0) + 1, p.z); if (v) { S[p.ch].push(p); if (v === 2) V[p.ch].push(p) } } }
+function clsProps(S, V) { for (let k = 0; k < PROPS.length; k++) { const q = PROPS[k], v = clsXYZ(q.x, (q.y || 0) + .5, q.z); if (v) { S[q.t].push(q); if (v === 2) V[q.t].push(q) } } }
+function gatherActors() {
+  const LS = GSTORE.lists, nC = META.cars.length, nH = META.chars.length, nP = PTYPES.length;
+  clrLists(LS.cS, nC); clrLists(LS.cV, nC); clrLists(LS.hS, nH); clrLists(LS.hV, nH); clrLists(LS.pS, nP); clrLists(LS.pV, nP);
+  clsCars(CARS, LS.cS, LS.cV); clsCarsP(PARKED, LS.cS, LS.cV); clsCarsH(HWY, LS.cS, LS.cV); clsPeds(LS.hS, LS.hV); clsProps(LS.pS, LS.pV)
+}
+function emitCars(cl, gc) { const n = META.cars.length; for (let i = 0; i < n; i++) { const o = IC, l = cl[i]; for (let k = 0; k < l.length; k++) { const c = l[k]; pushInst(c.x, c.y === undefined ? -.15 : c.y, c.z, c.yaw, c.layer, 0, 0, 0) } gSet(gc, i, o, IC - o) } gc.length = n }
+function emitPeds(hl, gh) { const n = META.chars.length; for (let i = 0; i < n; i++) { const o = IC, m = META.chars[i], l = hl[i]; for (let k = 0; k < l.length; k++) { const p = l[k], a = pedAnim(p), ay = a[0], tl = a[1]; pushInst(p.x, (p.y || 0) + (p.spc > .5 ? (p.spc - .5) * .5 : 0), p.z, p.yaw, p.ph, ay, m.layer, (p.hv < .3 ? 3.1 : 1.1) + 4 * Math.round(tl * 100)) } gSet(gh, i, o, IC - o) } gh.length = n }
+function emitProps(pl, gp) { const n = PTYPES.length; for (let i = 0; i < n; i++) { const o = IC, t = PTYPES[i], l = pl[i]; for (let k = 0; k < l.length; k++) { const q = l[k]; pushInst(q.x, q.y, q.z, q.yaw, q.fy, q.tl, t.lift, 0) } gSet(gp, i, o, IC - o) } gp.length = n }
+function emitActors(cl, hl, pl, gc, gh, gp) { emitCars(cl, gc); emitPeds(hl, gh); emitProps(pl, gp) }
 function gatherInstances(shR) {
   buildOcc();
   updFades(frameDt);
   IC = 0;
   // edificios grandes (culling por instancia)
-  BMESH.forEach((b, t) => bTmp[t] = []); for (const B of BINST) if (visC(B.cen, B.rad) && !(B.box && occluded(B.box))) bTmp[B.t].push(B);
+  for (let t = 0; t < BMESH.length; t++) (bTmp[t] || (bTmp[t] = [])).length = 0;
+  for (const B of BINST) if (visP(B.cen[0], B.cen[1], B.cen[2], B.rad) && !(B.box && occluded(B.box))) bTmp[B.t].push(B);
   const ex = CAMS.eye, band = B => { if (!CAMS.persp) return 0; const dx = B.cen[0] - ex[0], dz = B.cen[2] - ex[2], d = Math.sqrt(dx * dx + dz * dz) - B.rad * .5; return d < 38 ? 0 : d < 110 ? 1 : 2 };
   for (const B of BINST) B.bd = band(B);
-  const grpB = k => BMESH.map((b, t) => { const o = IC; for (const B of bTmp[t]) if (B.bd === k && !(B.fade > .02)) pushInst(B.x, B.fade * .01, B.z, B.yaw, B.tint[0], B.tint[1], B.tint[2], B.mir * B.pal); return [o, IC - o] });
-  GROUPS.bldT = BMESH.map((b, t) => { const o = IC; for (const B of bTmp[t]) if (B.fade > .02) pushInst(B.x, B.fade * .01, B.z, B.yaw, B.tint[0], B.tint[1], B.tint[2], B.mir * B.pal); return [o, IC - o] });
-  GROUPS.bld = grpB(0); GROUPS.bldM = CAMS.persp ? grpB(1) : []; GROUPS.bldF = CAMS.persp ? grpB(2) : [];
-  // actores: set de sombra (vista ampliada) y set visible (vista justa)
-  const P3 = [0, 0, 0], ce = CAMS.eye, vis = (x, y, z, r) => { if (CAMS.persp && (x - ce[0]) * (x - ce[0]) + (z - ce[2]) * (z - ce[2]) > 8100) return false; P3[0] = x; P3[1] = y; P3[2] = z; return visC(P3, r) };
-  const grp = (r, sh) => {
-    META.cars.forEach((m, i) => cTmp[i] = []); for (const L of [CARS, PARKED, HWY]) for (const c of L) if (vis(c.x, (c.y || 0) + 1, c.z, r)) cTmp[c.mi].push(c);
-    const car = META.cars.map((m, i) => { const o = IC; for (const c of cTmp[i]) pushInst(c.x, c.y === undefined ? -.15 : c.y, c.z, c.yaw, c.layer, 0, 0, 0); return [o, IC - o] });
-    META.chars.forEach((m, i) => hTmp[i] = []); for (const p of PEDS) if (!p.hidden && vis(p.x, (p.y || 0) + 1, p.z, r)) hTmp[p.ch].push(p);
-    const chr = META.chars.map((m, i) => { const o = IC; for (const p of hTmp[i]) { const [ay, tl] = pedAnim(p); pushInst(p.x, (p.y || 0) + (p.spc > .5 ? (p.spc - .5) * .5 : 0), p.z, p.yaw, p.ph, ay, m.layer, (p.hv < .3 ? 3.1 : 1.1) + 4 * Math.round(tl * 100)) } return [o, IC - o] });
-    PTYPES.forEach((t, i) => pTmp[i] = []); for (const q of PROPS) if (vis(q.x, (q.y || 0) + .5, q.z, r)) pTmp[q.t].push(q);
-    const prp = PTYPES.map((t, i) => { const o = IC; for (const q of pTmp[i]) pushInst(q.x, q.y, q.z, q.yaw, q.fy, q.tl, t.lift, 0); return [o, IC - o] });
-    return { car, chr, prp }
-  };
-  const S = grp(shR, 1); GROUPS.carS = S.car; GROUPS.chrS = S.chr; GROUPS.prpS = S.prp;
-  const V = grp(3, 0); GROUPS.car = V.car; GROUPS.chr = V.chr; GROUPS.prp = V.prp;
-  { const o = IC; for (const s of SIGS) if (visC([s.x, s.y, s.z], 1)) { const nd = nodeAt(s.i, s.j), c = SIGC[sigState(nd, s.axis)]; pushInst(s.x, s.y, s.z, 0, c[0], c[1], c[2], 1) }
-    { const PI_ = META.cars.findIndex(c => c.n === 'Car5_Police'), ph = Math.floor(SIMT * 4) % 2; for (const L of [CARS, PARKED]) for (const c of L) { if (c.mi !== PI_ || (L === PARKED && !c.police && c !== DRV.car) || !vis(c.x, 1, c.z, 3)) continue; const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw), y = (c.y || 0) + (META.cars[c.mi].h || 1.45) * .98; for (const sg of [-1, 1]) { const on = (sg > 0) === !!ph; pushInst(c.x + hz * .35 * sg - hx * .1, y, c.z - hx * .35 * sg - hz * .1, 0, sg > 0 ? (on ? 3 : .5) : .2, .15, sg < 0 ? (on ? 3 : .5) : .2, .35) } } }
+  const grpB = (dst, k) => { for (let t = 0; t < BMESH.length; t++) { const o = IC; for (const B of bTmp[t]) if (B.bd === k && !(B.fade > .02)) pushInst(B.x, B.fade * .01, B.z, B.yaw, B.tint[0], B.tint[1], B.tint[2], B.mir * B.pal); gSet(dst, t, o, IC - o) } dst.length = BMESH.length; return dst };
+  { const dst = GSTORE.bT; for (let t = 0; t < BMESH.length; t++) { const o = IC; for (const B of bTmp[t]) if (B.fade > .02) pushInst(B.x, B.fade * .01, B.z, B.yaw, B.tint[0], B.tint[1], B.tint[2], B.mir * B.pal); gSet(dst, t, o, IC - o) } dst.length = BMESH.length; GROUPS.bldT = dst }
+  GROUPS.bld = grpB(GSTORE.b0, 0); GROUPS.bldM = CAMS.persp ? grpB(GSTORE.b1, 1) : []; GROUPS.bldF = CAMS.persp ? grpB(GSTORE.b2, 2) : [];
+  // actores: se proyecta cada uno UNA vez y se clasifica en "solo sombra" (vista ampliada) o "visible" (vista justa)
+  clsSetup(shR); gatherActors();
+  const LS = GSTORE.lists;
+  emitActors(LS.cS, LS.hS, LS.pS, GSTORE.cS, GSTORE.hS, GSTORE.pS); GROUPS.carS = GSTORE.cS; GROUPS.chrS = GSTORE.hS; GROUPS.prpS = GSTORE.pS;
+  emitActors(LS.cV, LS.hV, LS.pV, GSTORE.cV, GSTORE.hV, GSTORE.pV); GROUPS.car = GSTORE.cV; GROUPS.chr = GSTORE.hV; GROUPS.prp = GSTORE.pV;
+  const ce = CAMS.eye;
+  const P3 = [0, 0, 0], vis = (x, y, z, r) => { if (CAMS.persp && (x - ce[0]) * (x - ce[0]) + (z - ce[2]) * (z - ce[2]) > 8100) return false; return visP(x, y, z, r) };
+  { const o = IC; for (const s of SIGS) if (visP(s.x, s.y, s.z, 1)) { const nd = nodeAt(s.i, s.j), c = SIGC[sigState(nd, s.axis)]; pushInst(s.x, s.y, s.z, 0, c[0], c[1], c[2], 1) }
+    { const PI_ = gatherInstances.pi ?? (gatherInstances.pi = META.cars.findIndex(c => c.n === 'Car5_Police')), ph = Math.floor(SIMT * 4) % 2; for (const L of [CARS, PARKED]) for (const c of L) { if (c.mi !== PI_ || (L === PARKED && !c.police && c !== DRV.car) || !vis(c.x, 1, c.z, 3)) continue; const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw), y = (c.y || 0) + (META.cars[c.mi].h || 1.45) * .98; for (const sg of [-1, 1]) { const on = (sg > 0) === !!ph; pushInst(c.x + hz * .35 * sg - hx * .1, y, c.z - hx * .35 * sg - hz * .1, 0, sg > 0 ? (on ? 3 : .5) : .2, .15, sg < 0 ? (on ? 3 : .5) : .2, .35) } } }
     if (!INSIDE) { const DC = { policia: [.6, .9, 3], bar: [3, 1.6, .4], cafe: [2.6, 2, .5], resto: [3, .6, .4], casa: [.7, 2.6, .8], almacen: [.5, 2.4, 2.6], kiosco: [2.6, .6, 2.6], libreria: [1.8, 1.2, .6], oficina: [2.4, 2.4, 2.4], banco: [2.6, 2.4, .4], hotel: [1.5, .6, 2.8] }, bob = Math.sin(SIMT * 3) * .15; for (const d of DOORS) { if (!vis(d.x, 2, d.z, 2)) continue; const c = DC[(ROOMS[d.int] || {}).type] || [2, 2, 2]; pushInst(d.x, 2.9 + bob, d.z, 0, c[0], c[1], c[2], 1.5) } }
     if (NIGHT > .02 || DRV.lights) for (const L of [CARS, HWY, DRV.car ? [DRV.car] : []]) for (const c of L) { if (!litCar(c) || !vis(c.x, 1, c.z, 3)) continue; const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw), w = (META.cars[c.mi] ? META.cars[c.mi].wid : 1.6) * .36, f = c.len * .5, y = (c.y || 0) + .62;
       for (const sg of [-1, 1]) { pushInst(c.x + hx * f + hz * w * sg, y, c.z + hz * f - hx * w * sg, 0, 3, 2.8, 2.2, .4); pushInst(c.x - hx * f + hz * w * sg, y + .1, c.z - hz * f - hx * w * sg, 0, 2.2, .15, .1, .33) } } GROUPS.sig = [o, IC - o] }
@@ -3317,7 +3346,7 @@ const PROGSET = new Set();
 let LV = 0, CLIPU = null;   // nivel de detalle según zoom (0 alto, 1 medio, 2 bajo)
 function drawStatic(p, decals, cull, lod = 0) {
   for (const ch of CHUNKS) {
-    if (cull && !visC(ch.cen, ch.rad)) continue; let L2 = lod; if (CAMS.persp && cull) { const dx = ch.cen[0] - CAMS.eye[0], dz = ch.cen[2] - CAMS.eye[2], d = Math.sqrt(dx * dx + dz * dz) - ch.rad; if (d > 270) continue; const h = ch.L[0]; if (h.mn && ch.rad < 60 && occluded([h.mn[0], h.mn[1], h.mn[2], h.mx[0], h.mx[1], h.mx[2]])) continue; L2 = d < 28 ? 0 : d < 85 ? 1 : 2 } const c = ch.L[L2]; gl.bindVertexArray(c.vao);
+    if (cull && !visP(ch.cen[0], ch.cen[1], ch.cen[2], ch.rad)) continue; let L2 = lod; if (CAMS.persp && cull) { const dx = ch.cen[0] - CAMS.eye[0], dz = ch.cen[2] - CAMS.eye[2], d = Math.sqrt(dx * dx + dz * dz) - ch.rad; if (d > 270) continue; const h = ch.L[0]; if (h.mn && ch.rad < 60 && occluded(ch.hb || (ch.hb = [h.mn[0], h.mn[1], h.mn[2], h.mx[0], h.mx[1], h.mx[2]]))) continue; L2 = d < 28 ? 0 : d < 85 ? 1 : 2 } const c = ch.L[L2]; gl.bindVertexArray(c.vao);
     gl.drawElements(gl.TRIANGLES, c.nO, gl.UNSIGNED_INT, 0);
     if (decals && c.nD) gl.drawElements(gl.TRIANGLES, c.nD, gl.UNSIGNED_INT, c.nO * 4)
   }
@@ -3614,19 +3643,34 @@ function updPlayer(dt) {
   const sp = (1.9 + 5.3 * p.run) * (JOY.id !== null && jm > .15 ? clamp(jm * 1.4, .45, 1) : 1);
   updPlayerPK(dt, dx, dz, l, run, sp, jm);
 }
+const PAR_ = [.5, .5];
+function PAR(a, b) { PAR_[0] = a; PAR_[1] = b; return PAR_ }
+// objetos de la ciudad con UNA sola forma (ver mkPed)
+function mkProp(o) {
+  const q = { t: 0, x: .5, z: .5, y: .5, yaw: .5, fy: .5, tl: .5, av: .5, vx: .5, vz: .5, vy: .5, py: .5, rest: 0, an: undefined, gift: undefined, wy: undefined, boat: undefined, len: undefined, kind: undefined, cx: undefined, cz: undefined, cr: undefined, ca: undefined, cw: undefined };
+  q.x = q.z = q.y = q.yaw = q.fy = q.tl = q.av = q.vx = q.vz = q.vy = q.py = 0;
+  for (const k in o) q[k] = o[k]; return q
+}
+// todos los peatones con la MISMA forma de objeto: el motor JS los lee sin fabricar números nuevos en cada cuadro
+function mkPed(o) {
+  const p = { x: .5, z: .5, y: .5, yaw: .5, ph: .5, walk: .5, s: .5, sp: .5, off: .5, dir: 0, pause: .5, wait: 0, wx: .5, wz: .5, ox: .5, oz: .5, spc: .5, down: .5, tl: .5, jy: .5, run: .5, vx: .5, vy: .5, vz: .5, tlv: .5, gy0: .5, hidden: 0, fixed: 0, ch: 0,
+    e: undefined, nextE: undefined, at: undefined, cross: false, wyaw: undefined, recov: undefined, sbx: undefined, sbz: undefined, hv: undefined, thr: undefined, ntT: undefined, nt: undefined, ra: undefined, pose: undefined, remote: undefined, zombie: undefined, cop: undefined, intp: undefined, player: undefined, ay: undefined, sitting: undefined, blood: undefined, bt: undefined, dead: undefined, air: undefined, wasFixed: undefined };
+  p.x = p.z = p.y = p.yaw = p.ph = p.walk = p.s = p.sp = p.off = p.pause = p.wx = p.wz = p.ox = p.oz = p.spc = p.down = p.tl = p.jy = p.run = p.vx = p.vy = p.vz = p.tlv = p.gy0 = 0;
+  for (const k in o) p[k] = o[k]; return p
+}
 function pedAnim(p) {
   if (p.hv === undefined) p.hv = rnd();
-  if (p.player && DEATH.on) return [AO(CL.death, .97), 0];
-  if (p.player && CAMA.on && CAMA.selfie && !(p.walk > .05)) return [AL(CAM_POSES()[CAMA.pose]), 0];
-  if (p.player && p.ay) return [p.ay, 0];
-  if (p.player && PHONE.on && !DRV.car && !PK.air && (p.walk || 0) < .05) return [AL(CL.phone), 0];
+  if (p.player && DEATH.on) return PAR(AO(CL.death, .97), 0);
+  if (p.player && CAMA.on && CAMA.selfie && !(p.walk > .05)) return PAR(AL(CAM_POSES()[CAMA.pose]), 0);
+  if (p.player && p.ay) return PAR(p.ay, 0);
+  if (p.player && PHONE.on && !DRV.car && !PK.air && (p.walk || 0) < .05) return PAR(AL(CL.phone), 0);
   if (p.remote) return p.ra;
-  if (p.down > 0) { if (p.dead) return p.down > 1.05 && p.tl < 1.4 ? [AO(CL.hit, Math.min(1, p.tl / 1.5)), p.tl * .6] : [AO(CL.death, .97), 0]; if (p.down > 1.1) return [AO(CL.hit, Math.min(1, p.tl / 1.5)), p.tl * .6]; return [AO(CL.getup, 1 - p.down / 1.1), 0] }
-  if (p.spc > 0) return [AO(CL.jumpS, 1 - p.spc / .9), 0];
-  if (p.zombie) return [p.walk > .3 ? AL(CL.zWalk) : AL(CL.zIdle), 0];
-  if (p.pose) return [p.pose, 0];
-  if (!p.fixed && p.wait > 0 && p.walk < .2) return [p.hv < .25 ? AL(CL.phone) : p.hv < .45 ? AL(CL.fold) : p.hv > .93 ? AL(CL.yes) : 0, 0];
-  return [p.walk + (p.run || 0) * p.walk, p.tl || 0]
+  if (p.down > 0) { if (p.dead) return p.down > 1.05 && p.tl < 1.4 ? PAR(AO(CL.hit, Math.min(1, p.tl / 1.5)), p.tl * .6) : PAR(AO(CL.death, .97), 0); if (p.down > 1.1) return PAR(AO(CL.hit, Math.min(1, p.tl / 1.5)), p.tl * .6); return PAR(AO(CL.getup, 1 - p.down / 1.1), 0) }
+  if (p.spc > 0) return PAR(AO(CL.jumpS, 1 - p.spc / .9), 0);
+  if (p.zombie) return PAR(p.walk > .3 ? AL(CL.zWalk) : AL(CL.zIdle), 0);
+  if (p.pose) return PAR(p.pose, 0);
+  if (!p.fixed && p.wait > 0 && p.walk < .2) return PAR(p.hv < .25 ? AL(CL.phone) : p.hv < .45 ? AL(CL.fold) : p.hv > .93 ? AL(CL.yes) : 0, 0);
+  return PAR(p.walk + (p.run || 0) * p.walk, p.tl || 0)
 }
 function pickPlayer() {
   let best = null, bd = 1e9; for (const p of PEDS) { if (p.fixed) continue; const d = Math.hypot(p.x - CAM.tx, p.z - CAM.tz); if (d < bd) { bd = d; best = p } }
@@ -3708,8 +3752,8 @@ document.addEventListener('mousemove', e => {
 let frameDt = 1 / 60, last = 0, FRAMES = 0;
 let DBG = false;   // F3: diagnóstico de altura de los pies (para comparar con lo que se ve)
 function dbgUpdate() {
-  if (!DBG || !PLAYER) { $('dbg').hidden = true; return }
-  $('dbg').hidden = false;
+  if (!DBG || !PLAYER) { if (dbgUpdate.on) { $('dbg').hidden = true; dbgUpdate.on = 0 } return }
+  $('dbg').hidden = false; dbgUpdate.on = 1;
   $('dbg').textContent = 'x ' + PLAYER.x.toFixed(2) + '  z ' + PLAYER.z.toFixed(2) + '\npies y ' + PLAYER.y.toFixed(3) + '\ngroundY ' + groundY(PLAYER.x, PLAYER.z).toFixed(3) + '\nroofTop ' + roofTop(PLAYER.x, PLAYER.z).toFixed(3) + '\nair ' + PK.air + '  dead ' + DEATH.on;
 }
 function frame(now) {
@@ -3747,8 +3791,8 @@ async function boot() {
   VAO_SH = mkVAO({ pos: vbo(GEO.pos), nrm: vbo(GEO.nrm), uv: vbo(GEO.uv), idx: vbo(GEO.idx, gl.ELEMENT_ARRAY_BUFFER), rig: vbo(GEO.rig) }, true);
   buildChunks();
   buildRoads(); buildPedNet(); seed = 7771; spawnCars(MOBILE ? 420 : 650); NETC = CARS.slice(); seed = 7772; spawnPeds(MOBILE ? 1900 : 3200); NETP = PEDS.slice(); seed = 7773;
-  FISHERS.forEach(f => PEDS.push({ fixed: 1, x: f.x, z: f.z, y: f.y, yaw: f.yaw, ch: f.ch, ph: 0, walk: 0, pose: f.pose !== undefined ? f.pose : f.rod ? (rnd() < .3 ? AL(CL.rail) : 0) : AL(pick([CL.talk, CL.talk, CL.phone, CL.fold, CL.no])) }));
-  initDoorWalkers(MOBILE ? 8 : 14); WPEDS.forEach(w => { w.p = { fixed: 1, x: w.x, z: w.z, y: groundY(w.x, w.z), yaw: 0, ch: w.ch, ph: 0, walk: 0 }; PEDS.push(w.p) }); seed = 7774; initHwy(MOBILE ? 10 : 18); netInitLists();
+  FISHERS.forEach(f => PEDS.push(mkPed({ fixed: 1, x: f.x, z: f.z, y: f.y, yaw: f.yaw, ch: f.ch, ph: 0, walk: 0, pose: f.pose !== undefined ? f.pose : f.rod ? (rnd() < .3 ? AL(CL.rail) : 0) : AL(pick([CL.talk, CL.talk, CL.phone, CL.fold, CL.no])) })));
+  initDoorWalkers(MOBILE ? 8 : 14); WPEDS.forEach(w => { w.p = mkPed({ fixed: 1, x: w.x, z: w.z, y: groundY(w.x, w.z), yaw: 0, ch: w.ch, ph: 0, walk: 0 }); PEDS.push(w.p) }); seed = 7774; initHwy(MOBILE ? 10 : 18); netInitLists();
   CAM.mode = 0; CAM.pT = null; setMode(0); CAM.pitch = MODES[0].pitch; CAM.vh = MODES[0].vh;
  $('be').onclick = () => { DRV.car ? exitCar() : PLAYER.sitting ? standUp() : (useDoor() || sitDown() || enterCar()) };
   for (const [id, k] of [['dl', 'l'], ['dr', 'r'], ['dg', 'g'], ['db', 'b']]) { const el = $(id); el.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); TDRV[k] = 1; el.classList.add('on'); try { el.setPointerCapture(e.pointerId) } catch (_) { } }; el.onpointerup = el.onpointercancel = el.onlostpointercapture = () => { TDRV[k] = 0; el.classList.remove('on') } } $('bl').onclick = e => { e.stopPropagation(); toggleLights() };
