@@ -1020,6 +1020,9 @@ function modular(bx, bz, byaw, W, D, F, sty, expo = [1, 0, 0, 0], opt = {}) {
   const S = STY[sty], H = F * 3, cy = Math.cos(byaw), sy = Math.sin(byaw), gable = opt.roof === 'gable';
   const remap = opt.remap || new Uint8Array(pick(REMAPS[sty]) || ID_REMAP); if (!opt.remap) remap[MAT.MI_Roof] = pick([MAT.MI_Roof, MAT.MI_Roof, MAT.MI_Roof2, MAT.MI_Roof3]);
   const put = (n, lx, ly, lz, th) => place(n, bx + lx * cy + lz * sy, ly, bz - lx * sy + lz * cy, byaw + th, { remap });
+  // los marcos de puerta del pack venían sin hoja: se veía el edificio hueco por adentro. Ahora llevan su puerta (hoja de 1 m en el hueco del marco)
+  const leaf = 'Door_' + (1 + Math.floor(hash2(bx * .37, bz * .91) * 3));
+  const putDoor = (n, x, y, z, th) => { put(n, x, y, z, th); const c = Math.cos(th), s = Math.sin(th), px = .5, pz = n === 'DoorFrame_Wooden' ? -.05 : -.1; put(leaf, x + px * c + pz * s, y, z - px * s + pz * c, th) };
   const sides = [[0, 0, 0, W], [W / 2, -D / 2, Math.PI / 2, D], [0, -D, Math.PI, W], [-W / 2, -D / 2, -Math.PI / 2, D]];
   sides.forEach(([ox, oz, th, len], si) => {
     const n = Math.round(len / 2), c = Math.cos(th), s = Math.sin(th), main = si === 0 || (si !== 2 && expo[si]), back = !main;
@@ -1038,9 +1041,9 @@ function modular(bx, bz, byaw, W, D, F, sty, expo = [1, 0, 0, 0], opt = {}) {
       for (const [t, kk, w] of pat) {
         const [x, z] = at(kk, w); let piece;
         if (f === 0) {
-          if (si === 0 && kk === doorK && w === 2) piece = S.door;
+          if (si === 0 && kk === doorK && w === 2) { putDoor(S.door, x, y, z, th); continue }
           else if (!main) piece = 'Brick_Plain_3'; else if (t === 'w') piece = S.gwall; else piece = pick(S.gwin);
-          if (w === 4) { const [x1, z1] = at(kk, 2), [x2, z2] = at(kk + 1, 2); put(si === 0 && rnd() < .3 ? S.door : pick(S.gwin), x1, y, z1, th); put(pick(S.gwin), x2, y, z2, th); continue }
+          if (w === 4) { const [x1, z1] = at(kk, 2), [x2, z2] = at(kk + 1, 2); { const pc = si === 0 && rnd() < .3 ? S.door : pick(S.gwin); if (pc === S.door) putDoor(pc, x1, y, z1, th); else put(pc, x1, y, z1, th) } put(pick(S.gwin), x2, y, z2, th); continue }
         } else piece = t === 'w' ? S.wall : t === '4' ? win4 : t === 'a' ? winA : main ? winB : S.cheap;
         put(piece, x, y, z, th)
       }
@@ -1051,6 +1054,8 @@ function modular(bx, bz, byaw, W, D, F, sty, expo = [1, 0, 0, 0], opt = {}) {
   // columnas de esquina
   const corners = [[W / 2, 0, 0], [-W / 2, 0, -Math.PI / 2], [-W / 2, -D, Math.PI], [W / 2, -D, Math.PI / 2]];
   corners.forEach(([x, z, th]) => { for (let f = 0; f < F; f++) put(S.col[f === 0 ? 0 : f === F - 1 ? 2 : 1], x, f * 3, z, S.colRot ? th : 0) });
+  // volumen interior oscuro: por puertas, ventanas sin vidrio o el calado alrededor del jugador ya no se ve el edificio hueco y vacío
+  { const ib = 'inbox_' + W + '_' + D + '_' + F; if (!LIB[ib]) { const t = PM(), e = .45; t.box(-W / 2 + e, 0, -D + e, W / 2 - e, H - .12, -e, MAT.P_Skid1); t.done(ib) } put(ib, 0, 0, 0, 0) }
   if (gable) {   // chalet: techo a dos aguas de tejas (cumbrera paralela al frente)
     const gn = 'gable_' + W + '_' + D; if (!LIB[gn]) { const t = PM(), o = .45, r = Math.min(D * .32, 3.4), x0 = -W / 2 - o, x1 = W / 2 + o, zf = o, zb = -D - o, zm = -D / 2;
       t.quad([x0, 0, zf], [x1, 0, zf], [x1, r, zm], [x0, r, zm], MAT.P_Tile); t.quad([x1, 0, zb], [x0, 0, zb], [x0, r, zm], [x1, r, zm], MAT.P_Tile);
@@ -2634,13 +2639,15 @@ const CLP = 38;                      // clip Pistol_Idle_Loop
 function genStation(x0, z0, x1, z1) {
   groundQuad('st_g', x0, z0, x1, z1, 0, MAT.MI_Concrete, .25);
   const W = 28, D = 16, bx0 = (x0 + x1) / 2 - W / 2, bx1 = bx0 + W, bz1 = z1 - 6, bz0 = bz1 - D;
-  const side = (n, ox, oz, yaw, y, k) => place(n, ox, y, oz, yaw);
+  // la fachada del pack traía manchas de sangre y agujeros de bala (era de terror): se pintan con la piedra de la pared
+  const clean = remapTable(['PD_hor_blood_handprints_a', 'PD_hor_blood_drips_wall_a', 'PD_fx_bullet_holes_a', 'PD_hor_decal_rust_streak', 'PD_hor_blood_handprints_b', 'PD_hor_blood_drips_wall_b', 'PD_fx_bullet_holes_b'].filter(n => MAT[n] !== undefined).map(n => [n, 'PD_pd_limestone_smooth']));
+  const side = (n, ox, oz, yaw, y, k) => place(n, ox, y, oz, yaw, { remap: clean });
   for (let k = 0; k < 7; k++) {   // frente (mira a +z)
     const x = bx0 + k * 4; if (k === 3 || k === 4) continue;
     side(k === 2 || k === 5 ? 'PD_facade_base_4m' : 'PD_facade_base_window_4m', x, bz1, 0, .6); side('PD_facade_upper_window_4m', x, bz1, 0, 4)
   }
-  place('PD_facade_entrance_8m', bx0 + 12, .6, bz1, 0); place('PD_facade_upper_4m', bx0 + 12, 6.8, bz1, 0, { sy: .2 }); place('PD_facade_upper_4m', bx0 + 16, 6.8, bz1, 0, { sy: .2 });
-  place('PD_entrance_steps_8m', bx0 + 12, 0, bz1, 0);
+  place('PD_facade_entrance_8m', bx0 + 12, .6, bz1, 0, { remap: clean }); place('PD_facade_upper_4m', bx0 + 12, 6.8, bz1, 0, { sy: .2 }); place('PD_facade_upper_4m', bx0 + 16, 6.8, bz1, 0, { sy: .2 });
+  place('PD_entrance_steps_8m', bx0 + 16, 0, bz1, 0);   // la escalera es centrada: va en el medio de la entrada (antes quedaba corrida 4 m)
   for (let k = 0; k < 7; k++) { const x = bx1 - k * 4; side('PD_facade_base_window_4m', x, bz0, Math.PI, .6); side('PD_facade_upper_window_4m', x, bz0, Math.PI, 4) }
   for (let k = 0; k < 4; k++) { side(k % 2 ? 'PD_facade_base_4m' : 'PD_facade_base_window_4m', bx0, bz0 + k * 4, -Math.PI / 2, .6); side('PD_facade_upper_window_4m', bx0, bz0 + k * 4, -Math.PI / 2, 4);
     side(k % 2 ? 'PD_facade_base_4m' : 'PD_facade_base_window_4m', bx1, bz1 - k * 4, Math.PI / 2, .6); side('PD_facade_upper_window_4m', bx1, bz1 - k * 4, Math.PI / 2, 4) }
