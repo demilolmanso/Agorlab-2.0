@@ -886,7 +886,7 @@ function geoArrays(list, lod) {
   return { pos, nrm, uv, idx, nO, nD, mn, mx, nv }
 }
 function chLOD(ch, i) {   // arma los niveles lejanos de un chunk la primera vez que se piden (mismo resultado que armarlos al inicio)
-  if (!ch.L[i]) { const c = ch.src, hi = ch.L[0], lo = c.items.some(it => it.m.lo) ? chunkGeo(c, 1) : hi; ch.L[1] = lo; ch.L[2] = c.items.some(it => it.m.lo2 && it.m.lo2 !== it.m && it.m.lo2 !== it.m.lo) ? chunkGeo(c, 2) : lo; ch.src = null }
+  if (!ch.L[i]) { gl.bindVertexArray(null); const c = ch.src, hi = ch.L[0], lo = c.items.some(it => it.m.lo) ? chunkGeo(c, 1) : hi; ch.L[1] = lo; ch.L[2] = c.items.some(it => it.m.lo2 && it.m.lo2 !== it.m && it.m.lo2 !== it.m.lo) ? chunkGeo(c, 2) : lo; ch.src = null }
   return ch.L[i]
 }
 let CHQ = 0;
