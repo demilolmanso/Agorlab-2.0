@@ -5312,6 +5312,7 @@ function gmPlaces() {
   for (const [k, n] of Object.entries(PLAZAS)) { const [i, j] = k.split(',').map(Number); L.push({ n, x: i * P + P / 2, z: j * P + P / 2, k: 'park' }) }
   L.push({ n: 'Playa', x: XB + 14, z: EXZ / 2, k: 'beach' }, { n: 'Faro', x: XB + 30, z: -150, k: 'p' });
   (MDL.sites || []).forEach((s, i) => L.push({ n: 'Zona abandonada ' + (i + 1), x: s[0], z: s[1], k: 'x' }));
+  for (const d of DOORS) { if (d.int === 'policia0') L.push({ n: 'Comisaría', x: d.x, z: d.z, k: 'pol' }); else if (!/^casa/.test(d.int)) L.push({ n: d.name, x: d.x, z: d.z, k: 'shop' }) }   // lugares a los que se puede entrar
   return L
 }
 function gmIcon() {   // pin 1-bit 18x18, mismo estilo que los otros íconos
@@ -5367,8 +5368,13 @@ function gmDraw() {
   g.font = "600 11px system-ui,Arial,sans-serif"; g.textAlign = 'left';
   for (const p of gmPlaces()) {
     const sx = X(p.x), sy = Y(p.z); if (sx < -60 || sx > W + 60 || sy < -20 || sy > H + 20) continue;
-    const big = p.k === 'c'; if (p.k === 'x' && s < .06) continue; const lab = big || p.k !== 'x' || s > .3;
-    const col = p.k === 'x' ? '#8d6e63' : p.k === 'park' || p.k === 't' ? '#34a853' : p.k === 'w' ? '#1a73e8' : p.k === 'p' ? '#ea4335' : p.k === 'f' ? '#f29900' : p.k === 'beach' ? '#e37400' : '#5f6368';
+    const big = p.k === 'c'; if ((p.k === 'x' && s < .06) || (p.k === 'shop' && s < .25)) continue; const lab = big || (p.k !== 'x' && p.k !== 'shop') || s > .3;
+    if (p.k === 'pol') {   // comisaría: escudo azul, siempre a la vista
+      g.fillStyle = '#1a3d8f'; g.beginPath(); g.moveTo(sx - 7, sy - 8); g.lineTo(sx + 7, sy - 8); g.lineTo(sx + 7, sy); g.quadraticCurveTo(sx + 6, sy + 6, sx, sy + 9); g.quadraticCurveTo(sx - 6, sy + 6, sx - 7, sy); g.closePath(); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = '#f2c230'; g.font = "700 10px system-ui,Arial,sans-serif"; g.textAlign = 'center'; g.fillText('★', sx, sy + 3);
+      g.font = "700 12px system-ui,Arial,sans-serif"; g.textAlign = 'left'; g.lineWidth = 3; g.strokeStyle = '#fff'; g.strokeText(p.n, sx + 11, sy + 4); g.fillStyle = '#1a3d8f'; g.fillText(p.n, sx + 11, sy + 4); continue
+    }
+    const col = p.k === 'shop' ? '#7b5ea7' : p.k === 'x' ? '#8d6e63' : p.k === 'park' || p.k === 't' ? '#34a853' : p.k === 'w' ? '#1a73e8' : p.k === 'p' ? '#ea4335' : p.k === 'f' ? '#f29900' : p.k === 'beach' ? '#e37400' : '#5f6368';
     if (!big) { g.fillStyle = col; g.beginPath(); g.arc(sx, sy, 5, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke() }
     g.font = big ? "700 14px system-ui,Arial,sans-serif" : "600 11px system-ui,Arial,sans-serif"; g.textAlign = big ? 'center' : 'left';
     if (!lab) continue; g.lineWidth = 3; g.strokeStyle = '#fff'; g.strokeText(p.n, big ? sx : sx + 8, sy); g.fillStyle = big ? '#202124' : col; g.fillText(p.n, big ? sx : sx + 8, sy)
@@ -5412,7 +5418,7 @@ function gmZoom(f, px, py) {
 function gmSearch(q) {
   const L = $('gm_res'); q = q.trim().toLowerCase(); if (!q) { L.hidden = true; return }
   const st = gmStreets().map(([n, ax, c]) => ({ n, x: ax === 'x' ? c : XB / 2, z: ax === 'x' ? EXZ / 2 : c, k: 'st' }));
-  const all = gmPlaces().concat(st).filter(p => p.n.toLowerCase().includes(q)).slice(0, 7);
+  const me = gmMe(), all = gmPlaces().concat(st).filter(p => p.n.toLowerCase().includes(q)).sort((a, b) => Math.hypot(a.x - me[0], a.z - me[1]) - Math.hypot(b.x - me[0], b.z - me[1])).slice(0, 7);   // lo más cercano primero
   L.hidden = !all.length; L.innerHTML = ''; all.forEach(p => { const b = document.createElement('button'); b.textContent = (p.k === 'st' ? '⟂ ' : '● ') + p.n; b.onclick = () => { gmPick(p, true); $('gm_q').value = ''; L.hidden = true; $('gm_q').blur() }; L.appendChild(b) })
 }
 function gmPick(p, center) { GM.sel = p; if (center && p) { GM.follow = false; GM.cx = p.x; GM.cz = p.z; GM.s = Math.max(GM.s, .5) } gmDraw() }
@@ -5671,7 +5677,7 @@ function saveSnapshot() {
 }
 function saveWhere(x, z) {
   if (x > -6 && x < EXX + 6 && z > -6 && z < EXZ + 6) { const i = clamp(Math.round(x / P), 0, NI), j = clamp(Math.round(z / P), 0, NJ); return Math.abs(x - i * P) < Math.abs(z - j * P) ? COLS[i] + ' y ' + ROWS[clamp(Math.round(z / P), 0, NJ)] : ROWS[j] + ' y ' + COLS[clamp(Math.round(x / P), 0, NI)] }
-  let best = 'Afueras', bd = 1e9; for (const q of gmPlaces()) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; best = (d < 120 ? '' : 'Cerca de ') + q.n } } return best
+  let best = 'Afueras', bd = 1e9; for (const q of gmPlaces()) { if (q.k === 'shop') continue; const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; best = (d < 120 ? '' : 'Cerca de ') + q.n } } return best
 }
 async function saveGame(slot) {
   const s = saveSnapshot(); if (!s) return;
