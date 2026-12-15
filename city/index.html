@@ -1246,7 +1246,7 @@ function fillGap(o, al, f, yaw, g0, g1, s) {
   if (park) {
     const tot = CAR_W.reduce((a, b) => a + b, 0);
     for (const dRow of [3.2, 11.4]) for (let a = 1.8; a < w - 1.2; a += 2.9) {
-      if (rnd() < .3) continue; let r = rnd() * tot, mi = 0; while (r > CAR_W[mi]) r -= CAR_W[mi++];
+      if (rnd() < .3) continue; let r = rnd() * tot, mi = 0; while (r > CAR_W[mi]) r -= CAR_W[mi++]; mi = carOk(mi);
       const [x, z] = corner(a, dRow), md = META.cars[mi]; PARKED.push({ mi, layer: pick(md.layers), len: md.len, x, z, yaw: yaw + (rnd() < .5 ? 0 : Math.PI) + rr(-.05, .05) })
     }
     const pl = PM(); for (let a = .35; a < w; a += 2.9) { const p1 = corner(a, 7.3), p2 = corner(a + .12, 7.3), p3 = corner(a + .12, .2), p4 = corner(a, .2), m1 = corner(a, 15.8), m2 = corner(a + .12, 15.8), m3 = corner(a + .12, 8.7), m4 = corner(a, 8.7);
@@ -1621,7 +1621,9 @@ function dirtRoad(x0, z0, x1, z1, w) {
     t.quad([a[0] + nx, y, a[1] + nz], [b[0] + nx, y, b[1] + nz], [b[0] - nx, y, b[1] - nz], [a[0] - nx, y, a[1] - nz], MAT.P_Dirt2, [[0, s * .15], [0, e * .15], [1, e * .15], [1, s * .15]]); const nm = 'dirt' + x0 + '_' + z0 + '_' + s; t.done(nm); placeAbs(nm) }
   KEEP.push([Math.min(x0, x1) - w, Math.min(z0, z1) - w, Math.max(x0, x1) + w, Math.max(z0, z1) + w])
 }
-function parkAt(x, z, yaw, mi) { mi = mi === undefined ? ri(0, META.cars.length - 1) : mi; if (META.cars[mi].n === 'Car6') mi = 0; const md = META.cars[mi]; PARKED.push({ mi, layer: pick(md.layers), len: md.len, x, z, y: groundYW(x, z), yaw }) }
+// modelos que no circulan: Car6 (sin ruedas, solo abandonado) y Car7 (el auto antiguo, sacado del juego por ahora)
+function carOk(mi) { const n = META.cars[mi].n; return n === 'Car6' ? 0 : n === 'Car7' ? 2 : mi }
+function parkAt(x, z, yaw, mi) { mi = carOk(mi === undefined ? ri(0, META.cars.length - 1) : mi); const md = META.cars[mi]; PARKED.push({ mi, layer: pick(md.layers), len: md.len, x, z, y: groundYW(x, z), yaw }) }
 function ptype(n, r, m, extra) { let i = PTYPES.findIndex(t => t.n === n && t.m === m); if (i < 0) { i = PTYPES.length; PTYPES.push(Object.assign({ n, r, m, lift: 0 }, extra || {})) } return i }
 function mkq(t, x, z, yaw = rr(0, TAU)) { const q = mkProp({ t, x, z, y: 0, yaw, fy: 0, tl: 0, av: 0, vx: 0, vz: 0, vy: 0, py: 0, rest: 1 }); PROPS.push(q); return q }
 function boat(kind, x, z, yaw, wy) { const L = kind === 'bote' ? 4.2 : 6.2, q = mkq(ptype(kind, L * .3, 1e9, { boat: 1 }), x, z, yaw); q.y = wy; q.wy = wy; q.boat = 1; q.len = L; q.kind = kind; BOATS.push(q); return q }
@@ -1688,7 +1690,7 @@ function farm(cx, cz, v) {
   animal(v % 2 ? 'Dobermann' : 'LabradorPuppy', cx + 4, cz + 12, 'town', [cx - 20, cz, cx + 20, cz + 26]); animal('Cat', cx - 3, cz + 14, 'town', [cx - 10, cz + 8, cx + 10, cz + 22]);
   for (let k = 0; k < 6; k++) animal('Pig', cx - 34 + rr(-4, 4), cz + 26 + rr(-4, 4), 'farm', [cx - 40, cz + 20, cx - 28, cz + 32]); fenceRect(cx - 41, cz + 19, cx - 27, cz + 33, false);
   WPEDS.push(wped(cx + 2, cz + 10, [[cx - 14, cz - 4], [cx + 12, cz + 2], [cx + 2, cz + 12], [cx - 30, cz + 20]], pick(['chop', 'water', 'fix'])));
-  parkAt(cx + 8, cz + 22, Math.PI / 2, [7, 8, 4, 2][v - 1] % META.cars.length);
+  parkAt(cx + 8, cz + 22, Math.PI / 2, [7, 3, 4, 2][v - 1] % META.cars.length);
   LAMPS.push([cx, cz + 14]);
   for (let k = 0; k < 14; k++) tree(cx + rr(-R, R), cz - R + rr(-6, 4), rnd() < .6 ? 'T_Tree_' + ri(1, 4) : 'T_Pine_2')
 }
@@ -1869,7 +1871,7 @@ function spawnHwy(c, anyX) {
   return false
 }
 function initHwy(n) {
-  for (let k = 0; k < n; k++) { let mi = ri(0, META.cars.length - 1); if (META.cars[mi].n === 'Car6') mi = 0; const md = META.cars[mi], c = { mi, layer: pick(md.layers), len: md.len, dir: k % 2 ? 1 : -1, vmax: rr(15, 23), x: 0, z: 0, y: -.17, yaw: 0, v: 0, hwy: 1 }; c.yaw = c.dir > 0 ? -Math.PI / 2 : Math.PI / 2; if (spawnHwy(c, true)) HWY.push(c) }
+  for (let k = 0; k < n; k++) { const mi = carOk(ri(0, META.cars.length - 1)); const md = META.cars[mi], c = { mi, layer: pick(md.layers), len: md.len, dir: k % 2 ? 1 : -1, vmax: rr(15, 23), x: 0, z: 0, y: -.17, yaw: 0, v: 0, hwy: 1 }; c.yaw = c.dir > 0 ? -Math.PI / 2 : Math.PI / 2; if (spawnHwy(c, true)) HWY.push(c) }
 }
 function updHwy(dt) {
   const fc = crowd(CLOCK.h)[1], want = Math.round(HWY.length * Math.max(.25, fc));
@@ -2075,11 +2077,11 @@ function buildRoads() {
 
 // ---------------------------------------------------------------- autos
 const CARS = [], OBST = [];
-const CAR_W = [3, 2, 2, 2, 3, 1.1, 1.6, 0, 3, .9];   // el modelo 6 (sin ruedas) no circula: queda abandonado     // peso por modelo (taxis frecuentes, policía rara)
+const CAR_W = [3, 2, 2, 2, 3, 1.1, 1.6, 0, 0, .9];   // el modelo 6 (sin ruedas) no circula: queda abandonado; el 7 (antiguo) fuera del juego por ahora     // peso por modelo (taxis frecuentes, policía rara)
 function spawnCars(n) {
   const tot = CAR_W.reduce((a, b) => a + b, 0);
   for (let k = 0, tries = 0; k < n && tries < n * 30; tries++) {
-    let r = rnd() * tot, mi = 0; while (r > CAR_W[mi]) r -= CAR_W[mi++];
+    let r = rnd() * tot, mi = 0; while (r > CAR_W[mi]) r -= CAR_W[mi++]; mi = carOk(mi);
     const md = META.cars[mi], L = pick(LANES), s = rr(4, L.len - 4);
     if (L.cars.some(o => Math.abs(o.s - s) < 10)) continue;
     const c = { mi, layer: pick(md.layers), len: md.len, v: 0, v0: rr(7.5, 10.5), lane: L, conn: null, s, lat: 0, committed: false, man: null, next: null, wantL: L.l, x: 0, z: 0, yaw: 0, stall: 0 };
@@ -2876,7 +2878,7 @@ function updNet(dt) {
     const drv = s.car !== undefined && s.car !== null; p.hidden = drv ? 1 : 0;
     const real = drv && NETL ? netRemoteCar(r, s) : (r.wc ? netRemoteCar(r, {}) : false);
     if (real) { if (r.car) { const j = PARKED.indexOf(r.car); if (j >= 0) PARKED.splice(j, 1); r.car = null } }
-    else if (drv && s.car >= 0 && s.car < META.cars.length) { if (!r.car || r.car.mi !== s.car) { if (r.car) { const j = PARKED.indexOf(r.car); if (j >= 0) PARKED.splice(j, 1) } r.car = { mi: s.car, x: p.x, z: p.z, yaw: p.yaw, len: META.cars[s.car].len, off: 1, ghost: 1, v: 0 }; PARKED.push(r.car) } r.car.x = p.x; r.car.z = p.z; r.car.yaw = p.yaw }
+    else if (drv && s.car >= 0 && s.car < META.cars.length) { s.car = carOk(s.car); if (!r.car || r.car.mi !== s.car) { if (r.car) { const j = PARKED.indexOf(r.car); if (j >= 0) PARKED.splice(j, 1) } r.car = { mi: s.car, x: p.x, z: p.z, yaw: p.yaw, len: META.cars[s.car].len, off: 1, ghost: 1, v: 0 }; PARKED.push(r.car) } r.car.x = p.x; r.car.z = p.z; r.car.yaw = p.yaw }
     else if (r.car) { const j = PARKED.indexOf(r.car); if (j >= 0) PARKED.splice(j, 1); r.car = null } }
 }
 function netUI() {
@@ -4130,8 +4132,6 @@ const CARPF = {
   Car5:    { n: 'Sedán largo', vmax: 34, acc: 6.8, brake: 9, lock: .55, srate: 1.7, mu: .92, align: 7, hbAlign: 1.0, drift: .5, roll: 1.25, pitch: 1.2 },
   Car5_Police: { n: 'Patrullero', vmax: 37, acc: 7.8, brake: 11, lock: .57, srate: 1.9, mu: 1.05, align: 8, drift: .35, roll: .9 },
   Car5_Taxi:   { n: 'Taxi', vmax: 32, acc: 6, brake: 9, lock: .56, srate: 1.75, mu: .93, align: 7.2, drift: .3, roll: 1.2, pitch: 1.15 },
-  Car6:    { n: 'Deportivo', vmax: 38, acc: 8.5, brake: 12, lock: .58, vs: 22, srate: 2.3, mu: 1.15, align: 9, hbAlign: 1.1, drift: .45, scrub: .6, roll: .55, pitch: .7 },
-  Car7:    { n: 'Utilitario', vmax: 29, acc: 4.8, brake: 8.5, lock: .6, srate: 1.7, mu: .85, align: 6.5, drift: .1, roll: 1.9, pitch: 1.4 },
   Car8:    { n: 'Furgón', vmax: 27, acc: 4.1, brake: 7.5, lock: .52, srate: 1.5, mu: .8, align: 6, drift: .08, scrub: 1, roll: 2.2, pitch: 1.6 }
 };
 const CARPF_C = [];
