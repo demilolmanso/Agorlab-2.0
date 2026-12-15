@@ -474,7 +474,7 @@ body.camapp #bars,body.camapp #prompt,body.camapp #cmp,body.camapp #gm_hud,body.
 <script>
 'use strict';
 // archivos de datos (fuera del HTML: se descargan en paralelo y quedan guardados en el navegador)
-const DFILES = {"d_geo":{"u":"data/geo.ef30617204.bin","n":10902572,"k":"idxd"},"d_city":{"u":"data/city.c75f418071.webp","n":601794},"d_act":{"u":"data/act.3b6550cfe2.webp","n":894030},"d_mdl":{"u":"data/mdl.33f63c8acf.bin","n":795091,"gz":1},"d_mt_f20d8bf7":{"u":"data/mt_f20d8bf7.6757aa77d3.png","n":613503},"d_mt_952ad96f":{"u":"data/mt_952ad96f.6def4d8440.png","n":645636},"d_mt_7e6eadd6":{"u":"data/mt_7e6eadd6.ff39171c13.png","n":358672},"d_mt_2ec66ee3":{"u":"data/mt_2ec66ee3.5383ac866e.png","n":114650},"d_nana":{"u":"data/nana.0941a3636c.html","n":181031},"d_maggie":{"u":"data/maggie.213f65e048.html","n":52057},"d_pocket":{"u":"data/pocket.8bb3b5c314.html","n":149606},"d_act2":{"u":"data/act2.5123d521b3.webp","n":30404},"d_skins":{"u":"data/skins.d267895b2a.webp","n":161846}};
+const DFILES = {"d_geo":{"u":"data/geo.e0efb00068.bin","n":10902924,"k":"idxd"},"d_city":{"u":"data/city.c75f418071.webp","n":601794},"d_act":{"u":"data/act.3b6550cfe2.webp","n":894030},"d_mdl":{"u":"data/mdl.33f63c8acf.bin","n":795091,"gz":1},"d_mt_f20d8bf7":{"u":"data/mt_f20d8bf7.6757aa77d3.png","n":613503},"d_mt_952ad96f":{"u":"data/mt_952ad96f.6def4d8440.png","n":645636},"d_mt_7e6eadd6":{"u":"data/mt_7e6eadd6.ff39171c13.png","n":358672},"d_mt_2ec66ee3":{"u":"data/mt_2ec66ee3.5383ac866e.png","n":114650},"d_nana":{"u":"data/nana.0941a3636c.html","n":181031},"d_maggie":{"u":"data/maggie.213f65e048.html","n":52057},"d_pocket":{"u":"data/pocket.8bb3b5c314.html","n":149606},"d_act2":{"u":"data/act2.5123d521b3.webp","n":30404},"d_skins":{"u":"data/skins.d267895b2a.webp","n":161846},"d_maca":{"u":"data/maca.7a2d89d35f.mp3","n":2026101}};
 /* =====================================================================
    AGORCITY · motor WebGL2 con pipeline pixel art (port de Lago Saltarín)
    1) Escena 3D -> render target de baja resolución (Nearest, sin AA)
@@ -522,7 +522,7 @@ function dFetch(id) {
     if (DFILES[id].gz) b = await gunzip(b); DBUF.set(id, b); return b
   })())
 }
-const D_CORE = Object.keys(DFILES).filter(id => !/^d_(nana|maggie|pocket|skins)$/.test(id));
+const D_CORE = Object.keys(DFILES).filter(id => !/^d_(nana|maggie|pocket|skins|maca)$/.test(id));
 async function dPreload() { dShow(); await Promise.all(D_CORE.map(dFetch)); dShow.done = 1 }
 function dCleanup() {   // borra del navegador versiones viejas de los archivos de datos
   if (!/^https?:/.test(location.protocol)) return; const keep = new Set(Object.keys(DFILES).map(dUrl));
@@ -713,7 +713,7 @@ void main(){vec2 t=1./uRes;vec3 col=texture(tC,vU).rgb;if(texture(tN,vU).a<.5){o
  o=vec4(col,1.);}`;
 // (4)+(5) blit final: escalado entero Nearest, corrección subpíxel y cuantización sutil
 const FS_BLIT = `
-uniform sampler2D tO;uniform vec2 uRT,uBuf,uOff;uniform float uPx,uLv;uniform vec4 uFx;uniform float uFm;uniform vec4 uWx;uniform float uRed;out vec4 o;
+uniform sampler2D tO;uniform vec2 uRT,uBuf,uOff;uniform float uPx,uLv;uniform vec4 uFx;uniform float uFm;uniform vec4 uWx;uniform float uRed,uDk;out vec4 o;
 void main(){vec2 tc=(gl_FragCoord.xy-uBuf*.5)/uPx+uRT*.5+uOff;vec3 c=texture(tO,(floor(tc)+.5)/uRT).rgb;
  if(uFx.x!=1.||uFx.y!=1.||uFx.z>0.||uFm>0.){float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,uFx.x);c=(c-.5)*uFx.y+.5+uFx.w;
   if(uFm>.5&&uFm<1.5)c=vec3(dot(c,vec3(.299,.587,.114)));else if(uFm<2.5&&uFm>1.5){float g=dot(c,vec3(.299,.587,.114));c=vec3(g*1.07,g*.9,g*.68)+.04;}else if(uFm>2.5&&uFm<3.5)c*=vec3(1.1,1.,.84);else if(uFm>3.5)c*=vec3(.86,.98,1.14);
@@ -721,6 +721,7 @@ void main(){vec2 tc=(gl_FragCoord.xy-uBuf*.5)/uPx+uRT*.5+uOff;vec3 c=texture(tO,
  if(uWx.w>0.){float l=dot(c,vec3(.299,.587,.114));c=mix(c,vec3(l)*vec3(.96,1.,1.05),uWx.w*.3);}
  c=clamp(c+uWx.y*.22,0.,1.);
  if(uRed>0.){float l=dot(c,vec3(.299,.587,.114));c=mix(c,vec3(1.,.06,.1)*(.3+l*1.5),uRed);}
+ c*=1.-uDk;
  c=floor(c*uLv+.5)/uLv;o=vec4(c,1.);}`;
 
 function mkSh(type, src) {
@@ -752,7 +753,7 @@ function texArray(img, tile, cols, layers, pad, x2) {   // x2: atlas extra con c
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
   const lv = Math.log2(tile) + 1; gl.texStorage3D(gl.TEXTURE_2D_ARRAY, lv, gl.RGBA8, tile, tile, layers);
   gl.pixelStorei(gl.UNPACK_ROW_LENGTH, img.w); gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, img.h);
-  for (let l = 0; l < layers; l++) {
+  for (let l = 0; l < layers - (x2 ? x2.n : 0); l++) {
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, (l % cols) * (tile + 2 * pad) + pad); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, Math.floor(l / cols) * (tile + 2 * pad) + pad);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, l, tile, tile, 1, gl.RGBA, gl.UNSIGNED_BYTE, img.px);
   }
@@ -1755,7 +1756,7 @@ function abandonedHouse(cx, cz, black) {   // black: la casa negra, con la carro
     const cy = rr(0, TAU), mi = META.cars.findIndex(c => c.n === 'Car7'), md = META.cars[mi]; void cy;
     PARKED.push({ mi, layer: md.goth || md.layers[1], len: md.len, x: gcx, z: gcz, y: GY, yaw, goth: 1 });
     for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + yaw; place('K_candle_triple', rcx + Math.sin(a) * 4.6, GY, rcz + Math.cos(a) * 4.6, a) }
-    LAMPS.push([rcx, rcz]); RIT.x = rcx; RIT.z = rcz; RIT.yaw = yaw; RIT.gy = GY
+    LAMPS.push([rcx, rcz]); RIT.x = rcx; RIT.z = rcz; RIT.yaw = yaw; RIT.gy = GY; RIT.dx = cx + fx * 3.5; RIT.dz = cz + fz * 3.5   // (puerta de la casa)
   } else
   PARKED.push({ mi: META.cars.findIndex(c => c.n === 'Car6'), layer: META.cars[META.cars.findIndex(c => c.n === 'Car6')].layers[0], len: 4, x: cx + 8, z: cz + 6, y: GY, yaw: rr(0, TAU), abandoned: 1 });
   place('K_pumpkin_yellow_small', cx + 3, GY, cz + 5, 0); animal('Crow', cx + 2, cz - 6, 'bird'); animal('Cat', cx - 4, cz + 6, 'town', [cx - 10, cz - 10, cx + 10, cz + 10])
@@ -2335,7 +2336,7 @@ function knockStep(p, dt) {
 
 // ================================================================ parkour: techos de autos y edificios, escaleras, trepar, saltos con estilo
 const CL = { idle: 0, walk: 1, jog: 2, jumpL: 3, sit: 4, talk: 5, sitTalk: 6, sprint: 7, jumpS: 8, jumpLand: 9, roll: 10, climb: 11, njS: 12, njL: 13, njLand: 14, hit: 15, getup: 16, fold: 17,
-  phone: 18, rail: 19, zWalk: 20, zIdle: 21, water: 22, chop: 23, fix: 24, crouch: 25, dance: 26, formal: 27, drive: 28, push: 29, slide: 30, swim: 31, swimIdle: 32, interact: 33, pickup: 34, yes: 35, no: 36, death: 37, pistol: 38, sitEnter: 39, spell: 40, torch: 41, maca: 42 };
+  phone: 18, rail: 19, zWalk: 20, zIdle: 21, water: 22, chop: 23, fix: 24, crouch: 25, dance: 26, formal: 27, drive: 28, push: 29, slide: 30, swim: 31, swimIdle: 32, interact: 33, pickup: 34, yes: 35, no: 36, death: 37, pistol: 38, sitEnter: 39, spell: 40, torch: 41, maca: 42, clap: 43, wave: 44 };
 const AL = c => 3 + c, AO = (c, t) => 3 + c + clamp(t, .002, .998);   // clip en bucle / clip de una vez en t∈(0,1)
 const ROOFG = new Map(), LADDERS = [];
 function roofIndex() {
@@ -3402,7 +3403,7 @@ function updDayNight() {
 // ================================================================ LOGROS Y SKINS: se guardan en el perfil (este navegador y, con sesión, la cuenta)
 const SKIN_PICS = {"list":["18_man_in_teal_jacket","01_man_in_peacoat","02_man_in_work_vest","03_woman_in_knit_dress","04_baker_in_apron","05_woman_in_tweed_coat","06_woman_in_floral_blouse","07_woman_in_pleated_skirt","08_man_in_flannel_shirt","09_man_in_parka","10_woman_in_sweater","11_woman_in_puffer_vest","12_woman_in_blue_dress","13_grandma_in_cardigan","14_woman_in_long_skirt","15_man_in_blue_tee","16_man_in_long_coat","17_woman_in_cream_coat","19_woman_in_waistcoat","20_woman_in_maxi_skirt","21_grandma_in_lilac_cardigan","22_old_man_with_beard","23_man_in_green_shirt","24_man_in_sweater_vest","25_girl_in_pinafore","26_woman_in_running_gear","27_man_in_half_zip","28_old_man_in_vest","29_grandma_in_wrap_top","30_man_in_red_jacket","31_woman_in_mustard_skirt","32_woman_in_shirt_dress","33_man_in_yellow_polo","34_woman_in_patched_trousers","35_man_in_utility_vest","36_man_in_cargo_shorts","37_woman_with_braid","38_man_in_pink_shirt","39_grandma_in_teal_dress","40_teen_in_hoodie_vest","41_woman_in_culottes","42_man_in_fisherman_sweater","43_old_man_in_waistcoat","44_man_in_maroon_shirt","45_girl_in_moon_jacket","46_woman_in_sarong","47_girl_in_mint_jacket","48_girl_in_red_skirt","49_man_in_lilac_polo","50_man_in_denim_vest","51_man_in_pocket_shirt","52_man_in_coral_shirt","53_man_in_suspenders","54_man_in_rust_sweater","55_woman_with_white_hair","56_woman_in_lilac_coat","57_old_man_in_cardigan","58_man_in_mustard_coat","59_man_in_yellow_jacket","60_woman_in_teal_tunic","gt_elfa"],"cols":10,"rows":7,"w":88,"h":144};   // retratos de la app Cuenta (generados desde el juego)
 const ACH_N = 100;
-const ACHS = { 67: { n: 'Qué carajo', d: 'Mirá un ritual de medianoche hasta el final y hablá con lo que aparece.' } };   // los demás todavía no existen: se ven bloqueados
+const ACHS = { 67: { n: 'Qué carajo', d: 'Mirá un ritual de medianoche hasta el final e interactuá con lo que aparece.' } };   // los demás todavía no existen: se ven bloqueados
 const GREG = '18_man_in_teal_jacket';
 const PROG = { ach: {}, skins: [] };   // ach: {número: fecha} · skins: nombres de personajes desbloqueados
 function progKey() { return uidOk() ? 'cv_prog_' + ONL.user.uid : 'cv_prog_guest' }
@@ -3483,113 +3484,196 @@ function progRender() {
   h += '<div class="acc_t">Logros · ' + na + ' / ' + ACH_N + '</div><div class="ach_grid">';
   for (let n = 1; n <= ACH_N; n++) h += '<button class="ach_it' + (achHas(n) ? ' got' : '') + (PUI.ach === n ? ' sel' : '') + '" data-n="' + n + '">' + (achHas(n) ? '🏆' : n) + '</button>';
   const A = PUI.ach && ACHS[PUI.ach];
-  h += '</div><p class="acc_p ach_d">' + (PUI.ach ? (achHas(PUI.ach) && A ? '<b>' + PUI.ach + ' · ' + escH(A.n) + '</b><br>' + escH(A.d) : '<b>Logro ' + PUI.ach + '</b><br>Bloqueado.') : 'Tocá un logro para ver de qué se trata.') + '</p>';
+  h += '</div><p class="acc_p ach_d">' + (PUI.ach ? (achHas(PUI.ach) && A ? '<b>' + PUI.ach + ' · ' + escH(A.n) + '</b><br>' + escH(A.d) : '<b>Logro ' + PUI.ach + '</b><br>Bloqueado.') : 'Tocá un logro para ver de qué se trata.') + '</p>' +
+    (PUI.ach === 67 && achHas(67) ? '<button id="ach_rep" class="acc_btn">Volver a ver el ritual</button>' : '');
   box.innerHTML = h;
   box.querySelectorAll('.sk_it').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (!skinHas(i)) { toast('Todavía no la desbloqueaste'); return } PUI.sel = i; progRender() });
   box.querySelectorAll('.ach_it').forEach(b => b.onclick = () => { PUI.ach = +b.dataset.n; progRender() });
-  const u = $('sk_use'); if (u) u.onclick = () => skinUse(sel)
+  const u = $('sk_use'); if (u) u.onclick = () => skinUse(sel);
+  const rp = $('ach_rep'); if (rp) rp.onclick = ritReplay
 }
 
 // ================================================================ RITUAL DE MEDIANOCHE en la casa negra (00:00 a 03:00)
-// pueblerinos en círculo, sangre, y si mirás hasta el final: destello rojo, música siniestra y una elfa gótica bailando la Macarena
-const RIT = { x: 0, z: 0, yaw: 0, gy: 0, on: false, peds: [], elf: null, ph: 0, t: 0, red: 0, beam: 0, blood: [], au: null, hint: 0, talk: 0, dance: 0 };
-const RIT_T = 24;   // segundos que hay que quedarse mirando
-function ritTime() { const h = CLOCK.h; return h >= 0 && h < 3 }
-function ritSpawn() {
-  RIT.on = true; RIT.ph = 0; RIT.t = 0; RIT.dance = 0; const N = 7, gy = groundYW(RIT.x, RIT.z), V = ['gt_aldeano', 'gt_aldeano_b', 'gt_aldeano_c'].map(skinIdx);
+// 00:00 los pueblerinos salen de a uno de la casa y forman el círculo. Si te quedás mirando, el ritual se pone cada vez más tenso
+// (canto, latidos, sangre, relámpagos rojos), silencio total… y aparece una elfa gótica que baila la Macarena mientras ellos aplauden.
+// A las 3 (si ya interactuaste con ella) saluda y desaparece; ellos limpian la sangre y vuelven a entrar a la casa.
+const RIT = { x: 0, z: 0, yaw: 0, gy: 0, dx: 0, dz: 0, st: 'off', t: 0, peds: [], slot: [], elf: null, blood: [], red: 0, dark: 0, shake: 0, beam: 0, beamC: [2.6, .1, .18],
+  hint: 0, talked: false, beat: 0, job: new Map(), stg: new Map(), A: { chant: null, music: null, buf: null, loading: false } };
+const RIT_T = 30;   // segundos que hay que quedarse mirando hasta que pasa
+const ritTime = () => CLOCK.h >= 0 && CLOCK.h < 3;
+const ritDist = () => PLAYER ? Math.hypot(PLAYER.x - RIT.x, PLAYER.z - RIT.z) : 1e9;
+function ritSpawn(fromHouse) {
+  RIT.st = fromHouse ? 'out' : 'idle'; RIT.t = 0; RIT.talked = false; const N = 7, gy = groundYW(RIT.x, RIT.z), V = ['gt_aldeano', 'gt_aldeano_b', 'gt_aldeano_c'].map(skinIdx);
   for (let k = 0; k < N; k++) {
-    const a = k / N * TAU + RIT.yaw + .3, x = RIT.x + Math.sin(a) * 3.3, z = RIT.z + Math.cos(a) * 3.3;
-    const p = mkPed({ fixed: 1, x, z, y: gy, yaw: Math.atan2(RIT.x - x, RIT.z - z), ch: V[k % 3], pose: AL(k % 2 ? CL.torch : CL.spell) }); PEDS.push(p); RIT.peds.push(p)
+    const a = k / N * TAU + RIT.yaw + .3, x = RIT.x + Math.sin(a) * 3.3, z = RIT.z + Math.cos(a) * 3.3; RIT.slot.push([x, z]);
+    const p = mkPed({ fixed: 1, x: fromHouse ? RIT.dx : x, z: fromHouse ? RIT.dz : z, y: gy, yaw: Math.atan2(RIT.x - x, RIT.z - z), ch: V[k % 3], pose: fromHouse ? 0 : AL(k % 2 ? CL.torch : CL.spell), hidden: fromHouse ? 1 : 0 });
+    PEDS.push(p); RIT.peds.push(p)
   }
+  ritLoadSong()
 }
 function ritClear() {
   for (const p of RIT.peds.concat(RIT.elf ? [RIT.elf] : [])) { p.hidden = 1; const i = PEDS.indexOf(p); if (i >= 0) PEDS.splice(i, 1) }
   for (const q of RIT.blood) { const i = PROPS.indexOf(q); if (i >= 0) PROPS.splice(i, 1) }
-  RIT.peds = []; RIT.elf = null; RIT.blood = []; RIT.on = false; RIT.ph = 0; ritAudio(null)
+  RIT.peds = []; RIT.slot = []; RIT.elf = null; RIT.blood = []; RIT.job.clear(); RIT.stg.clear(); RIT.st = 'off'; RIT.dark = RIT.shake = 0; ritChant(false); ritMusic(false)
 }
-function ritBlood(r) {   // charco de sangre que aparece en el piso del círculo
-  const a = Math.random() * TAU, d = Math.random() * r, q = mkq(ptype('sangre' + (2 + (Math.random() < .5 ? 1 : 0)), 0, 0, { decal: 1 }), RIT.x + Math.sin(a) * d, RIT.z + Math.cos(a) * d);
-  q.y = groundYW(q.x, q.z) + .02 + RIT.blood.length * .001; q.rest = 1; RIT.blood.push(q)
+function ritBlood(r, big) {   // charco que aparece en el piso del círculo (q.stg: tamaño 0..3)
+  const a = Math.random() * TAU, d = Math.random() * r, stg = big ? 3 : 2 + (Math.random() < .5 ? 1 : 0), q = mkq(ptype('sangre' + stg, 0, 0, { decal: 1 }), RIT.x + Math.sin(a) * d, RIT.z + Math.cos(a) * d);
+  q.y = groundYW(q.x, q.z) + .02 + RIT.blood.length * .001; q.rest = 1; RIT.stg.set(q, stg); RIT.blood.push(q)
 }
+// caminar hacia un punto: true cuando llegó
+function ritWalk(p, x, z, dt, sp = 1.3) {
+  const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); p.pose = 0;
+  if (d < .15) { p.walk = 0; return true }
+  const s = Math.min(d, sp * dt); p.x += dx / d * s; p.z += dz / d * s; p.yaw += angD(Math.atan2(dx, dz), p.yaw) * Math.min(1, dt * 8); p.ph += sp * dt * 4.4; p.walk = Math.min(1, p.walk + dt * 4); p.y = groundYW(p.x, p.z); return false
+}
+const faceC = p => { p.yaw = Math.atan2(RIT.x - p.x, RIT.z - p.z) };
 function ritUpdate(dt) {
-  RIT.red = Math.max(0, RIT.red - dt * .55); RIT.beam = Math.max(0, RIT.beam - dt * .35);
+  RIT.red = Math.max(0, RIT.red - dt * .6); RIT.beam = Math.max(0, RIT.beam - dt * .3); RIT.shake = Math.max(0, RIT.shake - dt * 2.5);
   if (!PLAYER || !RIT.x) return;
-  const d = Math.hypot(PLAYER.x - RIT.x, PLAYER.z - RIT.z), ok = ritTime() && !INSIDE;
-  if (ok && d < 170 && !RIT.on) ritSpawn();
-  if (RIT.on && (!ok || d > 240)) { if (RIT.ph === 3 && d < 60) { RIT.red = 1; ritAudio('boom') } ritClear() }
-  if (!RIT.on) return;
-  const watch = d < 34;
-  if (RIT.ph === 0 && watch) { RIT.ph = 1; RIT.t = 0; ritAudio('chant') }
-  if (RIT.ph === 1) {
-    if (d > 48) { RIT.ph = 0; RIT.t = 0; ritAudio(null) }   // se fue: hay que volver a mirar desde el principio
-    else if (watch) {
-      const t0 = RIT.t; RIT.t += dt;
-      if (Math.floor(RIT.t / 2.6) > Math.floor(t0 / 2.6) && RIT.t > 4) ritBlood(2.2);
-      RIT.peds.forEach((p, k) => { p.pose = AL(RIT.t > RIT_T * .6 || (k + Math.floor(RIT.t / 4)) % 2 ? CL.spell : CL.torch) });
-      if (RIT.t >= RIT_T) {   // ¡aparece!
-        RIT.ph = 3; RIT.red = 1; RIT.beam = 1; ritAudio('boom'); ritAudio('music'); for (let k = 0; k < 4; k++) ritBlood(1.2);
-        const gy = groundYW(RIT.x, RIT.z), e = mkPed({ fixed: 1, x: RIT.x, z: RIT.z, y: gy, yaw: Math.atan2(PLAYER.x - RIT.x, PLAYER.z - RIT.z), ch: skinIdx('gt_elfa'), pose: AO(CL.maca, .01) }); PEDS.push(e); RIT.elf = e;
-        RIT.peds.forEach(p => { p.pose = AL(CL.crouch) })
-      }
+  const d = ritDist(), near = d < 34;
+  if (RIT.st === 'off') { if (ritTime() && !INSIDE && d < 170) ritSpawn(CLOCK.h < .3); return }
+  if (d > 240 || INSIDE) { ritClear(); return }
+  RIT.t += dt; const T = RIT.t, P = RIT.peds;
+  switch (RIT.st) {
+    case 'out':   // salen de a uno por la puerta y caminan a su lugar
+      { let all = true; P.forEach((p, k) => { if (T < k * 2.3) { all = false; return } p.hidden = 0; if (p.pose) return; if (ritWalk(p, RIT.slot[k][0], RIT.slot[k][1], dt)) { faceC(p); p.pose = AL(k % 2 ? CL.torch : CL.spell) } else all = false });
+        if (all) { RIT.st = 'idle'; RIT.t = 0 } } break;
+    case 'idle': if (near) { RIT.st = 'chant'; RIT.t = 0; ritChant(true) } if (!ritTime()) ritHome(); break;
+    case 'chant': {   // la tensión sube durante RIT_T segundos (si te vas, vuelve a empezar)
+      if (d > 48) { RIT.st = 'idle'; RIT.t = 0; ritChant(false); break }
+      if (!ritTime()) { ritChant(false); ritHome(); break }
+      const k = Math.min(1, T / RIT_T);
+      if (Math.floor(T / 2.8) > Math.floor((T - dt) / 2.8) && T > 6 && T < RIT_T - 2) ritBlood(2.4);
+      P.forEach((p, i) => { p.pose = AL(T > RIT_T * .55 || (i + Math.floor(T / 3.5)) % 2 ? CL.spell : CL.torch) });
+      // latidos cada vez más rápidos, con un pulso rojo y un temblor
+      if (SIMT >= RIT.beat && T < RIT_T - 1.5) { RIT.beat = SIMT + 1 / (.9 + 2.6 * k * k); ritSfx('beat', k); RIT.red = Math.max(RIT.red, .05 + .14 * k); RIT.shake = Math.max(RIT.shake, .25 + .9 * k) }
+      if (T > RIT_T * .65 && Math.random() < dt * (1.5 + 4 * k)) { RIT.red = Math.max(RIT.red, .35 + .3 * Math.random()); RIT.shake = Math.max(RIT.shake, 1.6) }   // relámpagos rojos
+      if (T > RIT_T - 8 && T - dt <= RIT_T - 8) ritSfx('riser');
+      ritChantLevel(k);
+      if (T >= RIT_T - 1.2) { RIT.st = 'hush'; RIT.t = 0; ritChant(false) }   // silencio total y oscuridad
+      break }
+    case 'hush': RIT.dark = Math.min(.75, T * 1.2); if (T > 1.6) ritSummon(); break;
+    case 'appear':   // la elfa quieta un segundo… y arranca la Macarena
+      RIT.dark = Math.max(0, RIT.dark - dt * 2);
+      if (T > 1.4 && !RIT.A.music) ritMusic(true);
+      if (RIT.A.music || T > 9) { RIT.st = 'dance'; RIT.t = 0; RIT.danceT = 0 } break;   // (si la canción no bajó, baila igual)
+    case 'dance': case 'bye': ritDance(dt, T); break;
+    case 'clean': ritCleanStep(dt); break;
+    case 'home': ritHomeStep(dt, T); break;
+  }
+  // volumen según la distancia
+  const a = AUDIO_CTX, v = clamp(1 - d / 110, 0, 1);
+  if (a && RIT.A.chant) RIT.A.chant.g.gain.setTargetAtTime(clamp(1 - d / 70, 0, 1) * RIT.A.chant.lv, a.currentTime, .2);
+  if (a && RIT.A.music && !RIT.A.music.off) RIT.A.music.g.gain.setTargetAtTime(v * .8, a.currentTime, .3)
+}
+function ritSummon() {   // ¡destello!
+  RIT.st = 'appear'; RIT.t = 0; RIT.red = 1; RIT.beam = 1; RIT.beamC = [2.6, .1, .18]; RIT.shake = 3; RIT.dark = .4; ritSfx('boom'); for (let k = 0; k < 4; k++) ritBlood(1.3, true);
+  const gy = groundYW(RIT.x, RIT.z), e = mkPed({ fixed: 1, x: RIT.x, z: RIT.z, y: gy, yaw: Math.atan2(PLAYER.x - RIT.x, PLAYER.z - RIT.z), ch: skinIdx('gt_elfa'), pose: AL(CL.idle) }); PEDS.push(e); RIT.elf = e;
+  RIT.peds.forEach(p => { faceC(p); p.pose = AL(CL.crouch) })
+}
+function ritDance(dt, T) {
+  const e = RIT.elf; if (!e) return;
+  if (RIT.st === 'dance') {
+    const C = META.clips[CL.maca]; RIT.danceT = (RIT.danceT + dt / C.dur) % 1; if (!(e.down > 0)) { e.pose = AO(CL.maca, RIT.danceT); e.y = groundYW(e.x, e.z) }
+    if (T > 5) RIT.peds.forEach((p, i) => { if (!(p.down > 0)) { faceC(p); p.pose = AL(T > 5 + i * .35 ? CL.clap : CL.crouch) } });   // se paran contentos y aplauden
+    if (ritNear() && SIMT - RIT.hint > 12) { RIT.hint = SIMT; toast(MOBILE ? 'Tocá «Interactuar» cerca de la elfa' : 'Tocá E para interactuar con la elfa') }
+    if (!ritTime() && RIT.talked) { RIT.st = 'bye'; RIT.t = 0; e.yaw = Math.atan2(PLAYER.x - e.x, PLAYER.z - e.z) }   // las 3: se despide
+  } else {   // 'bye': saluda, sube girando entre luz roja y desaparece
+    if (T < 3.2) { e.pose = AL(CL.wave); e.yaw += angD(Math.atan2(PLAYER.x - e.x, PLAYER.z - e.z), e.yaw) * Math.min(1, dt * 3); if (T > 2.6 && RIT.A.music && !RIT.A.music.off) ritMusic(false) }
+    else {
+      if (T - dt < 3.2) { RIT.beam = 1; RIT.beamC = [2.5, .06, .4]; ritSfx('riser') }
+      e.pose = AL(CL.spell); e.yaw += dt * (4 + (T - 3.2) * 14); e.y += dt * (T - 3.2) * 2.2; RIT.shake = Math.max(RIT.shake, 1); RIT.beam = Math.max(RIT.beam, .7);
+      if (T > 5.2) { RIT.red = 1; RIT.shake = 3; ritSfx('boom'); e.hidden = 1; const i = PEDS.indexOf(e); if (i >= 0) PEDS.splice(i, 1); RIT.elf = null; RIT.st = 'clean'; RIT.t = 0; RIT.job.clear() }
     }
   }
-  if (RIT.ph === 3 && RIT.elf) {
-    const e = RIT.elf, C = META.clips[CL.maca]; RIT.dance = (RIT.dance + dt / C.dur) % 1; if (!(e.down > 0)) e.pose = AO(CL.maca, RIT.dance);
-    const de = Math.hypot(PLAYER.x - e.x, PLAYER.z - e.z);
-    if (de < 3 && !DRV.car && SIMT - RIT.hint > 12) { RIT.hint = SIMT; toast(MOBILE ? 'Tocá «Hablar» para hablarle a la elfa' : 'Tocá E para hablarle a la elfa') }
-    if (RIT.au) RIT.au.g.gain.setTargetAtTime(clamp(1 - d / 110, 0, 1) * .55, AUDIO_CTX.currentTime, .3)
-  } else if (RIT.au) RIT.au.g.gain.setTargetAtTime(clamp(1 - d / 60, 0, 1) * .5, AUDIO_CTX.currentTime, .3)
 }
-function ritNear() { const e = RIT.elf; return !!(e && RIT.ph === 3 && PLAYER && !DRV.car && Math.hypot(PLAYER.x - e.x, PLAYER.z - e.z) < 3) }
-const RIT_LINES = ['¿Qué mirás? Me invocaron para algo oscurísimo… y justo sonaba la Macarena.', 'Hace 600 años que nadie me invoca. Igual la Macarena no se olvida.', 'Shhh, no le digas a los encapuchados que me aburre su ritual.'];
-function ritTalk() {
+// limpieza: cada pueblerino va a un charco, se arrodilla a fregar y el charco se achica hasta desaparecer
+function ritCleanStep(dt) {
+  const B = RIT.blood;
+  const J = RIT.job;
+  RIT.peds.forEach(p => {
+    let j = J.get(p);
+    if (!j || B.indexOf(j.q) < 0) { const taken = new Set([...J.values()].map(o => o.q)), free = B.filter(q => !taken.has(q)); j = free.length ? { q: free[Math.floor(Math.random() * free.length)], t: 0, at: 0 } : null; if (j) J.set(p, j); else { J.delete(p); p.pose = AL(CL.idle); p.walk = 0 } return }
+    const q = j.q, a = Math.atan2(p.x - q.x, p.z - q.z), tx = q.x + Math.sin(a) * .7, tz = q.z + Math.cos(a) * .7;
+    if (!j.at) { if (ritWalk(p, tx, tz, dt, 1.6)) { j.at = 1; p.yaw = Math.atan2(q.x - p.x, q.z - p.z) } return }
+    p.pose = AL(CL.fix); j.t += dt;
+    if (j.t > 1.1) { j.t = 0; const sg = RIT.stg.get(q) - 1; if (sg < 0) { const i = PROPS.indexOf(q); if (i >= 0) PROPS.splice(i, 1); B.splice(B.indexOf(q), 1); RIT.stg.delete(q); J.delete(p) } else { RIT.stg.set(q, sg); q.t = ptype('sangre' + sg, 0, 0, { decal: 1 }) } }
+  });
+  if (!B.length) ritHome()
+}
+function ritHome() { RIT.st = 'home'; RIT.t = 0; RIT.job.clear() }
+function ritHomeStep(dt, T) {   // vuelven a entrar a la casa negra, de a uno
+  let all = true;
+  RIT.peds.forEach((p, k) => {
+    if (p.hidden) return; all = false;
+    if (T < k * 1.6) { p.pose = AL(CL.idle); return }
+    if (ritWalk(p, RIT.dx, RIT.dz, dt, 1.4)) p.hidden = 1
+  });
+  if (all) ritClear()
+}
+function ritNear() { const e = RIT.elf; return !!(e && RIT.st === 'dance' && PLAYER && !DRV.car && Math.hypot(PLAYER.x - e.x, PLAYER.z - e.z) < 3) }
+function ritTalk() {   // (sin diálogo por ahora) te da la skin y el logro
   if (!ritNear()) return false;
-  const e = RIT.elf; e.yaw = Math.atan2(PLAYER.x - e.x, PLAYER.z - e.z);
-  const first = !skinHas(skinIdx('gt_elfa'));
-  toast(first ? RIT_LINES[RIT.talk++ % RIT_LINES.length] + ' Tomá, quedate con mi look. 🖤' : RIT_LINES[RIT.talk++ % RIT_LINES.length]);
-  skinUnlock(skinIdx('gt_elfa'), 'la elegís en la app Cuenta'); achUnlock(67); RIT.red = Math.max(RIT.red, .5); return true
+  const e = RIT.elf; RIT.talked = true; RIT.red = Math.max(RIT.red, .45); RIT.shake = Math.max(RIT.shake, .8); ritSfx('beat', 1);
+  skinUnlock(skinIdx('gt_elfa'), 'la elegís en la app Cuenta'); achUnlock(67); return true
 }
-// destello: columna de luz roja en el centro del círculo
-function drawRitual() { if (RIT.beam > 0 && RIT.on && !INSIDE) drawBeam(RIT.x, RIT.gy, RIT.z, .4 + 2.6 * RIT.beam, 70, [2.6, .1, .18]) }
-// ---- sonido: canto grave, golpe y música siniestra (todo sintetizado, sin archivos)
-function ritAudio(kind) {
-  let a; try { AUDIO_CTX = AUDIO_CTX || new AudioContext(); a = AUDIO_CTX; if (a.state === 'suspended') a.resume() } catch (e) { return }
-  const t = a.currentTime;
-  if (kind === 'boom') {
-    const n = a.createBufferSource(), b = a.createBuffer(1, a.sampleRate * 2.5, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5);
-    n.buffer = b; const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(1800, t); f.frequency.exponentialRampToValueAtTime(60, t + 2); const g = a.createGain(); g.gain.value = .7; n.connect(f); f.connect(g); g.connect(a.destination); n.start(t);
-    const o = a.createOscillator(), og = a.createGain(); o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(28, t + 1.6); og.gain.setValueAtTime(.6, t); og.gain.exponentialRampToValueAtTime(.001, t + 2); o.connect(og); og.connect(a.destination); o.start(t); o.stop(t + 2.1);
-    return
-  }
-  if (RIT.au) { const o = RIT.au; o.g.gain.setTargetAtTime(0, t, .4); clearInterval(o.iv); setTimeout(() => { o.nodes.forEach(n => { try { n.stop() } catch (e) { } }); o.g.disconnect() }, 2500); RIT.au = null }
-  if (!kind) return;
-  const g = a.createGain(); g.gain.value = 0; g.connect(a.destination); const nodes = [], au = { g, nodes, kind, iv: 0 }; RIT.au = au;
+// volver a ver el ritual (botón del logro 67): te deja frente a la casa negra un ratito antes de la medianoche
+function ritReplay() {
+  if (!PLAYER) return; phOpen(false); if (!$('help').hidden) toggleHelp();
+  fadeTo('Medianoche…', () => {
+    if (DRV.car) exitCar(); ritClear();
+    const P = PLAYER, fx = Math.sin(RIT.yaw), fz = Math.cos(RIT.yaw); P.x = RIT.x + fx * 20; P.z = RIT.z + fz * 20; P.y = groundY(P.x, P.z); P.yaw = Math.atan2(-fx, -fz); PIN.tx = null;
+    if (SET.rt) { SET.rt = false; toast('Desactivé la hora real para poder ver el ritual') }
+    const h = 23.93; SET.hour = h; CLOCK.h0 = h - GTIME / 60; SUNSTEP = -1; SHREG = null; saveSet(); try { syncSet() } catch (e) { }
+    CAM.tx = P.x; CAM.tz = P.z
+  })
+}
+// destello: columna de luz en el centro del círculo
+function drawRitual() { if (RIT.beam > 0 && RIT.st !== 'off' && !INSIDE) drawBeam(RIT.x, RIT.gy, RIT.z, .4 + 2.6 * RIT.beam, 70, RIT.beamC) }
+// ---- sonido
+function ritAC() { try { AUDIO_CTX = AUDIO_CTX || new AudioContext(); if (AUDIO_CTX.state === 'suspended') AUDIO_CTX.resume(); return AUDIO_CTX } catch (e) { return null } }
+function ritLoadSong() {   // la Macarena 8 bits: se baja recién cuando te acercás al ritual
+  const A = RIT.A; if (A.buf || A.loading || !DFILES.d_maca) return; A.loading = true;
+  dFetch('d_maca').then(u8 => { const a = ritAC(); if (!a) return; DBUF.delete('d_maca'); delete DP.d_maca; return a.decodeAudioData(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength)).then(b => { A.buf = b }) }).catch(e => console.warn(e)).finally(() => { A.loading = false })
+}
+function ritMusic(on) {
+  const A = RIT.A, a = ritAC(); if (!a) return;
+  if (!on) { const m = A.music; if (m && !m.off) { m.off = 1; m.g.gain.cancelScheduledValues(a.currentTime); m.g.gain.setTargetAtTime(0, a.currentTime, .5); setTimeout(() => { try { m.src.stop() } catch (e) { } m.g.disconnect(); if (A.music === m) A.music = null }, 2500) } return }
+  if (!A.buf) { ritLoadSong(); return }
+  const g = a.createGain(); g.gain.value = 0; g.connect(a.destination); const s = a.createBufferSource(); s.buffer = A.buf; s.loop = true; s.connect(g); s.start(); A.music = { src: s, g }
+}
+function ritChant(on) {   // canto grave disonante + coro que respira; ritChantLevel(k) lo hace subir
+  const A = RIT.A, a = ritAC(); if (!a) return;
+  if (A.chant) { const c = A.chant; A.chant = null; c.g.gain.cancelScheduledValues(a.currentTime); c.g.gain.setTargetAtTime(0, a.currentTime, on ? .3 : .05); setTimeout(() => { c.nodes.forEach(n => { try { n.stop() } catch (e) { } }); c.g.disconnect() }, 1500) }
+  if (!on) return;
+  const g = a.createGain(); g.gain.value = 0; g.connect(a.destination); const nodes = [], c = { g, nodes, lv: .35 }; A.chant = c;
   const osc = (type, f, dst, det = 0) => { const o = a.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det; o.connect(dst); o.start(); nodes.push(o); return o };
-  if (kind === 'chant') {   // zumbido grave disonante + coro de "aaah" que respira
-    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.connect(g);
-    [55, 58.27, 82.41].forEach((f, i) => osc('sawtooth', f, lp, i * 7));
-    const vg = a.createGain(); vg.gain.value = .25; const f1 = a.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 720; f1.Q.value = 6; const f2 = a.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 1150; f2.Q.value = 8;
-    vg.connect(f1); vg.connect(f2); f1.connect(g); f2.connect(g);
-    [220, 261.6, 311.1].forEach((f, i) => { const o = osc('sawtooth', f, vg, i * 4); const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = 4.6 + i * .3; lg.gain.value = 3.5; l.connect(lg); lg.connect(o.detune); l.start(); nodes.push(l) });
-    const br = a.createOscillator(), bg = a.createGain(); br.frequency.value = .12; bg.gain.value = .12; br.connect(bg); bg.connect(vg.gain); br.start(); nodes.push(br);
-    return
+  c.lp = a.createBiquadFilter(); c.lp.type = 'lowpass'; c.lp.frequency.value = 300; c.lp.connect(g);
+  c.low = [55, 58.27, 82.41].map((f, i) => osc('sawtooth', f, c.lp, i * 7));
+  c.vg = a.createGain(); c.vg.gain.value = .2; const f1 = a.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 720; f1.Q.value = 6; const f2 = a.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 1150; f2.Q.value = 8;
+  c.vg.connect(f1); c.vg.connect(f2); f1.connect(g); f2.connect(g);
+  c.voice = [220, 261.6, 311.1].map((f, i) => { const o = osc('sawtooth', f, c.vg, i * 4); const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = 4.6 + i * .3; lg.gain.value = 3.5; l.connect(lg); lg.connect(o.detune); l.start(); nodes.push(l); return o });
+  const br = a.createOscillator(), bg = a.createGain(); br.frequency.value = .12; bg.gain.value = .1; br.connect(bg); bg.connect(c.vg.gain); br.start(); nodes.push(br)
+}
+function ritChantLevel(k) {   // más fuerte, más brillante y más agudo a medida que se acerca el final
+  const c = RIT.A.chant, a = AUDIO_CTX; if (!c || !a) return; const t = a.currentTime;
+  c.lv = .35 + .45 * k; c.lp.frequency.setTargetAtTime(300 + 1500 * k * k, t, .3); c.vg.gain.setTargetAtTime(.2 + .5 * k, t, .3);
+  c.voice.forEach((o, i) => o.detune.setTargetAtTime(i * 4 + 700 * k * k, t, .5)); c.low.forEach((o, i) => o.detune.setTargetAtTime(i * 7 + 200 * k, t, .5))
+}
+function ritSfx(kind, k = 0) {
+  const a = ritAC(); if (!a) return; const t = a.currentTime, vol = clamp(1 - ritDist() / 90, .15, 1);
+  const out = a.createGain(); out.gain.value = vol; out.connect(a.destination);
+  const noise = (dur, pw) => { const n = a.createBufferSource(), b = a.createBuffer(1, Math.ceil(a.sampleRate * dur), a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, pw); n.buffer = b; return n };
+  if (kind === 'beat') {   // latido: dos golpes graves
+    [0, .16].forEach((dt, i) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(70 - i * 12, t + dt); o.frequency.exponentialRampToValueAtTime(32, t + dt + .18); g.gain.setValueAtTime(0, t + dt); g.gain.linearRampToValueAtTime((.35 + .4 * k) * (i ? .7 : 1), t + dt + .01); g.gain.exponentialRampToValueAtTime(.001, t + dt + .25); o.connect(g); g.connect(out); o.start(t + dt); o.stop(t + dt + .3) })
+  } else if (kind === 'riser') {   // viento que sube durante 8 segundos
+    const n = noise(8, .1), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'bandpass'; f.Q.value = 4; f.frequency.setValueAtTime(200, t); f.frequency.exponentialRampToValueAtTime(3200, t + 7.5); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + 7); g.gain.linearRampToValueAtTime(0, t + 7.9);
+    n.connect(f); f.connect(g); g.connect(out); n.start(t)
+  } else if (kind === 'boom') {
+    const n = noise(2.5, 2.5), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'lowpass'; f.frequency.setValueAtTime(2200, t); f.frequency.exponentialRampToValueAtTime(60, t + 2); g.gain.value = .8; n.connect(f); f.connect(g); g.connect(out); n.start(t);
+    const o = a.createOscillator(), og = a.createGain(); o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(26, t + 1.8); og.gain.setValueAtTime(.7, t); og.gain.exponentialRampToValueAtTime(.001, t + 2.2); o.connect(og); og.connect(out); o.start(t); o.stop(t + 2.3)
   }
-  // música: órgano en La menor armónica a 103 ppm (Am · F · Dm · E), bajo, campana y un arpegio
-  const BPM = 103, e8 = 60 / BPM / 2, prog = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], mf = m => 440 * Math.pow(2, (m - 69) / 12);
-  const org = a.createBiquadFilter(); org.type = 'lowpass'; org.frequency.value = 1400; org.connect(g);
-  let step = 0, next = t + .1;
-  const note = (type, f, t0, dur, vol, dst = g) => { const o = a.createOscillator(), og = a.createGain(); o.type = type; o.frequency.value = f; og.gain.setValueAtTime(0, t0); og.gain.linearRampToValueAtTime(vol, t0 + .015); og.gain.exponentialRampToValueAtTime(.001, t0 + dur); o.connect(og); og.connect(dst); o.start(t0); o.stop(t0 + dur + .05) };
-  const sched = () => {
-    while (next < a.currentTime + .25) {
-      const bar = Math.floor(step / 8) % 4, b8 = step % 8, ch = prog[bar];
-      if (b8 === 0) { ch.forEach(m => { note('sawtooth', mf(m), next, e8 * 7.5, .05, org); note('square', mf(m + 12), next, e8 * 7.5, .02, org) }); note('sine', mf(ch[0] + 24), next, 2.5, .09); note('sine', mf(ch[0] + 31), next, 1.8, .03) }
-      if (b8 % 2 === 0) note('triangle', mf(ch[0] - 24), next, e8 * 1.6, .18);
-      const arp = [0, 1, 2, 1, 2, 0, 1, 2][b8], m = ch[arp] + 12 + (bar === 3 && b8 === 7 ? 1 : 0); note('triangle', mf(m), next, e8 * .9, .06);
-      if (b8 === 4) { const k = a.createBufferSource(), kb = a.createBuffer(1, a.sampleRate * .15, a.sampleRate), kd = kb.getChannelData(0); for (let i = 0; i < kd.length; i++) kd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / kd.length, 4) * .4; k.buffer = kb; k.connect(g); k.start(next) }
-      step++; next += e8
-    }
-  };
-  sched(); au.iv = setInterval(sched, 90)
+  setTimeout(() => out.disconnect(), 9000)
 }
 
 // ================================================================ MERCADO PAGO: billetera del jugador (en la cuenta de Google si hay sesión, si no en este dispositivo)
@@ -4206,7 +4290,7 @@ function render() {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, bufW, bufH);
   gl.useProgram(PR.blit.p); const bu = PR.blit.u;
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FBO.c); gl.uniform1i(bu.tO, 0);
-  gl.uniform2f(bu.uRT, rtW, rtH); gl.uniform2f(bu.uBuf, bufW, bufH); gl.uniform2f(bu.uOff, CAMS.off[0], CAMS.off[1]); gl.uniform1f(bu.uPx, pxs); gl.uniform1f(bu.uLv, PHOTO.on ? PHOTO.lv : 22); gl.uniform4f(bu.uFx, PHOTO.on ? PHOTO.sat : 1, PHOTO.on ? PHOTO.con : 1, PHOTO.on ? PHOTO.vig : 0, PHOTO.on ? PHOTO.bri : 0); gl.uniform1f(bu.uFm, PHOTO.on ? PHOTO.fx : 0); if (bu.uRed) gl.uniform1f(bu.uRed, PHOTO.on ? 0 : Math.min(.9, RIT.red * .85 + (RIT.ph === 3 && PLAYER && Math.hypot(PLAYER.x - RIT.x, PLAYER.z - RIT.z) < 30 ? .05 + .04 * Math.sin(SIMT * 5.4) : 0))); if (bu.uWx) gl.uniform4f(bu.uWx, INSIDE ? 0 : WX.rn, INSIDE ? 0 : WX.fl, SIMT % 600, INSIDE ? 0 : WX.cl);
+  gl.uniform2f(bu.uRT, rtW, rtH); gl.uniform2f(bu.uBuf, bufW, bufH); gl.uniform2f(bu.uOff, CAMS.off[0], CAMS.off[1]); gl.uniform1f(bu.uPx, pxs); gl.uniform1f(bu.uLv, PHOTO.on ? PHOTO.lv : 22); gl.uniform4f(bu.uFx, PHOTO.on ? PHOTO.sat : 1, PHOTO.on ? PHOTO.con : 1, PHOTO.on ? PHOTO.vig : 0, PHOTO.on ? PHOTO.bri : 0); gl.uniform1f(bu.uFm, PHOTO.on ? PHOTO.fx : 0); if (bu.uRed) { const nr = !PHOTO.on && RIT.st !== 'off' && ritDist() < 60; gl.uniform1f(bu.uRed, nr ? Math.min(.9, RIT.red * .85) : 0); gl.uniform1f(bu.uDk, nr ? RIT.dark : 0); if (nr && RIT.shake > 0) { const k = RIT.shake * (1 - ritDist() / 60); gl.uniform2f(bu.uOff, CAMS.off[0] + (Math.random() - .5) * k * 2, CAMS.off[1] + (Math.random() - .5) * k * 2) } } if (bu.uWx) gl.uniform4f(bu.uWx, INSIDE ? 0 : WX.rn, INSIDE ? 0 : WX.fl, SIMT % 600, INSIDE ? 0 : WX.cl);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
@@ -4345,7 +4429,7 @@ function syncSet() { fillChars(); $('sres').value = SET.res; $('sspd').value = S
 function fmtH(h) { const m = Math.floor(h * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') }
 function setTab(t) { for (const k of ['ctl', 'set']) { $('t_' + k).classList.toggle('on', k === t); $('p_' + k).hidden = k !== t } }
 const TDRV = { l: 0, r: 0, g: 0, b: 0 };
-function updBtn() { const dp = $('dpad'); if (dp) { const on = MOBILE && !!DRV.car; dp.hidden = !on; document.body.classList.toggle('driving', on); if (!on) TDRV.l = TDRV.r = TDRV.g = TDRV.b = 0 } const lb = $('bl'); if (lb) { lb.hidden = !(MOBILE && DRV.car && !DRV.car.boat); lb.textContent = DRV.car && litCar(DRV.car) ? 'Luces: sí' : 'Luces: no' } const b = $('be'); if (!b || !PLAYER) return; const rt = ritNear(), dr = !DRV.car && !rt && nearDoor(), st = !DRV.car && !dr && !rt && (PLAYER.sitting || nearSeat()), near = DRV.car || rt || dr || st || nearestCar(); b.hidden = !near || !MOBILE; b.textContent = DRV.car ? 'Bajar (E)' : rt ? 'Hablar' : dr ? (dr.exit ? 'Salir' : 'Entrar') : st ? (PLAYER.sitting ? 'Levantarse' : 'Sentarse') : 'Subir (E)'; const j = $('bj'); if (j) j.textContent = DRV.car ? 'Freno' : 'Saltar' }
+function updBtn() { const dp = $('dpad'); if (dp) { const on = MOBILE && !!DRV.car; dp.hidden = !on; document.body.classList.toggle('driving', on); if (!on) TDRV.l = TDRV.r = TDRV.g = TDRV.b = 0 } const lb = $('bl'); if (lb) { lb.hidden = !(MOBILE && DRV.car && !DRV.car.boat); lb.textContent = DRV.car && litCar(DRV.car) ? 'Luces: sí' : 'Luces: no' } const b = $('be'); if (!b || !PLAYER) return; const rt = ritNear(), dr = !DRV.car && !rt && nearDoor(), st = !DRV.car && !dr && !rt && (PLAYER.sitting || nearSeat()), near = DRV.car || rt || dr || st || nearestCar(); b.hidden = !near || !MOBILE; b.textContent = DRV.car ? 'Bajar (E)' : rt ? 'Interactuar' : dr ? (dr.exit ? 'Salir' : 'Entrar') : st ? (PLAYER.sitting ? 'Levantarse' : 'Sentarse') : 'Subir (E)'; const j = $('bj'); if (j) j.textContent = DRV.car ? 'Freno' : 'Saltar' }
 function waterFor(c, x, z) { return c.wy === LAG.y ? inLag(x, z, .95) && !PIER.some(r => x > r[0] - .6 && x < r[2] + .6 && z > r[1] - .6 && z < r[3] + .6) : x > XB && isWater(x, z) }
 function boatHit(x, z, c) { for (const b of BOATS) if (b !== c && Math.hypot(b.x - x, b.z - z) < 1.8) return true; for (const b of NPCBOATS) if (Math.hypot(b.x - x, b.z - z) < 4) return true; return false }
 function propBlock(x, z, r) {   // objetos fijos (bolardos, hidrantes) y pesados a baja velocidad frenan al auto
