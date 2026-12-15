@@ -8,6 +8,77 @@
 <meta name="claude:search" content="Vista de una ciudad viva en pixel art 3D: calles con semáforos, autos que circulan y peatones que cruzan por las sendas peatonales. Cámara cenital inclinada que se rota arrastrando y se mueve con WASD, botón derecho o dos dedos. Estilo retro tipo PS1 con contornos de 1 píxel y sombras duras, parecido a un GTA clásico visto desde arriba.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 shape-rendering=%22crispEdges%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%233d5a35%22/%3E%3Crect x=%222%22 y=%225%22 width=%225%22 height=%229%22 fill=%22%23b0563f%22/%3E%3Crect x=%228%22 y=%222%22 width=%226%22 height=%2212%22 fill=%22%23d9c79a%22/%3E%3Crect x=%229%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%23243%22/%3E%3Crect x=%2212%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%23243%22/%3E%3Crect x=%229%22 y=%227%22 width=%221%22 height=%221%22 fill=%22%23243%22/%3E%3Crect x=%2212%22 y=%227%22 width=%221%22 height=%221%22 fill=%22%23243%22/%3E%3C/svg%3E">
 <style>
+
+/* ---- Uber Driver (minijuego) ---- */
+.ph_app[hidden]{display:none!important}
+#ub_hud{position:fixed;right:max(12px,env(safe-area-inset-right));align-items:stretch;top:max(12px,env(safe-area-inset-top));z-index:24;font:600 13px system-ui,-apple-system,'Segoe UI',Arial,sans-serif;color:#fff;pointer-events:none;display:flex;flex-direction:column;gap:6px;width:min(340px,72vw)}
+#ub_hud[hidden]{display:none!important}
+@media (max-width:760px){#ub_hud{top:calc(max(12px,env(safe-area-inset-top)) + 58px)}}
+.ub_top{display:flex;align-items:center;gap:12px;background:#000;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#ub_clk{font:800 30px/1 system-ui,Arial,sans-serif;min-width:70px;font-variant-numeric:tabular-nums}
+#ub_clk.low{color:#ff5a4f;animation:ubBlink .5s steps(2) infinite}
+#ub_cash{display:block;font:800 18px/1.1 system-ui,Arial,sans-serif;color:#3ddc84}
+#ub_sub{display:block;font:500 11px system-ui,Arial,sans-serif;color:#bdbdbd;margin-top:2px}
+#ub_ride{display:flex;align-items:center;gap:10px;background:#fff;color:#000;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#ub_arw{width:30px;height:30px;border-radius:50%;background:#000;color:#fff;display:grid;place-items:center;font:700 14px system-ui;flex:none}
+#ub_arw i{font-style:normal;display:block}
+#ub_rtx{min-width:0;flex:1}
+#ub_rtx b{display:block;font:700 13px system-ui,Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ub_rtx span{display:block;font:500 11px system-ui,Arial,sans-serif;color:#545454;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ub_rt{font:800 17px system-ui,Arial,sans-serif;font-variant-numeric:tabular-nums}
+#ub_rt.low{color:#e11900}
+#ub_pops{position:fixed;left:50%;top:24%;transform:translateX(-50%);z-index:24;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:90vw}
+.ub_pop{font:800 20px system-ui,Arial,sans-serif;color:#ffc043;text-shadow:2px 2px 0 #000,0 0 6px #000;animation:ubPop 1.7s ease-out forwards;text-align:center}
+.ub_pop small{display:block;font:600 13px system-ui,Arial,sans-serif;color:#fff}
+.ub_pop.big{font-size:36px;color:#3ddc84;animation-duration:2.6s}
+.ub_pop.bad{color:#ff5a4f}.ub_pop.info{color:#fff;font-size:18px}
+@keyframes ubPop{0%{opacity:0;transform:translateY(10px) scale(.8)}12%{opacity:1;transform:translateY(0) scale(1.08)}20%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
+@keyframes ubBlink{50%{opacity:.35}}
+#ub_end{position:fixed;inset:0;z-index:27;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
+#ub_end[hidden]{display:none!important}
+#ub_end>div{background:#fff;color:#000;border-radius:18px;padding:22px 22px 18px;width:min(340px,88vw);font:500 14px system-ui,Arial,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+#ub_end h2{margin:0 0 2px;font:800 24px system-ui,Arial,sans-serif}#ub_end .why{color:#6b6b6b;margin:0 0 10px}
+#ub_end .big{font:800 38px system-ui,Arial,sans-serif;margin:2px 0 10px}
+#ub_end .row{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid #eee}
+#ub_end .rec{background:#3ddc84;border-radius:8px;padding:5px 10px;font-weight:700;display:inline-block;margin-bottom:8px}
+#ub_end .mpn{margin-top:10px;font-size:12px;color:#009ee3;font-weight:600}
+#ub_end .btns{display:flex;gap:8px;margin-top:14px}#ub_end button{flex:1;border:0;border-radius:10px;padding:12px;font:700 14px system-ui,Arial,sans-serif;cursor:pointer}
+#ub_again{background:#000;color:#fff}#ub_close{background:#eee;color:#000}
+#help .ub_app{background:#000;color:#fff;font:400 12px/1.4 system-ui,Arial,sans-serif}
+#help .ub_app .app_bar{background:#000}
+#help .ub_app #ub_body{padding:10px 12px 16px}
+#help .ub_app .ub_status{display:inline-block;border-radius:20px;padding:5px 12px;font:700 12px system-ui,Arial;background:#2b2b2b;color:#ddd}
+#help .ub_app .ub_status.on{background:#3ddc84;color:#000}
+#help .ub_app .ub_go{display:block;margin:16px auto 8px;width:118px;height:118px;border-radius:50%;border:0;background:#276ef1;color:#fff;font:800 15px system-ui,Arial;letter-spacing:.04em;cursor:pointer;box-shadow:0 0 0 8px rgba(39,110,241,.25);padding:0}
+#help .ub_app .ub_go.off{background:#e11900;box-shadow:0 0 0 8px rgba(225,25,0,.25)}
+#help .ub_app .ub_big{text-align:center;font:800 30px system-ui,Arial;margin:8px 0 0}
+#help .ub_app .ub_lbl{text-align:center;color:#999;font-size:11px}
+#help .ub_app .ub_card{background:#141414;border-radius:12px;padding:10px 12px;margin-top:10px;color:#cfcfcf}
+#help .ub_app .ub_card b{display:inline;color:#fff;font:700 12px system-ui,Arial;background:none;padding:0;margin:0}
+#help .ub_app .ub_stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#help .ub_app .ub_stats div{background:#141414;border-radius:12px;padding:8px 10px}
+#help .ub_app .ub_stats span{display:block;color:#999;font:500 10px system-ui,Arial}
+#help .ub_app .ub_stats b{display:block;font:800 15px system-ui,Arial;color:#fff;background:none;padding:0;margin:0}
+/* ---- Mercado Pago (billetera) ---- */
+#help .mp_app{background:#f4f4f4;color:#1a1a1a;font:400 12px/1.4 system-ui,Arial,sans-serif}
+#help .mp_app .app_bar{background:#009ee3}
+#help .mp_app .app_bar b,#help .mp_app .app_back{color:#fff}
+#help .mp_app .mp_hero{background:#009ee3;color:#fff;padding:6px 14px 18px}
+#help .mp_app .mp_hero span{display:block;font:500 11px system-ui,Arial;opacity:.85}
+#help .mp_app .mp_hero b{display:block;font:800 28px system-ui,Arial;color:#fff;background:none;padding:0;margin:2px 0 0}
+#help .mp_app .mp_note{margin:10px 12px;padding:8px 10px;border-radius:10px;background:#fff;color:#555;font-size:11px}
+#help .mp_app .mp_note.warn{background:#fff4e5;color:#8a5300}
+#help .mp_app .mp_t{margin:12px 12px 4px;font:700 13px system-ui,Arial;color:#1a1a1a}
+#help .mp_app .mp_list{margin:0 12px 14px;background:#fff;border-radius:12px;overflow:hidden}
+#help .mp_app .mp_row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid #eee}
+#help .mp_app .mp_row:last-child{border-bottom:0}
+#help .mp_app .mp_row i{font-style:normal;width:30px;height:30px;border-radius:50%;background:#e8f6fd;display:grid;place-items:center;flex:none;font-size:15px}
+#help .mp_app .mp_row div{flex:1;min-width:0}
+#help .mp_app .mp_row div b{display:block;font:600 12px system-ui,Arial;color:#1a1a1a;background:none;padding:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#help .mp_app .mp_row div span{display:block;font-size:10px;color:#888}
+#help .mp_app .mp_row em{font-style:normal;font:700 12px system-ui,Arial;color:#00a650;white-space:nowrap}
+#help .mp_app .mp_row em.neg{color:#1a1a1a}
+#help .mp_app .mp_empty{padding:14px;text-align:center;color:#888}
 #ph_wxl{margin-top:6px;font:700 12px 'Courier New',Courier,monospace;color:#fff;text-shadow:1px 1px 0 #0b0b0b,0 0 3px #0b0b0b;min-height:14px;text-align:center}
 html,body{height:100%;margin:0;overflow:hidden;background:#3d5a35;overscroll-behavior:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
@@ -3169,6 +3240,242 @@ function updDayNight() {
   const c = $('clk'); if (c) { const hh = Math.floor(hr), mm = Math.floor((hr - hh) * 60); const t = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); if (c.textContent !== t) c.textContent = t }
 }
 
+
+// ================================================================ MERCADO PAGO: billetera del jugador (en la cuenta de Google si hay sesión, si no en este dispositivo)
+const MP = { bal: 0, mov: [], unread: 0 };
+function mpKey() { return uidOk() ? 'cv_mp_' + ONL.user.uid : 'cv_mp_guest' }
+function mpLoadLocal() { try { const v = JSON.parse(localStorage.getItem(mpKey()) || 'null'); MP.bal = v && isFinite(v.bal) ? +v.bal : 0; MP.mov = v && Array.isArray(v.mov) ? v.mov : [] } catch (e) { MP.bal = 0; MP.mov = [] } }
+function mpSaveLocal() { try { localStorage.setItem(mpKey(), JSON.stringify({ bal: MP.bal, mov: MP.mov.slice(0, 40) })) } catch (e) { } }
+// ingreso (monto positivo) o gasto (negativo). Pensado para sumar más formas de ganar y gastar plata más adelante
+function mpAdd(amount, desc, icon) {
+  amount = Math.round(amount); if (!amount) return; const m = { t: Date.now(), d: desc, a: amount, i: icon || '💸' };
+  MP.bal += amount; MP.mov.unshift(m); if (MP.mov.length > 40) MP.mov.length = 40; mpSaveLocal();
+  if (uidOk()) try { ONL.db.collection('users').doc(ONL.user.uid).set({ mp: { bal: FV().increment(amount), mov: MP.mov.slice(0, 40) } }, { merge: true }).catch(e => console.warn('Mercado Pago: no se pudo guardar en la nube', e)) } catch (e) { }
+  MP.unread++; phBadge('ph_mp_b', MP.unread); mpUI()
+}
+function mpCanPay(amount) { return MP.bal >= amount }
+function mpAuth() { mpLoadLocal(); mpUI() }   // al iniciar o cerrar sesión
+function mpCloud() {   // la nube manda (el saldo usa incrementos, así no se pierde plata entre dispositivos)
+  if (!uidOk()) return; const c = ONL.me && ONL.me.mp; if (!c || typeof c.bal !== 'number') return;
+  MP.bal = c.bal; if (Array.isArray(c.mov)) MP.mov = c.mov.slice(0, 40); mpSaveLocal(); mpUI()
+}
+function mpLogin() {   // lo ganado sin sesión en este dispositivo pasa a la cuenta una sola vez
+  if (!uidOk()) return; mpLoadLocal(); mpCloud();
+  let g = null; try { g = JSON.parse(localStorage.getItem('cv_mp_guest') || 'null') } catch (e) { }
+  if (!(ONL.me && ONL.me.mp) && (MP.bal || MP.mov.length)) try { ONL.db.collection('users').doc(ONL.user.uid).set({ mp: { bal: MP.bal, mov: MP.mov.slice(0, 40) } }, { merge: true }).catch(() => { }) } catch (e) { }
+  if (g && isFinite(g.bal) && g.bal > 0) { try { localStorage.removeItem('cv_mp_guest') } catch (e) { } mpAdd(g.bal, 'Saldo pasado desde este dispositivo', '📲'); toast('Se sumaron ' + ubMoney(g.bal) + ' a tu Mercado Pago') }
+}
+function mpWhen(t) { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? 'Hoy ' + hm(t) : d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ' + hm(t) }
+function mpUI() {
+  const b = $('mp_body'); if (!b || $('ph_mp').hidden) return;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const note = uidOk() ? '<div class="mp_note">☁ Guardado en tu cuenta de AgorCity (' + esc(ONL.me.name) + '). Lo vas a tener en cualquier dispositivo donde inicies sesión.</div>'
+    : '<div class="mp_note warn">Guardado solo en este dispositivo. Iniciá sesión con Google en la app <b>Cuenta</b> y tu plata pasa a tu cuenta.</div>';
+  const rows = MP.mov.length ? MP.mov.map(m => '<div class="mp_row"><i>' + esc(m.i || '💸') + '</i><div><b>' + esc(m.d) + '</b><span>' + mpWhen(m.t) + '</span></div><em class="' + (m.a < 0 ? 'neg' : '') + '">' + (m.a < 0 ? '− ' : '+ ') + ubMoney(Math.abs(m.a)) + '</em></div>').join('') : '<div class="mp_empty">Todavía no tenés movimientos. Conectate en Uber Driver (arriba de un auto) para empezar a ganar.</div>';
+  b.innerHTML = '<div class="mp_hero"><span>Dinero disponible</span><b>' + ubMoney(MP.bal) + '</b></div>' + note + '<div class="mp_t">Actividad</div><div class="mp_list">' + rows + '</div>'
+}
+function mpIcon() {   // pixel art 18x18: moneda con "$"
+  const c = document.createElement('canvas'); c.width = c.height = 18; const g = c.getContext('2d'); g.fillStyle = '#fff';
+  const rows = ['.....XXXXXXXX.....', '...XXXXXXXXXXXX...', '..XXXXXXXXXXXXXX..', '.XXXXXXX..XXXXXXX.', '.XXXXX......XXXXX.', 'XXXXX..XXXXXXXXXXX', 'XXXXX..XXXXXXXXXXX', 'XXXXXX......XXXXXX', 'XXXXXXXXXXX..XXXXX', 'XXXXXXXXXXX..XXXXX', 'XXXXXXXXXXX..XXXXX', '.XXXXX......XXXXX.', '.XXXXXXX..XXXXXXX.', '..XXXXXXXXXXXXXX..', '...XXXXXXXXXXXX...', '.....XXXXXXXX.....', '..................', '..................'];
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === 'X') g.fillRect(x, y + 1, 1, 1) })); return c.toDataURL()
+}
+function initMP() {
+  const v = document.createElement('div'); v.id = 'ph_mp'; v.dataset.v = 'mp'; v.hidden = true; v.className = 'ph_view mp_app';
+  v.innerHTML = '<div class="app_bar"><button class="app_back">‹</button><b>Mercado Pago</b></div><div id="mp_body"></div>'; $('ph_scr').appendChild(v);
+  v.querySelector('.app_back').onclick = () => phOpen(false);
+  phAddApp('ph_mp_b', mpIcon(), 'Mercado Pago', () => { phOpen('mp'); MP.unread = 0; phBadge('ph_mp_b', 0); mpUI() });
+  mpAuth()
+}
+
+// ================================================================ UBER DRIVER: minijuego estilo Crazy Taxi. Solo arriba de un auto, desde el celular
+const UB = { on: false, clk: 0, cash: 0, tips: 0, trips: 0, rate: [], wait: [], drop: [], ride: null, combo: 0, comboT: -9, drift: 0, turbo: 0, nm: new Map(), spawnT: 0, lastHit: -9, tick: -1, btn: null, btnOn: null, arw: 1e9 };
+const UB_NAMES = ['Lucía', 'Mateo', 'Valentina', 'Juan', 'Sofía', 'Martín', 'Camila', 'Tomás', 'Abril', 'Lautaro', 'Mía', 'Benjamín', 'Julieta', 'Facundo', 'Agustina', 'Nicolás', 'Florencia', 'Santiago', 'Catalina', 'Joaquín', 'Rocío', 'Ignacio', 'Delfina', 'Franco'];
+const UB_TIER = [{ n: 'corto', c: [.2, 1.9, .35], d0: 120, d1: 330 }, { n: 'medio', c: [1.95, .75, .12], d0: 330, d1: 620 }, { n: 'largo', c: [1.85, .3, .25], d0: 620, d1: 1500 }];
+const UB_DOT = ['🟢', '🟠', '🔴'];
+let UBS = { best: 0, total: 0, trips: 0, rs: 0, rn: 0 }; try { Object.assign(UBS, JSON.parse(localStorage.getItem('cv_uber') || '{}')) } catch (e) { }
+function ubSave() { try { localStorage.setItem('cv_uber', JSON.stringify(UBS)) } catch (e) { } }
+function ubMoney(v) { return '$ ' + Math.round(v).toLocaleString('es-AR') }
+function ubTime(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') }
+function ubCan() { return !!(DRV.car && !DRV.car.boat && !INSIDE && !DEATH.on && PLAYER) }
+function ubRnd(a) { return a[(Math.random() * a.length) | 0] }
+function ubSnd(k) {
+  try {
+    AUDIO_CTX = AUDIO_CTX || new AudioContext(); const a = AUDIO_CTX, t = a.currentTime; if (a.state === 'suspended') a.resume();
+    const tone = (f, s0, d, v = .07, ty = 'sine') => { const o = a.createOscillator(), g = a.createGain(); o.type = ty; o.frequency.value = f; g.gain.setValueAtTime(0, t + s0); g.gain.linearRampToValueAtTime(v, t + s0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t + s0 + d); o.connect(g); g.connect(a.destination); o.start(t + s0); o.stop(t + s0 + d + .05) };
+    if (k === 'on') { tone(660, 0, .15); tone(990, .12, .25) } else if (k === 'req') { tone(1180, 0, .08, .045); tone(1180, .13, .08, .045) } else if (k === 'pick') { tone(784, 0, .12); tone(1046, .1, .22) }
+    else if (k === 'cash') { tone(1318, 0, .1, .05, 'square'); tone(1760, .08, .12, .045, 'square'); tone(2093, .18, .32, .045, 'square') } else if (k === 'trick') tone(1400 + Math.random() * 500, 0, .07, .03, 'triangle');
+    else if (k === 'bad') tone(196, 0, .3, .08, 'sawtooth'); else if (k === 'tick') tone(1600, 0, .05, .04, 'square'); else if (k === 'end') { tone(880, 0, .15); tone(660, .15, .15); tone(440, .3, .45) }
+  } catch (e) { }
+}
+function ubPop(txt, sub, cls) {
+  const box = $('ub_pops'); if (!box) return; const d = document.createElement('div'); d.className = 'ub_pop' + (cls ? ' ' + cls : '');
+  d.textContent = txt; if (sub) { const sm = document.createElement('small'); sm.textContent = sub; d.appendChild(sm) }
+  box.appendChild(d); while (box.children.length > 4) box.firstChild.remove(); setTimeout(() => d.remove(), cls === 'big' ? 2700 : 1800)
+}
+// puntos de destino: el medio de cada cuadra de la ciudad, con nombre de calle y altura
+let UB_SPOTS = null;
+function ubSpots() {
+  if (UB_SPOTS) return UB_SPOTS; UB_SPOTS = [];
+  for (const [n, ax, co, a0, a1] of gmStreets()) for (let u = Math.floor(a0 / P) * P + P / 2; u < a1 - 4; u += P) {
+    const x = ax === 'x' ? co : u, z = ax === 'x' ? u : co; if (x < -5 || x > EXX + 15 || z < -5 || z > EXZ + 5) continue;
+    if (offMap(x, z) || solidHit(x, z, 1.2)) continue; UB_SPOTS.push({ n: n + ' ' + (1000 + Math.floor(u / P) * 100 + 50), x, z })
+  }
+  return UB_SPOTS
+}
+function ubDest(x, z, T) {
+  const L = ubSpots(), ok = L.filter(q => { const d = Math.hypot(q.x - x, q.z - z); return d >= T.d0 && d <= T.d1 });
+  if (ok.length) return ubRnd(ok);
+  let best = L[0], bd = 1e9; const want = (T.d0 + T.d1) / 2; for (const q of L) { const e = Math.abs(Math.hypot(q.x - x, q.z - z) - want); if (e < bd) { bd = e; best = q } } return best
+}
+function ubStart() {
+  if (!ubCan()) { toast('Subite a un auto para conectarte'); return }
+  Object.assign(UB, { on: true, clk: 60, cash: 0, tips: 0, trips: 0, rate: [], ride: null, combo: 0, comboT: -9, drift: 0, turbo: 0, spawnT: 0, lastHit: -9, tick: -1 }); UB.wait.length = 0; UB.nm.clear();
+  $('ub_end').hidden = true; if (PHONE.on) toggleHelp(); $('ub_hud').hidden = false;
+  for (let i = 0; i < 8 && UB.wait.length < 3; i++) ubSpawn(1, true);
+  ubPop('Estás conectado', 'Frená al lado de un pasajero para que suba', 'info'); ubSnd('on'); ubApp()
+}
+function ubRelease(p) { if (!p) return; p.pose = undefined; p.fixed = 0 }
+function ubOut(p, c) {   // el pasajero baja del lado de la vereda y se queda un momento
+  const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw); p.x = c.x - hz * 2.3; p.z = c.z + hx * 2.3; p.y = groundY(p.x, p.z); p.yaw = Math.atan2(-hz, hx) + Math.PI; p.hidden = 0; p.fixed = 1; p.walk = 0; p.pose = undefined; UB.drop.push({ p, t: 4 })
+}
+function ubEnd(why) {
+  if (!UB.on) return; UB.on = false; const c = DRV.car;
+  for (const w of UB.wait) ubRelease(w.p); UB.wait.length = 0;
+  if (UB.ride) { const p = UB.ride.p; if (c) ubOut(p, c); else { p.hidden = 1; ubRelease(p) } UB.ride = null }
+  if (GM.dest && GM.dest.ub) { GM.dest = null; GPS.path = null }
+  const n = UB.rate.length, sum = UB.rate.reduce((a, b) => a + b, 0), rec = UB.cash > UBS.best && UB.cash > 0;
+  UBS.total += UB.cash; UBS.trips += UB.trips; UBS.rs += sum; UBS.rn += n; if (rec) UBS.best = UB.cash; ubSave();
+  $('ub_hud').hidden = true; $('ub_pops').innerHTML = '';
+  const E = $('ub_end'); E.hidden = false; if (document.pointerLockElement) document.exitPointerLock();
+  $('ub_end_box').innerHTML = '<h2>Fin del turno</h2><p class="why"></p>' + (rec ? '<span class="rec">¡Nuevo récord!</span>' : '') + '<div class="big">' + ubMoney(UB.cash) + '</div>'
+    + '<div class="row"><span>Viajes</span><b>' + UB.trips + '</b></div><div class="row"><span>Propinas</span><b>' + ubMoney(UB.tips) + '</b></div>'
+    + '<div class="row"><span>Calificación del turno</span><b>' + (n ? '★ ' + (sum / n).toFixed(2) : '—') + '</b></div><div class="row"><span>Récord</span><b>' + ubMoney(UBS.best) + '</b></div>'
+    + (UB.cash ? '<div class="mpn">Lo ganado ya está en tu Mercado Pago</div>' : '') + '<div class="btns"><button id="ub_again">Conectarme de nuevo</button><button id="ub_close">Cerrar</button></div>';
+  E.querySelector('.why').textContent = why;
+  $('ub_again').onclick = () => { E.hidden = true; ubStart(); relock() }; $('ub_close').onclick = () => { E.hidden = true; relock() };
+  ubSnd('end'); ubApp()
+}
+function ubSpawn(dt, quiet) {
+  UB.spawnT -= dt; if (UB.spawnT > 0 || UB.wait.length >= 3) return; UB.spawnT = .5; const c = DRV.car; let best = null;
+  for (let t = 0; t < 80; t++) {
+    const p = PEDS[(Math.random() * PEDS.length) | 0]; if (!p || p.fixed || p.hidden || p.player || p.down > 0 || p.cross || p.wait || p.spc > 0) continue;
+    const d = Math.hypot(p.x - c.x, p.z - c.z); if (d < 30 || d > 150) continue; if (UB.wait.some(w => Math.hypot(w.p.x - p.x, w.p.z - p.z) < 45)) continue; best = p; break
+  }
+  if (!best) return; const r = Math.random(), tier = r < .45 ? 0 : r < .8 ? 1 : 2;
+  best.fixed = 1; best.walk = 0; best.pose = AL(CL.phone);
+  UB.wait.push({ p: best, tier, name: ubRnd(UB_NAMES), st: (4.6 + Math.random() * .4).toFixed(1) });
+  if (!quiet) { ubPop('Nueva solicitud ' + UB_DOT[tier], 'Viaje ' + UB_TIER[tier].n + ' a ' + gmDist(Math.hypot(best.x - c.x, best.z - c.z))); ubSnd('req') }
+}
+function ubPick(w) {
+  const p = w.p, T = UB_TIER[w.tier], dst = ubDest(p.x, p.z, T), d = Math.hypot(dst.x - p.x, dst.z - p.z), t = d / 9.5 + 12;
+  p.hidden = 1; UB.ride = { p, name: w.name, st: w.st, tier: w.tier, dst, d, t, t0: t, tip: 0, crash: 0, hitPed: 0 };
+  GM.dest = { n: dst.n, x: dst.x, z: dst.z, k: 'p', ub: 1 }; GPS.path = null; GM.follow = true; try { gpsUpdate(0) } catch (e) { }
+  UB.combo = 0; UB.drift = 0; UB.turbo = 0;
+  ubPop(w.name + ' ★' + w.st + ' subió', dst.n + ' · ' + gmDist(d)); ubSnd('pick')
+}
+function ubDrop() {
+  const R = UB.ride, c = DRV.car, f = clamp(R.t / R.t0, 0, 1), sp = f > .5 ? .4 : f > .25 ? .15 : 0, lab = f > .5 ? '¡Rapidísimo!' : f > .25 ? '¡Rápido!' : 'A tiempo';
+  const fare = Math.round((700 + R.d * 3.4) * (1 + sp) / 10) * 10, tip = Math.round(R.tip / 10) * 10, tb = Math.round(4 + R.d / 45 + (f > .5 ? 4 : 0));
+  const stars = R.hitPed ? 1 : R.crash > 2 ? 3 : f > .25 ? 5 : 4;
+  UB.cash += fare + tip; UB.tips += tip; UB.trips++; UB.clk += tb; UB.rate.push(stars);
+  mpAdd(fare + tip, 'Uber · viaje con ' + R.name + ' a ' + R.dst.n, '🚗');
+  ubOut(R.p, c); R.p.pose = AL(CL.yes); UB.ride = null; $('ub_ride').hidden = true; if (GM.dest && GM.dest.ub) { GM.dest = null; GPS.path = null }
+  ubPop('+' + ubMoney(fare + tip), lab + (tip ? ' · propina ' + ubMoney(tip) : '') + ' · +' + tb + ' s · ' + '★'.repeat(stars), 'big'); ubSnd('cash')
+}
+function ubFail(why) {
+  const R = UB.ride; UB.rate.push(1); ubOut(R.p, DRV.car); UB.ride = null; $('ub_ride').hidden = true; if (GM.dest && GM.dest.ub) { GM.dest = null; GPS.path = null }
+  ubPop(why, 'Sin pago · ★', 'bad'); ubSnd('bad')
+}
+function ubTrick(label, amt) {
+  const R = UB.ride; if (!R) return; UB.combo = SIMT - UB.comboT < 3 ? UB.combo + 1 : 1; UB.comboT = SIMT;
+  const m = Math.min(UB.combo, 5), v = Math.round(amt * m / 10) * 10; R.tip += v;
+  ubPop(label + ' +' + ubMoney(v), m > 1 ? 'Combo x' + m : '', ''); ubSnd('trick')
+}
+function ubEvent(k, a) {
+  if (!UB.on) return;
+  if (k === 'crash') { if (!UB.ride || a < 6 || SIMT - UB.lastHit < .8) return; UB.lastHit = SIMT; UB.ride.crash++; UB.ride.tip = Math.max(0, UB.ride.tip - 200); UB.combo = 0; ubPop('¡Choque! −' + ubMoney(200), UB.ride.name + ' se asustó', 'bad'); ubSnd('bad') }
+  else if (k === 'ped') {
+    const i = UB.wait.findIndex(w => w.p === a); if (i >= 0) { ubRelease(a); a.wasFixed = 0; UB.wait.splice(i, 1) }
+    if (UB.ride && !UB.ride.hitPed) { UB.ride.hitPed = 1; UB.ride.tip = 0; UB.clk = Math.max(1, UB.clk - 5); UB.combo = 0; ubPop('¡Atropellaste a alguien!', 'Sin propina · −5 s', 'bad'); ubSnd('bad') }
+  }
+}
+function ubSet(id, v) { const el = $(id); if (el && el.textContent !== v) el.textContent = v }
+function ubArrow(tx, tz) {
+  const c = DRV.car, cam = Math.atan2(-CAMS.F[0], -CAMS.F[2]) || 0, a = Math.atan2(tx - c.x, tz - c.z), deg = Math.round((cam - a) * 180 / Math.PI);
+  if (deg !== UB.arw) { UB.arw = deg; $('ub_arw').firstChild.style.transform = 'rotate(' + deg + 'deg)' }
+}
+function ubUpd(dt) {
+  for (let i = UB.drop.length - 1; i >= 0; i--) { const d = UB.drop[i]; d.t -= dt; if (d.t <= 0) { d.p.hidden = 1; ubRelease(d.p); UB.drop.splice(i, 1) } }
+  const show = ubCan() || UB.on; if (UB.btn && show !== UB.btnOn) { UB.btnOn = show; UB.btn.hidden = !show }
+  if (!UB.on) { if (GM.dest && GM.dest.ub) { GM.dest = null; GPS.path = null } return }
+  if (!ubCan()) { ubEnd(DEATH.on ? 'Tuviste un accidente' : INSIDE ? 'Entraste a un edificio' : 'Te bajaste del auto'); return }
+  const c = DRV.car, sp = Math.abs(DRV.sp);
+  UB.clk -= dt; if (UB.clk <= 0) { ubEnd(UB.ride ? 'Se terminó el tiempo y ' + UB.ride.name + ' se bajó' : 'Se terminó el tiempo'); return }
+  const sec = Math.ceil(UB.clk); if (UB.clk < 5.5 && sec !== UB.tick) { UB.tick = sec; ubSnd('tick') }
+  ubSpawn(dt);
+  if (!UB.ride) {
+    let nb = null, nd = 1e9;
+    for (let i = UB.wait.length - 1; i >= 0; i--) {
+      const w = UB.wait[i], p = w.p, dx = p.x - c.x, dz = p.z - c.z, d2 = dx * dx + dz * dz;
+      if (p.down > 0 || p.hidden || d2 > 330 * 330) { ubRelease(p); UB.wait.splice(i, 1); continue }
+      if (d2 < 400) p.yaw += angD(Math.atan2(-dx, -dz), p.yaw) * Math.min(1, dt * 6);
+      if (d2 < 49 && sp < 3) { UB.wait.splice(i, 1); ubPick(w); break }
+      if (d2 < nd) { nd = d2; nb = w }
+    }
+    $('ub_ride').hidden = !nb;
+    // el GPS guía al pasajero más cercano (con margen, para que no salte entre dos parecidos)
+    if (nb) { const cur = GM.dest && GM.dest.ub && GM.dest.w, cd = cur && UB.wait.includes(cur) ? Math.hypot(cur.p.x - c.x, cur.p.z - c.z) : 1e9, nd1 = Math.sqrt(nd);
+      if (cur !== nb && nd1 < cd * .75 && nd1 > 15) { GM.dest = { n: nb.name + ' (pasajero)', x: nb.p.x, z: nb.p.z, k: 'p', ub: 1, w: nb }; GPS.path = null; try { gpsUpdate(0) } catch (e) { } } }
+    if (nb && !UB.ride) { ubArrow(nb.p.x, nb.p.z); ubSet('ub_rn', 'Buscá un pasajero'); ubSet('ub_rd', UB_DOT[nb.tier] + ' ' + nb.name + ' · viaje ' + UB_TIER[nb.tier].n + ' a ' + gmDist(Math.sqrt(nd)) + (Math.sqrt(nd) < 25 ? ' · frená al lado' : '')); ubSet('ub_rt', '') }
+  }
+  if (UB.ride) {
+    const R = UB.ride; R.t -= dt; const dx = R.dst.x - c.x, dz = R.dst.z - c.z, d = Math.hypot(dx, dz);
+    // trucos con pasajero a bordo: derrapes, turbo y pasar al ras de otro auto dan propina
+    if (DRV.slip > .3 && sp > 7) UB.drift += dt; else { if (UB.drift > .5) ubTrick('Derrape ' + UB.drift.toFixed(1) + ' s', 80 + UB.drift * 120); UB.drift = 0 }
+    if (sp > 31) { UB.turbo += dt; if (UB.turbo > 1.5) { UB.turbo -= 1.5; ubTrick('A fondo', 120) } } else UB.turbo = Math.max(0, UB.turbo - dt);
+    if (sp > 12) { const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw); for (const L of [CARS, HWY]) for (const o of L) { if (o.off) continue; const ox = o.x - c.x, oz = o.z - c.z; if (Math.abs(ox) > 5 || Math.abs(oz) > 5) continue; const al = ox * hx + oz * hz, lt = Math.abs(ox * hz - oz * hx); if (Math.abs(al) < 2.6 && lt < 2.9 && lt > 1.75 && !(SIMT - (UB.nm.get(o) || -9) < 3) && SIMT - UB.lastHit > .6) { UB.nm.set(o, SIMT); ubTrick('¡Al ras!', 150) } } }
+    if (UB.nm.size > 30) UB.nm.clear();
+    if (d < 14 && sp < 3) ubDrop(); else if (R.t <= 0) ubFail(R.name + ' se bajó: tardaste demasiado');
+    else { $('ub_ride').hidden = false; ubArrow(R.dst.x, R.dst.z); ubSet('ub_rn', R.name + ' ★' + R.st + ' → ' + R.dst.n); ubSet('ub_rd', gmDist(d) + (d < 30 ? ' · frená para dejarlo' : '') + (R.tip ? ' · propina ' + ubMoney(R.tip) : '')); ubSet('ub_rt', ubTime(R.t)); $('ub_rt').classList.toggle('low', R.t < 8) }
+  }
+  ubSet('ub_clk', ubTime(UB.clk)); $('ub_clk').classList.toggle('low', UB.clk < 10); ubSet('ub_cash', ubMoney(UB.cash));
+  ubSet('ub_sub', UB.trips + (UB.trips === 1 ? ' viaje' : ' viajes') + (UB.rate.length ? ' · ★ ' + (UB.rate.reduce((a, b) => a + b, 0) / UB.rate.length).toFixed(1) : ''))
+}
+// marcadores en el mundo: pasajeros esperando (color = largo del viaje) y columna verde en el destino
+function drawUberMarkers() {
+  if (!UB.on || INSIDE || !LIB.marker) return; const n0 = IC, k = clamp(CAM.vh * (CAM.zk || 1) * .1, 2.2, 9), bob = Math.abs(Math.sin(SIMT * 3.2));
+  const put = (x, y, z, col, sc) => { pushInst(x, y, z, 0, .04, .03, .02, sc * 1.35); pushInst(x, y, z, 0, col[0], col[1], col[2], sc) };
+  if (!UB.ride) for (const w of UB.wait) { const p = w.p; put(p.x, (p.y || 0) + 2.2 + k * .55 + bob * k * .18, p.z, UB_TIER[w.tier].c, k) }
+  else { const D = UB.ride.dst, gy = groundY(D.x, D.z); for (let i = 0; i < 6; i++) put(D.x, gy + 1.2 + i * k * 1.05 + bob * .4, D.z, [.35, 1.75, .55], k * (1 - i * .07)) }
+  const n = IC - n0; if (!n) return;
+  const p = useP(PR.litSIG, CAMS.VP); setLit(p); setMats(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, TEXC); gl.disable(gl.DEPTH_TEST);
+  gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferSubData(gl.ARRAY_BUFFER, n0 * 32, instData, n0 * 8, n * 8); drawInst([[n0, n]], () => LIB.marker, p); gl.enable(gl.DEPTH_TEST)
+}
+function ubApp() {
+  const b = $('ub_body'); if (!b) return; const r = UBS.rn ? (UBS.rs / UBS.rn).toFixed(2) : '—';
+  const stats = '<div class="ub_stats"><div><span>Récord de un turno</span><b>' + ubMoney(UBS.best) + '</b></div><div><span>Ganado en total</span><b>' + ubMoney(UBS.total) + '</b></div><div><span>Viajes</span><b>' + UBS.trips + '</b></div><div><span>Calificación</span><b>★ ' + r + '</b></div></div>';
+  if (UB.on) b.innerHTML = '<span class="ub_status on">● Conectado</span><div class="ub_big">' + ubMoney(UB.cash) + '</div><div class="ub_lbl">ganado en este turno · quedan ' + ubTime(UB.clk) + '</div><button class="ub_go off" id="ub_go">DESCONEC-<br>TARSE</button>' + stats;
+  else b.innerHTML = '<span class="ub_status">Desconectado</span><button class="ub_go" id="ub_go">CONECTARSE</button>'
+    + '<div class="ub_card"><b>Modo Crazy.</b> Tenés <b>60 segundos</b>. Buscá pasajeros (🟢 viaje corto, 🟠 medio, 🔴 largo), frená al lado para que suban y llevalos al destino que marca el GPS. Cada viaje entregado suma tiempo: si llegás rápido, cobrás más.<br><br>Con pasajero a bordo, los <b>derrapes</b> (Espacio), el <b>turbo</b> (Shift) y pasar <b>al ras</b> de otros autos dan propina y encadenan combos. Chocar o atropellar resta.<br><br>Lo que ganás va a tu <b>Mercado Pago</b>.</div>' + stats;
+  $('ub_go').onclick = () => { if (UB.on) ubEnd('Te desconectaste'); else ubStart() }
+}
+function ubIcon() {   // pixel art 18x18: recuadro con una "U"
+  const c = document.createElement('canvas'); c.width = c.height = 18; const g = c.getContext('2d'); g.fillStyle = '#fff';
+  g.fillRect(2, 1, 14, 16); g.fillRect(1, 2, 16, 14); g.clearRect(5, 4, 2, 8); g.clearRect(11, 4, 2, 8); g.clearRect(6, 12, 6, 2); g.clearRect(5, 11, 1, 1); g.clearRect(12, 11, 1, 1); return c.toDataURL()
+}
+function initUber() {
+  const v = document.createElement('div'); v.id = 'ph_uber'; v.dataset.v = 'uber'; v.hidden = true; v.className = 'ph_view ub_app';
+  v.innerHTML = '<div class="app_bar"><button class="app_back">‹</button><b>Uber Driver</b></div><div id="ub_body"></div>'; $('ph_scr').appendChild(v);
+  v.querySelector('.app_back').onclick = () => phOpen(false);
+  UB.btn = phAddApp('ph_uber_b', ubIcon(), 'Uber Driver', () => { phOpen('uber'); ubApp() }); UB.btn.hidden = true; UB.btnOn = false;
+  const h = document.createElement('div'); h.id = 'ub_hud'; h.hidden = true;
+  h.innerHTML = '<div class="ub_top"><b id="ub_clk">1:00</b><div><span id="ub_cash">$ 0</span><span id="ub_sub">0 viajes</span></div></div><div id="ub_ride" hidden><div id="ub_arw"><i>▲</i></div><div id="ub_rtx"><b id="ub_rn"></b><span id="ub_rd"></span></div><b id="ub_rt"></b></div>';
+  document.body.appendChild(h);
+  const pp = document.createElement('div'); pp.id = 'ub_pops'; document.body.appendChild(pp);
+  const e = document.createElement('div'); e.id = 'ub_end'; e.hidden = true; e.innerHTML = '<div id="ub_end_box"></div>'; document.body.appendChild(e);
+  addEventListener('keydown', ev => { if ($('ub_end').hidden) return; if (ev.code === 'Enter') { ev.preventDefault(); $('ub_end').hidden = true; ubStart() } else if (ev.code === 'Escape') $('ub_end').hidden = true }, true);
+  ubApp()
+}
 // ---- CLIMA: soleado, nublado frío, nublado lluvioso y tormenta eléctrica. A mano o el real de Mar del Plata (Open-Meteo)
 const WXT = { sol: { cl: 0, rn: 0, st: 0, co: 0 }, nub: { cl: .8, rn: 0, st: 0, co: 1 }, llu: { cl: .9, rn: .45, st: 0, co: .6 }, tor: { cl: 1, rn: 1, st: 1, co: .5 } };
 const WXN = { sol: '☀ Soleado', nub: '☁ Nublado frío', llu: '🌧 Nublado lluvioso', tor: '⛈ Tormenta eléctrica' };
@@ -3432,6 +3739,7 @@ function render() {
     pushInst(PLAYER.x, y, PLAYER.z, 0, .04, .03, .02, k * 1.35); { const C = MKC[SET.mc] || MKC.y; pushInst(PLAYER.x, y, PLAYER.z, 0, C[0], C[1], C[2], k) }
     gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferSubData(gl.ARRAY_BUFFER, o * 32, instData, o * 8, 16); drawInst([[o, 2]], () => LIB.marker, p); gl.enable(gl.DEPTH_TEST)
   }
+  drawUberMarkers();
   gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST);
   // (c) contorno
   gl.bindFramebuffer(gl.FRAMEBUFFER, FBO.f); gl.viewport(0, 0, rtW, rtH);
@@ -3620,8 +3928,8 @@ function updDrive(dt) {
   const cvx = Math.sin(ny) * DRV.sp, cvz = Math.cos(ny) * DRV.sp;
   const pHit = !boat && [1, -1, 0].some(sg => hitProps(nx + hx * q * sg, nz + hz * q * sg, .95, cvx, cvz, 3.5));
   if (!boat) for (const o of PEDS) { if (o.down > 0 || o.player) continue; const ddx = o.x - nx, ddz = o.z - nz; if (Math.abs(ddx) > 3.5 || Math.abs(ddz) > 3.5) continue;
-    const ah = ddx * hx + ddz * hz, lat = Math.abs(ddx * hz - ddz * hx); if (Math.abs(ah) < c.len / 2 + .3 && lat < 1.2 && Math.abs(DRV.sp) > 1.5) { const fast = Math.abs(DRV.sp) > 6.5; netKnockPed(o, cvx * .85 + (ddx * hz - ddz * hx > 0 ? hz : -hz) * 2, cvz * .85 - (ddx * hz - ddz * hx > 0 ? hx : -hx) * 2, 1); if (fast) { o.dead = 1; o.bt = 0 } DRV.sp *= .9 } }
-  if (hit) { DRV.sp *= -.3; if (Math.abs(DRV.sp) < .3) DRV.sp = 0 } else { c.x = fx; c.z = fz; c.yaw = fy; if (pHit) DRV.sp *= .8 }
+    const ah = ddx * hx + ddz * hz, lat = Math.abs(ddx * hz - ddz * hx); if (Math.abs(ah) < c.len / 2 + .3 && lat < 1.2 && Math.abs(DRV.sp) > 1.5) { const fast = Math.abs(DRV.sp) > 6.5; netKnockPed(o, cvx * .85 + (ddx * hz - ddz * hx > 0 ? hz : -hz) * 2, cvz * .85 - (ddx * hz - ddz * hx > 0 ? hx : -hx) * 2, 1); ubEvent('ped', o); if (fast) { o.dead = 1; o.bt = 0 } DRV.sp *= .9 } }
+  if (hit) { ubEvent('crash', Math.abs(DRV.sp)); DRV.sp *= -.3; if (Math.abs(DRV.sp) < .3) DRV.sp = 0 } else { c.x = fx; c.z = fz; c.yaw = fy; if (pHit) DRV.sp *= .8 }
   c.v = Math.abs(DRV.sp); if (boat) { c.y = c.wy + Math.sin(SIMT * 2.2) * .07; c.tl = -clamp(DRV.sp * .006, 0, .06) + Math.sin(SIMT * 1.7) * .02; c.fy = 0 } else c.y = groundY(c.x, c.z); PLAYER.x = c.x; PLAYER.z = c.z; PLAYER.y = boat ? c.y : groundY(c.x, c.z)
 }
 function updPlayer(dt) {
@@ -3767,7 +4075,7 @@ function frame(now) {
     SIMT += dt; GTIME += dt * SET.speed; const n = Math.ceil(dt / (1 / 60)), h = dt / Math.max(1, n);
     if (!NETCLI()) for (let i = 0; i < n; i++) updCars(h);
     updDayNight(); frame.ct = (frame.ct || 0) + dt; if (frame.ct > .5) { frame.ct = 0; updCrowd() }
-    updPeds(dt); updPlayer(dt); updWorld(dt, CAM.tx, CAM.tz); updInteriors(dt); updDoorWalkers(dt); updProps(dt); updCam(dt); pickLamps(); pickCarLights(); updCompass(); updPrompt(); updBars(); updNet(dt); camTick(dt); autoSaveTick(dt); if (!embShown() || (FRAMES & 3) === 0) render(); camAfterRender(); FRAMES++
+    updPeds(dt); updPlayer(dt); ubUpd(dt); updWorld(dt, CAM.tx, CAM.tz); updInteriors(dt); updDoorWalkers(dt); updProps(dt); updCam(dt); pickLamps(); pickCarLights(); updCompass(); updPrompt(); updBars(); updNet(dt); camTick(dt); autoSaveTick(dt); if (!embShown() || (FRAMES & 3) === 0) render(); camAfterRender(); FRAMES++
   } catch (err) { if (!frame.err) { frame.err = 1; console.error(err); $('msg').textContent = 'Error: ' + err.message; $('msg').hidden = false } }
 }
 async function boot() {
@@ -3887,7 +4195,7 @@ function initPhone() {
   cv.addEventListener('pointermove', e => { const d = WALL.drag; if (!d) return; const k = WCW / cv.getBoundingClientRect().width, s = wallS(); WALL.cx = d.cx - (e.clientX - d.x) * k / s; WALL.cy = d.cy - (e.clientY - d.y) * k / s; wallDraw() });
   cv.addEventListener('pointerup', () => { WALL.drag = null }); cv.addEventListener('pointercancel', () => { WALL.drag = null });
   $('wz').oninput = e => { WALL.z = +e.target.value; if (WALL.img) wallDraw() };
-  setInterval(phTime, 500); phTime(); wallLoad(); initMusic(); initMaps(); initWhatsApp(); initCamera(); initAccount(); initEmbeds(); phOpen(false)
+  setInterval(phTime, 500); phTime(); wallLoad(); initMusic(); initMaps(); initWhatsApp(); initCamera(); initAccount(); initMP(); initUber(); initEmbeds(); phOpen(false)
 }
 
 // ---- app Música del celular: pistas generadas dentro del juego + mp3/ogg/wav propios (guardados en IndexedDB) ----
@@ -4302,11 +4610,11 @@ async function initOnline() {
         const ref = ONL.db.collection('users').doc(u.uid);
         let snap = null; try { snap = await ref.get() } catch (e) { }
         ONL.me = snap && snap.exists ? snap.data() : { name: '', display: u.displayName || 'Jugador', photo: u.photoURL || AVA, status: 'Disponible' };
-        ONL.unsub.push(ref.onSnapshot(s => { if (s.exists) { ONL.me = s.data(); accRender() } }));
+        ONL.unsub.push(ref.onSnapshot(s => { if (s.exists) { ONL.me = s.data(); accRender(); mpCloud() } }));
         if (ONL.me.name) onlPullCloud();
         onlPresence()
       }
-      ONL.ready = true; accRender(); onlEmit()
+      ONL.ready = true; accRender(); mpAuth(); onlEmit()
     })
   } catch (e) { console.error(e); ONL.fail = true; ONL.ready = true; accRender(); onlEmit() }
 }
@@ -4374,7 +4682,8 @@ async function onlPullCloud() {
   if (me.settings) { for (const k of SYNC_KEYS) if (me.settings[k] !== undefined) SET[k] = me.settings[k]; try { localStorage.setItem('cv_set', JSON.stringify(SET)) } catch (e) { } if (typeof syncSet === 'function') try { syncSet() } catch (e) { } if (PLAYER && SET.char >= 0) PLAYER.ch = SET.char }
   if (me.wall !== undefined) { try { me.wall ? localStorage.setItem('cv_wall', me.wall) : localStorage.removeItem('cv_wall') } catch (e) { } wallApply(me.wall || null) }
   else { let u = null; try { u = localStorage.getItem('cv_wall') } catch (e) { } if (u) onlPushWall(u) }   // subir el fondo local la primera vez
-  if (typeof musCloudLoad === 'function') musCloudLoad()
+  if (typeof musCloudLoad === 'function') musCloudLoad();
+  mpLogin()
 }
 async function onlPushWall(dataUrl) {
   if (!uidOk()) return;
