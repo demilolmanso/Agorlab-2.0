@@ -1,0 +1,207 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ════════ HELPERS ════════
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    // ════════ CONFIGURACIÓN ════════
+    // Correos de administrador. También se pueden sumar a mano en la consola,
+    // en la colección "admins", con un documento cuyo ID es el correo en minúsculas.
+    function adminEmails() {
+      return ['cepedademian2005@gmail.com'];
+    }
+
+    function isAdmin() {
+      return isAuth() &&
+             request.auth.token.email != null &&
+             request.auth.token.email_verified == true &&
+             (
+               request.auth.token.email.lower() in adminEmails() ||
+               exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower()))
+             );
+    }
+
+    function isOwner(userId) {
+      return isAuth() && request.auth.uid == userId;
+    }
+
+    // Tabla de envíos que edita el admin desde el panel (config/envios)
+    function envios() {
+      return get(/databases/$(database)/documents/config/envios).data;
+    }
+
+    function tarifaFinal(prov) {
+      return envios().finales[prov];
+    }
+
+    // El costo de envío del pedido tiene que coincidir con la tabla.
+    // La rama de retiro va primero: en ese caso la provincia puede venir vacía.
+    function envioValido(d) {
+      return (d.envioTipo == 'retiro' &&
+                d.envio == 0 &&
+                envios().retiroLocal == true) ||
+             (d.envioTipo == 'envio' &&
+                d.envio == tarifaFinal(d.direccion.provincia)) ||
+             (d.envioTipo == 'gratis' &&
+                d.envio == 0 &&
+                envios().gratisDesde != null &&
+                d.total >= envios().gratisDesde);
+    }
+
+    function pedido(pedidoId) {
+      return get(/databases/$(database)/documents/pedidos/$(pedidoId)).data;
+    }
+
+    function esDuenoDelPedido(pedidoId) {
+      return isAuth() && pedido(pedidoId).userId == request.auth.uid;
+    }
+
+    // ════════ /admins  (se cargan solo desde la consola de Firebase) ════════
+    // Cada usuario puede leer únicamente el documento de su propio correo,
+    // para que la web sepa si mostrarle el panel de administración.
+    match /admins/{email} {
+      allow read: if isAuth() &&
+                  request.auth.token.email != null &&
+                  request.auth.token.email.lower() == email;
+      allow write: if false;
+    }
+
+    // ════════ /config  (store: apariencia, WhatsApp, umbral de stock · envios: tabla de envíos) ════════
+    // Lectura pública, escritura solo admin
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ════════ /productos  (catálogo y stock, también stock por talle y color) ════════
+    match /productos/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ════════ /productos/{id}/movimientos  (historial de stock, solo admin) ════════
+    match /productos/{productId}/movimientos/{movId} {
+      allow read, create, delete: if isAdmin();
+      allow update: if false;
+    }
+
+    // ════════ /users  (perfil y dirección de envío) ════════
+    // Cada usuario lee y escribe SOLO su propio perfil. El admin puede leerlos.
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      allow create, update: if isOwner(userId) &&
+        // Solo se aceptan los campos que usa la app (evita basura o campos ocultos)
+        request.resource.data.keys().hasOnly([
+          'nombre', 'dni', 'telefono',
+          'calle', 'numero', 'pisoDepto',
+          'ciudad', 'provincia', 'cp',
+          'notas', 'actualizadoEl'
+        ]);
+
+      allow delete: if isAdmin();
+    }
+
+    // ════════ /pedidos  (órdenes de compra) ════════
+    match /pedidos/{pedidoId} {
+
+      // Lectura: dueño del pedido o admin
+      allow read: if isAuth() && (
+        resource.data.userId == request.auth.uid || isAdmin()
+      );
+
+      // Crear: autenticado, a su nombre, siempre en estado "pendiente"
+      // y con el costo de envío que dice la tabla
+      allow create: if isAuth() &&
+                    request.resource.data.userId == request.auth.uid &&
+                    request.resource.data.estado == 'pendiente' &&
+                    request.resource.data.productoNombre is string &&
+                    request.resource.data.precio is number &&
+                    request.resource.data.precio >= 0 &&
+                    request.resource.data.total is number &&
+                    request.resource.data.envio is number &&
+                    envioValido(request.resource.data);
+
+      // Actualizar:
+      //  · el admin, a cualquiera de los estados válidos
+      //  · el cliente, SOLO para marcar "Ya lo recibí" (despachado → entregado)
+      allow update: if (
+                      isAdmin() &&
+                      request.resource.data.estado in
+                        ['pendiente', 'aprobado', 'despachado', 'contacto', 'rechazado', 'entregado']
+                    ) || (
+                      isAuth() &&
+                      resource.data.userId == request.auth.uid &&
+                      resource.data.estado == 'despachado' &&
+                      request.resource.data.estado == 'entregado' &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'entregadoEl'])
+                    );
+
+      // Eliminar: solo admin
+      allow delete: if isAdmin();
+    }
+
+    // ════════ /pedidos/{id}/mensajes  (chat del pedido) ════════
+    match /pedidos/{pedidoId}/mensajes/{msgId} {
+
+      // Leen el admin y el dueño del pedido
+      allow read: if isAdmin() || esDuenoDelPedido(pedidoId);
+
+      // Escriben el admin (como "local") y el dueño (como "cliente"),
+      // mientras el pedido no esté entregado
+      allow create: if isAuth() &&
+                    exists(/databases/$(database)/documents/pedidos/$(pedidoId)) &&
+                    pedido(pedidoId).estado != 'entregado' &&
+                    request.resource.data.keys().hasOnly(['autor', 'uid', 'texto', 'fecha']) &&
+                    request.resource.data.uid == request.auth.uid &&
+                    request.resource.data.texto is string &&
+                    request.resource.data.texto.size() >= 1 &&
+                    request.resource.data.texto.size() <= 500 &&
+                    request.resource.data.fecha == request.time &&
+                    (
+                      (isAdmin() && request.resource.data.autor == 'local') ||
+                      (esDuenoDelPedido(pedidoId) && request.resource.data.autor == 'cliente')
+                    );
+
+      // Los mensajes no se editan
+      allow update: if false;
+
+      // Borrar: el admin siempre; el cliente solo cuando, después del mismo batch,
+      // su pedido quedó entregado ("Ya lo recibí")
+      allow delete: if isAdmin() || (
+                      isAuth() &&
+                      getAfter(/databases/$(database)/documents/pedidos/$(pedidoId)).data.userId == request.auth.uid &&
+                      getAfter(/databases/$(database)/documents/pedidos/$(pedidoId)).data.estado == 'entregado'
+                    );
+    }
+
+    // ════════ /counters  (números de orden correlativos) ════════
+    match /counters/{counterId} {
+
+      allow read: if isAuth();
+
+      // Crear: el admin cualquiera; un usuario SOLO el contador "pedidos" con seq = 1
+      // (así el primer pedido de la tienda puede inicializarlo)
+      allow create: if isAdmin() || (
+        isAuth() &&
+        counterId == 'pedidos' &&
+        request.resource.data.seq == 1 &&
+        request.resource.data.keys().hasOnly(['seq'])
+      );
+
+      // Actualizar: solo incrementar "seq" en 1
+      allow update: if isAuth() &&
+                    counterId == 'pedidos' &&
+                    request.resource.data.seq == resource.data.seq + 1 &&
+                    request.resource.data.keys().hasOnly(['seq']);
+    }
+
+    // ════════ Todo lo demás: denegado ════════
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
