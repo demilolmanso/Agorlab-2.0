@@ -1212,7 +1212,7 @@ function startCheckout(){
   if(!provCode(pf.provincia)&&S.prov&&S.prov!=='RET')pf.provincia=S.prov;
   let modo=S.prov==='RET'&&S.envios&&S.envios.retiroLocal?'retiro':'envio',shown=null;
   const m=openModal('<h3 class="mt1">Confirmar pedido</h3><div class="sum" id="ksum"></div>'+
-    '<div class="seg2" id="kmodo" role="radiogroup" aria-label="Cómo lo recibís"'+(S.envios&&S.envios.retiroLocal?'':' hidden')+'><button role="radio" data-modo="envio">'+ICON.truck+' Envío a domicilio</button><button role="radio" data-modo="retiro">'+ICON.heart+' Retiro en el local</button></div>'+
+    '<div class="seg2" id="kmodo" role="radiogroup" aria-label="Cómo lo recibís"'+(S.envios&&S.envios.retiroLocal?'':' hidden')+'><button role="radio" data-modo="envio">'+ICON.truck+' Envío a domicilio</button><button role="radio" data-modo="retiro">Retiro en el local</button></div>'+
     '<div class="sub">Tus datos</div><div id="cf">'+profileFields(pf)+'</div><div class="addr" id="ca" hidden></div><div id="kmsg"></div>'+
     '<button class="btn btn-primary" style="margin-top:16px" data-pay>Pagar con Mercado Pago</button><button class="btn btn-ghost" data-c>Volver al carrito</button>');
   const cf=$('#cf',m.el),pay=$('[data-pay]',m.el);
