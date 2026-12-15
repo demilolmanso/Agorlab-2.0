@@ -713,7 +713,7 @@ void main(){
 }`;
 const FS_DEP = `void main(){}`;
 const QV = `out vec2 vU;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);vU=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
-// (2) contorno de 1 px: depth + normales (idéntico criterio a Lago)
+// (2) pasada de salida (antes dibujaba el contorno de 1 px; se sacó)
 const FS_SKY = `
 uniform vec3 uR,uU,uF,uSun,uMoon,uTop,uHor;uniform vec2 uTan;uniform float uT,uNight,uCld;in vec2 vU;layout(location=0) out vec4 oC;layout(location=1) out vec4 oN;
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -729,16 +729,7 @@ void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);
  oC=vec4(c,1.);oN=vec4(.5,.5,1.,0.);}`;
 const FS_OUT = `
 uniform sampler2D tC,tD,tN;uniform vec2 uRes,uTanP;uniform float uNear,uFar,uThr,uTex,uPersp;in vec2 vU;out vec4 o;
-float LD(vec2 u){float z=texture(tD,u).x;if(uPersp>.5){return uNear*uFar/(uFar-z*(uFar-uNear));}return uNear+z*(uFar-uNear);}
-vec3 NR(vec2 u){return texture(tN,u).xyz*2.-1.;}
-void main(){vec2 t=1./uRes;vec3 col=texture(tC,vU).rgb;if(texture(tN,vU).a<.5){o=vec4(col,1.);return;}float d=LD(vU);vec3 n=NR(vU);float de=0.,ne=0.;vec3 ray=normalize(vec3((vU.x*2.-1.)*uTanP.x,(vU.y*2.-1.)*uTanP.y,-1.));float gz=abs(dot(n,ray));float thr=uPersp>.5?(uThr*d+.15)/max(gz,.015):uThr,tx=uPersp>.5?uTex*d:uTex;
- vec2 of[4];of[0]=vec2(t.x,0.);of[1]=vec2(-t.x,0.);of[2]=vec2(0.,t.y);of[3]=vec2(0.,-t.y);
- for(int i=0;i<4;i++){vec2 q=vU+of[i];float dn=LD(q);vec3 nn=NR(q);float dd=dn-d;
-  de=max(de,step(thr,dd));
-  float ni=smoothstep(-.01,.01,dot(n-nn,vec3(1.)));float di=step(-tx*1.5,dd);
-  ne+=(1.-dot(n,nn))*ni*di;}
- if(de>0.)col*=.26;else if(ne>.25)col*=.58;
- o=vec4(col,1.);}`;
+void main(){o=vec4(texture(tC,vU).rgb,1.);}`;   // sin líneas de contorno: el color pasa tal cual
 // (4)+(5) blit final: escalado entero Nearest, corrección subpíxel y cuantización sutil
 const FS_BLIT = `
 uniform sampler2D tO;uniform vec2 uRT,uBuf,uOff;uniform float uPx,uLv;uniform vec4 uFx;uniform float uFm;uniform vec4 uWx;uniform float uRed,uDk;out vec4 o;
@@ -4353,7 +4344,7 @@ function drawBeam(x, y, z, r, h, c) {
 // marcadores en el mundo: pasajeros esperando (color = largo del viaje) y columna verde en el destino
 function drawUberMarkers() {
   if (!UB.on || INSIDE || !LIB.marker) return; const n0 = IC, k = clamp(CAM.vh * (CAM.zk || 1) * .1, 2.2, 9), bob = Math.abs(Math.sin(SIMT * 3.2));
-  const put = (x, y, z, col, sc) => { pushInst(x, y, z, 0, .04, .03, .02, sc * 1.35); pushInst(x, y, z, 0, col[0], col[1], col[2], sc) };
+  const put = (x, y, z, col, sc) => pushInst(x, y, z, 0, col[0], col[1], col[2], sc);
   if (!UB.ride) for (const w of UB.wait) { const p = w.p; put(p.x, (p.y || 0) + 2.2 + k * .55 + bob * k * .18, p.z, UB_TIER[w.tier].c, k) }
   else { const D = UB.ride.dst; drawBeam(D.x, groundY(D.x, D.z), D.z, ubR(), 40, [.25, 2.1, .35]) }
   const n = IC - n0; if (!n) return;
@@ -4685,11 +4676,11 @@ function render() {
     gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
   }
   drawRain();
-  if (PLAYER && CAM.mode < 3 && SET.mk) {   // marcador del jugador: encima de todo (autos incluidos), más grande y con borde oscuro
+  if (PLAYER && CAM.mode < 3 && SET.mk) {   // marcador del jugador: encima de todo (autos incluidos)
     p = useP(PR.litSIG, CAMS.VP); setLit(p); setMats(p); gl.bindTexture(gl.TEXTURE_2D_ARRAY, TEXC); gl.disable(gl.DEPTH_TEST);
     const o = IC, b = Math.abs(Math.sin(SIMT * 3.2)) * .3, k = clamp(CAM.vh * (CAM.zk || 1) * .1, 2.2, 9), y = PLAYER.y + (DRV.car ? 2.6 : 2.2) + k * .55 + b * k * .6;
-    pushInst(PLAYER.x, y, PLAYER.z, 0, .04, .03, .02, k * 1.35); { const C = MKC[SET.mc] || MKC.y; pushInst(PLAYER.x, y, PLAYER.z, 0, C[0], C[1], C[2], k) }
-    gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferSubData(gl.ARRAY_BUFFER, o * 32, instData, o * 8, 16); drawInst([[o, 2]], () => LIB.marker, p); gl.enable(gl.DEPTH_TEST)
+    { const C = MKC[SET.mc] || MKC.y; pushInst(PLAYER.x, y, PLAYER.z, 0, C[0], C[1], C[2], k) }   // (sin el borde oscuro de atrás)
+    gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferSubData(gl.ARRAY_BUFFER, o * 32, instData, o * 8, 8); drawInst([[o, 1]], () => LIB.marker, p); gl.enable(gl.DEPTH_TEST)
   }
   drawUberMarkers(); drawRitual(); drawPolice(); drawFight();
   gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST);
