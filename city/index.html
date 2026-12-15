@@ -61,8 +61,16 @@
 @keyframes polb{to{background:#1e5eff}}
 .pol_big{font:900 22px system-ui;color:#f2c230;margin:6px 0 2px}.pol_lbl{color:#9fb2dd}
 .pol_note{color:#7d8fb8;font-size:11px;margin:10px 2px 0}
-#raid{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:8999;background:#000}
-#wipe{position:fixed;inset:0;width:100%;height:100%;z-index:9000;pointer-events:none}
+#fx_cv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:7;image-rendering:pixelated}
+#fx_hud{position:fixed;inset:0;pointer-events:none;z-index:8;font:12px/1.2 'Silkscreen',monospace;color:#f2e6c8;text-shadow:1px 1px 0 #000}
+#fx_ch{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0;transition:opacity .12s}#fx_ch.on{opacity:1}
+#fx_ch i{position:absolute;background:#f2c14b;box-shadow:1px 1px 0 #000}#fx_ch i:nth-child(1){left:-12px;top:-1px;width:7px;height:2px}#fx_ch i:nth-child(2){left:5px;top:-1px;width:7px;height:2px}#fx_ch i:nth-child(3){left:-1px;top:-12px;width:2px;height:7px}#fx_ch i:nth-child(4){left:-1px;top:5px;width:2px;height:7px}
+#fx_top{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#050c10cc;border:2px solid #f2c14b;padding:5px 10px;letter-spacing:1px;white-space:pre}
+#fx_bl{position:absolute;left:14px;bottom:18px;background:#050c10cc;border:2px solid #f2c14b;padding:6px 8px;min-width:150px}
+.fx_l{font-size:10px;color:#f2c14b}#fx_hp{height:9px;background:#2a1010;border:1px solid #000;margin:3px 0 6px}#fx_hp b{display:block;height:100%;background:#4fc36a;width:100%}#fx_hp.low b{background:#e0453a}
+#fx_am{font-size:14px}#fx_red{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 120px 30px #b0101a;transition:opacity .15s}
+#fx_btns[hidden]{display:none}#fx_btns{position:absolute;right:14px;bottom:120px;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+#fx_btns button{font:12px 'Silkscreen',monospace;background:#050c10dd;color:#f2e6c8;border:2px solid #f2c14b;padding:14px 12px;min-width:92px;touch-action:none}#fx_btns button.on{background:#f2c14b;color:#050c10}
 
 #help .ub_app{background:#000;color:#fff;font:400 12px/1.4 system-ui,Arial,sans-serif}
 #help .ub_app .app_bar{background:#000}
@@ -494,7 +502,7 @@ body.camapp #bars,body.camapp #prompt,body.camapp #cmp,body.camapp #gm_hud,body.
 <script>
 'use strict';
 // archivos de datos (fuera del HTML: se descargan en paralelo y quedan guardados en el navegador)
-const DFILES = {"d_geo":{"u":"data/geo.83d1ff14a6.bin","n":10977830,"k":"idxd"},"d_city":{"u":"data/city.c75f418071.webp","n":601794},"d_act":{"u":"data/act.3b6550cfe2.webp","n":894030},"d_mdl":{"u":"data/mdl.33f63c8acf.bin","n":795091,"gz":1},"d_mt_f20d8bf7":{"u":"data/mt_f20d8bf7.6757aa77d3.png","n":613503},"d_mt_952ad96f":{"u":"data/mt_952ad96f.6def4d8440.png","n":645636},"d_mt_7e6eadd6":{"u":"data/mt_7e6eadd6.ff39171c13.png","n":358672},"d_mt_2ec66ee3":{"u":"data/mt_2ec66ee3.5383ac866e.png","n":114650},"d_nana":{"u":"data/nana.0941a3636c.html","n":181031},"d_maggie":{"u":"data/maggie.213f65e048.html","n":52057},"d_pocket":{"u":"data/pocket.8bb3b5c314.html","n":149606},"d_act2":{"u":"data/act2.5123d521b3.webp","n":30404},"d_skins":{"u":"data/skins.d267895b2a.webp","n":161846},"d_maca":{"u":"data/maca.7a2d89d35f.mp3","n":2026101}};
+const DFILES = {"d_geo":{"u":"data/geo.a3ad6d509a.bin","n":10995776,"k":"idxd"},"d_city":{"u":"data/city.c75f418071.webp","n":601794},"d_act":{"u":"data/act.3b6550cfe2.webp","n":894030},"d_mdl":{"u":"data/mdl.33f63c8acf.bin","n":795091,"gz":1},"d_mt_f20d8bf7":{"u":"data/mt_f20d8bf7.6757aa77d3.png","n":613503},"d_mt_952ad96f":{"u":"data/mt_952ad96f.6def4d8440.png","n":645636},"d_mt_7e6eadd6":{"u":"data/mt_7e6eadd6.ff39171c13.png","n":358672},"d_mt_2ec66ee3":{"u":"data/mt_2ec66ee3.5383ac866e.png","n":114650},"d_nana":{"u":"data/nana.0941a3636c.html","n":181031},"d_maggie":{"u":"data/maggie.213f65e048.html","n":52057},"d_pocket":{"u":"data/pocket.8bb3b5c314.html","n":149606},"d_act2":{"u":"data/act2.c49d07ec57.webp","n":88960},"d_skins":{"u":"data/skins.d267895b2a.webp","n":161846},"d_maca":{"u":"data/maca.7a2d89d35f.mp3","n":2026101}};
 /* =====================================================================
    ZASCANDEALER (antes AgorCity) · motor WebGL2 con pipeline pixel art (port de Lago Saltarín)
    1) Escena 3D -> render target de baja resolución (Nearest, sin AA)
@@ -584,7 +592,7 @@ layout(location=3) in vec2 aUv;
 layout(location=4) in vec4 aRig;
 layout(location=5) in vec4 iA;
 layout(location=6) in vec4 iB;
-uniform mat4 uVP;uniform vec4 uBox;uniform vec4 uRigP;uniform highp sampler2D uAnim;uniform vec3 uPiv[11];uniform vec2 uClip[48];uniform float uAT,uAH;uniform highp sampler2D uMatT;uniform vec3 uPal[16];
+uniform mat4 uVP;uniform vec4 uBox;uniform vec4 uRigP;uniform highp sampler2D uAnim;uniform vec3 uPiv[11];uniform vec2 uClip[64];uniform float uAT,uAH;uniform highp sampler2D uMatT;uniform vec3 uPal[16];
 out vec3 vW;out vec3 vN;out vec2 vUv;flat out int vMat;flat out float vL;flat out vec3 vTint;flat out float vFade;
 #if defined(CHAR)
 const int PAR[11]=int[11](-1,0,1,1,3,1,5,0,7,0,9);
@@ -2376,7 +2384,7 @@ function knockStep(p, dt) {
 
 // ================================================================ parkour: techos de autos y edificios, escaleras, trepar, saltos con estilo
 const CL = { idle: 0, walk: 1, jog: 2, jumpL: 3, sit: 4, talk: 5, sitTalk: 6, sprint: 7, jumpS: 8, jumpLand: 9, roll: 10, climb: 11, njS: 12, njL: 13, njLand: 14, hit: 15, getup: 16, fold: 17,
-  phone: 18, rail: 19, zWalk: 20, zIdle: 21, water: 22, chop: 23, fix: 24, crouch: 25, dance: 26, formal: 27, drive: 28, push: 29, slide: 30, swim: 31, swimIdle: 32, interact: 33, pickup: 34, yes: 35, no: 36, death: 37, pistol: 38, sitEnter: 39, spell: 40, torch: 41, maca: 42, clap: 43, wave: 44 };
+  phone: 18, rail: 19, zWalk: 20, zIdle: 21, water: 22, chop: 23, fix: 24, crouch: 25, dance: 26, formal: 27, drive: 28, push: 29, slide: 30, swim: 31, swimIdle: 32, interact: 33, pickup: 34, yes: 35, no: 36, death: 37, pistol: 38, sitEnter: 39, spell: 40, torch: 41, maca: 42, clap: 43, wave: 44, aim: 45, shoot: 46, reload: 47, aimW: 48, hitC: 49, crouchW: 50 };
 const AL = c => 3 + c, AO = (c, t) => 3 + c + clamp(t, .002, .998);   // clip en bucle / clip de una vez en t∈(0,1)
 const ROOFG = new Map(), LADDERS = [];
 function roofIndex() {
@@ -2580,7 +2588,7 @@ function killPlayer(cause) {
   p.dead = 1; p.down = 1; p.tl = 1.5; p.jy = 0; p.vx = 0; p.vz = 0; p.walk = 0; p.bt = 0; p.gy0 = p.y;
   PK.air = false; PK.climb = null; PK.ladder = null; PK.vy = 0; PK.onCar = null;
   document.body.classList.add('dead'); $('dead').hidden = false;
-  $('dead_why').textContent = cause === 'caída' ? 'Caíste desde muy alto' : 'Te atropelló un auto';
+  $('dead_why').textContent = cause === 'caída' ? 'Caíste desde muy alto' : cause === 'bala' ? 'Te dieron en el operativo' : 'Te atropelló un auto';
 }
 function beachSpawn() {   // punto random de la playa: arena, sin agua ni edificios
   for (let k = 0; k < 600; k++) {
@@ -3724,14 +3732,12 @@ function ritSfx(kind, k = 0) {
 }
 
 // ================================================================ POLICÍA: el jefe de la comisaría te alista; la app Policía da turnos con operativos en la ciudad.
-// Al llegar a un operativo, barrido de reloj a negro y entrás a la redada en primera persona (Tiny Strike, en city/raid);
+// Al llegar a un operativo se arma el tiroteo ahí mismo, en la ciudad: terroristas y dos compañeros como bots, cámara sobre el hombro (ver FX);
 // al terminar te dan puntos de honor, que el jefe te cambia por plata.
-const POL_MAPS = [['harbor', 'el puerto'], ['dustyard', 'el mercado'], ['neon_foundry', 'la fundición'], ['citadel', 'la fortaleza']];
 const POL_TYPES = ['Toma de rehenes', 'Banda atrincherada', 'Amenaza de bomba', 'Célula terrorista', 'Depósito de explosivos', 'Fuga de un búnker'];
 const POL_RANKS = [[0, 'Cadete'], [1, 'Agente'], [3, 'Cabo'], [6, 'Sargento'], [10, 'Oficial'], [15, 'Inspector'], [25, 'Comisario']];
 const POL_PESO = 50;   // cuánto paga el jefe por cada punto de honor
 const POL = { on: false, clk: 0, op: null, next: 0, sum: '', btn: null, chief: false };
-const RAID = { on: false, el: null, op: null, t0: 0 };
 function polD() { const p = PROG.pol || (PROG.pol = {}); for (const k of ['e', 'h', 'ops', 'won', 'tot']) if (!(p[k] >= 0)) p[k] = 0; return p }
 function polRank() { const w = polD().won; let r = POL_RANKS[0][1]; for (const [n, name] of POL_RANKS) if (w >= n) r = name; return r }
 function polChiefPos() { const R = ROOMS.policia0; return R ? [R.ox + 4, R.oz + 12.85] : null }
@@ -3754,70 +3760,260 @@ function polSnd(k) {   // sirena corta y sonidos de la app
 }
 function polStart() {
   if (!polD().e) return; if (UB.on) { toast('Terminá el turno de Uber primero'); return } if (DEATH.on) return;
-  Object.assign(POL, { on: true, clk: 0, op: null, next: 4 + Math.random() * 4, sum: '' }); polSnd('ok'); toast('Arrancaste tu turno. Esperá el próximo operativo'); polApp()
+  Object.assign(POL, { on: true, clk: 0, op: null, next: 4 + Math.random() * 4, sum: '' }); FX.pk = 1 + Math.floor(Math.random() * 3); polSnd('ok'); toast('Arrancaste tu turno: ya tenés el uniforme y la pistola. Esperá el próximo operativo'); polApp()
 }
 function polEnd(why) {
-  if (!POL.on) return; POL.on = false; if (POL.op && GM.dest && GM.dest.pol) { GM.dest = null; GPS.path = null } POL.op = null; polSnd('off'); if (why) toast(why); polApp()
+  if (!POL.on) return; if (FX.on) fxEnd(DEATH.on ? 'lose' : 'quit'); POL.on = false; if (POL.op && GM.dest && GM.dest.pol) { GM.dest = null; GPS.path = null } POL.op = null; polSnd('off'); if (why) toast(why);
+  if (PLAYER) PLAYER.ch = skinCur(); polApp()
 }
 function polNewOp() {
   const me = gmMe(), D = ubDest(me[0], me[1], { d0: 250, d1: 900 }); if (!D) { POL.next = 5; return }
-  const [map, place] = POL_MAPS[Math.floor(Math.random() * POL_MAPS.length)], type = POL_TYPES[Math.floor(Math.random() * POL_TYPES.length)];
+  const type = POL_TYPES[Math.floor(Math.random() * POL_TYPES.length)];
   const lvl = Math.min(3, 1 + Math.floor(polD().won / 4) + (Math.random() < .3 ? 1 : 0));   // a más experiencia, operativos más duros
-  POL.op = { type, map, place, x: D.x, z: D.z, calle: D.n, r: lvl >= 3 ? 3 : 2, b: 2 + lvl };
+  POL.op = { type, x: D.x, z: D.z, calle: D.n, b: 1 + lvl };
   GM.dest = { n: '🚨 ' + type, x: D.x, z: D.z, k: 'p', pol: 1 }; GPS.path = null; GM.follow = true; try { gpsUpdate(0) } catch (e) { }
   polSnd('op'); toast('🚨 Operativo: ' + type + ' en ' + D.n + '. Seguí el GPS hasta las luces'); phBadge('ph_pol_b', 1); polApp()
 }
 function polUpd(dt) {
-  if (!POL.on || RAID.on) return; POL.clk += dt;
+  if (!POL.on) return; POL.clk += dt;
   if (POL.chief && !polNearChief()) { POL.chief = false; polApp() }
   if (DEATH.on) { polEnd('Se terminó tu turno'); return }
-  const op = POL.op;
+  const op = POL.op; if (FX.on) return;
   if (!op) { POL.next -= dt; if (POL.next <= 0) polNewOp(); return }
   if (!UB.on && (!GM.dest || !GM.dest.pol)) GM.dest = { n: '🚨 ' + op.type, x: op.x, z: op.z, k: 'p', pol: 1 };   // el destino vuelve si lo borraste
   const d = Math.hypot(PLAYER.x - op.x, PLAYER.z - op.z) - (DRV.car ? 2 : 0);
-  if (d < 16 && !INSIDE && !FADE.phase && (!DRV.car || Math.abs(DRV.sp) < 4)) raidStart(op)
+  if (d < 75 && !INSIDE && !FADE.phase) fxStart(op)
 }
 // luces del operativo: columna que alterna azul y rojo
-function drawPolice() { const op = POL.on && POL.op; if (!op || INSIDE || RAID.on) return; const blue = Math.floor(SIMT * 3) % 2; drawBeam(op.x, groundY(op.x, op.z), op.z, 1.4, 45, blue ? [.3, .55, 2.8] : [2.8, .15, .2]) }
-// ---- barrido de reloj (como en Star Wars): cubre o descubre la pantalla girando desde las 12
-function clockWipe(cover, ms, done) {
-  let c = $('wipe'); if (!c) { c = document.createElement('canvas'); c.id = 'wipe'; document.body.appendChild(c) }
-  const W = c.width = innerWidth, H = c.height = innerHeight, g = c.getContext('2d'), cx = W / 2, cy = H / 2, R = Math.hypot(W, H), a0 = -Math.PI / 2, t0 = performance.now(); c.hidden = false;
-  const step = now => {
-    const k = Math.min(1, (now - t0) / ms); g.clearRect(0, 0, W, H); g.fillStyle = '#000'; g.beginPath(); g.moveTo(cx, cy);
-    if (cover) g.arc(cx, cy, R, a0, a0 + k * TAU); else g.arc(cx, cy, R, a0 + k * TAU, a0 + TAU); g.closePath(); g.fill();
-    if (k < 1) requestAnimationFrame(step); else { if (!cover) c.hidden = true; if (done) done() }
-  };
-  requestAnimationFrame(step)
+function drawPolice() { const op = POL.on && POL.op; if (!op || INSIDE || FX.on) return; const blue = Math.floor(SIMT * 3) % 2; drawBeam(op.x, groundY(op.x, op.z), op.z, 1.4, 45, blue ? [.3, .55, 2.8] : [2.8, .15, .2]) }
+// ================================================================ operativos en la ciudad: shooter en tercera persona (como en GTA)
+// Pasa en el mismo mapa: llegás al lugar, aparecen los terroristas (bots) y dos policías aliados te acompañan.
+// Click derecho apunta (cámara sobre el hombro), click izquierdo dispara, R recarga. Sin apuntar, el disparo busca solo al más cercano que tengas adelante.
+const FX = { on: false, op: null, bots: [], hp: 100, mag: 12, rel: 0, aim: false, trig: false, aimK: 0, cd: 0, shot: 0, kills: 0, hs: 0, t: 0, eng: false, hurt: 0, pk: 1, px: 0, pz: 0, clean: 0, mode0: -1, trc: [], cv: null, g: null, noise: null };
+const FX_MAG = 12, FX_REL = 1.6;
+const chIx = n => META.chars.findIndex(c => c.n === n);
+function fxFree(x, z) { return !offMap(x, z) && !solidHit(x, z, .55) && roofTop(x, z) < -1e8 && Math.abs(groundY(x, z)) < .4 }
+function fxSpot(cx, cz, r0, r1) { for (let k = 0; k < 120; k++) { const a = Math.random() * TAU, r = r0 + Math.random() * (r1 - r0), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (fxFree(x, z)) return [x, z] } return null }
+function fxBot(team, x, z, k) {
+  const p = mkPed({ fixed: 1, x, z, y: groundY(x, z), yaw: Math.random() * TAU, ch: chIx((team === 't' ? 'terr' : 'cop') + k + 'a'), ph: 0, walk: 0, pose: AL(CL.pistol), cop: team === 'c' ? 1 : undefined });
+  PEDS.push(p);
+  const b = { p, team, k, hp: team === 't' ? 70 : 120, st: team === 't' ? 'calm' : 'follow', cd: 1 + Math.random() * 1.5, los: false, losT: 0, tgt: null, td: 1e9, hit: 0, dt: 0, shoot: 0, strafe: Math.random() < .5 ? 1 : -1, sT: 0, mv: false };
+  FX.bots.push(b); return b
 }
-// ---- la redada: Tiny Strike en un marco encima de la ciudad (la ciudad queda en pausa)
-function raidStart(op) {
-  if (RAID.on) return; RAID.on = 1; RAID.op = op; RAID.t0 = performance.now(); phBadge('ph_pol_b', 0);
-  if (PHONE.on) toggleHelp(); if (document.pointerLockElement) document.exitPointerLock(); if (GM.dest && GM.dest.pol) { GM.dest = null; GPS.path = null }
-  clockWipe(true, 650, () => {
-    RAID.on = 2; try { if (AUDIO_CTX) AUDIO_CTX.suspend() } catch (e) { }
-    const f = document.createElement('iframe'); f.id = 'raid'; f.allow = 'autoplay; fullscreen; pointer-lock'; f.setAttribute('allowfullscreen', '');
-    f.src = 'raid/index.html?zd&map=' + op.map + '&r=' + op.r + '&b=' + op.b + '&n=' + encodeURIComponent(op.type + ' en ' + op.place);
-    document.body.appendChild(f); RAID.el = f; setTimeout(() => { try { f.focus() } catch (e) { } clockWipe(false, 650) }, 250)
-  })
+// línea de tiro: los edificios (y el piso) la cortan
+function fxLos(ax, ay, az, bx, by, bz) {
+  const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz), n = Math.ceil(L / .8);
+  for (let i = 1; i < n; i++) { const t = i / n, x = ax + dx * t, y = ay + dy * t, z = az + dz * t; if (roofTop(x, z) > y || groundY(x, z) > y) return false }
+  return true
 }
-function raidEnd(res) {
-  if (RAID.on !== 2) return; RAID.on = 3;
-  clockWipe(true, 650, () => {
-    if (RAID.el) { RAID.el.remove(); RAID.el = null } try { if (AUDIO_CTX) AUDIO_CTX.resume() } catch (e) { } try { window.focus() } catch (e) { }
-    RAID.on = 0; last = 0; const op = RAID.op; RAID.op = null; POL.op = null; POL.next = 18 + Math.random() * 20;
-    const p = polD(); let pts = 0, txt;
-    if (res.type === 'end') {
-      pts = (res.win ? 60 + 10 * (res.rounds || 0) : 10) + 15 * (res.kills || 0) + 10 * (res.hs || 0) + 30 * (res.defuse || 0);
-      p.tot++; if (res.win) p.won++; txt = res.win ? '¡Operativo cumplido!' : 'El operativo salió mal';
-    } else txt = 'Abandonaste el operativo';
-    p.h += pts; p.ops++; progSave();
-    POL.sum = '<div class="pol_card"><b>' + txt + '</b> ' + escH(op.type) + ' en ' + escH(op.place) + '.<div class="pol_big">+' + pts + ' puntos de honor</div><div class="pol_lbl">' +
-      (res.kills || 0) + ' abatidos · ' + (res.hs || 0) + ' en la cabeza' + (res.defuse ? ' · bomba desactivada' : '') + ' · ' + (res.deaths || 0) + (res.deaths === 1 ? ' caída' : ' caídas') + '</div></div>';
-    setTimeout(() => clockWipe(false, 650, () => { if (pts) progPop('🚓', txt, '+' + pts + ' puntos de honor · ' + polRank(), res.win ? 'ach' : 'skin'); if (!PHONE.on) toggleHelp(); phOpen('pol'); polApp() }), 120)
-  })
+// rayo de bala: devuelve la distancia al impacto y a quién le dio
+const FXR = { t: 0, b: null, head: false };
+function fxRay(o, d, max, skipTeam) {
+  FXR.b = null; FXR.head = false; const cand = FX.bots.filter(b => b.hp > 0 && b.team !== skipTeam);
+  for (let t = .3; t < max; t += .22) {
+    const x = o[0] + d[0] * t, y = o[1] + d[1] * t, z = o[2] + d[2] * t;
+    for (const b of cand) { const p = b.p, h = y - p.y; if (h > .05 && h < 1.78 && Math.abs(p.x - x) < .34 && Math.abs(p.z - z) < .34 && Math.hypot(p.x - x, p.z - z) < (h > 1.45 ? .2 : .32)) { FXR.t = t; FXR.b = b; FXR.head = h > 1.45; return FXR } }
+    if (roofTop(x, z) > y || groundY(x, z) > y || (y < 2.4 && solidHit(x, z, 0))) { FXR.t = t; return FXR }
+  }
+  FXR.t = max; return FXR
 }
-addEventListener('message', e => { const m = e.data; if (!m || !m.zd || !RAID.el || e.source !== RAID.el.contentWindow) return; if (m.type === 'end' || m.type === 'quit') raidEnd(m) });
+function fxEnemies(b) {   // a quién le puede tirar este bot
+  const L = []; if (b.team === 't') { if (PLAYER && !DEATH.on) L.push(PLAYER); for (const q of FX.bots) if (q.team === 'c' && q.hp > 0) L.push(q.p) }
+  else for (const q of FX.bots) if (q.team === 't' && q.hp > 0) L.push(q.p);
+  return L
+}
+// ---- sonido: disparo (ruido filtrado, más apagado a la distancia)
+function fxSnd(kind, dist) {
+  let a; try { AUDIO_CTX = AUDIO_CTX || new AudioContext(); a = AUDIO_CTX; if (a.state === 'suspended') a.resume() } catch (e) { return }
+  if (!FX.noise) { const n = a.sampleRate * .5 | 0, buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2); FX.noise = buf }
+  const t = a.currentTime, v = clamp(1.4 / (1 + (dist || 0) / 9), .03, 1), g = a.createGain(), f = a.createBiquadFilter();
+  if (kind === 'shot') {
+    const s = a.createBufferSource(); s.buffer = FX.noise; s.playbackRate.value = .8 + Math.random() * .3; f.type = 'lowpass'; f.frequency.value = 900 + 3600 * v;
+    g.gain.setValueAtTime(.55 * v, t); g.gain.exponentialRampToValueAtTime(.001, t + .35); s.connect(f); f.connect(g); g.connect(a.destination); s.start(t); s.stop(t + .4);
+    const o = a.createOscillator(), g2 = a.createGain(); o.type = 'square'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + .09); g2.gain.setValueAtTime(.18 * v, t); g2.gain.exponentialRampToValueAtTime(.001, t + .1); o.connect(g2); g2.connect(a.destination); o.start(t); o.stop(t + .12)
+  } else if (kind === 'click' || kind === 'rel') {
+    for (const [dt, fr] of kind === 'rel' ? [[0, 1800], [.5, 1300], [1.35, 2200]] : [[0, 2400]]) { const o = a.createOscillator(), g3 = a.createGain(); o.type = 'square'; o.frequency.value = fr; g3.gain.setValueAtTime(.05, t + dt); g3.gain.exponentialRampToValueAtTime(.001, t + dt + .04); o.connect(g3); g3.connect(a.destination); o.start(t + dt); o.stop(t + dt + .05) }
+  } else if (kind === 'hurt') {
+    const o = a.createOscillator(), g4 = a.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(90, t + .18); g4.gain.setValueAtTime(.07, t); g4.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g4); g4.connect(a.destination); o.start(t); o.stop(t + .22)
+  }
+}
+function fxTracer(a, b, kind) { FX.trc.push({ a, b, t: kind === 'p' ? .07 : .09, k: kind }); if (FX.trc.length > 40) FX.trc.shift() }
+function fxHurt(q, dmg, head, src) {
+  if (q === PLAYER) {
+    if (DRV.car) dmg *= .35; FX.hp -= dmg; FX.hurt = .45; FX.lastHit = FX.t; fxSnd('hurt');
+    if (FX.hp <= 0) { FX.hp = 0; if (DRV.car) exitCar(); killPlayer('bala') }
+    return
+  }
+  const b = FX.bots.find(o => o.p === q); if (!b || b.hp <= 0) return;
+  b.hp -= dmg; b.hit = .25; if (b.team === 't') { b.st = 'fight'; FX.eng = true }
+  if (b.hp <= 0) { b.hp = 0; b.dt = 0; b.p.walk = 0; if (b.team === 't' && src === PLAYER) { FX.kills++; if (head) FX.hs++ } }
+}
+// ---- el jugador dispara
+function fxFire() {
+  const P = PLAYER; if (!FX.on || !P || DEATH.on || DRV.car || FX.rel > 0 || FX.cd > 0 || PHONE.on) return;
+  if (FX.mag <= 0) { fxReload(); return }
+  FX.mag--; FX.cd = .2; FX.shot = .28; FX.eng = true;
+  let o, d;
+  if (FX.aimK > .5 && C3.f) { o = C3.eye; d = C3.f }
+  else {   // sin apuntar: le tira al terrorista visible más cercano que tenga adelante
+    const fx = -Math.sin(CAM.yaw), fz = -Math.cos(CAM.yaw); let best = null, bd = 46;
+    for (const b of FX.bots) { if (b.team !== 't' || b.hp <= 0) continue; const dx = b.p.x - P.x, dz = b.p.z - P.z, dd = Math.hypot(dx, dz); if (dd > bd || (dx * fx + dz * fz) / dd < .64) continue; if (!fxLos(P.x, P.y + 1.45, P.z, b.p.x, b.p.y + 1.3, b.p.z)) continue; best = b; bd = dd }
+    o = [P.x, P.y + 1.45, P.z];
+    if (best) { const sp = bd * .025, tx = best.p.x + (Math.random() - .5) * sp, ty = best.p.y + 1.1 + (Math.random() - .3) * sp, tz = best.p.z + (Math.random() - .5) * sp; d = norm([tx - o[0], ty - o[1], tz - o[2]]) }
+    else d = [fx, -.02, fz]
+  }
+  P.yaw = Math.atan2(d[0], d[2]);
+  const r = fxRay(o, d, 140, 'c'), end = [o[0] + d[0] * r.t, o[1] + d[1] * r.t, o[2] + d[2] * r.t], fy = Math.sin(P.yaw), fz2 = Math.cos(P.yaw);
+  fxTracer([P.x + fy * .55 - fz2 * .08, P.y + 1.42, P.z + fz2 * .55 + fy * .08], end, r.b ? 'h' : 'p'); fxSnd('shot', 0);
+  if (r.b) fxHurt(r.b.p, r.head ? 200 : 38 + Math.random() * 10, r.head, P);
+  for (const b of FX.bots) if (b.team === 't' && b.hp > 0 && Math.hypot(b.p.x - P.x, b.p.z - P.z) < 45) b.st = 'fight';
+  if (FX.mag === 0) setTimeout(fxReload, 250)
+}
+function fxReload() { if (!FX.on || FX.rel > 0 || FX.mag === FX_MAG) return; FX.rel = FX_REL; fxSnd('rel') }
+// ---- un bot por cuadro
+function fxBotStep(b, dt) {
+  const p = b.p;
+  if (b.hp <= 0) { b.dt += dt; p.pose = AO(CL.death, Math.min(.97, b.dt / 1.2)); p.ch = chIx((b.team === 't' ? 'terr' : 'cop') + b.k); return }
+  if (p.down > 0) return;
+  b.hit = Math.max(0, b.hit - dt); b.cd -= dt; b.losT -= dt; b.sT -= dt; b.shoot = Math.max(0, b.shoot - dt);
+  if (b.losT <= 0) {
+    b.losT = .25 + Math.random() * .2; let best = null, bd = 48;
+    for (const q of fxEnemies(b)) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; best = q } }
+    b.tgt = best; b.td = bd; b.los = !!best && fxLos(p.x, p.y + 1.45, p.z, best.x, (best.y || 0) + 1.3, best.z)
+  }
+  const t = b.tgt;
+  if (b.team === 't' && b.st === 'calm') {   // de guardia hasta que te ven o escuchan tiros
+    p.pose = AL(CL.pistol); p.walk = 0; if (t && b.los && (b.td < 30 || FX.eng)) { b.st = 'fight'; FX.eng = true; b.cd = .6 + Math.random() } return
+  }
+  let vx = 0, vz = 0, sp = 0, face = null, aimMove = false;
+  if (t) face = Math.atan2(t.x - p.x, t.z - p.z);
+  if (b.team === 'c' && (!t || !b.los) && PLAYER) {   // aliados: siguen al jugador
+    const dx = PLAYER.x - p.x, dz = PLAYER.z - p.z, d = Math.hypot(dx, dz); if (d > 5.5) { vx = dx / d; vz = dz / d; sp = d > 14 ? 4.2 : 2.4 } if (!t) face = sp ? Math.atan2(vx, vz) : null
+  }
+  if (t) {
+    const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz) || 1;
+    if (!b.los || d > 24) { if (!sp) { vx = dx / d; vz = dz / d; sp = b.los ? 1.6 : 2.6; aimMove = b.los } }
+    else if (d < 6) { vx = -dx / d; vz = -dz / d; sp = 1.2; aimMove = true }
+    else { if (b.sT <= 0) { b.sT = 1.2 + Math.random() * 2.2; b.strafe = Math.random() < .5 ? 1 : -1; b.mv = Math.random() < .55 } if (b.mv) { vx = -dz / d * b.strafe; vz = dx / d * b.strafe; sp = 1.3; aimMove = true } }
+    if (b.los && d < 42 && b.cd <= 0) {   // dispara
+      b.cd = (b.team === 't' ? .85 : .7) + Math.random() * .7; b.shoot = .3;
+      const isP = t === PLAYER, acc = clamp((b.team === 't' ? .5 : .62) - d / 85 - (isP && (PLAYER.walk || 0) > .5 ? .14 : 0) - (isP && FX.aimK > .5 ? .05 : 0), .07, .8), hit = Math.random() < acc;
+      const fy = Math.sin(face), fz = Math.cos(face), m = [p.x + fy * .5 - fz * .08, p.y + 1.4, p.z + fz * .5 + fy * .08];
+      let e = [t.x, (t.y || 0) + 1.1 + Math.random() * .4, t.z];
+      if (!hit) { const s = .8 + Math.random() * 1.6; e = [e[0] + (Math.random() - .5) * s * 2, e[1] + (Math.random() - .4) * s, e[2] + (Math.random() - .5) * s * 2]; const dd = norm([e[0] - m[0], e[1] - m[1], e[2] - m[2]]); e = [m[0] + dd[0] * (d + 6), m[1] + dd[1] * (d + 6), m[2] + dd[2] * (d + 6)]; const r = fxRay(m, dd, d + 6, b.team); e = [m[0] + dd[0] * r.t, m[1] + dd[1] * r.t, m[2] + dd[2] * r.t] }
+      fxTracer(m, e, b.team); fxSnd('shot', PLAYER ? Math.hypot(PLAYER.x - p.x, PLAYER.z - p.z) : 30);
+      if (hit) fxHurt(t, b.team === 't' ? 8 + Math.random() * 7 : 28 + Math.random() * 12, false, p)
+    }
+  }
+  if (sp) {   // caminar esquivando paredes y cosas
+    let ok = false;
+    for (const a of [0, .7, -.7, 1.4, -1.4, 2.1, -2.1]) { const c = Math.cos(a), s = Math.sin(a), ux = vx * c + vz * s, uz = -vx * s + vz * c, nx = p.x + ux * sp * dt, nz = p.z + uz * sp * dt;
+      if (solidHit(nx, nz, .32) || roofTop(nx, nz) > -1e8 || offMap(nx, nz)) continue; p.x = nx; p.z = nz; vx = ux; vz = uz; ok = true; break }
+    if (!ok) { b.sT = 0; sp = 0 }
+  }
+  p.y = groundY(p.x, p.z);
+  const want = face !== null ? face : sp ? Math.atan2(vx, vz) : p.yaw; p.yaw += angD(want, p.yaw) * Math.min(1, dt * 9);
+  const armed = !!t && (b.los || aimMove);
+  if (b.hit > 0) p.pose = AO(CL.hitC, 1 - b.hit / .25);
+  else if (sp && armed) { p.pose = AL(CL.aimW); p.walk = 1 }
+  else if (sp) { p.pose = undefined; p.walk = 1; p.run = sp > 3 ? 1 : 0; p.ph += sp * dt * 4.4 }
+  else { p.pose = b.shoot > 0 ? AO(CL.shoot, 1 - b.shoot / .3) : t && b.los ? AL(CL.aim) : AL(CL.pistol); p.walk = 0 }
+  p.ch = chIx((b.team === 't' ? 'terr' : 'cop') + b.k + (sp && !armed ? '' : 'a'))
+}
+// ---- empezar / terminar
+function fxStart(op) {
+  if (FX.on || !PLAYER) return; fxClear();
+  Object.assign(FX, { on: true, op, hp: 100, mag: FX_MAG, rel: 0, cd: 0, shot: 0, kills: 0, hs: 0, t: 0, eng: false, hurt: 0, trig: false });
+  const n = op.b + 1; for (let i = 0; i < n; i++) { const s = fxSpot(op.x, op.z, 3, 18); if (s) fxBot('t', s[0], s[1], 1 + i % 3) }
+  for (let i = 0; i < 2; i++) { const s = fxSpot(PLAYER.x, PLAYER.z, 2.5, 7) || [PLAYER.x + 1.5 * (i ? 1 : -1), PLAYER.z]; fxBot('c', s[0], s[1], 2 + i) }
+  if (GM.dest && GM.dest.pol) { GM.dest = null; GPS.path = null }
+  if (!DRV.car && CAM.mode !== 3) { FX.mode0 = CAM.mode; setMode(3) }
+  fxHud(true); phBadge('ph_pol_b', 0); polSnd('op');
+  toast('🚨 ' + op.type + ': ' + (FX.bots.filter(b => b.team === 't').length) + ' terroristas. Click derecho apunta, click izquierdo dispara, R recarga')
+}
+function fxClear() { for (const b of FX.bots) { const i = PEDS.indexOf(b.p); if (i >= 0) PEDS.splice(i, 1) } FX.bots.length = 0; FX.trc.length = 0; FX.clean = 0 }
+function fxEnd(res) {
+  if (!FX.on) return; FX.on = false; FX.aim = FX.trig = false; fxHud(false);
+  const op = FX.op, p = polD(), win = res === 'win', pts = res === 'quit' ? 0 : (win ? 60 : 10) + 15 * FX.kills + 10 * FX.hs + (win && FX.hp > 60 ? 20 : 0);
+  p.h += pts; p.ops++; if (res !== 'quit') p.tot++; if (win) p.won++; progSave();
+  const txt = win ? '¡Operativo cumplido!' : res === 'lose' ? 'Te hirieron: el operativo salió mal' : 'Abandonaste el operativo';
+  POL.sum = '<div class="pol_card"><b>' + txt + '</b> ' + escH(op.type) + ' en ' + escH(op.calle) + '.<div class="pol_big">+' + pts + ' puntos de honor</div><div class="pol_lbl">' + FX.kills + ' abatidos · ' + FX.hs + ' en la cabeza</div></div>';
+  POL.op = null; POL.next = 18 + Math.random() * 20; FX.clean = res === 'win' ? 12 : .01;
+  if (FX.mode0 >= 0 && !DRV.car) setMode(FX.mode0); FX.mode0 = -1;
+  if (pts) progPop('🚓', txt, '+' + pts + ' puntos de honor · ' + polRank(), win ? 'ach' : 'skin'); else toast(txt);
+  polApp()
+}
+function fxUpd(dt) {
+  if (FX.clean > 0 && !FX.on) { FX.clean -= dt; if (FX.clean <= 0) fxClear() }
+  for (let i = FX.trc.length - 1; i >= 0; i--) { FX.trc[i].t -= dt; if (FX.trc[i].t <= 0) FX.trc.splice(i, 1) }
+  if (!FX.on) return;
+  FX.t += dt; FX.cd -= dt; FX.hurt = Math.max(0, FX.hurt - dt);
+  if (FX.rel > 0) { FX.rel -= dt; if (FX.rel <= 0) { FX.rel = 0; FX.mag = FX_MAG } }
+  if (DEATH.on) { fxEnd('lose'); return }
+  if (Math.hypot(PLAYER.x - FX.op.x, PLAYER.z - FX.op.z) > 170) { fxEnd('quit'); return }
+  if (FX.trig && FX.aimK > .5) fxFire();
+  if (!DRV.car && CAM.mode !== 3) { if (FX.mode0 < 0) FX.mode0 = CAM.mode; setMode(3) }
+  let alive = 0; for (const b of FX.bots) { fxBotStep(b, dt); if (b.team === 't' && b.hp > 0) alive++ }
+  if (FX.hp < 100 && FX.t - (FX.lastHit || 0) > 6) FX.hp = Math.min(100, FX.hp + dt * 4);
+  if (!alive) { fxEnd('win'); return }
+  fxHudUpd(alive)
+}
+// el jugador: uniforme durante el turno, apuntar, caminar más lento apuntando
+function fxPre() { if (PLAYER) { FX.px = PLAYER.x; FX.pz = PLAYER.z } }
+function fxPlayer(dt) {
+  const P = PLAYER; if (!P) return;
+  const aiming = FX.on && (FX.aim || FX.shot > 0) && !DRV.car && !DEATH.on && !PHONE.on;
+  FX.aimK += ((FX.on && FX.aim && !DRV.car && !DEATH.on && !PHONE.on ? 1 : 0) - FX.aimK) * Math.min(1, dt * 12); FX.shot = Math.max(0, FX.shot - dt);
+  if (!POL.on || DRV.car || DEATH.on) return;
+  if (aiming && !PK.air && !P.sitting) {
+    const mx = P.x - FX.px, mz = P.z - FX.pz, moved = Math.hypot(mx, mz) > dt * .4;
+    P.x = FX.px + mx * .55; P.z = FX.pz + mz * .55;
+    if (FX.aim && CAM.mode === 3) P.yaw = Math.atan2(-Math.sin(CAM.yaw), -Math.cos(CAM.yaw));
+    P.ay = FX.shot > .05 && !moved ? AO(CL.shoot, 1 - FX.shot / .28) : moved ? AL(CL.aimW) : AL(CL.aim)
+  }
+  const ch = chIx('cop' + FX.pk + (aiming ? 'a' : '')); if (ch >= 0) P.ch = ch
+}
+// ---- HUD (mira, salud, balas) y trazos de las balas en un lienzo encima del juego
+function fxHud(on) {
+  let h = $('fx_hud');
+  if (!h) {
+    h = document.createElement('div'); h.id = 'fx_hud'; h.hidden = true;
+    h.innerHTML = '<div id="fx_ch"><i></i><i></i><i></i><i></i></div><div id="fx_top"></div><div id="fx_bl"><div class="fx_l">SALUD</div><div id="fx_hp"><b></b></div><div id="fx_am"></div></div><div id="fx_red"></div>' +
+      '<div id="fx_btns"><button id="fx_baim">APUNTAR</button><button id="fx_bfire">DISPARAR</button><button id="fx_brel">R</button></div>';
+    document.body.appendChild(h); const c = document.createElement('canvas'); c.id = 'fx_cv'; document.body.appendChild(c); FX.cv = c; FX.g = c.getContext('2d');
+    const hold = (el, dn, up) => { el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dn() }); el.addEventListener('pointerup', e => { e.stopPropagation(); if (up) up() }); el.addEventListener('pointercancel', () => up && up()) };
+    hold($('fx_baim'), () => { FX.aim = !FX.aim; $('fx_baim').classList.toggle('on', FX.aim) });
+    hold($('fx_bfire'), () => { FX.trig = true; fxFire() }, () => { FX.trig = false }); hold($('fx_brel'), fxReload)
+  }
+  h.hidden = !on; FX.cv.hidden = !on && !FX.trc.length; $('fx_btns').hidden = !MOBILE; if (!on) { FX.aim = false; $('fx_baim').classList.remove('on') }
+}
+function fxHudUpd(alive) {
+  $('fx_top').textContent = 'TERRORISTAS: ' + alive + (FX.kills ? '   ·   ABATIDOS: ' + FX.kills : '');
+  $('fx_hp').firstChild.style.width = Math.max(0, FX.hp) + '%'; $('fx_hp').classList.toggle('low', FX.hp < 35);
+  $('fx_am').textContent = FX.rel > 0 ? 'RECARGANDO…' : FX.mag + ' / ' + FX_MAG;
+  $('fx_ch').classList.toggle('on', FX.aimK > .5 && !DRV.car); $('fx_red').style.opacity = Math.min(.55, FX.hurt * 1.2 + (FX.hp < 30 ? .18 : 0))
+}
+function fxDraw2D() {
+  const c = FX.cv; if (!c || (c.hidden && !FX.trc.length)) return; c.hidden = false;
+  if (c.width !== rtW || c.height !== rtH) { c.width = rtW; c.height = rtH }
+  const g = FX.g; g.clearRect(0, 0, rtW, rtH); if (!FX.trc.length || PHONE.on) { if (!FX.on) c.hidden = true; return }
+  const M = CAMS.VP, pj = (q, o) => { const w = M[3] * q[0] + M[7] * q[1] + M[11] * q[2] + M[15]; if (w < .05) return false; o[0] = ((M[0] * q[0] + M[4] * q[1] + M[8] * q[2] + M[12]) / w * .5 + .5) * rtW; o[1] = (.5 - (M[1] * q[0] + M[5] * q[1] + M[9] * q[2] + M[13]) / w * .5) * rtH; return true };
+  const A = [0, 0], B = [0, 0];
+  for (const t of FX.trc) {
+    if (!pj(t.a, A) || !pj(t.b, B)) continue; const k = clamp(t.t / .09, 0, 1);
+    g.globalAlpha = .35 + .65 * k; g.strokeStyle = t.k === 't' ? '#ffb070' : '#fff3a0'; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(A[0]) + .5, Math.round(A[1]) + .5); g.lineTo(Math.round(B[0]) + .5, Math.round(B[1]) + .5); g.stroke();
+    g.globalAlpha = 1; if (k > .5) { g.fillStyle = '#ffe680'; g.fillRect(Math.round(A[0]) - 1, Math.round(A[1]) - 1, 3, 3); g.fillStyle = '#fff'; g.fillRect(Math.round(A[0]), Math.round(A[1]), 1, 1) }
+    if (t.k === 'h') { g.fillStyle = '#b0141c'; for (let i = 0; i < 5; i++) g.fillRect(Math.round(B[0] + (Math.random() - .5) * 5), Math.round(B[1] + (Math.random() - .5) * 5), 1 + (i & 1), 1) }
+    else { g.fillStyle = '#d8d0c0'; g.fillRect(Math.round(B[0]), Math.round(B[1]), 2, 2) }
+  }
+  g.globalAlpha = 1
+}
+// marcas sobre las cabezas: rojo los terroristas, azul los aliados
+function drawFight() { if (!FX.on || INSIDE) return; for (const b of FX.bots) if (b.hp > 0 && (b.team === 'c' || b.st === 'fight' || Math.hypot(b.p.x - PLAYER.x, b.p.z - PLAYER.z) < 40)) drawBeam(b.p.x, b.p.y + 2.05, b.p.z, .09, .22, b.team === 't' ? [2.6, .15, .15] : [.3, .6, 2.6]) }
+// mouse (con el ratón bloqueado): izquierdo dispara (se puede mantener apuntando), derecho apunta
+document.addEventListener('mousedown', e => { if (!FX.on || !LOCK() || PHONE.on) return; if (e.button === 2) FX.aim = true; else if (e.button === 0) { FX.trig = true; fxFire() } });
+document.addEventListener('mouseup', e => { if (e.button === 2) FX.aim = false; else if (e.button === 0) FX.trig = false });
+addEventListener('keydown', e => { if (FX.on && e.code === 'KeyR' && !DEATH.on) { e.stopPropagation(); if (!e.repeat) fxReload() } }, true);
 // ---- app Policía
 function polIcon() {   // pixel art 18x18: escudo con estrella
   const c = document.createElement('canvas'); c.width = c.height = 18; const g = c.getContext('2d');
@@ -3835,10 +4031,10 @@ function polApp() {
   h += '<div class="pol_badge"><div class="pol_shield">★</div><div><span>' + polRank() + '</span><b>' + p.h + ' puntos de honor</b><small>' + p.won + ' operativos cumplidos de ' + p.tot + '</small></div></div>';
   h += '<button class="pol_go' + (POL.on ? ' off' : '') + '" id="pol_go">' + (POL.on ? 'TERMINAR TURNO' : 'ARRANCAR TURNO') + '</button>';
   if (POL.on) h += op
-    ? '<div class="pol_card op"><b>🚨 ' + escH(op.type) + '</b><p>' + escH(op.calle) + ' · a ' + Math.round(Math.hypot(PLAYER.x - op.x, PLAYER.z - op.z)) + ' m<br>Escenario: ' + escH(op.place) + ' · ' + (op.b + 1) + ' terroristas · ganás con ' + op.r + ' rondas</p><small>Seguí el GPS hasta las luces azules y rojas.</small></div>'
+    ? '<div class="pol_card op"><b>🚨 ' + escH(op.type) + '</b><p>' + escH(op.calle) + ' · a ' + Math.round(Math.hypot(PLAYER.x - op.x, PLAYER.z - op.z)) + ' m · ' + (op.b + 1) + ' terroristas armados</p><small>' + (FX.on ? '¡Estás en pleno operativo!' : 'Seguí el GPS hasta las luces azules y rojas. Llegan dos compañeros a cubrirte.') + '</small></div>'
     : '<div class="pol_card"><b><span class="pol_dot"></span>En turno · ' + ubTime(POL.clk) + '</b><p>Esperando el próximo operativo…</p></div>';
   if (POL.sum) h += POL.sum;
-  h += '<p class="pol_note">Los puntos de honor se canjean por plata hablando con el jefe en la comisaría (1 punto = ' + ubMoney(POL_PESO) + '). En la redada: WASD y mouse, R recarga, B compra, E desactiva la bomba.</p>';
+  h += '<p class="pol_note">Los puntos de honor se canjean por plata hablando con el jefe en la comisaría (1 punto = ' + ubMoney(POL_PESO) + '). En el operativo: click derecho apunta, click izquierdo dispara, R recarga (en el celu: botones APUNTAR y DISPARAR). Si no te dan por un rato, recuperás salud.</p>';
   b.innerHTML = h; polWire()
 }
 function polWire() {
@@ -4454,7 +4650,7 @@ function render() {
     pushInst(PLAYER.x, y, PLAYER.z, 0, .04, .03, .02, k * 1.35); { const C = MKC[SET.mc] || MKC.y; pushInst(PLAYER.x, y, PLAYER.z, 0, C[0], C[1], C[2], k) }
     gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferSubData(gl.ARRAY_BUFFER, o * 32, instData, o * 8, 16); drawInst([[o, 2]], () => LIB.marker, p); gl.enable(gl.DEPTH_TEST)
   }
-  drawUberMarkers(); drawRitual(); drawPolice();
+  drawUberMarkers(); drawRitual(); drawPolice(); drawFight();
   gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST);
   // (c) contorno
   gl.bindFramebuffer(gl.FRAMEBUFFER, FBO.f); gl.viewport(0, 0, rtW, rtH);
@@ -4479,9 +4675,10 @@ const MODES = [{ n: 'Vista', pitch: DEFCAM.pitch, vh: DEFCAM.vh }, { n: 'Vista',
 const C3 = { tp: .26, d: 6, t: null, ty: 34 * Math.PI / 180 };
 function cam3(dt) {
   const c = PHOTO.on ? null : DRV.car, p = PHOTO.on ? { x: CAM.tx, y: groundY(CAM.tx, CAM.tz) + PHOTO.h, z: CAM.tz } : PLAYER || { x: CAM.tx, y: 0, z: CAM.tz }, sp = c ? Math.abs(DRV.sp) : 0;
-  const tg = [p.x, (c ? (c.y || 0) + (c.boat ? 2 : 1.7) : p.y + 1.6), p.z];
+  const tg = [p.x, (c ? (c.y || 0) + (c.boat ? 2 : 1.7) : p.y + 1.6), p.z], ak = c || PHOTO.on ? 0 : FX.aimK;
+  if (ak > .01) { tg[0] += Math.cos(CAM.yaw) * .62 * ak; tg[2] -= Math.sin(CAM.yaw) * .62 * ak; tg[1] -= .05 * ak }   // sobre el hombro derecho
   if (!C3.t) C3.t = tg.slice(); const q = 1 - Math.exp(-dt * (c ? 14 : 10)); for (let i = 0; i < 3; i++) C3.t[i] += (tg[i] - C3.t[i]) * q;
-  const want = (c ? (c.boat ? 11 : 7.5) + sp * .14 : 4.6) * (CAM.z3 || 1); C3.d += (want - C3.d) * (1 - Math.exp(-dt * 3));
+  const want = (c ? (c.boat ? 11 : 7.5) + sp * .14 : 4.6 - 2.5 * ak) * (CAM.z3 || 1); C3.d += (want - C3.d) * (1 - Math.exp(-dt * 3));
   C3.tp = clamp(C3.tp, -.12, 1.15);
   const A = C3.anim; let k = 1; if (A) { A.t += dt; let u = clamp(A.t / A.dur, 0, 1); u = u * u * (3 - 2 * u); k = A.out ? 1 - u : u }
   const kp = k * k * k, tpU = A ? A.p0 + (C3.tp - A.p0) * kp : C3.tp, ywU = A ? A.y0 + angD(CAM.yaw, A.y0) * k : CAM.yaw;
@@ -4489,7 +4686,7 @@ function cam3(dt) {
   let dd = A ? Math.exp(Math.log(A.d0) + (Math.log(C3.d) - Math.log(A.d0)) * k) : C3.d; for (let i = 0; i < 24 && dd > 1.2 && dd < 60; i++) { const ex = C3.t[0] + e[0] * dd, ey = C3.t[1] + e[1] * dd, ez = C3.t[2] + e[2] * dd; if (roofTop(ex, ez) < ey - .2) break; dd -= .5 }
   const eye = [C3.t[0] + e[0] * dd, C3.t[1] + e[1] * dd, C3.t[2] + e[2] * dd]; const gy = groundY(eye[0], eye[2]) + .5; if (eye[1] < gy) eye[1] = gy;
   const look = [C3.t[0] - e[0] * 2, C3.t[1] + .35, C3.t[2] - e[2] * 2], f = norm([look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]]), B = basis([-f[0], -f[1], -f[2]]);
-  const fv = C3.ty + sp * .008, fovU = A ? Math.exp(Math.log(C3F0) + (Math.log(fv) - Math.log(C3F0)) * k) : fv;
+  C3.eye = eye; C3.f = f; const fv = C3.ty * (1 - .28 * ak) + sp * .008, fovU = A ? Math.exp(Math.log(C3F0) + (Math.log(fv) - Math.log(C3F0)) * k) : fv;
   const asp = rtW / rtH, ty = Math.tan(fovU / 2), tx = ty * asp, near = A ? Math.max(.3, dd * .3) : .3, far = A ? Math.max(215, dd + 240) : 215;
   CAMS.V = viewM(eye, B.R, B.U, B.F); CAMS.VP = m4mul(perspM(ty, asp, near, far), CAMS.V);
   Object.assign(CAMS, { eye, R: B.R, U: B.U, F: B.F, hw: 120, hh: 120, near, far, texel: .04, persp: true, tx, ty, off: [0, 0], fogOff: A ? Math.max(0, dd - C3.d) : 0 });
@@ -4836,7 +5033,7 @@ function dbgUpdate() {
   $('dbg').textContent = 'x ' + PLAYER.x.toFixed(2) + '  z ' + PLAYER.z.toFixed(2) + '\npies y ' + PLAYER.y.toFixed(3) + '\ngroundY ' + groundY(PLAYER.x, PLAYER.z).toFixed(3) + '\nroofTop ' + roofTop(PLAYER.x, PLAYER.z).toFixed(3) + '\nair ' + PK.air + '  dead ' + DEATH.on;
 }
 function frame(now) {
-  requestAnimationFrame(frame); if (RAID.on >= 2) { last = 0; return } dbgUpdate(); updMaps(frameDt || 0);
+  requestAnimationFrame(frame); dbgUpdate(); updMaps(frameDt || 0);
   const dt = Math.min((now - (last || now)) / 1000, .05); last = now; frameDt = dt || frameDt;
   // resolución dinámica: si los cuadros tardan, los píxeles lógicos se agrandan un poco (y vuelven cuando sobra)
   frame.acc = (frame.acc || 0) * .97 + dt * .03; frame.t = (frame.t || 0) + dt;
@@ -4846,7 +5043,7 @@ function frame(now) {
     SIMT += dt; GTIME += dt * SET.speed; const n = Math.ceil(dt / (1 / 60)), h = dt / Math.max(1, n);
     if (!NETCLI()) for (let i = 0; i < n; i++) updCars(h);
     updDayNight(); frame.ct = (frame.ct || 0) + dt; if (frame.ct > .5) { frame.ct = 0; updCrowd() }
-    updPeds(dt); updPlayer(dt); ubUpd(dt); polUpd(dt); ritUpdate(dt); updWorld(dt, CAM.tx, CAM.tz); updInteriors(dt); updDoorWalkers(dt); updProps(dt); updCam(dt); pickLamps(); pickCarLights(); updCompass(); updPrompt(); updBars(); updNet(dt); camTick(dt); autoSaveTick(dt); if (!embShown() || (FRAMES & 3) === 0) render(); camAfterRender(); FRAMES++
+    updPeds(dt); fxPre(); updPlayer(dt); fxPlayer(dt); ubUpd(dt); polUpd(dt); fxUpd(dt); ritUpdate(dt); updWorld(dt, CAM.tx, CAM.tz); updInteriors(dt); updDoorWalkers(dt); updProps(dt); updCam(dt); pickLamps(); pickCarLights(); updCompass(); updPrompt(); updBars(); updNet(dt); camTick(dt); autoSaveTick(dt); if (!embShown() || (FRAMES & 3) === 0) render(); camAfterRender(); fxDraw2D(); FRAMES++
   } catch (err) { if (!frame.err) { frame.err = 1; console.error(err); $('msg').textContent = 'Error: ' + err.message; $('msg').hidden = false } }
 }
 async function boot() {
@@ -4863,7 +5060,7 @@ async function boot() {
   INTL = [META.layerIdx.T_lit_interior_1, META.layerIdx.T_lit_interior_2, META.layerIdx.T_dark_interior];
   META.mats.forEach((m, i) => { MATA.set([m.t[0], m.t[1], m.t[2], m.l], i * 4); MATB[i * 4] = m.f; MATB[i * 4 + 1] = m.s === undefined ? -1 : m.s });
   { const T = new Float32Array(2 * 512 * 4); for (let i = 0; i < 512; i++) { T.set(MATA.subarray(i * 4, i * 4 + 4), i * 8); T.set(MATB.subarray(i * 4, i * 4 + 4), i * 8 + 4) } const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 2, 512, 0, gl.RGBA, gl.FLOAT, T); gl.activeTexture(gl.TEXTURE0) }
-  CLIPU = new Float32Array(96); META.clips.forEach((c, i) => { CLIPU[i * 2] = c.f0; CLIPU[i * 2 + 1] = c.nf });
+  CLIPU = new Float32Array(128); META.clips.forEach((c, i) => { CLIPU[i * 2] = c.f0; CLIPU[i * 2 + 1] = c.nf });
   { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 12, META.animRows, 0, gl.RGBA, gl.FLOAT, ANIMBUF); gl.activeTexture(gl.TEXTURE0) }
   instBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferData(gl.ARRAY_BUFFER, instData.byteLength, gl.DYNAMIC_DRAW);
