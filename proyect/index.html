@@ -18,7 +18,7 @@
 <canvas id="cv"></canvas>
 <div id="jb" hidden><div id="jk"></div></div>
 <div id="jump">Saltar</div>
-<div id="hint">WASD / flechas: caminar · Shift: correr · Espacio: saltar · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cámara por defecto</div>
+<div id="hint">WASD / flechas: caminar · Shift: correr · Espacio: saltar · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: frenar giro</div>
 <div id="msg">Tu navegador no soporta WebGL2.</div>
 <script>
 'use strict';
@@ -41,7 +41,8 @@ const angD = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; wh
 // ---------------------------------------------------------------- parámetros
 const SIZE = 500, HALF = SIZE / 2;          // terreno 500 x 500 m, centrado en el origen
 const PIX = 330;                            // filas de píxeles lógicos en el lado corto (igual que el viejo)
-const DEFCAM = { pitch: .5, vh: 15 };       // vista por defecto del viejo index
+const DEFCAM = { pitch: .175, vh: 15 };     // altura de cámara BLOQUEADA en el mínimo posible (en el viejo el mínimo era .175; el por defecto era .5)
+const PITCH_LOCK = .175;                    // ángulo vertical fijo: ya no se puede cambiar a mano
 const CDIST = 260;
 const SUN = (() => { const v = [.52, .80, -.46], l = Math.hypot(...v); return v.map(x => x / l) })();
 const EXPO = 1.4;
@@ -148,7 +149,7 @@ function updCam(dt) {
   CAM.lz += (clamp(PL.vz, -20, 20) * la - CAM.lz) * (1 - Math.exp(-dt * 2));
   CAM.tx += (PL.x + CAM.lx - CAM.tx) * q; CAM.tz += (PL.z + CAM.lz - CAM.tz) * q;
   CAM.ty += (Math.max(0, PL.y) - CAM.ty) * (1 - Math.exp(-dt * 4));
-  CAM.pitch = clamp(CAM.pitch, .175, 1.32);
+  CAM.pitch = PITCH_LOCK;   // altura bloqueada
   CAM.vh = DEFCAM.vh;   // zoom fijo, como en el viejo (ajuste "cámara por defecto")
   const asp = bufW / bufH, vh = asp >= 1 ? CAM.vh : Math.min(CAM.vh / asp, CAM.vh * 1.9);
   const e = [Math.sin(CAM.yaw) * Math.cos(CAM.pitch), Math.sin(CAM.pitch), Math.cos(CAM.yaw) * Math.cos(CAM.pitch)];
@@ -236,7 +237,7 @@ function frame(dt) {
 addEventListener('keydown', e => {
   if (e.key === 'Alt') { e.preventDefault(); if (!e.repeat) toggleLock(); return }
   keys[e.code] = true;
-  if (e.code === 'KeyV' && !e.repeat) { CAM.pitch = DEFCAM.pitch; CAM.vh = DEFCAM.vh; CAM.yawV = 0 }
+  if (e.code === 'KeyV' && !e.repeat) { CAM.vh = DEFCAM.vh; CAM.yawV = 0 }
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', e => { if (e.key === 'Alt') { e.preventDefault(); return } keys[e.code] = false });
@@ -248,8 +249,8 @@ function reqLock() { try { const r = cv.requestPointerLock({ unadjustedMovement:
 function toggleLock() { if (LOCK()) document.exitPointerLock(); else reqLock() }
 document.addEventListener('mousemove', e => {
   if (!LOCK()) return;
-  const mx = clamp(e.movementX, -200, 200), my = clamp(e.movementY, -200, 200);
-  CAM.yaw -= mx * .0032; CAM.yawV = 0; CAM.pitch = clamp(CAM.pitch + my * .002, .175, 1.32);
+  const mx = clamp(e.movementX, -200, 200);
+  CAM.yaw -= mx * .0032; CAM.yawV = 0;   // solo gira; la altura no se toca
 });
 const drag = new Map(); let dragging = false;
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -264,9 +265,9 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   if (e.pointerId === JOY.id) { let x = (e.clientX - JOY.ox) / 48, y = (e.clientY - JOY.oy) / 48; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m } JOY.x = x; JOY.y = y; joyKnob(); return }
   const o = drag.get(e.pointerId); if (!o) return;
-  const dx = e.clientX - o[0], dy = e.clientY - o[1]; o[0] = e.clientX; o[1] = e.clientY;
+  const dx = e.clientX - o[0]; o[0] = e.clientX; o[1] = e.clientY;
   const k = 4.2 / Math.max(SW, 600);   // misma sensibilidad que el viejo
-  CAM.yaw -= dx * k; CAM.yawV = -dx * k / Math.max(1 / 120, lastDt) * .5; CAM.pitch = clamp(CAM.pitch + dy * k * .45, .175, 1.32);
+  CAM.yaw -= dx * k; CAM.yawV = -dx * k / Math.max(1 / 120, lastDt) * .5;
 });
 const endPtr = e => {
   if (e.pointerId === JOY.id) { JOY.id = null; JOY.x = JOY.y = 0; joyShow(false); return }
