@@ -118,6 +118,7 @@
 #ph_wxl{margin-top:6px;font:700 12px 'Courier New',Courier,monospace;color:#fff;text-shadow:1px 1px 0 #0b0b0b,0 0 3px #0b0b0b;min-height:14px;text-align:center}
 html,body{height:100%;margin:0;overflow:hidden;background:#3d5a35;overscroll-behavior:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+#xfade{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;z-index:1;opacity:0}
 #gl:active{cursor:grabbing}
 #be{bottom:max(64px,calc(env(safe-area-inset-bottom) + 52px))!important}#bj{bottom:max(116px,calc(env(safe-area-inset-bottom) + 104px))!important}
 @media (pointer:coarse){#bv,#be,#bj{font-size:15px!important;padding:14px 16px!important;min-width:110px}#be{bottom:calc(env(safe-area-inset-bottom) + 76px)!important}#bj{bottom:calc(env(safe-area-inset-bottom) + 140px)!important}}
@@ -3124,9 +3125,11 @@ function mkMainFB() {
 let SW = 1, SH = 1, DPR = 1;
 function fit() {
   SW = innerWidth; SH = innerHeight; const dpr = Math.min(devicePixelRatio || 1, 3);
-  bufW = Math.max(2, Math.floor(SW * dpr)); bufH = Math.max(2, Math.floor(SH * dpr)); cv.width = bufW; cv.height = bufH; DPR = bufW / SW;
-  pxs = Math.max(1, Math.round(Math.min(bufW, bufH) / PIX)); rtW = Math.ceil(bufW / pxs) + 2; rtH = Math.ceil(bufH / pxs) + 2;   // +1 texel de margen por lado (subpíxel)
-  mkMainFB()
+  const bw = Math.max(2, Math.floor(SW * dpr)), bh = Math.max(2, Math.floor(SH * dpr));
+  if (bw !== bufW || bh !== bufH || cv.width !== bw) { bufW = bw; bufH = bh; cv.width = bufW; cv.height = bufH } DPR = bufW / SW;   // el canvas solo se toca si cambió la ventana
+  const np = Math.max(1, Math.round(Math.min(bufW, bufH) / PIX)), nw = Math.ceil(bufW / np) + 2, nh = Math.ceil(bufH / np) + 2;   // +1 texel de margen por lado (subpíxel)
+  if (FB && np === pxs && nw === rtW && nh === rtH) return;   // la resolución efectiva no cambió: no rearmar nada (evita tirones)
+  pxs = np; rtW = nw; rtH = nh; mkMainFB()
 }
 
 // ---------------------------------------------------------------- cámara
@@ -3134,10 +3137,18 @@ const CAM = { tx: EXX - 14, tz: 4 * P + 36, yaw: -1.05, pitch: 1.02, vh: 30, yaw
 const CAMS = { eye: [0, 0, 0], R: [1, 0, 0], U: [0, 1, 0], F: [0, 0, -1], hw: 1, hh: 1, near: 1, far: 2, V: null, VP: null, texel: .1, off: [0, 0], fz: 0 };
 const CDIST = 260;
 // al subir a un auto: cámara detrás y bajita (estilo GTA); al bajar vuelve la vista que tenías
+const XF = { el: null, pend: null };
+function camXfade(fn) { if (XF.pend) XF.pend(); XF.pend = fn }   // el cambio se aplica al final del cuadro, después de copiar la imagen actual
+function xfadeTick() {
+  if (!XF.pend) return; let o = XF.el; if (!o) { o = XF.el = document.createElement('canvas'); o.id = 'xfade'; document.body.appendChild(o) }
+  try { o.width = cv.width; o.height = cv.height; o.getContext('2d').drawImage(cv, 0, 0) } catch (e) { }
+  o.style.transition = 'none'; o.style.opacity = '1'; const f = XF.pend; XF.pend = null; f();
+  requestAnimationFrame(() => requestAnimationFrame(() => { o.style.transition = 'opacity .5s ease'; o.style.opacity = '0' }))
+}
 function carCamIn() { if (SET.ccar === false || CAM.mode === 3 || CAM.mode === 4 || PHOTO.on || (typeof CAMA !== 'undefined' && CAMA.on)) return; CAM.prevMode = CAM.mode; setMode.auto = 1; setMode(3); setMode.auto = 0; C3.tp = .2; CAM.autoCar = true }
 function carCamOut() { if (CAM.autoCar && CAM.mode === 3) { setMode.auto = 1; setMode(CAM.prevMode || 0); setMode.auto = 0 } CAM.autoCar = false }
 function updCam(dt) {
-  if (!!DRV.car !== !!CAM.wasCar) { CAM.wasCar = !!DRV.car; if (DRV.car) carCamIn(); else carCamOut() }
+  if (!!DRV.car !== !!CAM.wasCar) { CAM.wasCar = !!DRV.car; const inCar = !!DRV.car; if (inCar ? SET.ccar !== false && CAM.mode !== 3 && CAM.mode !== 4 : CAM.autoCar && CAM.mode === 3) camXfade(() => { if (inCar) carCamIn(); else carCamOut() }); else if (!inCar) carCamOut() }
   const k = keys, sp = CAM.vh * 1.1 * dt;
   let mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), mz = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
   if (CAM.mode === 2 && (mx || mz)) { CAM.gx = null; const c = Math.cos(CAM.yaw), s = Math.sin(CAM.yaw); CAM.tx += (mx * c + mz * s) * sp; CAM.tz += (-mx * s + mz * c) * sp }
@@ -3326,7 +3337,7 @@ function updDayNight() {
   // sol: sale sobre el mar (+x) y se pone tierra adentro; de noche, luna fija. Se mueve en pasos de 20 min de juego
   const step = Math.floor(h * 3); if (step !== SUNSTEP) {
     SUNSTEP = step; const hs = step / 3, u = clamp((hs - SR) / (SS - SR), 0, 1), day = hs > SR - .3 && hs < SS + .3;
-    SUN = day ? norm([Math.cos(Math.PI * u) * .85, .22 + Math.sin(Math.PI * u) * .75, -.42]) : norm([-.35, .78, -.52]); SHREG = null
+    SUN = day ? norm([Math.cos(Math.PI * u) * .85, .22 + Math.sin(Math.PI * u) * .75, -.42]) : norm([-.35, .78, -.52]); if (SHREG) SHREG.stale = 1; else SHREG = null
   }
   const c = $('clk'); if (c) { const hh = Math.floor(hr), mm = Math.floor((hr - hh) * 60); const t = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); if (c.textContent !== t) c.textContent = t }
 }
@@ -3810,7 +3821,7 @@ function setLit(p) {
   gl.uniformMatrix4fv(u.uLS, false, LS_VP); gl.uniformMatrix4fv(u.uLD, false, LD_VP); gl.uniformMatrix4fv(u.uV, false, CAMS.V);
   gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uSunC, SUNC); gl.uniform3fv(u.uAmb, AMB); gl.uniform3fv(u.uF, CAMS.F);
   gl.uniform4f(u.uShB, LS_TEX * 1.6, .09 / (LS_F - LS_N), LD_TEX * 1.5, .04 / (LD_F - LD_N));
-  gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uShS, 1); gl.uniform1i(u.uShD, 2); gl.uniform3fv(u.uIL, INTL); gl.uniform1f(u.uT, SIMT); gl.uniform4fv(u.uBeach, BEACH); if (u.uCarL) gl.uniform4fv(u.uCarL, CARLU); if (u.uFog) { gl.uniform4f(u.uFog, 90 * (1 - WX.rn * .55 - WX.cl * .15), 265 * (1 - WX.rn * .4 - WX.cl * .1), CAMS.persp ? 1 : 0, 0); gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY.hor) } if (u.uLag) gl.uniform4f(u.uLag, LAG.x, LAG.z, LAG.rx * .985, LAG.rz * .985); gl.uniform1f(u.uNight, NIGHT); if (u.uLamp) gl.uniform4fv(u.uLamp, LAMPU); if (u.uSea0) { gl.uniform3fv(u.uSea0, SEA[0]); gl.uniform3fv(u.uSea1, SEA[1]); gl.uniform3fv(u.uSea2, SEA[2]) }
+  gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uShS, 1); gl.uniform1i(u.uShD, 2); gl.uniform3fv(u.uIL, INTL); gl.uniform1f(u.uT, SIMT); gl.uniform4fv(u.uBeach, BEACH); if (u.uCarL) gl.uniform4fv(u.uCarL, CARLU); if (u.uFog) { gl.uniform4f(u.uFog, 75 * (1 - WX.rn * .55 - WX.cl * .15), 205 * (1 - WX.rn * .4 - WX.cl * .1), CAMS.persp ? 1 : 0, 0); gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY.hor) } if (u.uLag) gl.uniform4f(u.uLag, LAG.x, LAG.z, LAG.rx * .985, LAG.rz * .985); gl.uniform1f(u.uNight, NIGHT); if (u.uLamp) gl.uniform4fv(u.uLamp, LAMPU); if (u.uSea0) { gl.uniform3fv(u.uSea0, SEA[0]); gl.uniform3fv(u.uSea1, SEA[1]); gl.uniform3fv(u.uSea2, SEA[2]) }
   if (u.uPl) { const on = false; gl.uniform4f(u.uPl, on ? PLAYER.x : 0, on ? PLAYER.y + .9 : 0, on ? PLAYER.z : 0, on ? clamp(CAM.vh * .085, 1.5, 3) : 0); gl.uniform3fv(u.uCR, CAMS.R); gl.uniform3fv(u.uCU, CAMS.U) }
 }
 let MATA, MATB, INTL;
@@ -3852,10 +3863,36 @@ function renderStaticShadow(cx, cz, half) {
   p = useP(PR.depBLD, LS_VP); setMats(p); drawInst(G, meshB, p);
   gl.disable(gl.POLYGON_OFFSET_FILL)
 }
+const SHJ = { on: false }; let SHS2 = null;
+function shadowJobStart(cx, cz, half) {
+  if (!SHS2) SHS2 = shadowMap(SHS.size);
+  const L = lightVP(cx, cz, half, SHS.size, true), inR = (c, r) => Math.abs(c[0] - cx) < half * 1.45 + r && Math.abs(c[2] - cz) < half * 1.45 + r, list = [];
+  for (let i = 0; i < CHUNKS.length; i++) if (inR(CHUNKS[i].cen, CHUNKS[i].rad)) list.push(i);
+  Object.assign(SHJ, { on: true, cx, cz, half, L, inR, list, k: 0, cleared: false })
+}
+function shadowJobStep(budget) {   // dibuja una parte de la zona nueva por cuadro; al terminar, intercambia los mapas
+  const J = SHJ; gl.bindFramebuffer(gl.FRAMEBUFFER, SHS2.f); gl.viewport(0, 0, SHS2.size, SHS2.size);
+  if (!J.cleared) { gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); J.cleared = true }
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
+  if (J.k < J.list.length) {
+    const p = useP(PR.depSTATIC, J.L.VP); setMats(p); const end = Math.min(J.list.length, J.k + budget);
+    for (; J.k < end; J.k++) { const ch = CHUNKS[J.list[J.k]], c = ch.L[1] || chLOD(ch, 1); gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, c.nO, gl.UNSIGNED_INT, 0) }
+  } else {
+    IC = 0; const lists = BMESH.map(() => []); for (const B of BINST) if (J.inR(B.cen, B.rad)) lists[B.t].push(B);
+    const G = lists.map(l => { const o = IC; for (const B of l) pushInst(B.x, 0, B.z, B.yaw, 1, 1, 1, B.mir * B.pal); return [o, IC - o] });
+    gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, instData, 0, IC * 8);
+    const p = useP(PR.depBLD, J.L.VP); setMats(p); drawInst(G, meshB, p);
+    const t = SHS; SHS = SHS2; SHS2 = t; SHREG = { x: J.cx, z: J.cz, h: J.half }; LS_VP = J.L.VP; LS_N = J.L.n; LS_F = J.L.f; LS_TEX = J.L.tex; J.on = false
+  }
+  gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindVertexArray(null)
+}
 function checkStaticShadow() {
   const req = CAMS.persp ? 150 : Math.max(CAMS.hw, CAMS.hh / Math.sin(CAM.pitch)) * 1.15 + 30;
-  if (!SHREG || Math.max(Math.abs(CAM.tx - SHREG.x), Math.abs(CAM.tz - SHREG.z)) + req > SHREG.h || SHREG.h > Math.max(req * 3.6, 170))
-    renderStaticShadow(CAM.tx + (CAM.lx || 0) * 2, CAM.tz + (CAM.lz || 0) * 2, Math.max(req * 2.1, 120))
+  const cx = CAM.tx + (CAM.lx || 0) * 2, cz = CAM.tz + (CAM.lz || 0) * 2, half = Math.max(req * 2.1, 120);
+  const dist = SHREG ? Math.max(Math.abs(CAM.tx - SHREG.x), Math.abs(CAM.tz - SHREG.z)) : 1e9, out = !SHREG || dist + req > SHREG.h;
+  if (out) { if (SHJ.on) { while (SHJ.on) shadowJobStep(1e9) } else renderStaticShadow(cx, cz, half); return }   // primera vez o salto grande: de una
+  if (!SHJ.on && (SHREG.stale || dist + req > SHREG.h * .72 || SHREG.h > Math.max(req * 3.6, 170))) shadowJobStart(cx, cz, half);   // ya se acerca el borde: preparar la próxima de a poco
+  if (SHJ.on) shadowJobStep(90)
 }
 let lastStats = '';
 function render() {
@@ -3938,9 +3975,9 @@ function cam3(dt) {
   let dd = C3.d; for (let i = 0; i < 24 && dd > 1.2; i++) { const ex = C3.t[0] + e[0] * dd, ey = C3.t[1] + e[1] * dd, ez = C3.t[2] + e[2] * dd; if (roofTop(ex, ez) < ey - .2) break; dd -= .5 }
   const eye = [C3.t[0] + e[0] * dd, C3.t[1] + e[1] * dd, C3.t[2] + e[2] * dd]; const gy = groundY(eye[0], eye[2]) + .5; if (eye[1] < gy) eye[1] = gy;
   const look = [C3.t[0] - e[0] * 2, C3.t[1] + .35, C3.t[2] - e[2] * 2], f = norm([look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]]), B = basis([-f[0], -f[1], -f[2]]);
-  const asp = rtW / rtH, ty = Math.tan(C3.ty / 2 + sp * .004), tx = ty * asp, near = .3, far = 280;
+  const asp = rtW / rtH, ty = Math.tan(C3.ty / 2 + sp * .004), tx = ty * asp, near = .3, far = 215;
   CAMS.V = viewM(eye, B.R, B.U, B.F); CAMS.VP = m4mul(perspM(ty, asp, near, far), CAMS.V);
-  Object.assign(CAMS, { eye, R: B.R, U: B.U, F: B.F, hw: 120, hh: 120, near, far: 280, texel: .04, persp: true, tx, ty, off: [0, 0] });
+  Object.assign(CAMS, { eye, R: B.R, U: B.U, F: B.F, hw: 120, hh: 120, near, far: 215, texel: .04, persp: true, tx, ty, off: [0, 0] });
   CAM.tx = p.x; CAM.tz = p.z; CAM.vh = 30
 }
 const SKY = { top: [.3, .52, .8], hor: [.68, .8, .9] };
@@ -4236,13 +4273,13 @@ function frame(now) {
   const dt = Math.min((now - (last || now)) / 1000, .05); last = now; frameDt = dt || frameDt;
   // resolución dinámica: si los cuadros tardan, los píxeles lógicos se agrandan un poco (y vuelven cuando sobra)
   frame.acc = (frame.acc || 0) * .97 + dt * .03; frame.t = (frame.t || 0) + dt;
-  if (frame.t > 1.2) { frame.t = 0; const old = PIX; if (SET.res !== 'auto') { PIX = +SET.res; if (PIX !== old) fit() } else { const pmax = 340, pmin = CAM.mode === 3 ? 230 : 210; if (PIX > pmax) PIX = pmax; if (frame.acc > 1 / 48 && PIX > pmin) PIX = Math.max(pmin, PIX - 25); else if (frame.acc < 1 / 58 && PIX < pmax) PIX = Math.min(pmax, PIX + 15); if (PIX !== old) fit() } }
+  if (frame.t > 1.2) { frame.t = 0; const old = PIX; if (SET.res !== 'auto') { PIX = +SET.res; if (PIX !== old) fit() } else { const pmax = 340, pmin = CAM.mode === 3 ? 180 : 210; if (PIX > pmax) PIX = pmax; if (frame.acc > 1 / 48 && PIX > pmin) PIX = Math.max(pmin, PIX - 25); else if (frame.acc < 1 / 58 && PIX < pmax) PIX = Math.min(pmax, PIX + 15); if (PIX !== old) fit() } }
   try {
     if (PHOTO.on) { photoCam(dt); updDayNight(); updCam(dt); pickLamps(); pickCarLights(); render(); if (PHOTO.snap) { PHOTO.snap = 0; snapPhoto() } FRAMES++; return }
     SIMT += dt; GTIME += dt * SET.speed; const n = Math.ceil(dt / (1 / 60)), h = dt / Math.max(1, n);
     if (!NETCLI()) for (let i = 0; i < n; i++) updCars(h);
     updDayNight(); frame.ct = (frame.ct || 0) + dt; if (frame.ct > .5) { frame.ct = 0; updCrowd() }
-    updPeds(dt); updPlayer(dt); ubUpd(dt); updWorld(dt, CAM.tx, CAM.tz); updInteriors(dt); updDoorWalkers(dt); updProps(dt); updCam(dt); pickLamps(); pickCarLights(); updCompass(); updPrompt(); updBars(); updNet(dt); camTick(dt); autoSaveTick(dt); if (!embShown() || (FRAMES & 3) === 0) render(); camAfterRender(); FRAMES++
+    updPeds(dt); updPlayer(dt); ubUpd(dt); updWorld(dt, CAM.tx, CAM.tz); updInteriors(dt); updDoorWalkers(dt); updProps(dt); updCam(dt); pickLamps(); pickCarLights(); updCompass(); updPrompt(); updBars(); updNet(dt); camTick(dt); autoSaveTick(dt); if (!embShown() || (FRAMES & 3) === 0) render(); xfadeTick(); camAfterRender(); FRAMES++
   } catch (err) { if (!frame.err) { frame.err = 1; console.error(err); $('msg').textContent = 'Error: ' + err.message; $('msg').hidden = false } }
 }
 async function boot() {
