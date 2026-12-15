@@ -118,7 +118,6 @@
 #ph_wxl{margin-top:6px;font:700 12px 'Courier New',Courier,monospace;color:#fff;text-shadow:1px 1px 0 #0b0b0b,0 0 3px #0b0b0b;min-height:14px;text-align:center}
 html,body{height:100%;margin:0;overflow:hidden;background:#3d5a35;overscroll-behavior:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
-#xfade{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;z-index:1;opacity:0}
 #gl:active{cursor:grabbing}
 #be{bottom:max(64px,calc(env(safe-area-inset-bottom) + 52px))!important}#bj{bottom:max(116px,calc(env(safe-area-inset-bottom) + 104px))!important}
 @media (pointer:coarse){#bv,#be,#bj{font-size:15px!important;padding:14px 16px!important;min-width:110px}#be{bottom:calc(env(safe-area-inset-bottom) + 76px)!important}#bj{bottom:calc(env(safe-area-inset-bottom) + 140px)!important}}
@@ -1474,7 +1473,16 @@ function genWorld() {
 
   // ---- ruta
   KEEP.push([RX1 - 10, RZ - 12, -20, RZ + 12], [RX1 - 10, RAILZ - 5, -30, RAILZ + 5]);
-  for (let x = -33; x > RX1; x -= 30) {
+  { // transición ciudad → ruta (30 m): el asfalto se angosta de a poco, las líneas de borde y la banquina aparecen suaves y la doble amarilla sigue un tramo
+    const xa = -63, xb = -33, ya = -.17, yb = -.15, wa = 4.5, wb = 6, t = PM(), Y = x => ya + (yb - ya) * (x - xa) / (xb - xa), W = x => wa + (wb - wa) * (x - xa) / (xb - xa);
+    t.quad([xa, ya, RZ + wa], [xb, yb, RZ + wb], [xb, yb, RZ - wb], [xa, ya, RZ - wa], MAT.MI_Asphalt, [[xa * .12, 0], [xb * .12, 0], [xb * .12, 1.1], [xa * .12, 1.1]]);
+    for (const sg of [-1, 1]) t.quad([xa, ya + .005, RZ + sg * wa], [xb, yb + .005, RZ + sg * wb], [xb, yb - .03, RZ + sg * 6.02], [xa, ya - .03, RZ + sg * 6], MAT.P_Dirt2);
+    for (const sg of [-1, 1]) for (let u = xa; u < xb - .1; u += 3) { const v = Math.min(xb, u + 3), ea = RZ + sg * (W(u) - .4), eb = RZ + sg * (W(v) - .4); t.quad([u, Y(u) + .012, ea + .08], [v, Y(v) + .012, eb + .08], [v, Y(v) + .012, eb - .08], [u, Y(u) + .012, ea - .08], MAT.P_White) }
+    for (const o of [-.2, .2]) t.quad([-51, Y(-51) + .012, RZ + o + .07], [xb, yb + .012, RZ + o + .07], [xb, yb + .012, RZ + o - .07], [-51, Y(-51) + .012, RZ + o - .07], MAT.P_BoatY);
+    for (let u = -54; u > xa + 1; u -= 8) { const yy = Y(u) + .012; t.quad([u - 3, yy, RZ + .1], [u, yy, RZ + .1], [u, yy, RZ - .1], [u - 3, yy, RZ - .1], MAT.P_White) }
+    t.done('ruta_trans'); placeAbs('ruta_trans')
+  }
+  for (let x = -63; x > RX1; x -= 30) {
     const x1 = Math.max(RX1, x - 30), y0 = roadY(x), y1 = roadY(x1), t = PM();
     t.quad([x1, y1, RZ + 4.5], [x, y0, RZ + 4.5], [x, y0, RZ - 4.5], [x1, y1, RZ - 4.5], MAT.MI_Asphalt, [[x1 * .12, 0], [x * .12, 0], [x * .12, 1.1], [x1 * .12, 1.1]]);
     for (const sg of [-1, 1]) t.quad([x1, y1 + .005, RZ + sg * 4.5], [x, y0 + .005, RZ + sg * 4.5], [x, y0 - .03, RZ + sg * 6], [x1, y1 - .03, RZ + sg * 6], MAT.P_Dirt2);
@@ -1482,7 +1490,7 @@ function genWorld() {
     for (const sg of [-1, 1]) { const yy = (y0 + y1) / 2 + .012; t.quad([x1, yy, RZ + sg * 4.1 + .08], [x, yy, RZ + sg * 4.1 + .08], [x, yy, RZ + sg * 4.1 - .08], [x1, yy, RZ + sg * 4.1 - .08], MAT.P_White) }
     t.done('ruta' + x); placeAbs('ruta' + x)
   }
-  { const t = PM(); for (const [z0, z1] of [[RZ - 18, RZ - 6], [RZ + 6, RZ + 18]]) t.quad([-31, .01, z1], [-9, .01, z1], [-9, .01, z0], [-31, .01, z0], MAT.P_Grass, [[0, 0], [5, 0], [5, 3], [0, 3]]); t.done('salida_verde'); placeAbs('salida_verde');
+  { const t = PM(); for (const [z0, z1] of [[RZ - 18, RZ - 6], [RZ + 6, RZ + 18]]) t.quad([-33, .01, z1], [-9, .01, z1], [-9, .01, z0], [-33, .01, z0], MAT.P_Grass, [[0, 0], [5, 0], [5, 3], [0, 3]]); t.done('salida_verde'); placeAbs('salida_verde');
     for (const z of [RZ - 12, RZ + 12]) for (const x of [-27, -20, -13]) place('tree' + ri(0, 5), x, 0, z, rr(0, TAU)) }
   // postes y alambrado a los costados, carteles
   [[-70, 1], [-700, -1], [-1300, 1], [-1880, -1]].forEach(([x, sg]) => at('cartel', x, RZ + sg * 7.5, sg > 0 ? Math.PI : 0));
@@ -1850,7 +1858,7 @@ function offMapW(x, z) { if (x > 6000) return !inInterior(x, z); return x < WX0 
 function toast(s) { const m = $('msg'); m.textContent = s; m.hidden = false; m.classList.add('hint'); clearTimeout(toast.t); toast.t = setTimeout(() => { m.hidden = true; m.classList.remove('hint') }, 2600) }
 
 // ---------------------------------------------------------------- tránsito de la ruta
-function hwyLane(dir) { return RZ + dir * 1.9 }
+function hwyLane(dir) { return RZ - dir * 1.9 }   // por la derecha: yendo hacia -x, la derecha es -z (igual que en la ciudad)
 function spawnHwy(c, anyX) {
   for (let t = 0; t < 10; t++) {
     const x = anyX ? rr(RX1 + 20, -60) : (rnd() < .5 ? rr(RX1 + 20, -60) : rr(RX1 + 20, -60)), z = hwyLane(c.dir);
@@ -3137,18 +3145,24 @@ const CAM = { tx: EXX - 14, tz: 4 * P + 36, yaw: -1.05, pitch: 1.02, vh: 30, yaw
 const CAMS = { eye: [0, 0, 0], R: [1, 0, 0], U: [0, 1, 0], F: [0, 0, -1], hw: 1, hh: 1, near: 1, far: 2, V: null, VP: null, texel: .1, off: [0, 0], fz: 0 };
 const CDIST = 260;
 // al subir a un auto: cámara detrás y bajita (estilo GTA); al bajar vuelve la vista que tenías
-const XF = { el: null, pend: null };
-function camXfade(fn) { if (XF.pend) XF.pend(); XF.pend = fn }   // el cambio se aplica al final del cuadro, después de copiar la imagen actual
-function xfadeTick() {
-  if (!XF.pend) return; let o = XF.el; if (!o) { o = XF.el = document.createElement('canvas'); o.id = 'xfade'; document.body.appendChild(o) }
-  try { o.width = cv.width; o.height = cv.height; o.getContext('2d').drawImage(cv, 0, 0) } catch (e) { }
-  o.style.transition = 'none'; o.style.opacity = '1'; const f = XF.pend; XF.pend = null; f();
-  requestAnimationFrame(() => requestAnimationFrame(() => { o.style.transition = 'opacity .5s ease'; o.style.opacity = '0' }))
+// transición: la cámara "baja volando" desde la vista de arriba hasta quedar detrás del auto (y al revés al bajarte).
+// Arranca lejos y con un lente muy cerrado (se ve igual que la vista de arriba) y va acercándose y abriendo.
+const C3F0 = .1;
+function carCamIn() {
+  if (C3.anim && C3.anim.out) { const A = C3.anim; A.out = false; A.done = null; A.t = Math.max(0, A.dur - A.t); CAM.autoCar = true; return }   // te volviste a subir a mitad de camino
+  if (SET.ccar === false || CAM.mode === 3 || CAM.mode === 4 || PHOTO.on || (typeof CAMA !== 'undefined' && CAMA.on)) return;
+  const y0 = CAM.yaw, p0 = CAM.pitch, hh = Math.max(4, CAMS.hh || CAM.vh / 2); CAM.prevMode = CAM.mode; CAM.prevPitch = CAM.pT ?? CAM.pitch; CAM.prevVh = CAM.vT ?? CAM.vh;
+  setMode.auto = 1; setMode(3); setMode.auto = 0; C3.tp = .2; CAM.autoCar = true;
+  C3.anim = { t: 0, dur: .9, out: false, y0, p0, d0: hh / Math.tan(C3F0 / 2), done: null }
 }
-function carCamIn() { if (SET.ccar === false || CAM.mode === 3 || CAM.mode === 4 || PHOTO.on || (typeof CAMA !== 'undefined' && CAMA.on)) return; CAM.prevMode = CAM.mode; setMode.auto = 1; setMode(3); setMode.auto = 0; C3.tp = .2; CAM.autoCar = true }
-function carCamOut() { if (CAM.autoCar && CAM.mode === 3) { setMode.auto = 1; setMode(CAM.prevMode || 0); setMode.auto = 0 } CAM.autoCar = false }
+function carCamOut() {
+  if (!(CAM.autoCar && CAM.mode === 3)) { CAM.autoCar = false; return }
+  const m = CAM.prevMode || 0, M = MODES[m], pt = CAM.prevPitch ?? M.pitch ?? CAM.pitch, vh = CAM.prevVh ?? M.vh ?? CAM.vh;
+  C3.anim = { t: 0, dur: .8, out: true, y0: CAM.yaw, p0: pt, d0: (vh / 2) / Math.tan(C3F0 / 2), done: () => { setMode.auto = 1; setMode(m); setMode.auto = 0; CAM.pitch = pt; CAM.vh = vh; CAM.pT = null } };
+  CAM.autoCar = false
+}
 function updCam(dt) {
-  if (!!DRV.car !== !!CAM.wasCar) { CAM.wasCar = !!DRV.car; const inCar = !!DRV.car; if (inCar ? SET.ccar !== false && CAM.mode !== 3 && CAM.mode !== 4 : CAM.autoCar && CAM.mode === 3) camXfade(() => { if (inCar) carCamIn(); else carCamOut() }); else if (!inCar) carCamOut() }
+  if (!!DRV.car !== !!CAM.wasCar) { CAM.wasCar = !!DRV.car; if (DRV.car) carCamIn(); else carCamOut() }
   const k = keys, sp = CAM.vh * 1.1 * dt;
   let mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), mz = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
   if (CAM.mode === 2 && (mx || mz)) { CAM.gx = null; const c = Math.cos(CAM.yaw), s = Math.sin(CAM.yaw); CAM.tx += (mx * c + mz * s) * sp; CAM.tz += (-mx * s + mz * c) * sp }
@@ -3177,7 +3191,7 @@ function updCam(dt) {
   eye = [eye[0] - B.R[0] * (px - sx) - B.U[0] * (py - sy), eye[1] - B.R[1] * (px - sx) - B.U[1] * (py - sy), eye[2] - B.R[2] * (px - sx) - B.U[2] * (py - sy)];
   const hw = rtW * texel / 2, hh = rtH * texel / 2, dd = hh / Math.max(.17, Math.sin(CAM.pitch)), near = CDIST - Math.max(90, dd * 1.1 + 30), far = CDIST + Math.max(160, Math.min(dd * 1.2 + 60, 420));
   CAMS.V = viewM(eye, B.R, B.U, B.F); CAMS.VP = m4mul(orthoM(-hw, hw, -hh, hh, near, far), CAMS.V);
-  Object.assign(CAMS, { eye, R: B.R, U: B.U, F: B.F, hw, hh, near, far, texel, persp: false });
+  Object.assign(CAMS, { eye, R: B.R, U: B.U, F: B.F, hw, hh, near, far, texel, persp: false, fogOff: 0 });
   if (CAM.mode === 3) cam3(dt);
   if (CAM.mode === 4) camFP(dt);
 }
@@ -3821,7 +3835,7 @@ function setLit(p) {
   gl.uniformMatrix4fv(u.uLS, false, LS_VP); gl.uniformMatrix4fv(u.uLD, false, LD_VP); gl.uniformMatrix4fv(u.uV, false, CAMS.V);
   gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uSunC, SUNC); gl.uniform3fv(u.uAmb, AMB); gl.uniform3fv(u.uF, CAMS.F);
   gl.uniform4f(u.uShB, LS_TEX * 1.6, .09 / (LS_F - LS_N), LD_TEX * 1.5, .04 / (LD_F - LD_N));
-  gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uShS, 1); gl.uniform1i(u.uShD, 2); gl.uniform3fv(u.uIL, INTL); gl.uniform1f(u.uT, SIMT); gl.uniform4fv(u.uBeach, BEACH); if (u.uCarL) gl.uniform4fv(u.uCarL, CARLU); if (u.uFog) { gl.uniform4f(u.uFog, 75 * (1 - WX.rn * .55 - WX.cl * .15), 205 * (1 - WX.rn * .4 - WX.cl * .1), CAMS.persp ? 1 : 0, 0); gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY.hor) } if (u.uLag) gl.uniform4f(u.uLag, LAG.x, LAG.z, LAG.rx * .985, LAG.rz * .985); gl.uniform1f(u.uNight, NIGHT); if (u.uLamp) gl.uniform4fv(u.uLamp, LAMPU); if (u.uSea0) { gl.uniform3fv(u.uSea0, SEA[0]); gl.uniform3fv(u.uSea1, SEA[1]); gl.uniform3fv(u.uSea2, SEA[2]) }
+  gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uShS, 1); gl.uniform1i(u.uShD, 2); gl.uniform3fv(u.uIL, INTL); gl.uniform1f(u.uT, SIMT); gl.uniform4fv(u.uBeach, BEACH); if (u.uCarL) gl.uniform4fv(u.uCarL, CARLU); if (u.uFog) { gl.uniform4f(u.uFog, 75 * (1 - WX.rn * .55 - WX.cl * .15) + (CAMS.fogOff || 0), 205 * (1 - WX.rn * .4 - WX.cl * .1) + (CAMS.fogOff || 0), CAMS.persp ? 1 : 0, 0); gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY.hor) } if (u.uLag) gl.uniform4f(u.uLag, LAG.x, LAG.z, LAG.rx * .985, LAG.rz * .985); gl.uniform1f(u.uNight, NIGHT); if (u.uLamp) gl.uniform4fv(u.uLamp, LAMPU); if (u.uSea0) { gl.uniform3fv(u.uSea0, SEA[0]); gl.uniform3fv(u.uSea1, SEA[1]); gl.uniform3fv(u.uSea2, SEA[2]) }
   if (u.uPl) { const on = false; gl.uniform4f(u.uPl, on ? PLAYER.x : 0, on ? PLAYER.y + .9 : 0, on ? PLAYER.z : 0, on ? clamp(CAM.vh * .085, 1.5, 3) : 0); gl.uniform3fv(u.uCR, CAMS.R); gl.uniform3fv(u.uCU, CAMS.U) }
 }
 let MATA, MATB, INTL;
@@ -3971,14 +3985,19 @@ function cam3(dt) {
   const tg = [p.x, (c ? (c.y || 0) + (c.boat ? 2 : 1.7) : p.y + 1.6), p.z];
   if (!C3.t) C3.t = tg.slice(); const q = 1 - Math.exp(-dt * (c ? 14 : 10)); for (let i = 0; i < 3; i++) C3.t[i] += (tg[i] - C3.t[i]) * q;
   const want = (c ? (c.boat ? 11 : 7.5) + sp * .14 : 4.6) * (CAM.z3 || 1); C3.d += (want - C3.d) * (1 - Math.exp(-dt * 3));
-  C3.tp = clamp(C3.tp, -.12, 1.15); const cp = Math.cos(C3.tp), e = [Math.sin(CAM.yaw) * cp, Math.sin(C3.tp), Math.cos(CAM.yaw) * cp];
-  let dd = C3.d; for (let i = 0; i < 24 && dd > 1.2; i++) { const ex = C3.t[0] + e[0] * dd, ey = C3.t[1] + e[1] * dd, ez = C3.t[2] + e[2] * dd; if (roofTop(ex, ez) < ey - .2) break; dd -= .5 }
+  C3.tp = clamp(C3.tp, -.12, 1.15);
+  const A = C3.anim; let k = 1; if (A) { A.t += dt; let u = clamp(A.t / A.dur, 0, 1); u = u * u * (3 - 2 * u); k = A.out ? 1 - u : u }
+  const kp = k * k * k, tpU = A ? A.p0 + (C3.tp - A.p0) * kp : C3.tp, ywU = A ? A.y0 + angD(CAM.yaw, A.y0) * k : CAM.yaw;
+  const cp = Math.cos(tpU), e = [Math.sin(ywU) * cp, Math.sin(tpU), Math.cos(ywU) * cp];
+  let dd = A ? Math.exp(Math.log(A.d0) + (Math.log(C3.d) - Math.log(A.d0)) * k) : C3.d; for (let i = 0; i < 24 && dd > 1.2 && dd < 60; i++) { const ex = C3.t[0] + e[0] * dd, ey = C3.t[1] + e[1] * dd, ez = C3.t[2] + e[2] * dd; if (roofTop(ex, ez) < ey - .2) break; dd -= .5 }
   const eye = [C3.t[0] + e[0] * dd, C3.t[1] + e[1] * dd, C3.t[2] + e[2] * dd]; const gy = groundY(eye[0], eye[2]) + .5; if (eye[1] < gy) eye[1] = gy;
   const look = [C3.t[0] - e[0] * 2, C3.t[1] + .35, C3.t[2] - e[2] * 2], f = norm([look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]]), B = basis([-f[0], -f[1], -f[2]]);
-  const asp = rtW / rtH, ty = Math.tan(C3.ty / 2 + sp * .004), tx = ty * asp, near = .3, far = 215;
+  const fv = C3.ty + sp * .008, fovU = A ? Math.exp(Math.log(C3F0) + (Math.log(fv) - Math.log(C3F0)) * k) : fv;
+  const asp = rtW / rtH, ty = Math.tan(fovU / 2), tx = ty * asp, near = A ? Math.max(.3, dd * .3) : .3, far = A ? Math.max(215, dd + 240) : 215;
   CAMS.V = viewM(eye, B.R, B.U, B.F); CAMS.VP = m4mul(perspM(ty, asp, near, far), CAMS.V);
-  Object.assign(CAMS, { eye, R: B.R, U: B.U, F: B.F, hw: 120, hh: 120, near, far: 215, texel: .04, persp: true, tx, ty, off: [0, 0] });
-  CAM.tx = p.x; CAM.tz = p.z; CAM.vh = 30
+  Object.assign(CAMS, { eye, R: B.R, U: B.U, F: B.F, hw: 120, hh: 120, near, far, texel: .04, persp: true, tx, ty, off: [0, 0], fogOff: A ? Math.max(0, dd - C3.d) : 0 });
+  CAM.tx = p.x; CAM.tz = p.z; CAM.vh = 30;
+  if (A && A.t >= A.dur) { C3.anim = null; if (A.done) A.done() }
 }
 const SKY = { top: [.3, .52, .8], hor: [.68, .8, .9] };
 function updSky() {
@@ -4279,7 +4298,7 @@ function frame(now) {
     SIMT += dt; GTIME += dt * SET.speed; const n = Math.ceil(dt / (1 / 60)), h = dt / Math.max(1, n);
     if (!NETCLI()) for (let i = 0; i < n; i++) updCars(h);
     updDayNight(); frame.ct = (frame.ct || 0) + dt; if (frame.ct > .5) { frame.ct = 0; updCrowd() }
-    updPeds(dt); updPlayer(dt); ubUpd(dt); updWorld(dt, CAM.tx, CAM.tz); updInteriors(dt); updDoorWalkers(dt); updProps(dt); updCam(dt); pickLamps(); pickCarLights(); updCompass(); updPrompt(); updBars(); updNet(dt); camTick(dt); autoSaveTick(dt); if (!embShown() || (FRAMES & 3) === 0) render(); xfadeTick(); camAfterRender(); FRAMES++
+    updPeds(dt); updPlayer(dt); ubUpd(dt); updWorld(dt, CAM.tx, CAM.tz); updInteriors(dt); updDoorWalkers(dt); updProps(dt); updCam(dt); pickLamps(); pickCarLights(); updCompass(); updPrompt(); updBars(); updNet(dt); camTick(dt); autoSaveTick(dt); if (!embShown() || (FRAMES & 3) === 0) render(); camAfterRender(); FRAMES++
   } catch (err) { if (!frame.err) { frame.err = 1; console.error(err); $('msg').textContent = 'Error: ' + err.message; $('msg').hidden = false } }
 }
 async function boot() {
