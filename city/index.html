@@ -63,7 +63,7 @@
 .pol_note{color:#7d8fb8;font-size:11px;margin:10px 2px 0}
 #fx_cv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:7;image-rendering:pixelated}
 #fx_hud{position:fixed;inset:0;pointer-events:none;z-index:8;font:12px/1.2 'Silkscreen',monospace;color:#f2e6c8;text-shadow:1px 1px 0 #000}
-#fx_ch{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0;transition:opacity .12s}#fx_ch.on{opacity:1}
+#fx_ch{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0;transition:opacity .12s,transform .12s}#fx_ch.on{opacity:.9}#fx_ch.ads{transform:scale(.6);opacity:1}
 #fx_ch i{position:absolute;background:#f2c14b;box-shadow:1px 1px 0 #000}#fx_ch i:nth-child(1){left:-12px;top:-1px;width:7px;height:2px}#fx_ch i:nth-child(2){left:5px;top:-1px;width:7px;height:2px}#fx_ch i:nth-child(3){left:-1px;top:-12px;width:2px;height:7px}#fx_ch i:nth-child(4){left:-1px;top:5px;width:2px;height:7px}
 #fx_top{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#050c10cc;border:2px solid #f2c14b;padding:5px 10px;letter-spacing:1px;white-space:pre}
 #fx_bl{position:absolute;left:14px;bottom:18px;background:#050c10cc;border:2px solid #f2c14b;padding:6px 8px;min-width:150px}
@@ -3864,7 +3864,8 @@ function fxFire() {
   if (FX.mag <= 0) { fxReload(); return }
   FX.mag--; FX.cd = .2; FX.shot = .28; FX.eng = true;
   let o, d;
-  if (FX.aimK > .5 && C3.f) { o = C3.eye; d = C3.f }
+  if (fxFP() && C3.f) { o = C3.eye; d = C3.f; if (FX.aimK < .5) { const sp = .012; d = norm([d[0] + (Math.random() - .5) * sp, d[1] + (Math.random() - .5) * sp, d[2] + (Math.random() - .5) * sp]) } C3.tp -= .028 + Math.random() * .012; CAM.yaw += (Math.random() - .5) * .012 }
+  else if (FX.aimK > .5 && C3.f) { o = C3.eye; d = C3.f }
   else {   // sin apuntar: le tira al terrorista visible más cercano que tenga adelante
     const fx = -Math.sin(CAM.yaw), fz = -Math.cos(CAM.yaw); let best = null, bd = 46;
     for (const b of FX.bots) { if (b.team !== 't' || b.hp <= 0) continue; const dx = b.p.x - P.x, dz = b.p.z - P.z, dd = Math.hypot(dx, dz); if (dd > bd || (dx * fx + dz * fz) / dd < .64) continue; if (!fxLos(P.x, P.y + 1.45, P.z, b.p.x, b.p.y + 1.3, b.p.z)) continue; best = b; bd = dd }
@@ -3874,7 +3875,8 @@ function fxFire() {
   }
   P.yaw = Math.atan2(d[0], d[2]);
   const r = fxRay(o, d, 140, 'c'), end = [o[0] + d[0] * r.t, o[1] + d[1] * r.t, o[2] + d[2] * r.t], fy = Math.sin(P.yaw), fz2 = Math.cos(P.yaw);
-  fxTracer([P.x + fy * .55 - fz2 * .08, P.y + 1.42, P.z + fz2 * .55 + fy * .08], end, r.b ? 'h' : 'p'); fxSnd('shot', 0);
+  const mz = fxFP() ? [o[0] + d[0] * .7 + CAMS.R[0] * .16 - CAMS.U[0] * .14, o[1] + d[1] * .7 + CAMS.R[1] * .16 - CAMS.U[1] * .14, o[2] + d[2] * .7 + CAMS.R[2] * .16 - CAMS.U[2] * .14] : [P.x + fy * .55 - fz2 * .08, P.y + 1.42, P.z + fz2 * .55 + fy * .08];
+  fxTracer(mz, end, r.b ? 'h' : 'p'); fxSnd('shot', 0); if (r.b) FX.hm = r.head ? .3 : .16;
   if (r.b) fxHurt(r.b.p, r.head ? 200 : 38 + Math.random() * 10, r.head, P);
   for (const b of FX.bots) if (b.team === 't' && b.hp > 0 && Math.hypot(b.p.x - P.x, b.p.z - P.z) < 45) b.st = 'fight';
   if (FX.mag === 0) setTimeout(fxReload, 250)
@@ -3939,7 +3941,7 @@ function fxStart(op) {
   if (GM.dest && GM.dest.pol) { GM.dest = null; GPS.path = null }
   if (!DRV.car && CAM.mode !== 3) { FX.mode0 = CAM.mode; setMode(3) }
   fxHud(true); phBadge('ph_pol_b', 0); polSnd('op');
-  toast('🚨 ' + op.type + ': ' + (FX.bots.filter(b => b.team === 't').length) + ' terroristas. Click derecho apunta, click izquierdo dispara, R recarga')
+  toast('🚨 ' + op.type + ': ' + (FX.bots.filter(b => b.team === 't').length) + ' terroristas. Primera persona: click izquierdo dispara, click derecho apunta con la mira, R recarga')
 }
 function fxClear() { for (const b of FX.bots) { const i = PEDS.indexOf(b.p); if (i >= 0) PEDS.splice(i, 1) } FX.bots.length = 0; FX.trc.length = 0; FX.clean = 0 }
 function fxEnd(res) {
@@ -3949,7 +3951,7 @@ function fxEnd(res) {
   const txt = win ? '¡Operativo cumplido!' : res === 'lose' ? 'Te hirieron: el operativo salió mal' : 'Abandonaste el operativo';
   POL.sum = '<div class="pol_card"><b>' + txt + '</b> ' + escH(op.type) + ' en ' + escH(op.calle) + '.<div class="pol_big">+' + pts + ' puntos de honor</div><div class="pol_lbl">' + FX.kills + ' abatidos · ' + FX.hs + ' en la cabeza</div></div>';
   POL.op = null; POL.next = 18 + Math.random() * 20; FX.clean = res === 'win' ? 12 : .01;
-  if (FX.mode0 >= 0 && !DRV.car) setMode(FX.mode0); FX.mode0 = -1;
+  if (FX.mode0 >= 0 && !DRV.car) setMode(FX.mode0); FX.mode0 = -1; if (PLAYER && !DRV.car) PLAYER.hidden = 0;
   if (pts) progPop('🚓', txt, '+' + pts + ' puntos de honor · ' + polRank(), win ? 'ach' : 'skin'); else toast(txt);
   polApp()
 }
@@ -3974,6 +3976,8 @@ function fxPlayer(dt) {
   const P = PLAYER; if (!P) return;
   const aiming = FX.on && (FX.aim || FX.shot > 0) && !DRV.car && !DEATH.on && !PHONE.on;
   FX.aimK += ((FX.on && FX.aim && !DRV.car && !DEATH.on && !PHONE.on ? 1 : 0) - FX.aimK) * Math.min(1, dt * 12); FX.shot = Math.max(0, FX.shot - dt);
+  FX.hm = Math.max(0, (FX.hm || 0) - dt);
+  if (FX.on && !DRV.car) P.hidden = DEATH.on ? 0 : 1;
   if (!POL.on || DRV.car || DEATH.on) return;
   if (aiming && !PK.air && !P.sitting) {
     const mx = P.x - FX.px, mz = P.z - FX.pz, moved = Math.hypot(mx, mz) > dt * .4;
@@ -4001,12 +4005,39 @@ function fxHudUpd(alive) {
   $('fx_top').textContent = 'TERRORISTAS: ' + alive + (FX.kills ? '   ·   ABATIDOS: ' + FX.kills : '');
   $('fx_hp').firstChild.style.width = Math.max(0, FX.hp) + '%'; $('fx_hp').classList.toggle('low', FX.hp < 35);
   $('fx_am').textContent = FX.rel > 0 ? 'RECARGANDO…' : FX.mag + ' / ' + FX_MAG;
-  $('fx_ch').classList.toggle('on', FX.aimK > .5 && !DRV.car); $('fx_red').style.opacity = Math.min(.55, FX.hurt * 1.2 + (FX.hp < 30 ? .18 : 0))
+  $('fx_ch').classList.toggle('on', !DRV.car); $('fx_ch').classList.toggle('ads', FX.aimK > .5); $('fx_red').style.opacity = Math.min(.55, FX.hurt * 1.2 + (FX.hp < 30 ? .18 : 0))
+}
+// pistola en pixel art vista de atrás en tres cuartos, empuñada con las dos manos (mangas azules), con balanceo al caminar, retroceso, fogonazo y recarga
+function fxGun(g) {
+  const P = PLAYER, s = Math.max(1.5, rtH / 110), k = FX.aimK, wk = (P.walk || 0) * (1 - k * .8), t = P.ph || 0;
+  const rec = FX.shot > 0 ? FX.shot / .28 : 0, rl = FX.rel > 0 ? Math.sin(Math.PI * (1 - FX.rel / FX_REL)) : 0;
+  const bx = Math.round(rtW * (.68 - .18 * k) + Math.sin(t * .5) * 3 * s * wk), by = Math.round(rtH * (.8 - .05 * k) + Math.abs(Math.sin(t)) * 2.5 * s * wk + rec * 4 * s + rl * 30 * s);
+  const poly = (c, ...pts) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(Math.round(bx + x * s), Math.round(by + y * s)) : g.moveTo(Math.round(bx + x * s), Math.round(by + y * s))); g.closePath(); g.fill() };
+  const rot = rec * .5;   // el cañón sube con el disparo
+  const q = ([x, y]) => [x, y - Math.max(0, -x) * rot * .35];
+  // mangas
+  poly('#1d2a63', [6, 16], [20, 12], [70, 60], [30, 60]); poly('#16214f', [6, 16], [12, 15], [40, 60], [30, 60]);
+  poly('#1d2a63', [-16, 14], [-6, 18], [-14, 60], [-40, 60]); poly('#16214f', [-16, 14], [-12, 16], [-30, 60], [-40, 60]);
+  // empuñadura
+  poly('#1b1d22', q([-3, 4]), q([7, 3]), [11, 22], [1, 24]);
+  // corredera: cara de arriba y cara lateral, achicándose hacia el centro de la pantalla
+  poly('#2b2e35', q([2, 6]), q([-26, -6]), q([-26, -2]), q([2, 12]));
+  poly('#4d535e', q([2, 0]), q([-25, -11]), q([-26, -6]), q([2, 6]));
+  poly('#6b7280', q([0, 1]), q([-24, -10]), q([-25, -9]), q([0, 2]));
+  poly('#1b1d22', q([-26, -11]), q([-28, -10]), q([-28, -3]), q([-26, -2]));
+  poly('#c9ced6', q([-23, -12]), q([-21, -12]), q([-21, -10]), q([-23, -10]));   // mira delantera
+  poly('#c9ced6', q([-1, 0]), q([3, -1]), q([3, 1]), q([-1, 2]));   // mira trasera
+  // manos
+  poly('#d9a77c', [-2, 6], [10, 4], [14, 16], [8, 20], [-1, 18]); poly('#efc39a', [-2, 6], [10, 4], [10, 6], [-1, 8]);
+  poly('#c99670', [-15, 10], [-3, 8], [-1, 18], [-12, 20]); poly('#e8b98e', [-15, 10], [-3, 8], [-3, 10], [-14, 12]);
+  if (FX.shot > .16) { const m = q([-29, -7]), fx = bx + m[0] * s, fy = by + m[1] * s; g.fillStyle = '#ffd34d'; g.fillRect(fx - 7 * s, fy - 3 * s, 9 * s, 7 * s); g.fillRect(fx - 4 * s, fy - 7 * s, 4 * s, 14 * s); g.fillStyle = '#fff6c8'; g.fillRect(fx - 4 * s, fy - 1.5 * s, 5 * s, 4 * s) }
+  if ((FX.hm || 0) > 0) { const cx = Math.round(rtW / 2), cy = Math.round(rtH / 2); g.fillStyle = FX.hm > .2 ? '#ff4d4d' : '#ffffff'; for (let i = 2; i < 5; i++) { g.fillRect(cx - i, cy - i, 1, 1); g.fillRect(cx + i, cy - i, 1, 1); g.fillRect(cx - i, cy + i, 1, 1); g.fillRect(cx + i, cy + i, 1, 1) } }
 }
 function fxDraw2D() {
   const c = FX.cv; if (!c || (c.hidden && !FX.trc.length)) return; c.hidden = false;
   if (c.width !== rtW || c.height !== rtH) { c.width = rtW; c.height = rtH }
-  const g = FX.g; g.clearRect(0, 0, rtW, rtH); if (!FX.trc.length || PHONE.on) { if (!FX.on) c.hidden = true; return }
+  const g = FX.g; g.clearRect(0, 0, rtW, rtH); if (fxFP() && !PHONE.on) fxGun(g);
+  if (!FX.trc.length || PHONE.on) { if (!FX.on) c.hidden = true; return }
   const M = CAMS.VP, pj = (q, o) => { const w = M[3] * q[0] + M[7] * q[1] + M[11] * q[2] + M[15]; if (w < .05) return false; o[0] = ((M[0] * q[0] + M[4] * q[1] + M[8] * q[2] + M[12]) / w * .5 + .5) * rtW; o[1] = (.5 - (M[1] * q[0] + M[5] * q[1] + M[9] * q[2] + M[13]) / w * .5) * rtH; return true };
   const A = [0, 0], B = [0, 0];
   for (const t of FX.trc) {
@@ -4019,7 +4050,7 @@ function fxDraw2D() {
   g.globalAlpha = 1
 }
 // marcas sobre las cabezas: rojo los terroristas, azul los aliados
-function drawFight() { if (!FX.on || INSIDE) return; for (const b of FX.bots) if (b.hp > 0 && (b.team === 'c' || b.st === 'fight' || Math.hypot(b.p.x - PLAYER.x, b.p.z - PLAYER.z) < 40)) drawBeam(b.p.x, b.p.y + 2.05, b.p.z, .09, .22, b.team === 't' ? [2.6, .15, .15] : [.3, .6, 2.6]) }
+function drawFight() { if (!FX.on || INSIDE) return; const fp = fxFP(); for (const b of FX.bots) if (b.hp > 0 && (fp ? Math.hypot(b.p.x - PLAYER.x, b.p.z - PLAYER.z) > 28 : (b.team === 'c' || b.st === 'fight' || Math.hypot(b.p.x - PLAYER.x, b.p.z - PLAYER.z) < 40))) drawBeam(b.p.x, b.p.y + 2.05, b.p.z, .09, .22, b.team === 't' ? [2.6, .15, .15] : [.3, .6, 2.6]) }
 // mouse (con el ratón bloqueado): izquierdo dispara (se puede mantener apuntando), derecho apunta
 document.addEventListener('mousedown', e => { if (!FX.on || !LOCK() || PHONE.on) return; if (e.button === 2) FX.aim = true; else if (e.button === 0) { FX.trig = true; fxFire() } });
 document.addEventListener('mouseup', e => { if (e.button === 2) FX.aim = false; else if (e.button === 0) FX.trig = false });
@@ -4683,7 +4714,20 @@ const DEFCAM = { pitch: .5, vh: 15 };   // vista por defecto (bloqueada salvo qu
 const MODES = [{ n: 'Vista', pitch: DEFCAM.pitch, vh: DEFCAM.vh }, { n: 'Vista', pitch: DEFCAM.pitch, vh: DEFCAM.vh }, { n: 'Libre' }, { n: 'Tercera persona' }];
 // ---- cámara en tercera persona (perspectiva, cielo y niebla)
 const C3 = { tp: .26, d: 6, t: null, ty: 34 * Math.PI / 180 };
+// operativo policial: primera persona (ojos del personaje, mira al centro, el arma dibujada en pixel art abajo a la derecha)
+const fxFP = () => FX.on && !!PLAYER && !DRV.car && !PHOTO.on && !DEATH.on;
+function camShoot(dt) {
+  const p = PLAYER; C3.tp = clamp(C3.tp, -.95, 1.25); const pt = C3.tp - .12, yaw = CAM.yaw, cp = Math.cos(pt);
+  const f = [-Math.sin(yaw) * cp, -Math.sin(pt), -Math.cos(yaw) * cp], wk = (p.walk || 0) * (1 - FX.aimK * .7), bob = Math.abs(Math.sin(p.ph || 0)) * .045 * wk;
+  const sh = FX.hurt > .25 ? (Math.random() - .5) * .04 : 0;
+  const eye = [p.x - Math.sin(yaw) * .1 + sh, p.y + 1.6 + bob, p.z - Math.cos(yaw) * .1], B = basis([-f[0], -f[1], -f[2]]);
+  const asp = rtW / rtH, ty = Math.tan((70 - 28 * FX.aimK) * Math.PI / 360), near = .06, far = 230;
+  CAMS.V = viewM(eye, B.R, B.U, B.F); CAMS.VP = m4mul(perspM(ty, asp, near, far), CAMS.V);
+  Object.assign(CAMS, { eye, R: B.R, U: B.U, F: B.F, hw: 120, hh: 120, near, far, texel: .04, persp: true, tx: ty * asp, ty, off: [0, 0], fogOff: 0 });
+  C3.eye = eye; C3.f = f; C3.t = null; CAM.tx = p.x; CAM.tz = p.z; CAM.vh = 30; p.yaw = Math.atan2(f[0], f[2])
+}
 function cam3(dt) {
+  if (fxFP()) return camShoot(dt);
   const c = PHOTO.on ? null : DRV.car, p = PHOTO.on ? { x: CAM.tx, y: groundY(CAM.tx, CAM.tz) + PHOTO.h, z: CAM.tz } : PLAYER || { x: CAM.tx, y: 0, z: CAM.tz }, sp = c ? Math.abs(DRV.sp) : 0;
   const tg = [p.x, (c ? (c.y || 0) + (c.boat ? 2 : 1.7) : p.y + 1.6), p.z], ak = c || PHOTO.on ? 0 : FX.aimK;
   if (ak > .01) { tg[0] += Math.cos(CAM.yaw) * .62 * ak; tg[2] -= Math.sin(CAM.yaw) * .62 * ak; tg[1] -= .05 * ak }   // sobre el hombro derecho
