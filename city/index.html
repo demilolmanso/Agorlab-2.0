@@ -2732,15 +2732,17 @@ const FURNISH = {
     S('PD_payphone_lobby', W - .3, 3, -Math.PI / 2); for (let k = 0; k < 4; k++) S(pick(PLANTS), k < 2 ? 1 : W - 1, k % 2 ? 1 : D - 1.5, 0); R.spots.push([R.ox + W / 2, R.oz + 4, Math.PI]) }
 };
 function buildPolicia() {
-  const R = newRoom('policia', 0, 24, 18, null, MAT.P_StoneMDP), ox = R.ox, oz = R.oz, S = RS(R); R.door = [ox + 12, oz + 17];
-  for (let x = 0; x < 24; x += 4) for (let z = 0; z < 18; z += 4) S(z > 9 ? 'PD_floor_terrazzo_4x4' : x < 8 ? 'PD_floor_cell_tile_2x2' : 'PD_floor_office_wood_4x4', x, z, 0);
+  // piso: baldosas en el hall, madera en la oficina y el despacho del jefe, cemento en las celdas (los mosaicos del pack venían corridos y dejaban huecos)
+  const R = newRoom('policia', 0, 24, 18, MAT.MI_Concrete, MAT.P_White), ox = R.ox, oz = R.oz, S = RS(R); R.door = [ox + 12, oz + 17];
+  { const t = PM(), fl = (x0, z0, x1, z1, m) => t.quad([ox + x0, .012, oz + z1], [ox + x1, .012, oz + z1], [ox + x1, .012, oz + z0], [ox + x0, .012, oz + z0], m, [[0, (z1 - z0) / 2], [(x1 - x0) / 2, (z1 - z0) / 2], [(x1 - x0) / 2, 0], [0, 0]]);
+    fl(8, 0, 24, 9.6, MAT.P_Wood); fl(0, 0, 7.9, 9, MAT.P_StoneMDP); fl(0, 10.5, 7.9, 18, MAT.P_Wood); t.done('pol_piso'); placeAbs('pol_piso') }
   S('PD_reception_counter', 16, 12.5, Math.PI); solidR(R, 14, 11.8, 18, 13.2); staff(R, 16, 11.2, 0, 5, 1);
   for (const x of [17, 20]) { RS(R)('PD_lobby_bench', x, 16.6, Math.PI); solidR(R, x - 1.1, 16.1, x + 1.1, 17.1); seatAt(R, x - .5, 16.4, Math.PI); seatAt(R, x + .5, 16.4, Math.PI) }
   S('PD_memorial_wall', 23.8, 15, -Math.PI / 2); S('PD_payphone_lobby', 23.8, 11, -Math.PI / 2); S('PD_water_cooler', 22.6, 9.5, -Math.PI / 2); solidC(R, 22.6, 9.5, .4);
   for (const [x, z] of [[11, 4], [16, 4], [11, 8], [16, 8]]) { S('PD_desk_pair_bullpen', x, z, 0); solidR(R, x - 1.4, z - .8, x + 1.4, z + .8); for (const sg of [-1, 1]) { const s = chairAt(R, 'PD_chair_swivel_wood', x + .7 * sg, z + 1.25, Math.PI); if (rnd() < .65) { s.occ = 'npc'; staff(R, s.x - ox, s.z - oz, Math.PI, rnd() < .5 ? 4 : 6, 1) } } }
   S('PD_investigation_board', 13.5, .3, 0); S('PD_wall_map_city', 18, .3, 0); S('PD_filing_bank_4', 22.5, 2, -Math.PI / 2); solidR(R, 21.8, .2, 23.8, 4); S('PD_coffee_station', 22.8, 6.5, -Math.PI / 2); solidC(R, 22.8, 6.5, .7); staff(R, 21.6, 6.4, Math.PI / 2, 5, 1);
   S('PD_clock_wall', 15, .2, 0); S('PD_vending_snack', 9, 16.8, Math.PI); solidC(R, 9, 16.8, .6);
-  for (const z of [1, 5]) { S('PD_cell_front_bars_4m', 7.8, z, Math.PI / 2); solidR(R, 7.7, z, 8, z + 4); S('PD_cell_bunk', 1.2, z + 2, Math.PI / 2); solidR(R, .3, z + 1.2, 2, z + 2.8); S('PD_cell_toilet_sink', .5, z + .5, Math.PI / 2) }
+  for (const z of [1, 5]) { S('PD_cell_front_bars_4m', 7.8, z, -Math.PI / 2, { sy: .62 }); solidR(R, 7.7, z, 8, z + 4); S('PD_cell_bunk', 1.2, z + 2, Math.PI / 2); solidR(R, .3, z + 1.2, 2, z + 2.8); S('PD_cell_toilet_sink', .5, z + .5, Math.PI / 2) }
   { const t = PM(); t.box(ox, 0, oz + 4.9, ox + 7.9, 1.5, oz + 5.1, MAT.P_White); t.box(ox, 0, oz + 8.9, ox + 7.9, 1.5, oz + 9.1, MAT.P_White); t.box(ox + 7.9, 0, oz + 10.5, ox + 8.1, 1.5, oz + 18, MAT.P_Wood); t.done('celdas'); placeAbs('celdas'); solidR(R, 0, 4.9, 7.9, 5.1); solidR(R, 0, 8.9, 7.9, 9.1); solidR(R, 7.9, 10.5, 8.1, 15.5) }
   staff(R, 1.2, 3, Math.PI / 2, 4); staff(R, 4, 7, Math.PI / 2, 36);
   S('PD_armory_gun_rack', 3, 9.4, 0); S('PD_locker_bank', 6.5, 9.4, 0); solidR(R, .5, 9.1, 8, 10);
