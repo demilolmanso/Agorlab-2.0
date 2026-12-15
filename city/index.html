@@ -3578,19 +3578,21 @@ function ubUpd(dt) {
 const UB_BEAM_R = 8.5, BEAM = { p: null };
 function drawBeam(x, y, z, r, h, c) {
   if (!BEAM.p) BEAM.p = mkProg(`uniform mat4 uVP;uniform vec3 uC;uniform vec2 uRH;uniform float uT;out float vH;void main(){int s=gl_VertexID/6,k=gl_VertexID%6;float du=(k==1||k==2||k==4)?1.:0.,dv=(k==2||k==4||k==5)?1.:0.;float a=(float(s)+du)/24.*6.2831853+uT*.5;vH=dv;gl_Position=uVP*vec4(uC.x+cos(a)*uRH.x,uC.y+.05+dv*uRH.y,uC.z+sin(a)*uRH.x,1.);}`,
-    `uniform vec3 uCol;uniform float uT;in float vH;layout(location=0) out vec4 oC;void main(){float a=pow(1.-vH,1.3)*(.85+.15*sin(uT*5.))+step(vH,.06)*.6;a=min(1.,floor(a*5.+.5)/5.);if(a<.02)discard;oC=vec4(uCol*(1.+.6*(1.-vH)),a);}`);
-  const p = BEAM.p, u = p.u, cf = gl.isEnabled(gl.CULL_FACE); gl.useProgram(p.p); gl.bindVertexArray(null);
+    `uniform vec3 uCol;uniform float uT,uK;in float vH;layout(location=0) out vec4 oC;void main(){float a=(pow(1.-vH,1.3)*(.85+.15*sin(uT*5.))+step(vH,.06)*.6)*uK;a=min(1.,floor(a*5.+.5)/5.);if(a<.02)discard;oC=vec4(uCol*(1.+.6*(1.-vH)),a);}`);
+  if (!BEAM.vao) BEAM.vao = gl.createVertexArray();   // VAO propio y vacío: no depende de lo que haya quedado activo
+  const p = BEAM.p, u = p.u, cf = gl.isEnabled(gl.CULL_FACE); gl.useProgram(p.p); gl.bindVertexArray(BEAM.vao);
   gl.uniformMatrix4fv(u.uVP, false, CAMS.VP); gl.uniform3f(u.uC, x, y, z); gl.uniform2f(u.uRH, r, h); gl.uniform1f(u.uT, SIMT % 600); gl.uniform3fv(u.uCol, c);
   gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.DEPTH_TEST); if (cf) gl.disable(gl.CULL_FACE);
-  gl.drawArrays(gl.TRIANGLES, 0, 144);
-  if (cf) gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
+  gl.uniform1f(u.uK, 1); gl.drawArrays(gl.TRIANGLES, 0, 144);
+  gl.disable(gl.DEPTH_TEST); gl.uniform1f(u.uK, .35); gl.drawArrays(gl.TRIANGLES, 0, 144); gl.enable(gl.DEPTH_TEST);   // pasada tenue a través de los edificios
+  gl.bindVertexArray(null); if (cf) gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
 }
 // marcadores en el mundo: pasajeros esperando (color = largo del viaje) y columna verde en el destino
 function drawUberMarkers() {
   if (!UB.on || INSIDE || !LIB.marker) return; const n0 = IC, k = clamp(CAM.vh * (CAM.zk || 1) * .1, 2.2, 9), bob = Math.abs(Math.sin(SIMT * 3.2));
   const put = (x, y, z, col, sc) => { pushInst(x, y, z, 0, .04, .03, .02, sc * 1.35); pushInst(x, y, z, 0, col[0], col[1], col[2], sc) };
   if (!UB.ride) for (const w of UB.wait) { const p = w.p; put(p.x, (p.y || 0) + 2.2 + k * .55 + bob * k * .18, p.z, UB_TIER[w.tier].c, k) }
-  else { const D = UB.ride.dst; drawBeam(D.x, groundY(D.x, D.z), D.z, ubR(), 12, [.4, 1.9, .65]) }
+  else { const D = UB.ride.dst; drawBeam(D.x, groundY(D.x, D.z), D.z, ubR(), 40, [.25, 2.1, .35]) }
   const n = IC - n0; if (!n) return;
   const p = useP(PR.litSIG, CAMS.VP); setLit(p); setMats(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, TEXC); gl.disable(gl.DEPTH_TEST);
   gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferSubData(gl.ARRAY_BUFFER, n0 * 32, instData, n0 * 8, n * 8); drawInst([[n0, n]], () => LIB.marker, p); gl.enable(gl.DEPTH_TEST)
