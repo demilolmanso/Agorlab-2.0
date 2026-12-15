@@ -494,7 +494,7 @@ body.camapp #bars,body.camapp #prompt,body.camapp #cmp,body.camapp #gm_hud,body.
 <script>
 'use strict';
 // archivos de datos (fuera del HTML: se descargan en paralelo y quedan guardados en el navegador)
-const DFILES = {"d_geo":{"u":"data/geo.e0efb00068.bin","n":10902924,"k":"idxd"},"d_city":{"u":"data/city.c75f418071.webp","n":601794},"d_act":{"u":"data/act.3b6550cfe2.webp","n":894030},"d_mdl":{"u":"data/mdl.33f63c8acf.bin","n":795091,"gz":1},"d_mt_f20d8bf7":{"u":"data/mt_f20d8bf7.6757aa77d3.png","n":613503},"d_mt_952ad96f":{"u":"data/mt_952ad96f.6def4d8440.png","n":645636},"d_mt_7e6eadd6":{"u":"data/mt_7e6eadd6.ff39171c13.png","n":358672},"d_mt_2ec66ee3":{"u":"data/mt_2ec66ee3.5383ac866e.png","n":114650},"d_nana":{"u":"data/nana.0941a3636c.html","n":181031},"d_maggie":{"u":"data/maggie.213f65e048.html","n":52057},"d_pocket":{"u":"data/pocket.8bb3b5c314.html","n":149606},"d_act2":{"u":"data/act2.5123d521b3.webp","n":30404},"d_skins":{"u":"data/skins.d267895b2a.webp","n":161846},"d_maca":{"u":"data/maca.7a2d89d35f.mp3","n":2026101}};
+const DFILES = {"d_geo":{"u":"data/geo.83d1ff14a6.bin","n":10977830,"k":"idxd"},"d_city":{"u":"data/city.c75f418071.webp","n":601794},"d_act":{"u":"data/act.3b6550cfe2.webp","n":894030},"d_mdl":{"u":"data/mdl.33f63c8acf.bin","n":795091,"gz":1},"d_mt_f20d8bf7":{"u":"data/mt_f20d8bf7.6757aa77d3.png","n":613503},"d_mt_952ad96f":{"u":"data/mt_952ad96f.6def4d8440.png","n":645636},"d_mt_7e6eadd6":{"u":"data/mt_7e6eadd6.ff39171c13.png","n":358672},"d_mt_2ec66ee3":{"u":"data/mt_2ec66ee3.5383ac866e.png","n":114650},"d_nana":{"u":"data/nana.0941a3636c.html","n":181031},"d_maggie":{"u":"data/maggie.213f65e048.html","n":52057},"d_pocket":{"u":"data/pocket.8bb3b5c314.html","n":149606},"d_act2":{"u":"data/act2.5123d521b3.webp","n":30404},"d_skins":{"u":"data/skins.d267895b2a.webp","n":161846},"d_maca":{"u":"data/maca.7a2d89d35f.mp3","n":2026101}};
 /* =====================================================================
    ZASCANDEALER (antes AgorCity) · motor WebGL2 con pipeline pixel art (port de Lago Saltarín)
    1) Escena 3D -> render target de baja resolución (Nearest, sin AA)
@@ -1225,7 +1225,8 @@ function genPlaza(x0, z0, x1, z1, bi, bj, name) {
   sidewalkDeco(x0, z0, x1, z1, 15, 1.3)
 }
 const rciv = () => ri(0, META.chars.findIndex(c => c.n === 'ken') - 1),   // los 60 vecinos (sin Ken, policías ni los personajes especiales del final)
-  rcop = () => META.chars.findIndex(c => c.n.startsWith('cop')) + ri(0, 2);
+  rcop = () => META.chars.findIndex(c => c.n.startsWith('cop')) + ri(0, 2),
+  rcopA = () => META.chars.findIndex(c => c.n === 'cop1a') + ri(0, 2);   // variante con el arma acomodada para la pose de apuntar
 function genBlock(x0, z0, x1, z1, bi, bj) {
   if (bi === 2 && bj === 5) return genStation(x0, z0, x1, z1);
   RECTS.length = 0; const dname = district(bi, bj);
@@ -1910,7 +1911,8 @@ function updWorld(dt, px, pz) {
     p.pose = 0;
     const t = w.pts[w.i], tx = t[0] - p.x, tz = t[1] - p.z, l = Math.hypot(tx, tz);
     if (l < .4) { w.i = (w.i + 1) % w.pts.length; if (rnd() < .4) w.wait = rr(2, 7); continue }
-    p.yaw += angD(Math.atan2(tx, tz), p.yaw) * Math.min(1, dt * 8); const wsp = w.zombie ? .55 : 1.25; p.x += tx / l * wsp * dt; p.z += tz / l * wsp * dt; p.ph += wsp * dt * 4.4; p.walk = Math.min(1, p.walk + dt * 4); p.y = groundYW(p.x, p.z)
+    const wsp = w.zombie ? .55 : 1.25, ex = tx / l, ez = tz / l, pu = clamp(pedPush(p, ex, ez), -1.2, 1.2), mx = ex - ez * pu, mz = ez + ex * pu, ml = Math.hypot(mx, mz);
+    p.yaw += angD(Math.atan2(mx, mz), p.yaw) * Math.min(1, dt * 8); p.x += mx / ml * wsp * dt; p.z += mz / ml * wsp * dt; p.ph += wsp * dt * 4.4; p.walk = Math.min(1, p.walk + dt * 4); p.y = groundYW(p.x, p.z)
   }
   // regalos
   if (PLAYER) for (let i = GIFTS.length - 1; i >= 0; i--) { const g = GIFTS[i]; if (!ACT.has(g)) { g.yaw += dt * 1.2; g.y = groundYW(g.x, g.z) + .1 + Math.sin(SIMT * 2 + i) * .08 }
@@ -2286,8 +2288,25 @@ function spawnPeds(n) {
 }
 function pedEnd(p) { return p.dir > 0 ? p.e.b : p.e.a }
 let PEDTICK = 0;
+// ---- que la gente no se atraviese: grilla de 2 m con todos los que están cerca de la cámara (peatones, jugador y gente quieta)
+const PGRID = new Map(); let PGF = 0;
+const pgK = (i, j) => i * 92821 + j;
+function pgBuild() {
+  if (++PGF > 900) { PGRID.clear(); PGF = 0 } else for (const a of PGRID.values()) a.length = 0;
+  const add = q => { if (Math.abs(q.x - CAM.tx) + Math.abs(q.z - CAM.tz) > 110) return; const k = pgK(Math.floor(q.x / 2), Math.floor(q.z / 2)); let a = PGRID.get(k); if (!a) PGRID.set(k, a = []); a.push(q) };
+  for (const p of PEDS) if (!p.hidden && !(p.down > 0)) add(p); for (const f of FISHERS) if (!f.hidden) add(f)
+}
+function pedAvoid(p, ex, ez, dt) { const push = pedPush(p, ex, ez); if (push) { const m = clamp(push, -1.5, 1.5) * dt * 5; p.ox -= ez * m; p.oz += ex * m } }
+function pedPush(p, ex, ez) {   // cuánto correrse de costado (para rodear) por quien tenga muy cerca, sobre todo adelante
+  const ci = Math.floor(p.x / 2), cj = Math.floor(p.z / 2), nx = -ez, nz = ex; let push = 0;
+  for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) { const a = PGRID.get(pgK(i, j)); if (!a) continue;
+    for (const q of a) { if (q === p) continue; const dx = q.x - p.x, dz = q.z - p.z, ahead = dx * ex + dz * ez, lat = dx * nx + dz * nz;
+      if (ahead < -.35 || ahead > 1.6 || Math.abs(lat) > .85) continue;
+      const f = (1 - Math.max(0, ahead) / 1.6) * (1 - Math.abs(lat) / .85), side = Math.abs(lat) > .04 ? -Math.sign(lat) : (p.hv < .5 ? 1 : -1); push += side * f } }
+  return push
+}
 function updPeds(dt0) {
-  PEDTICK = (PEDTICK + 1) & 3; let k = 0;
+  PEDTICK = (PEDTICK + 1) & 3; let k = 0; pgBuild();
   for (const p of PEDS) {
     if (p.hidden && !p.player) continue;
     let dt = dt0; k++;
@@ -2324,6 +2343,7 @@ function updPeds(dt0) {
       const px = a.x + ex * t - ez * off, pz = a.z + ez * t + ex * off; ty = Math.atan2(ex, ez);
       if (p.recov) { p.ox = p.x - px; p.oz = p.z - pz; p.recov = 0 }
       if (p.ox) { const q = Math.exp(-dt * 1.4); p.ox *= q; p.oz *= q; if (Math.abs(p.ox) + Math.abs(p.oz) < .02) p.ox = p.oz = 0 }
+      if (moving && dt === dt0) pedAvoid(p, ex, ez, dt);
       p.x = px + (p.ox || 0); p.z = pz + (p.oz || 0);
       if (p.pause > 0) ty = p.yaw
     }
@@ -2630,7 +2650,7 @@ function genStation(x0, z0, x1, z1) {
   for (const [x, z] of [[x0 + 3, bz0 - 12], [x1 - 3, bz0 - 12]]) { place('PD_barricade_sawhorse', x, 0, z, Math.PI / 2); addSolid(x, z, .8) }
   for (const [x, z] of [[bx0 - 2, bz1 + 1], [bx1 + 2, bz1 + 1], [bx0 - 2, bz0 - 14], [bx1 + 2, bz0 - 14]]) { place('lamp', x, 0, z, 0); LAMPS.push([x, z]) }
   // policías en la puerta y patrullando la manzana
-  for (const [x, z, yaw] of [[bx0 + 13, bz1 + 3.3, .3], [bx0 + 19, bz1 + 3.4, -.4], [bx1 + 1.5, bz0 - 5, Math.PI / 2]]) FISHERS.push({ x, z, y: 0, yaw, ch: rcop(), pose: 3 + CLP, cop: 1 });
+  for (const [x, z, yaw] of [[bx0 + 13, bz1 + 3.3, .3], [bx0 + 19, bz1 + 3.4, -.4], [bx1 + 1.5, bz0 - 5, Math.PI / 2]]) FISHERS.push({ x, z, y: 0, yaw, ch: rcopA(), pose: 3 + CLP, cop: 1 });
   FISHERS.push({ x: bx0 + 6, z: bz0 - 3.2, y: 0, yaw: Math.PI, ch: rcop(), pose: 3 + 5, cop: 1 });
   for (let k = 0; k < 2; k++) { const w = wped(x0 + 1, z0 + 1, k ? [[x0 - 1.5, z0 - 1.5], [x1 + 1.5, z0 - 1.5], [x1 + 1.5, z1 + 1.5], [x0 - 1.5, z1 + 1.5]] : [[x1 + 1.5, z1 + 1.5], [x0 - 1.5, z1 + 1.5], [x0 - 1.5, z0 - 1.5], [x1 + 1.5, z0 - 1.5]], 'fold'); w.ch = rcop(); w.cop = 1; WPEDS.push(w) }
 }
@@ -2652,7 +2672,7 @@ function newRoom(type, v, W, D, floorMat, wallMat) {
   t.quad([ox - 25, -.06, oz + D + 25], [ox + W + 25, -.06, oz + D + 25], [ox + W + 25, -.06, oz - 25], [ox - 25, -.06, oz - 25], MAT.P_Skid0);
   if (floorMat !== null) t.quad([ox, 0, oz + D], [ox + W, 0, oz + D], [ox + W, 0, oz], [ox, 0, oz], floorMat, [[0, D / 2], [W / 2, D / 2], [W / 2, 0], [0, 0]]);
   const wt = .25; for (const w of [[ox - wt, oz - wt, ox + W + wt, oz], [ox - wt, oz, ox, oz + D], [ox + W, oz, ox + W + wt, oz + D], [ox - wt, oz + D, ox + dx - 1.1, oz + D + wt], [ox + dx + 1.1, oz + D, ox + W + wt, oz + D + wt]]) { intWall(t, w[0], w[1], w[2], w[3], H, wallMat); addRectSolid(w) }
-  t.box(ox + dx - 1.1, 0, oz + D + .05, ox + dx + 1.1, .02, oz + D + 1.2, MAT.P_Red);
+  t.box(ox + dx - .8, 0, oz + D - .9, ox + dx + .8, .015, oz + D - .1, MAT.PD_int_fabric_burlap);
   t.done('int_' + id); placeAbs('int_' + id);
   R.P = (x, z) => [ox + x, oz + z]; return R
 }
@@ -2663,68 +2683,70 @@ function solidR(R, x0, z0, x1, z1) { addRectSolid([R.ox + Math.min(x0, x1), R.oz
 function solidC(R, x, z, r) { addSolid(R.ox + x, R.oz + z, r) }
 function staff(R, x, z, yaw, clip, cop) { FISHERS.push({ x: R.ox + x, z: R.oz + z, y: 0, yaw, ch: cop ? rcop() : rciv(), pose: 3 + clip, cop: cop ? 1 : 0 }) }
 function tableRound(R, x, z, n, r, tbl, chair, food) {
-  RS(R)(tbl, x, z, rr(0, .3)); solidC(R, x, z, r * .5);
+  const tr = /small/.test(tbl) ? .56 : 1.12; r = tr + .5; RS(R)(tbl, x, z, rr(0, .3)); solidC(R, x, z, tr + .1);
   for (let k = 0; k < n; k++) { const a = k / n * TAU + rr(0, .5), cx = x + Math.cos(a) * r, cz = z + Math.sin(a) * r; chairAt(R, chair, cx, cz, Math.atan2(x - cx, z - cz)); if (food && rnd() < .6) RS(R)(pick(food), x + Math.cos(a) * r * .45, z + Math.sin(a) * r * .45, rr(0, TAU), { y: .75 }) }
 }
-function counterRow(R, x, z, n, yaw, meshes, step = 1.5) { const ax = Math.cos(yaw), az = -Math.sin(yaw); for (let k = 0; k < n; k++) RS(R)(pick(meshes), x + ax * k * step, z + az * k * step, yaw); const x1 = x + ax * (n - 1) * step, z1 = z + az * (n - 1) * step; solidR(R, Math.min(x, x1) - .8, Math.min(z, z1) - .8, Math.max(x, x1) + .8, Math.max(z, z1) + .8) }
+function counterRow(R, x, z, n, yaw, meshes, step = 1.5) { let ax = Math.cos(yaw), az = -Math.sin(yaw); { const ex = x + ax * (n - 1) * step, ez = z + az * (n - 1) * step; if (ex < .7 || ex > R.W - .7 || ez < .7 || ez > R.D - .7) { ax = -ax; az = -az } } for (let k = 0; k < n; k++) RS(R)(pick(meshes), x + ax * k * step, z + az * k * step, yaw); const x1 = x + ax * (n - 1) * step, z1 = z + az * (n - 1) * step; solidR(R, Math.min(x, x1) - .8, Math.min(z, z1) - .8, Math.max(x, x1) + .8, Math.max(z, z1) + .8) }
 const FOOD = ['KR_food_burger', 'KR_food_dinner', 'KR_food_stew', 'KR_plate', 'KR_bowl', 'KR_ketchup'], COUNTER = ['KR_kitchencounter_straight_A', 'KR_kitchencounter_straight_B'], SHELF = ['KF_shelf_B_large_decorated', 'KF_shelf_A_big', 'KF_shelf_B_small_decorated'];
-const PLANTS = ['KF_cactus_medium_A', 'KF_cactus_small_A', 'N_Bush_Common', 'KF_lamp_standing'];
+function rack(R, n, x, z, yaw, two) { const S = RS(R); for (const y of [0, .62]) { S(n, x, z, yaw, { y }); if (two) S(n, x, z, yaw + Math.PI, { y }) } }
+const PLANTS = ['KF_cactus_medium_A', 'KF_cactus_small_A', 'KF_lamp_standing', 'KF_cabinet_small_decorated'];   // nada de arbustos adentro: eran de 2 m y se salían de la pared
 // ---- tipos
 const FURNISH = {
   bar(R) { const { W, D } = R, S = RS(R);
     const side = rnd() < .5; const cx = side ? W - 2 : 2, yaw = side ? -Math.PI / 2 : Math.PI / 2;
     counterRow(R, cx, 2, Math.floor((D - 5) / 1.5), yaw + Math.PI / 2 * 0, COUNTER); for (let z = 2.5; z < D - 3; z += 1.1) chairAt(R, 'KR_chair_stool', side ? cx - 1.6 : cx + 1.6, z, yaw);
     for (let k = 0; k < 6; k++) S(pick(['KR_jar_A_large', 'KR_jar_C_large', 'KR_jar_D_medium']), side ? W - .4 : .4, 2 + k * 1.2, 0, { y: .2 }); staff(R, side ? W - .8 : .8, D / 2, yaw, 17);
-    for (let x = side ? 3 : 6; x < (side ? W - 5 : W - 2); x += 4) for (let z = 3; z < D - 3; z += 4) tableRound(R, x, z, ri(2, 4), 1.1, pick(['KR_table_round_A_small_decorated', 'KR_table_round_B']), pick(['KR_chair_A', 'KR_chair_B']), FOOD);
-    for (let k = 0; k < 3; k++) S(pick(PLANTS), rr(1, W - 1), .6, 0); S('KF_pictureframe_large_A', W / 2, .2, 0, { y: 1 }) },
+    for (let x = side ? 3 : 6; x < (side ? W - 5.5 : W - 2); x += 4.5) for (let z = 3; z < D - 2.5; z += 4.5) tableRound(R, x, z, ri(2, 4), 1.1, pick(['KR_table_round_A_small_decorated', 'KR_table_round_B']), pick(['KR_chair_A', 'KR_chair_B']), FOOD);
+    for (const x of [W * .3, W * .55, W * .8]) S(pick(PLANTS), x, .6, 0); S('KF_pictureframe_large_A', W / 2, .2, 0, { y: 1 }) },
   cafe(R) { const { W, D } = R, S = RS(R);
     counterRow(R, 2, 1.2, Math.floor((W - 4) / 1.5), 0, COUNTER); S('PD_coffee_station', W - 1.5, .8, 0); staff(R, W / 2, 2.6, Math.PI, 33); 
-    for (let x = 2.5; x < W - 2; x += 3.2) for (let z = 5; z < D - 2.5; z += 3.2) { if (rnd() < .2) continue; RS(R)('KF_table_small', x, z, 0); solidC(R, x, z, .5); chairAt(R, pick(['KF_chair_A', 'KF_chair_B']), x - .9, z, Math.PI / 2); chairAt(R, pick(['KF_chair_A', 'KF_chair_C']), x + .9, z, -Math.PI / 2); if (rnd() < .6) S(pick(['KR_plate', 'KR_bowl']), x, z, 0, { y: .7 }) }
+    for (let x = 2.5; x < W - 2; x += 3.2) for (let z = 5; z < D - 2.5; z += 3.2) { if (rnd() < .2 || (x < 4 && z > D - 5.5)) continue; RS(R)('KF_table_small', x, z, 0); solidC(R, x, z, .5); chairAt(R, pick(['KF_chair_A', 'KF_chair_B']), x - .9, z, Math.PI / 2); chairAt(R, pick(['KF_chair_A', 'KF_chair_C']), x + .9, z, -Math.PI / 2); if (rnd() < .6) S(pick(['KR_plate', 'KR_bowl']), x, z, 0, { y: .7 }) }
     S('KF_couch_pillows', 1.5, D - 3, Math.PI / 2); solidR(R, .8, D - 4.5, 2.2, D - 1.5); seatAt(R, 1.5, D - 3.6, Math.PI / 2); seatAt(R, 1.5, D - 2.4, Math.PI / 2); S('KF_rug_oval_B', 3, D - 3, 0, { y: .01 }); for (let k = 0; k < 2; k++) S(pick(PLANTS), W - .8, 4 + k * 3, 0) },
   resto(R) { const { W, D } = R, S = RS(R);
     S('KR_wall_orderwindow_decorated', W / 2, 4.6, 0, { sy: .45 }); solidR(R, 0, 4.4, W, 4.8);
     counterRow(R, 1.5, .8, Math.floor((W - 3) / 1.5), 0, ['KR_stove_multi_countertop', 'KR_kitchencounter_straight_A', 'KR_oven', 'KR_stove_single_countertop', 'KR_kitchencounter_sink_backsplash']);
     S('KR_fridge_B', W - 1, 3, -Math.PI / 2); solidC(R, W - 1, 3, .7); S('KR_pot_large', 3, .8, 0, { y: .75 }); staff(R, 3, 2.3, Math.PI, 33); staff(R, W - 4, 2.3, Math.PI, 34);
     for (let x = 3; x < W - 2; x += 4.5) for (let z = 7.5; z < D - 2.5; z += 4) tableRound(R, x, z, 4, 1.25, pick(['KR_table_round_A', 'KR_table_round_A_decorated']), 'KR_chair_A', FOOD);
-    R.waiter = 1; S('KR_menu', W / 2 + 2, D - .4, 0); for (let k = 0; k < 2; k++) S('KR_pillar_A', k ? W - 1 : 1, D - 1, 0) },
+    R.waiter = 1; S('KR_menu', W / 2 + 2, D - .4, 0); for (let k = 0; k < 2; k++) S('KR_pillar_A', k ? W - .5 : .5, D - .5, 0, { sy: .48 }) },
   casa(R) { const { W, D } = R, S = RS(R), v = R.v, bx = rr(W * .35, W * .5);
     const t = PM(); t.box(R.ox + bx - .1, 0, R.oz, R.ox + bx + .1, 1.5, R.oz + D * .45, MAT.P_White); t.done('cdiv' + R.id); placeAbs('cdiv' + R.id); solidR(R, bx - .1, 0, bx + .1, D * .45);
     // dormitorio
-    S(v % 2 ? 'KF_bed_double_B' : 'KF_bed_double_A', bx / 2, 1.7, 0); solidR(R, bx / 2 - 1.2, .4, bx / 2 + 1.2, 3); S('KF_lamp_table', bx / 2 + 1.6, .5, 0); S(pick(['KF_rug_oval_A', 'KF_rug_rectangle_B']), bx / 2, 3.6, 0, { y: .01 }); if (v > 1) { S('KF_bed_single_B', .9, D * .45 - 1.5, Math.PI / 2); solidR(R, .3, D * .45 - 2.7, 1.5, D * .45 - .3) }
+    S(v % 2 ? 'KF_bed_double_B' : 'KF_bed_double_A', bx / 2, 1.7, 0); solidR(R, bx / 2 - 1.2, .4, bx / 2 + 1.2, 3); S('KF_lamp_table', bx / 2 + 1.6, .5, 0); S(pick(['KF_rug_oval_A', 'KF_rug_rectangle_B']), bx / 2, 3.6, 0, { y: .01 }); if (v > 1) { S('KF_bed_single_B', 1.3, D * .45 - 1.5, Math.PI / 2); solidR(R, .2, D * .45 - 2.1, 2.4, D * .45 - .9) }
     // living
     S('KF_couch_pillows', bx + (W - bx) / 2, 1.1, 0); solidR(R, bx + (W - bx) / 2 - 1.2, .4, bx + (W - bx) / 2 + 1.2, 1.8); const s1 = seatAt(R, bx + (W - bx) / 2 - .5, 1.1, 0), s2 = seatAt(R, bx + (W - bx) / 2 + .5, 1.1, 0);
     S('KF_table_low', bx + (W - bx) / 2, 2.8, 0); solidC(R, bx + (W - bx) / 2, 2.8, .6); S(pick(['KF_rug_rectangle_stripes_A', 'KF_rug_rectangle_A']), bx + (W - bx) / 2, 2.8, 0, { y: .01 });
     S('KF_cabinet_medium_decorated', bx + (W - bx) / 2, 4.6, Math.PI); solidC(R, bx + (W - bx) / 2, 4.6, .6); chairAt(R, pick(['KF_armchair', 'KF_armchair_pillows']), W - 1, 2.8, -Math.PI / 2); solidC(R, W - 1, 2.8, .5);
     S(pick(SHELF), W - .4, D * .6, -Math.PI / 2); solidR(R, W - .8, D * .6 - 1, W, D * .6 + 1); S('KF_lamp_standing', W - .6, .6, 0); S(pick(['KF_pictureframe_large_A', 'KF_pictureframe_medium']), bx + 1.5, .2, 0, { y: 1 });
     // cocina y comedor
-    counterRow(R, 1.2, D - .9, ri(2, 3), Math.PI, ['KR_kitchencounter_straight_A_backsplash', 'KR_stove_multi_countertop', 'KR_kitchencounter_sink_backsplash']); S('KR_fridge_A_decorated', 4.9, D - .9, Math.PI); solidC(R, 4.9, D - .9, .6);
+    { const dx = Math.round(W / 2), nk = Math.max(1, Math.min(3, Math.floor((dx - 1.3 - .75 - 2.45) / 1.5) + 1)); S('KR_fridge_A_decorated', .95, D - .9, Math.PI); solidR(R, .2, D - 1.7, 1.7, D);
+      for (let k = 0; k < nk; k++) S(pick(['KR_kitchencounter_straight_A_backsplash', 'KR_stove_multi_countertop', 'KR_kitchencounter_sink_backsplash']), 2.45 + k * 1.5, D - .9, Math.PI); solidR(R, 1.7, D - 1.7, 2.45 + (nk - .5) * 1.5, D) }
     const tx = rr(2.5, bx), tz = D - 4; RS(R)('KF_table_medium', tx, tz, 0); solidC(R, tx, tz, .9); for (const [a, b] of [[-1.2, 0], [1.2, 0], [0, -1.1], [0, 1.1]]) chairAt(R, 'KF_chair_A_wood', tx + a, tz + b, Math.atan2(-a, -b)); if (rnd() < .7) S(pick(FOOD), tx, tz, 0, { y: .75 });
     // habitantes
     if (rnd() < .8) { s1.occ = 'npc'; staff(R, s1.x - R.ox, s1.z - R.oz, 0, rnd() < .5 ? 4 : 6) } if (rnd() < .5) { s2.occ = 'npc'; staff(R, s2.x - R.ox, s2.z - R.oz, 0, 6) }
     if (rnd() < .7) staff(R, 2.5, D - 2.2, Math.PI, 33); if (rnd() < .4) staff(R, bx + 1.5, D * .55, rr(0, TAU), 18) },
   almacen(R) { const { W, D } = R, S = RS(R);
-    for (let z = 2.2; z < D - 3.5; z += 2.8) { for (let x = 1.5; x < W - 5; x += 1.6) S(pick(SHELF), x, z, 0); solidR(R, .8, z - .45, W - 5.5, z + .45); R.spots.push([R.ox + W / 2 - 2, R.oz + z + 1.1, Math.PI]) }
-    for (let z = 1; z < D - 3; z += .9) S(pick(['KR_crate_buns', 'KR_crate_tomatoes', 'KR_crate_potatoes', 'KR_crate_carrots', 'KR_crate_lettuce', 'KR_crate_onions', 'KR_crate_cheese']), W - .8, z, -Math.PI / 2);
+    for (let z = 2.2; z < D - 3.5; z += 2.8) { for (let x = 1.5; x < W - 5; x += 1.6) rack(R, pick(['KF_shelf_B_large_decorated', 'KF_shelf_B_large_decorated', 'KF_shelf_A_big']), x, z, 0, 1); solidR(R, .8, z - .45, W - 5.5, z + .45); R.spots.push([R.ox + W / 2 - 2, R.oz + z + 1.1, Math.PI]) }
+    for (let z = 1.2; z < D - 3; z += 1.55) S(pick(['KR_crate_buns', 'KR_crate_tomatoes', 'KR_crate_potatoes', 'KR_crate_carrots', 'KR_crate_lettuce', 'KR_crate_onions', 'KR_crate_cheese']), W - .8, z, -Math.PI / 2);
     solidR(R, W - 1.4, .5, W, D - 3); R.spots.push([R.ox + W - 2.2, R.oz + D / 2, -Math.PI / 2]);
     counterRow(R, W - 5, D - 2.2, 2, Math.PI, COUNTER); for (let k = 0; k < 3; k++) S(pick(['KR_jar_A_large', 'KR_jar_B_medium', 'KR_ketchup', 'KR_mustard']), W - 5.4 + k * .7, D - 2.2, 0, { y: .75 });
     staff(R, W - 4.3, D - 3.4, 0, 17) },
   kiosco(R) { const { W, D } = R, S = RS(R);
-    for (let x = 1; x < W - 1; x += 1.6) S(pick(SHELF), x, .5, 0); solidR(R, .3, 0, W - .3, 1);
+    for (let x = 1; x < W - 1; x += 1.6) rack(R, pick(SHELF), x, .1, 0); solidR(R, .3, 0, W - .3, 1);
     counterRow(R, 1.5, 2.6, 2, 0, COUNTER); for (let k = 0; k < 4; k++) S(pick(['KR_jar_C_large', 'KR_jar_D_medium', 'KR_ketchup', 'KF_book_single']), 1.2 + k * .6, 2.6, 0, { y: .75 }); staff(R, 2.2, 1.5, 0, 18);
     R.spots.push([R.ox + 2.5, R.oz + 3.8, Math.PI], [R.ox + W - 1.5, R.oz + D - 2, rr(0, TAU)]) },
   libreria(R) { const { W, D } = R, S = RS(R);
-    for (let x = 1; x < W - 1; x += 1.6) S(pick(['KF_shelf_B_large_decorated', 'KF_shelf_A_big']), x, .5, 0); solidR(R, .3, 0, W - .3, 1);
-    for (let z = 3; z < D - 5; z += 2.6) { for (let x = 1.5; x < W / 2; x += 1.6) S('KF_shelf_B_large_decorated', x, z, 0); solidR(R, 1, z - .4, W / 2 + .2, z + .4); R.spots.push([R.ox + W / 4, R.oz + z + 1, Math.PI]) }
+    for (let x = 1; x < W - 1; x += 1.6) rack(R, 'KF_shelf_B_large_decorated', x, .1, 0); solidR(R, .3, 0, W - .3, 1);
+    for (let z = 3; z < D - 5; z += 2.6) { for (let x = 1.5; x < W / 2; x += 1.6) rack(R, 'KF_shelf_B_large_decorated', x, z, 0, 1); solidR(R, .7, z - .45, W / 2 + .1, z + .45); R.spots.push([R.ox + W / 4, R.oz + z + 1, Math.PI]) }
     for (const z of [3.5, 7]) { RS(R)('KF_table_medium_long', W * .75, z, 0); solidR(R, W * .75 - 1.6, z - .7, W * .75 + 1.6, z + .7); for (const a of [-1, 0, 1]) { chairAt(R, 'KF_chair_B_wood', W * .75 + a, z - 1.1, 0); chairAt(R, 'KF_chair_B_wood', W * .75 + a, z + 1.1, Math.PI) } S('KF_book_set', W * .75, z, 0, { y: .75 }); S('KF_lamp_table', W * .75 + 1.2, z, 0, { y: .75 }) }
     chairAt(R, 'KF_armchair_pillows', 1.5, D - 2.5, Math.PI / 2); chairAt(R, 'KF_armchair', 1.5, D - 4.5, Math.PI / 2); S('KF_rug_oval_A', 2.5, D - 3.5, 0, { y: .01 });
     counterRow(R, W - 2.5, D - 2.5, 1, -Math.PI / 2, COUNTER); staff(R, W - 1.4, D - 2.5, -Math.PI / 2, 17) },
   oficina(R) { const { W, D } = R, S = RS(R);
     for (let x = 4; x < W - 3; x += 5) for (let z = 3; z < D - 4; z += 4) { S(rnd() < .5 ? 'PD_desk_pair_bullpen' : 'PD_desk_detective', x, z, 0); solidR(R, x - 1.4, z - .8, x + 1.4, z + .8); for (const sg of [-1, 1]) { const s = chairAt(R, 'PD_chair_swivel_wood', x + .7 * sg, z + 1.25, Math.PI); if (rnd() < .7) { s.occ = 'npc'; staff(R, s.x - R.ox, s.z - R.oz, Math.PI, rnd() < .5 ? 4 : 6) } } }
     S('PD_filing_bank_4', W - .8, 2.5, -Math.PI / 2); solidR(R, W - 1.4, .8, W, 4.4); S('PD_water_cooler', W - .7, D - 2.5, -Math.PI / 2); solidC(R, W - .7, D - 2.5, .4); S('PD_coffee_station', 1, D - 3, Math.PI / 2); solidC(R, 1, D - 3, .7);
-    S('PD_clock_wall', W / 2, .2, 0); S('PD_wall_map_city', W / 2 - 4, .3, 0); staff(R, 2.5, D - 3, Math.PI / 2, 18); for (let k = 0; k < 3; k++) S(pick(PLANTS), rr(1, W - 1), D - 1.2, 0) },
+    S('PD_clock_wall', W / 2, .2, 0); S('PD_wall_map_city', W / 2 - 4, .3, 0); staff(R, 2.5, D - 3, Math.PI / 2, 18); for (const x of [1.2, W * .3, W - 1.2]) S(pick(PLANTS), x, D - 1.2, 0) },
   banco(R) { const { W, D } = R, S = RS(R);
     for (let k = 0; k < 3; k++) { S('PD_reception_counter', 4 + k * 5, 3, 0); solidR(R, 2 + k * 5, 2.3, 6 + k * 5, 3.7); staff(R, 4 + k * 5, 1.8, 0, 17) }
-    S('PD_records_counter', W - 2, 6, -Math.PI / 2); for (const x of [3, 6, W - 7, W - 4]) { RS(R)('PD_lobby_bench', x, D - 2.5, Math.PI); solidR(R, x - 1.2, D - 3, x + 1.2, D - 2); seatAt(R, x - .5, D - 2.6, Math.PI); seatAt(R, x + .5, D - 2.6, Math.PI) }
+    S('PD_filing_bank_4', W - .8, 6, -Math.PI / 2); solidR(R, W - 1.4, 4.2, W, 7.8); for (const x of [3, 6, W - 7, W - 4]) { RS(R)('PD_lobby_bench', x, D - 2.5, Math.PI); solidR(R, x - 1.2, D - 3, x + 1.2, D - 2); seatAt(R, x - .5, D - 2.6, Math.PI); seatAt(R, x + .5, D - 2.6, Math.PI) }
     for (let k = 0; k < 3; k++) R.spots.push([R.ox + 4 + k * 5, R.oz + 4.6, Math.PI]); S('PD_clock_wall', W / 2, .2, 0); S('PD_memorial_wall', .2, D / 2, Math.PI / 2); for (let k = 0; k < 2; k++) S('KF_cactus_medium_A', k ? W - 1 : 1, D - 1, 0) },
   hotel(R) { const { W, D } = R, S = RS(R);
     S('PD_reception_counter', W / 2, 2.5, 0); solidR(R, W / 2 - 2, 1.8, W / 2 + 2, 3.2); staff(R, W / 2, 1.3, 0, 17); S('PD_lobby_directory_board', W / 2 + 4, .3, 0); S('PD_clock_wall', W / 2, .2, 0);
@@ -2743,7 +2765,7 @@ function buildPolicia() {
   S('PD_investigation_board', 13.5, .3, 0); S('PD_wall_map_city', 18, .3, 0); S('PD_filing_bank_4', 22.5, 2, -Math.PI / 2); solidR(R, 21.8, .2, 23.8, 4); S('PD_coffee_station', 22.8, 6.5, -Math.PI / 2); solidC(R, 22.8, 6.5, .7); staff(R, 21.6, 6.4, Math.PI / 2, 5, 1);
   S('PD_clock_wall', 15, .2, 0); S('PD_vending_snack', 9, 16.8, Math.PI); solidC(R, 9, 16.8, .6);
   for (const z of [1, 5]) { S('PD_cell_front_bars_4m', 7.8, z, -Math.PI / 2, { sy: .62 }); solidR(R, 7.7, z, 8, z + 4); S('PD_cell_bunk', 1.2, z + 2, Math.PI / 2); solidR(R, .3, z + 1.2, 2, z + 2.8); S('PD_cell_toilet_sink', .5, z + .5, Math.PI / 2) }
-  { const t = PM(); t.box(ox, 0, oz + 4.9, ox + 7.9, 1.5, oz + 5.1, MAT.P_White); t.box(ox, 0, oz + 8.9, ox + 7.9, 1.5, oz + 9.1, MAT.P_White); t.box(ox + 7.9, 0, oz + 10.5, ox + 8.1, 1.5, oz + 18, MAT.P_Wood); t.done('celdas'); placeAbs('celdas'); solidR(R, 0, 4.9, 7.9, 5.1); solidR(R, 0, 8.9, 7.9, 9.1); solidR(R, 7.9, 10.5, 8.1, 15.5) }
+  { const t = PM(); t.box(ox, 0, oz + 4.9, ox + 7.9, 1.5, oz + 5.1, MAT.P_White); t.box(ox, 0, oz + 8.9, ox + 7.9, 1.5, oz + 9.1, MAT.P_White); t.box(ox + 7.9, 0, oz + 10.5, ox + 8.1, 1.5, oz + 11.2, MAT.P_Wood); t.box(ox + 7.9, 0, oz + 13, ox + 8.1, 1.5, oz + 18, MAT.P_Wood); t.done('celdas'); placeAbs('celdas'); solidR(R, 0, 4.9, 7.9, 5.1); solidR(R, 0, 8.9, 7.9, 9.1); solidR(R, 7.85, 10.4, 8.15, 11.2); solidR(R, 7.85, 13, 8.15, 18) }
   staff(R, 1.2, 3, Math.PI / 2, 4); staff(R, 4, 7, Math.PI / 2, 36);
   S('PD_armory_gun_rack', 3, 9.4, 0); S('PD_locker_bank', 6.5, 9.4, 0); solidR(R, .5, 9.1, 8, 10);
   S('PD_chief_desk', 4, 14, 0); solidR(R, 2.8, 13.3, 5.2, 14.7); const sc = chairAt(R, 'PD_chair_swivel_wood', 4, 12.8, 0); sc.occ = 'npc'; staff(R, 4, 12.85, 0, 4, 1); S('PD_chief_bookcase', .3, 14, Math.PI / 2); S('PD_trophy_case', 2, 17.7, Math.PI);
@@ -2753,8 +2775,9 @@ function genInteriors() {
   buildPolicia();
   for (const ty in ROOMT) { if (ty === 'policia') continue; const T = ROOMT[ty]; for (let v = 0; v < T.n; v++) {
     const W = Math.round(rr(T.W[0], T.W[1])), D = Math.round(rr(T.D[0], T.D[1]));
-    const fm = { bar: [MAT.P_Wood, MAT.P_Tile, MAT.P_Wood], cafe: [MAT.P_Tile, MAT.P_Wood], resto: [MAT.P_Tile, MAT.P_Wood], casa: [MAT.P_Wood, MAT.P_Tile, MAT.P_Wood, MAT.P_Card], almacen: [MAT.P_Tile, MAT.MI_Concrete], kiosco: [MAT.P_Tile], libreria: [MAT.P_Wood], oficina: [MAT.MI_Concrete, MAT.P_Wood], banco: [MAT.P_StoneMDP], hotel: [MAT.P_Red] }[ty][v % 10] || MAT.P_Wood;
-    const wm = pick([MAT.P_White, MAT.P_Card, MAT.P_Hedge, MAT.P_StoneMDP, MAT.P_Wood]);
+    // pisos y paredes con las texturas del pack de la comisaría (antes era todo naranja liso)
+    const M = n => MAT['PD_' + n], fm = { bar: [M('pd_floor_wood'), M('int_wood_dark'), M('pd_floor_tile')], cafe: [M('pd_floor_tile'), M('int_wood_light')], resto: [M('pd_terrazzo'), M('pd_floor_wood')], casa: [M('pd_floor_wood'), M('int_wood_light'), M('int_wood_dark'), M('pd_floor_wood')], almacen: [M('pd_concrete'), M('pd_floor_tile')], kiosco: [M('pd_floor_tile')], libreria: [M('int_wood_dark')], oficina: [M('int_linoleum_green'), M('pd_floor_wood')], banco: [M('pd_terrazzo')], hotel: [M('pd_floor_wood')] }[ty][v % 10] || M('pd_floor_wood');
+    const wm = { bar: [M('pd_brick'), M('pd_wall_hall'), M('pd_brick')], cafe: [M('pd_structure_plaster_cream'), M('pd_wall_tile')], resto: [M('pd_wall_hall'), M('pd_structure_plaster_cream')], casa: [M('pd_structure_plaster_cream'), M('pd_wall_office'), MAT.P_White, M('pd_wall_hall')], almacen: [M('pd_brick'), M('pd_wall_office')], kiosco: [M('pd_wall_tile')], libreria: [M('pd_wall_office')], oficina: [M('pd_wall_office'), MAT.P_White], banco: [M('pd_structure_marble_cream')], hotel: [M('pd_wall_hall')] }[ty][v % 10] || MAT.P_White;
     const R = newRoom(ty, v, W, D, fm, wm); FURNISH[ty](R);
     // clientes / visitantes que entran y salen
     for (let k = 0; k < (T.cust || 0); k++) { const p = mkPed({ fixed: 1, x: R.door[0], z: R.door[1], y: 0, yaw: Math.PI, ch: rciv(), ph: 0, walk: 0, hidden: 1, intp: 1 }); R.ipeds.push({ p, st: 'out', t: rr(0, 6) }) }
