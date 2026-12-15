@@ -576,6 +576,7 @@ void main(){
  if(tl>0.){float c2=cos(tl),s2=sin(tl);float zz=p.z*c2-p.y*s2;p.y=p.z*s2+p.y*c2+.12*s2;p.z=zz;float nz=n.z*c2-n.y*s2;n.y=n.z*s2+n.y*c2;n.z=nz;}
  p=ry(p*sc,iA.w)+iA.xyz;n=ry(n,iA.w);layer=iB.z;tint=vec3(1.18);
 #elif defined(CAR)
+ if(iB.y!=0.||iB.z!=0.){p.y-=.45;float cr=cos(iB.y),sr=sin(iB.y);p=vec3(p.x*cr-p.y*sr,p.x*sr+p.y*cr,p.z);n=vec3(n.x*cr-n.y*sr,n.x*sr+n.y*cr,n.z);float cq=cos(iB.z),sq=sin(iB.z);p=vec3(p.x,p.y*cq-p.z*sq,p.y*sq+p.z*cq);n=vec3(n.x,n.y*cq-n.z*sq,n.y*sq+n.z*cq);p.y+=.45;}
  p=ry(p,iA.w)+iA.xyz;n=ry(n,iA.w);layer=iB.x;tint=vec3(1);
 #elif defined(BLD)
  vFade=iA.y*100.;
@@ -1635,7 +1636,7 @@ function animal(n, x, z, kind, box) {
 // ---- sangre que se extiende debajo de los cuerpos (y desaparece si te alejás)
 const BLOOD = [], SKIDS = [];
 function skidStep(c, dt) {
-  if (!(DRV.slip > .18 && Math.abs(DRV.sp) > 3.5) || c.boat) { c._sk = null; return }
+  if (!((DRV.slip > .18 || DRV.lock) && Math.abs(DRV.sp) > 3.5) || c.boat) { c._sk = null; return }
   const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw), md = META.cars[c.mi], w = (md.wid || 1.7) * .38, rb = -c.len * .32;
   const pts = [-1, 1].map(s => [c.x + hx * rb + hz * w * s, c.z + hz * rb - hx * w * s]);
   if (c._sk && Math.hypot(pts[0][0] - c._sk[0][0], pts[0][1] - c._sk[0][1]) < .45) return;
@@ -3287,7 +3288,7 @@ function gatherActors() {
   clrLists(LS.cS, nC); clrLists(LS.cV, nC); clrLists(LS.hS, nH); clrLists(LS.hV, nH); clrLists(LS.pS, nP); clrLists(LS.pV, nP);
   clsCars(CARS, LS.cS, LS.cV); clsCarsP(PARKED, LS.cS, LS.cV); clsCarsH(HWY, LS.cS, LS.cV); clsPeds(LS.hS, LS.hV); clsProps(LS.pS, LS.pV)
 }
-function emitCars(cl, gc) { const n = META.cars.length; for (let i = 0; i < n; i++) { const o = IC, l = cl[i]; for (let k = 0; k < l.length; k++) { const c = l[k]; pushInst(c.x, c.y === undefined ? -.15 : c.y, c.z, c.yaw, c.layer, 0, 0, 0) } gSet(gc, i, o, IC - o) } gc.length = n }
+function emitCars(cl, gc) { const n = META.cars.length; for (let i = 0; i < n; i++) { const o = IC, l = cl[i]; for (let k = 0; k < l.length; k++) { const c = l[k]; pushInst(c.x, c.y === undefined ? -.15 : c.y, c.z, c.yaw, c.layer, c === DRV.car ? DRV.rl || 0 : 0, c === DRV.car ? DRV.pt || 0 : 0, 0) } gSet(gc, i, o, IC - o) } gc.length = n }
 function emitPeds(hl, gh) { const n = META.chars.length; for (let i = 0; i < n; i++) { const o = IC, m = META.chars[i], l = hl[i]; for (let k = 0; k < l.length; k++) { const p = l[k], a = pedAnim(p), ay = a[0], tl = a[1]; pushInst(p.x, (p.y || 0) + (p.spc > .5 ? (p.spc - .5) * .5 : 0), p.z, p.yaw, p.ph, ay, m.layer, (p.hv < .3 ? 3.1 : 1.1) + 4 * Math.round(tl * 100)) } gSet(gh, i, o, IC - o) } gh.length = n }
 function emitProps(pl, gp) { const n = PTYPES.length; for (let i = 0; i < n; i++) { const o = IC, t = PTYPES[i], l = pl[i]; for (let k = 0; k < l.length; k++) { const q = l[k]; pushInst(q.x, q.y, q.z, q.yaw, q.fy, q.tl, t.lift, 0) } gSet(gp, i, o, IC - o) } gp.length = n }
 function emitActors(cl, hl, pl, gc, gh, gp) { emitCars(cl, gc); emitPeds(hl, gh); emitProps(pl, gp) }
@@ -4029,7 +4030,7 @@ function carHit(x, z, r, skip) {   // autos del tránsito y estacionados como do
   } return false
 }
 function blocked(x, z, r = .3, skip = null) { return offMap(x, z) || solidHit(x, z, r) || carHit(x, z, r, skip) }
-const DRV = { car: null, sp: 0, steer: 0 };
+const DRV = { car: null, sp: 0, steer: 0, rl: 0, pt: 0, rlv: 0, ptv: 0, lock: false };
 // ---- física simple de objetos: empujar, volcar, rodar por el piso
 const ACT = new Set();
 function hitProps(x, z, r, vx, vz, power) {   // devuelve true si choca con algo fijo/pesado
@@ -4116,6 +4117,54 @@ function propBlock(x, z, r) {   // objetos fijos (bolardos, hidrantes) y pesados
   for (const q of PROPS) { const T = PTYPES[q.t]; if (q === DRV.car || q.boat || T.decal) continue; if (T.m < 1e6 && T.m * 1.2 <= 3.5 * Math.abs(DRV.sp) + .2) continue; const dx = q.x - x, dz = q.z - z; if (Math.abs(dx) < 2 && Math.abs(dz) < 2 && Math.hypot(dx, dz) < r + T.r) return true }
   return false
 }
+// ================================================================ CONDUCCIÓN: cada auto con su personalidad (peso, potencia, frenos, agarre, dirección, suspensión)
+// vmax m/s · acc m/s² · brake m/s² · rev: velocidad máx. marcha atrás · lock: giro máx. del volante (rad) · vs: velocidad a la que el volante se "endurece"
+// srate: qué tan rápido gira el volante (rad/s) · mu: agarre lateral (g) · align: cuánto sigue el auto a la trompa (menos = derrapa más)
+// hbAlign: agarre con freno de mano · drift: tendencia a cruzar la cola con acelerador · scrub: cuánto frena derrapar · roll/pitch: cuánto se inclina la carrocería
+const CARPF = {
+  base:    { vmax: 31, acc: 5.8, brake: 10, rev: 7, lock: .62, vs: 11, srate: 1.9, mu: 1.0, align: 8, hbAlign: 1.3, drift: .2, scrub: .8, roll: 1, pitch: 1 },
+  Car:     { n: 'Sedán' },
+  Car2:    { n: 'Sedán grande', vmax: 32, acc: 5.5, mu: .98, roll: 1.05 },
+  Car3:    { n: 'Compacto', vmax: 29, acc: 5.6, lock: .68, srate: 2.2, mu: .98, roll: 1.1, align: 8.5 },
+  Car4:    { n: 'SUV', vmax: 30, acc: 5.4, brake: 9, lock: .55, srate: 1.7, mu: .88, align: 7, drift: .15, roll: 1.7, pitch: 1.3 },
+  Car5:    { n: 'Sedán largo', vmax: 34, acc: 6.8, brake: 9, lock: .55, srate: 1.7, mu: .92, align: 7, hbAlign: 1.0, drift: .5, roll: 1.25, pitch: 1.2 },
+  Car5_Police: { n: 'Patrullero', vmax: 37, acc: 7.8, brake: 11, lock: .57, srate: 1.9, mu: 1.05, align: 8, drift: .35, roll: .9 },
+  Car5_Taxi:   { n: 'Taxi', vmax: 32, acc: 6, brake: 9, lock: .56, srate: 1.75, mu: .93, align: 7.2, drift: .3, roll: 1.2, pitch: 1.15 },
+  Car6:    { n: 'Deportivo', vmax: 38, acc: 8.5, brake: 12, lock: .58, vs: 12, srate: 2.3, mu: 1.15, align: 9, hbAlign: 1.1, drift: .45, scrub: .6, roll: .55, pitch: .7 },
+  Car7:    { n: 'Utilitario', vmax: 29, acc: 4.8, brake: 8.5, lock: .6, srate: 1.7, mu: .85, align: 6.5, drift: .1, roll: 1.9, pitch: 1.4 },
+  Car8:    { n: 'Furgón', vmax: 27, acc: 4.1, brake: 7.5, lock: .52, srate: 1.5, mu: .8, align: 6, drift: .08, scrub: 1, roll: 2.2, pitch: 1.6 }
+};
+const CARPF_C = [];
+function carProf(c) { const i = c.mi | 0; return CARPF_C[i] || (CARPF_C[i] = Object.assign({}, CARPF.base, CARPF[(META.cars[i] || {}).n] || {})) }
+function carPhysics(c, dt, th, st, hb) {
+  const P = carProf(c), dmg = c.dmg || 0, tb = (keys.ShiftLeft || keys.ShiftRight) && th > 0;
+  const vmax = P.vmax * (tb ? 1.35 : 1) * (1 - dmg * .35), acc = P.acc * (tb ? 1.45 : 1) * (1 - dmg * .4);
+  if (DRV.vaCar !== c) { DRV.vaCar = c; DRV.va = c.yaw; DRV.rl = DRV.pt = DRV.rlv = DRV.ptv = 0; DRV.steer = 0 }
+  let v = DRV.sp, a = 0;
+  // motor y frenos: la potencia se va apagando cerca de la velocidad máxima; S frena y recién parado da marcha atrás
+  if (th > 0) a = v < -.5 ? P.brake : acc * th * Math.max(0, 1 - Math.pow(Math.max(0, v) / vmax, 3.2));
+  else if (th < 0) a = v > .5 ? -P.brake * -th : (v > -P.rev ? -acc * .55 * -th : 0);
+  else a = -Math.sign(v) * Math.min(Math.abs(v) / dt, 1.1 + Math.abs(v) * .035);   // freno motor y aire
+  if (hb) a -= Math.sign(v) * Math.min(Math.abs(v) / dt, P.brake * .5);
+  if (v > vmax && th >= 0) a = Math.min(a, -2.5);
+  const v0 = v; v += a * dt; if (th === 0 && Math.sign(v) !== Math.sign(v0)) v = 0;
+  // dirección: a más velocidad, menos ángulo (no pega volantazos) y el volante tarda en llegar
+  const lock = P.lock / (1 + Math.abs(v) / P.vs), tgt = st * lock, rate = st ? P.srate : P.srate * 1.7;
+  DRV.steer += clamp(tgt - DRV.steer, -rate * dt, rate * dt);
+  // modelo de bicicleta: el giro depende de la distancia entre ejes y nunca supera lo que aguantan las cubiertas
+  const L = c.len * .6; let r = v * Math.tan(DRV.steer) / L;
+  const rmax = P.mu * 1.3 * 9.8 / Math.max(3, Math.abs(v)) * (hb ? 1.9 : 1) * (1 - dmg * .2); if (Math.abs(r) > rmax) r = Math.sign(r) * rmax;
+  const ny = c.yaw + r * dt;
+  // derrape: el auto avanza hacia donde va su peso, no hacia donde apunta la trompa, hasta que las cubiertas lo enderezan
+  let g = P.align; if (hb && Math.abs(v) > 4) g = P.hbAlign; else if (th > 0 && Math.abs(r) >= rmax * .95 && Math.abs(v) > 8) g *= 1 - P.drift * .65;
+  DRV.va += angD(ny, DRV.va) * Math.min(1, dt * g); DRV.slip = Math.abs(angD(ny, DRV.va));
+  v *= 1 - Math.min(.5, dt * DRV.slip * P.scrub);
+  DRV.lock = (hb && Math.abs(v) > 6) || (th < 0 && v > 14);   // marcas de frenada
+  // peso: se inclina en las curvas y cabecea al acelerar o frenar (resorte con amortiguación)
+  const rlM = .04 + .045 * P.roll, rlT = clamp(v * r * P.roll * .0075, -rlM, rlM), ptT = clamp(-a * P.pitch * .006, -.07, .07);
+  DRV.rlv += ((rlT - DRV.rl) * 60 - DRV.rlv * 9) * dt; DRV.rl += DRV.rlv * dt; DRV.ptv += ((ptT - DRV.pt) * 70 - DRV.ptv * 10) * dt; DRV.pt += DRV.ptv * dt;
+  DRV.sp = v; return ny
+}
 function updDrive(dt) {
   const c = DRV.car, k = keys; let th = 0, st = 0, boat = !!c.boat;
   if (CAM.mode !== 2) { th = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0); st = (k.KeyA || k.ArrowLeft ? 1 : 0) - (k.KeyD || k.ArrowRight ? 1 : 0) }
@@ -4128,15 +4177,17 @@ function updDrive(dt) {
     const dx = PIN.tx - c.x, dz = PIN.tz - c.z, d = Math.hypot(dx, dz); if (d < 2.5) PIN.tx = null; else { th = d > 8 ? 1 : .4; st = clamp(angD(Math.atan2(dx, dz), c.yaw) * 2, -1, 1) }
   }
   if (TDRV.l || TDRV.r || TDRV.g || TDRV.b) { st = (TDRV.l ? 1 : 0) - (TDRV.r ? 1 : 0); th = (TDRV.g ? 1 : 0) - (TDRV.b ? 1 : 0) }
-  const hb = k.Space;
-  const tb = !boat && (keys.ShiftLeft || keys.ShiftRight) && th > 0, vmx = boat ? 0 : tb ? 40 : 27;
-  if (th > 0) DRV.sp += (DRV.sp < 0 ? 14 : (tb ? 22 : 13) * (1 - Math.max(0, DRV.sp) / (vmx + 6))) * th * dt; else if (th < 0) DRV.sp -= (DRV.sp > 0 ? 12 : 4) * dt; else DRV.sp -= Math.sign(DRV.sp) * Math.min(Math.abs(DRV.sp), 3 * dt);
-  if (hb) DRV.sp -= Math.sign(DRV.sp) * Math.min(Math.abs(DRV.sp), (Math.abs(DRV.sp) > 4 ? 4.5 : 14) * dt);
-  if (DRV.vaCar !== c) { DRV.vaCar = c; DRV.va = c.yaw }
-  if (!boat && DRV.sp > vmx) DRV.sp = Math.max(vmx, DRV.sp - 6 * dt); DRV.sp = clamp(DRV.sp, boat ? -3 : -5, boat ? (c.kind === 'bote' ? 7 : 15) : 40); DRV.steer += clamp(st - DRV.steer, -dt * (st ? 6.5 : 8), dt * (st ? 6.5 : 8));
-  const yr = DRV.sp / 2.5 * Math.tan(DRV.steer * .6) / (1 + Math.abs(DRV.sp) * .03) * (hb && !boat ? 1.7 : 1); const ny = c.yaw + yr * dt;
-  const grip = boat ? 2.5 : hb && Math.abs(DRV.sp) > 4 ? 1.7 : 9; DRV.va += angD(ny, DRV.va) * Math.min(1, dt * grip); DRV.slip = Math.abs(angD(ny, DRV.va));
-  if (DRV.slip > .35) DRV.sp *= 1 - Math.min(.5, dt * .5);
+  const hb = k.Space; let ny;
+  if (boat) {   // los botes siguen igual
+    const tb = false, vmx = 0;
+    if (th > 0) DRV.sp += (DRV.sp < 0 ? 14 : 13 * (1 - Math.max(0, DRV.sp) / (vmx + 6))) * th * dt; else if (th < 0) DRV.sp -= (DRV.sp > 0 ? 12 : 4) * dt; else DRV.sp -= Math.sign(DRV.sp) * Math.min(Math.abs(DRV.sp), 3 * dt);
+    if (hb) DRV.sp -= Math.sign(DRV.sp) * Math.min(Math.abs(DRV.sp), (Math.abs(DRV.sp) > 4 ? 4.5 : 14) * dt);
+    if (DRV.vaCar !== c) { DRV.vaCar = c; DRV.va = c.yaw }
+    DRV.sp = clamp(DRV.sp, -3, c.kind === 'bote' ? 7 : 15); DRV.steer += clamp(st - DRV.steer, -dt * (st ? 6.5 : 8), dt * (st ? 6.5 : 8));
+    const yr = DRV.sp / 2.5 * Math.tan(DRV.steer * .6) / (1 + Math.abs(DRV.sp) * .03); ny = c.yaw + yr * dt;
+    DRV.va += angD(ny, DRV.va) * Math.min(1, dt * 2.5); DRV.slip = Math.abs(angD(ny, DRV.va));
+    if (DRV.slip > .35) DRV.sp *= 1 - Math.min(.5, dt * .5);
+  } else ny = carPhysics(c, dt, th, st, hb);
   const nx = c.x + Math.sin(DRV.va) * DRV.sp * dt, nz = c.z + Math.cos(DRV.va) * DRV.sp * dt, hx = Math.sin(ny), hz = Math.cos(ny), q = c.len * .3;
   const hitAt = (x, z, yw) => { const ax = Math.sin(yw), az = Math.cos(yw); return [1, -1, 0].some(sg => { const px = x + ax * q * sg, pz = z + az * q * sg; if (boat) return !waterFor(c, px, pz) || offMapW(px, pz) || boatHit(px, pz, c); return offMap(px, pz) || solidHit(px, pz, .8) || carHit(px, pz, .15, c) || propBlock(px, pz, .8) }) };
   // resolución de choques: avanzar si está libre; si ya estaba trabado, dejarlo salir; si no, deslizar por un eje o solo girar
@@ -4152,7 +4203,7 @@ function updDrive(dt) {
   const pHit = !boat && [1, -1, 0].some(sg => hitProps(nx + hx * q * sg, nz + hz * q * sg, .95, cvx, cvz, 3.5));
   if (!boat) for (const o of PEDS) { if (o.down > 0 || o.player) continue; const ddx = o.x - nx, ddz = o.z - nz; if (Math.abs(ddx) > 3.5 || Math.abs(ddz) > 3.5) continue;
     const ah = ddx * hx + ddz * hz, lat = Math.abs(ddx * hz - ddz * hx); if (Math.abs(ah) < c.len / 2 + .3 && lat < 1.2 && Math.abs(DRV.sp) > 1.5) { const fast = Math.abs(DRV.sp) > 6.5; netKnockPed(o, cvx * .85 + (ddx * hz - ddz * hx > 0 ? hz : -hz) * 2, cvz * .85 - (ddx * hz - ddz * hx > 0 ? hx : -hx) * 2, 1); ubEvent('ped', o); if (fast) { o.dead = 1; o.bt = 0 } DRV.sp *= .9 } }
-  if (hit) { ubEvent('crash', Math.abs(DRV.sp)); DRV.sp *= -.3; if (Math.abs(DRV.sp) < .3) DRV.sp = 0 } else { c.x = fx; c.z = fz; c.yaw = fy; if (pHit) DRV.sp *= .8 }
+  if (hit) { ubEvent('crash', Math.abs(DRV.sp)); if (!boat && Math.abs(DRV.sp) > 7) { const d0 = c.dmg || 0; c.dmg = Math.min(1, d0 + (Math.abs(DRV.sp) - 7) / 45); if (d0 < .45 && c.dmg >= .45) toast('Motor dañado: el auto anda más lento') } DRV.sp *= -.3; if (Math.abs(DRV.sp) < .3) DRV.sp = 0 } else { c.x = fx; c.z = fz; c.yaw = fy; if (pHit) DRV.sp *= .8 }
   c.v = Math.abs(DRV.sp); if (boat) { c.y = c.wy + Math.sin(SIMT * 2.2) * .07; c.tl = -clamp(DRV.sp * .006, 0, .06) + Math.sin(SIMT * 1.7) * .02; c.fy = 0 } else c.y = groundY(c.x, c.z); PLAYER.x = c.x; PLAYER.z = c.z; PLAYER.y = boat ? c.y : groundY(c.x, c.z)
 }
 function updPlayer(dt) {
