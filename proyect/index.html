@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#3d5a35">
 <title>Zascandealer</title>
+<meta name="claude:search" content="Prototipo de juego en pixel art 3D: un humano low poly blanco camina, corre, salta y se agacha sobre un terreno gris con rejilla, con cámara inclinada que se gira y hace zoom. Tiene luz de tres tonos, sombras duras y un panel con decenas de animaciones para probar. Parecido a un GTA clásico visto desde arriba.">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #aecbe6; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, sans-serif }
   #cv { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block }
@@ -29,7 +30,7 @@
 <button id="abtn">Animaciones (T)</button>
 <div id="apanel" hidden><input id="afind" placeholder="Buscar animación…"><div id="alist"></div></div>
 <div id="astat"></div>
-<div id="hint">WASD / flechas: caminar · Shift: correr · Espacio: saltar · C: agacharse · T: animaciones · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cámara por defecto</div>
+<div id="hint">WASD / flechas: moverse (siempre corre) · Espacio o clic derecho: saltar · Correr contra un borde bajo (o saltar contra uno alto): trepar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · T: animaciones · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar vista (tercera persona / arriba)</div>
 <div id="msg">Tu navegador no soporta WebGL2.</div>
 <script>
 'use strict';
@@ -42,7 +43,7 @@
 //   - sombra dinámica de actores: shadow map ortográfico alrededor de la cámara,
 //     con snapping al texel, polygon offset y comparación por hardware (sampler2DShadow)
 //  Animaciones: Universal Animation Library 1 y 2 de Quaternius (CC0), adaptadas a las
-//  proporciones de tu humano. Los datos están en models/ual_anim.bin.
+//  proporciones de tu humano. Los datos están en models/ual_anim.json.
 // =====================================================================
 const $ = id => document.getElementById(id);
 const cv = $('cv');
@@ -69,25 +70,25 @@ const LV = 22;                              // niveles de color (cuantización r
 // Mismo shader para el suelo y el humano. El humano se deforma con 20 huesos (uSkin = 1).
 const VS_COMMON = `#version 300 es
 precision highp float;
-in vec3 aP; in vec3 aN; in float aB;
+in vec3 aP; in vec3 aN; in float aB; in vec3 aC;
 uniform mat4 uVP; uniform mat4 uM; uniform float uSkin; uniform mat4 uB[20];
-out vec3 vN; out vec3 vW;
+out vec3 vN; out vec3 vW; out vec3 vC;
 void main(){
-  vec3 p = aP, n = aN;
+  vec3 p = aP, n = aN; vC = aC;
   if (uSkin > .5) { mat4 B = uB[int(aB + .5)]; p = (B * vec4(p, 1.)).xyz; n = mat3(B) * n; }
   vec4 w = uM * vec4(p, 1.); vW = w.xyz; vN = mat3(uM) * n; gl_Position = uVP * w;
 }`;
 // iluminación del viejo: 3 tonos duros + sombra dinámica (sampler2DShadow)
 const FS_LIT = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
-in vec3 vN; in vec3 vW;
+in vec3 vN; in vec3 vW; in vec3 vC;
 uniform sampler2DShadow uShD; uniform mat4 uLD; uniform vec4 uShB;
-uniform vec3 uSun, uSunC, uAmb, uF, uCol; uniform float uGrid, uLv;
+uniform vec3 uSun, uSunC, uAmb, uF, uCol, uEye, uFogC; uniform float uGrid, uLv; uniform vec4 uFog;
 out vec4 o;
 float shd(sampler2DShadow s, mat4 M, vec3 w, float b){ vec4 q = M * vec4(w, 1.); vec3 u = q.xyz * .5 + .5;
   if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. || u.z > 1.) return 1.; return texture(s, vec3(u.xy, u.z - b)); }
 void main(){
-  vec3 base = uCol;
+  vec3 base = uCol * vC;
   if (uGrid > .5) {   // rejilla muy suave cada 5 m para tener referencia al moverse
     vec2 g = abs(fract(vW.xz / 5. + .5) - .5) * 5.;
     base *= 1. - .09 * (1. - step(.07, min(g.x, g.y)));
@@ -96,6 +97,7 @@ void main(){
   float d = dot(n, uSun); float g = d < -.3333 ? .235 : d < .3333 ? .647 : 1.;
   float sh = shd(uShD, uLD, vW + n * uShB.z, uShB.w);
   vec3 c = base * (uAmb + uSunC * g * sh);
+  if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); f = floor(f * 6. + .5) / 6.; c = mix(c, uFogC, f); }   // niebla en bandas (viejo)
   c = floor(clamp(c, 0., 1.) * uLv + .5) / uLv;
   o = vec4(c, 1.);
 }`;
@@ -104,14 +106,14 @@ precision highp float; void main(){}`;
 function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s }
 function mkProg(vs, fs) {
   const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
-  gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aB'); gl.linkProgram(p);
+  gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aB'); gl.bindAttribLocation(p, 3, 'aC'); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name) }
   return { p, u }
 }
 const PLIT = mkProg(VS_COMMON, FS_LIT), PDEP = mkProg(VS_COMMON, FS_DEP);
-gl.vertexAttrib1f(2, 0);
+gl.vertexAttrib1f(2, 0); gl.vertexAttrib3f(3, 1, 1, 1);
 
 // ---------------------------------------------------------------- sombras (sistema del viejo: mapa dinámico para actores)
 function shadowMap(size) {
@@ -175,14 +177,15 @@ const HMESH = {"p":[0.181,0.9561,-0.0,0.1673,1.0413,-0.0,0.1673,1.0413,0.071,0.1
 const HUM = mkVAO(HMESH.p, HMESH.n, HMESH.b, null);
 const HCOL = [1, 1, 1];   // completamente blanco
 
-// ---------------------------------------------------------------- animaciones (models/ual_anim.bin)
+// ---------------------------------------------------------------- animaciones (models/ual_anim.json, binario en base64)
 // Cabecera JSON: huesos, padres, articulaciones de TU modelo y lista de clips.
 // Por cuadro: 20 cuaterniones (rotación del hueso respecto de tu pose) + desplazamiento de la pelvis, en Int16.
 const AN = { ok: false, H: null, D: null, by: {}, nb: 20 };
 const NB = 20, QA = new Float32Array(NB * 4), QB = new Float32Array(NB * 4), QO = new Float32Array(NB * 4), QF = new Float32Array(NB * 4), QT = new Float32Array(NB * 4);
 const PA = new Float32Array(3), PB = new Float32Array(3), PO = new Float32Array(3), PF = new Float32Array(3), PT = new Float32Array(3);
 const BONEM = new Float32Array(NB * 16);
-fetch('models/ual_anim.bin').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer() }).then(buf => {
+fetch('models/ual_anim.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(j => {
+  const bin = atob(j.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); const buf = u8.buffer;
   const hl = new DataView(buf).getUint32(0, true);
   AN.H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)).trim());
   AN.D = new Int16Array(buf, 4 + hl);
@@ -222,14 +225,10 @@ function blend(qa, pa, qb, pb, w, qo, po) {
 // LOCO: quieto / caminar / correr (y agachado). Las fases de caminar y correr van sincronizadas
 // y la velocidad de reproducción sigue a la velocidad real para que los pies no patinen.
 const AS = {
-  st: 'loco', t: 0, ph: 0, idleT: 0, cr: 0,           // estado, tiempo del estado, fase de paso, tiempo idle, peso agachado
-  act: null, actLoop: false,                           // animación elegida en el panel
+  key: '', ph: 0, idleT: 0, cr: 0, ik: 0, hip: 0,     // ik: peso de los pies procedurales, hip: bajada de cadera                     // clave de la pose actual, fase de paso, tiempo idle, peso agachado
   fade: 1, fadeDur: .2, has: false                     // fundido desde la última pose
 };
 const STRIDE = { walk: 1.30, sprint: 5.50, crouch: 1.50 };   // metros por ciclo (medidos en las versiones con root motion)
-function setState(st, fadeDur) {
-  if (AS.has) { QF.set(QO); PF.set(PO); AS.fade = 0; AS.fadeDur = fadeDur } AS.st = st; AS.t = 0
-}
 function locoPose(dt, q, p) {
   const C = AN.by, sp = Math.hypot(PL.vx, PL.vz), cr = AS.cr;
   const strd = (STRIDE.walk + (STRIDE.sprint - STRIDE.walk) * PL.run) * (1 - cr) + STRIDE.crouch * cr;
@@ -248,60 +247,132 @@ function locoPose(dt, q, p) {
     blend(q, p, QA, PA, cr, q, p);
   }
 }
+// Qué pose corresponde al estado actual del jugador. Cada estado de la máquina (ver "máquina de estados del jugador")
+// dice qué clip se ve; cuando la clave cambia se hace un fundido corto desde la pose anterior.
+// Qué pose corresponde al estado del jugador; cuando cambia, fundido corto desde la pose anterior.
+const FADE = { loco: .2, jumpS: .08, jumpL: .25, land: .06, act: .2, climb: .1, roll: .08 };
+function poseSpec() {
+  const C = AN.by, t = PS.t;
+  switch (PS.s) {
+    case 'air': return PS.jumped && t * 1.6 < C.Jump_Start.dur * .55 ? ['jumpS', C.Jump_Start, t * 1.6, false] : ['jumpL', C.Jump_Loop, t, true];
+    case 'land': return ['land', C.Jump_Land, t * 1.4, false];
+    case 'climb': return ['climb', C.ClimbUp_1m, t * C.ClimbUp_1m.dur / CLIMB_T, false];
+    case 'roll': return ['roll', C.Roll, t * C.Roll.dur / ROLL_T, false];
+    case 'action': return ['act:' + PS.clip, C[PS.clip], t, C[PS.clip].loop];
+    default: return ['loco'];
+  }
+}
 function updAnim(dt) {
   if (!AN.ok) return false;
-  const C = AN.by, moving = Math.hypot(PL.vx, PL.vz) > .05;
-  AS.cr += ((PL.crouch && !PL.air ? 1 : 0) - AS.cr) * Math.min(1, dt * 8);
-  AS.t += dt;
-  // transiciones
-  if (PL.jumped) { PL.jumped = false; AS.act = null; setState('jumpStart', .08) }
-  if (AS.st === 'jumpStart' && AS.t * 1.6 > C.Jump_Start.dur * .55) setState('jumpLoop', .25);
-  if ((AS.st === 'jumpStart' || AS.st === 'jumpLoop') && !PL.air) setState('land', .06);
-  if (AS.st === 'land' && (AS.t * 1.4 > C.Jump_Land.dur * .7 || (moving && AS.t > .15))) setState('loco', .25);
-  if (AS.st === 'loco' && PL.air && PL.vy < -2) setState('jumpLoop', .2);   // cayendo sin haber saltado
-  if (AS.st === 'action') {
-    const c = C[AS.act];
-    if (moving || PL.air || (!AS.actLoop && AS.t >= c.dur)) { AS.act = null; setState(PL.air ? 'jumpLoop' : 'loco', .25) }
+  AS.cr += ((PL.crouch && PS.s === 'ground' ? 1 : 0) - AS.cr) * Math.min(1, dt * 8);
+  AS.ik += ((PS.s === 'ground' || PS.s === 'land' || PS.s === 'action' ? 1 : 0) - AS.ik) * Math.min(1, dt * 10);
+  const sp = poseSpec(), key = sp[0];
+  if (key !== AS.key) {
+    if (AS.has) { QF.set(QO); PF.set(PO); AS.fade = 0; AS.fadeDur = FADE[key.split(':')[0]] || .15 }
+    AS.key = key; if (key !== 'loco') AS.ph = 0
   }
-  // pose del estado
-  switch (AS.st) {
-    case 'loco': locoPose(dt, QO, PO); break;
-    case 'jumpStart': sample(C.Jump_Start, AS.t * 1.6, false, QO, PO); break;
-    case 'jumpLoop': sample(C.Jump_Loop, AS.t, true, QO, PO); break;
-    case 'land': sample(C.Jump_Land, AS.t * 1.4, false, QO, PO); break;
-    case 'action': sample(C[AS.act], AS.t, AS.actLoop, QO, PO); break;
-  }
-  if (AS.st !== 'loco') { AS.ph = 0 }
-  // fundido desde la pose anterior
+  if (key === 'loco') locoPose(dt, QO, PO); else sample(sp[1], sp[2], sp[3], QO, PO);
   if (AS.fade < 1) { AS.fade = Math.min(1, AS.fade + dt / AS.fadeDur); blend(QF, PF, QO, PO, AS.fade * AS.fade * (3 - 2 * AS.fade), QO, PO) }
   AS.has = true;
   return true
 }
-function playAction(name) {
-  if (!AN.ok || PL.air) return;
-  const c = AN.by[name]; if (!c) return;
-  AS.act = name; AS.actLoop = c.loop; setState('action', .2); markPanel();
+function playAction(name) {   // panel: solo desde el suelo
+  if (!AN.ok || PS.s !== 'ground' || !AN.by[name]) return;
+  go('action', { clip: name }); markPanel();
 }
 // matrices de huesos: articulación animada · rotación · (−articulación en tu pose)
 const JA = new Float32Array(NB * 3);
+// cinemática directa: posición animada de cada articulación (en el espacio del personaje)
+function fk() {
+  const J = AN.H.joints, par = AN.H.par;
+  for (let b = 0; b < NB; b++) {
+    const j = J[b], pb = par[b];
+    if (pb < 0) { JA[0] = j[0] + PO[0]; JA[1] = j[1] + PO[1]; JA[2] = j[2] + PO[2]; continue }
+    const jp = J[pb], dx = j[0] - jp[0], dy = j[1] - jp[1], dz = j[2] - jp[2], k = pb * 4;
+    const px = QO[k], py = QO[k + 1], pz = QO[k + 2], pw = QO[k + 3];
+    const tx = 2 * (py * dz - pz * dy), ty = 2 * (pz * dx - px * dz), tz = 2 * (px * dy - py * dx);
+    JA[b * 3] = JA[pb * 3] + dx + pw * tx + (py * tz - pz * ty); JA[b * 3 + 1] = JA[pb * 3 + 1] + dy + pw * ty + (pz * tx - px * tz); JA[b * 3 + 2] = JA[pb * 3 + 2] + dz + pw * tz + (px * ty - py * tx);
+  }
+}
+// ---- IK de 2 huesos (pierna o brazo): lleva la punta a un punto sin cambiar la orientación del pie / mano
+const qm = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const qrot = (q, v) => { const tx = 2 * (q[1] * v[2] - q[2] * v[1]), ty = 2 * (q[2] * v[0] - q[0] * v[2]), tz = 2 * (q[0] * v[1] - q[1] * v[0]); return [v[0] + q[3] * tx + (q[1] * tz - q[2] * ty), v[1] + q[3] * ty + (q[2] * tx - q[0] * tz), v[2] + q[3] * tz + (q[0] * ty - q[1] * tx)] };
+function qFrom(a, b) {
+  const la = Math.hypot(...a), lb = Math.hypot(...b); if (la < 1e-6 || lb < 1e-6) return [0, 0, 0, 1];
+  const ax = a[0] / la, ay = a[1] / la, az = a[2] / la, bx = b[0] / lb, by = b[1] / lb, bz = b[2] / lb, d = ax * bx + ay * by + az * bz;
+  if (d > .99999) return [0, 0, 0, 1];
+  const q = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx, 1 + d], l = Math.hypot(...q); return q.map(v => v / l)
+}
+const getQ = b => [QO[b * 4], QO[b * 4 + 1], QO[b * 4 + 2], QO[b * 4 + 3]], setQ = (b, q) => { QO[b * 4] = q[0]; QO[b * 4 + 1] = q[1]; QO[b * 4 + 2] = q[2]; QO[b * 4 + 3] = q[3] };
+const vJ = b => [JA[b * 3], JA[b * 3 + 1], JA[b * 3 + 2]];
+function solve2([th, ca, fo], T) {
+  const H = vJ(th), K = vJ(ca), A = vJ(fo);
+  const l1 = Math.hypot(K[0] - H[0], K[1] - H[1], K[2] - H[2]), l2 = Math.hypot(A[0] - K[0], A[1] - K[1], A[2] - K[2]);
+  const v = [T[0] - H[0], T[1] - H[1], T[2] - H[2]], lv = Math.hypot(...v) || 1, vn = v.map(x => x / lv), d = clamp(lv, Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3);
+  const hk = [K[0] - H[0], K[1] - H[1], K[2] - H[2]], pr = hk[0] * vn[0] + hk[1] * vn[1] + hk[2] * vn[2];
+  let bn = [hk[0] - vn[0] * pr, hk[1] - vn[1] * pr, hk[2] - vn[2] * pr]; const lb = Math.hypot(...bn);
+  bn = lb > 1e-5 ? bn.map(x => x / lb) : [0, 0, 1];   // la rodilla / el codo dobla hacia donde ya apuntaba
+  const a = (l1 * l1 + d * d - l2 * l2) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  const K2 = [H[0] + vn[0] * a + bn[0] * h, H[1] + vn[1] * a + bn[1] * h, H[2] + vn[2] * a + bn[2] * h], A2 = [H[0] + vn[0] * d, H[1] + vn[1] * d, H[2] + vn[2] * d];
+  const q1 = qFrom(hk, [K2[0] - H[0], K2[1] - H[1], K2[2] - H[2]]);
+  const q2 = qFrom(qrot(q1, [A[0] - K[0], A[1] - K[1], A[2] - K[2]]), [A2[0] - K2[0], A2[1] - K2[1], A2[2] - K2[2]]);
+  setQ(th, qm(q1, getQ(th))); setQ(ca, qm(q2, qm(q1, getQ(ca))));
+  JA[ca * 3] = K2[0]; JA[ca * 3 + 1] = K2[1]; JA[ca * 3 + 2] = K2[2]; JA[fo * 3] = A2[0]; JA[fo * 3 + 1] = A2[1]; JA[fo * 3 + 2] = A2[2];
+}
+// ---- pies: cada uno se apoya en el piso real que tiene abajo; la cadera baja lo necesario (escaleras, bordes)
+const LEGS = [[14, 15, 16], [17, 18, 19]];
+function footIK() {
+  const p = PL, base = p.ry, c = Math.cos(p.yaw), s = Math.sin(p.yaw), J = AN.H.joints, g = [0, 0], w = [0, 0];
+  for (let k = 0; k < 2; k++) {
+    const f = LEGS[k][2], mx = JA[f * 3], my = JA[f * 3 + 1], mz = JA[f * 3 + 2];
+    const gy = topAt(p.x + c * mx + s * mz, p.z - s * mx + c * mz, base + .7) - base;
+    if (gy < -.7) continue;
+    g[k] = gy; w[k] = clamp(1 - (my - J[f][1]) / .3, 0, 1) * AS.ik;   // pie apoyado = 1, pie en el aire = 0
+  }
+  const drop = Math.max(-.5, Math.min(0, g[0] * w[0], g[1] * w[1]));
+  AS.hip += (drop - AS.hip) * Math.min(1, lastDt * 12);
+  if (Math.abs(AS.hip) > 1e-3) { PO[1] += AS.hip; fk() }
+  for (let k = 0; k < 2; k++) {
+    const f = LEGS[k][2], cur = JA[f * 3 + 1];
+    let ty = cur - AS.hip + g[k] * w[k];
+    if (w[k] > 0 || g[k] > 0) ty = Math.max(ty, g[k] + J[f][1] * .9);   // nunca adentro del piso
+    if (Math.abs(ty - cur) > 1e-3) solve2(LEGS[k], [JA[f * 3], ty, JA[f * 3 + 2]]);
+  }
+}
+// ---- manos al trepar: la izquierda se apoya en el borde (cuadros 5–10 de ClimbUp_1m); ninguna mano entra en el bloque
+const ARMS = [[7, 8, 9], [11, 12, 13]];
+let HTIP = null;   // punta de los dedos respecto de la muñeca (sale de la malla)
+const plantW = f => f < 3 ? 0 : f < 5 ? (f - 3) / 2 : f <= 10 ? 1 : f < 12 ? 1 - (f - 10) / 2 : 0;
+function climbHands() {
+  if (!HTIP) { const J = AN.H.joints; HTIP = [9, 13].map(hb => { let b = null; for (let i = 0; i < HMESH.b.length; i++) if (HMESH.b[i] === hb && (!b || HMESH.p[i * 3 + 1] < b[1])) b = [HMESH.p[i * 3], HMESH.p[i * 3 + 1], HMESH.p[i * 3 + 2]]; return [b[0] - J[hb][0], b[1] - J[hb][1], b[2] - J[hb][2]] }) }
+  const p = PL, C = PS, c = Math.cos(p.yaw), s = Math.sin(p.yaw), f = Math.min(1, C.t / CLIMB_T) * 20, ledge = C.y1 - p.y;
+  const toW = (mx, mz) => [p.x + c * mx + s * mz, p.z - s * mx + c * mz], toM = (wx, wz) => { const dx = wx - p.x, dz = wz - p.z; return [c * dx - s * dz, s * dx + c * dz] };
+  C.hold = C.hold || [null, null];
+  for (let k = 0; k < 2; k++) {
+    const hb = ARMS[k][2], r = qrot(getQ(hb), HTIP[k]), tip = [JA[hb * 3] + r[0], JA[hb * 3 + 1] + r[1], JA[hb * 3 + 2] + r[2]];
+    const [wx, wz] = toW(tip[0], tip[2]), over = Math.abs(topAt(wx, wz, C.y1 + .3) - C.y1) < .05;
+    let T = tip.slice(); const w = k === 0 ? plantW(f) : 0;
+    if (w > 0) {   // mano apoyada: punta de los dedos fija sobre el borde, en el mismo punto del mundo aunque el cuerpo avance
+      if (!C.hold[k]) C.hold[k] = [wx, wz];
+      const [hx, hz] = toM(C.hold[k][0], C.hold[k][1]);
+      T = [tip[0] + (hx - tip[0]) * w, tip[1] + (ledge - tip[1]) * w, tip[2] + (hz - tip[2]) * w];
+    }
+    if (over && T[1] < ledge) T[1] = ledge;
+    const dx = T[0] - tip[0], dy = T[1] - tip[1], dz = T[2] - tip[2];
+    if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 1e-3) solve2(ARMS[k], [JA[hb * 3] + dx, JA[hb * 3 + 1] + dy, JA[hb * 3 + 2] + dz]);
+  }
+}
 function boneMats() {
-  const H = AN.H, J = H.joints, par = H.par;
+  fk();
+  if (AS.ik > .01) footIK(); else AS.hip *= .8;
+  if (PS.s === 'climb') climbHands();
+  const J = AN.H.joints;
   for (let b = 0; b < NB; b++) {
     const i = b * 4, x = QO[i], y = QO[i + 1], z = QO[i + 2], w = QO[i + 3];
     const r00 = 1 - 2 * (y * y + z * z), r01 = 2 * (x * y - z * w), r02 = 2 * (x * z + y * w);
     const r10 = 2 * (x * y + z * w), r11 = 1 - 2 * (x * x + z * z), r12 = 2 * (y * z - x * w);
     const r20 = 2 * (x * z - y * w), r21 = 2 * (y * z + x * w), r22 = 1 - 2 * (x * x + y * y);
-    const j = J[b], pb = par[b];
-    let ax, ay, az;
-    if (pb < 0) { ax = j[0] + PO[0]; ay = j[1] + PO[1]; az = j[2] + PO[2] }
-    else {   // posición = articulación del padre animada + rotación del padre · (hueso en tu pose)
-      const jp = J[pb], dx = j[0] - jp[0], dy = j[1] - jp[1], dz = j[2] - jp[2], k = pb * 4;
-      const px = QO[k], py = QO[k + 1], pz = QO[k + 2], pw = QO[k + 3];
-      const tx = 2 * (py * dz - pz * dy), ty = 2 * (pz * dx - px * dz), tz = 2 * (px * dy - py * dx);
-      ax = JA[pb * 3] + dx + pw * tx + (py * tz - pz * ty); ay = JA[pb * 3 + 1] + dy + pw * ty + (pz * tx - px * tz); az = JA[pb * 3 + 2] + dz + pw * tz + (px * ty - py * tx);
-    }
-    JA[b * 3] = ax; JA[b * 3 + 1] = ay; JA[b * 3 + 2] = az;
-    const m = b * 16;
+    const j = J[b], ax = JA[b * 3], ay = JA[b * 3 + 1], az = JA[b * 3 + 2], m = b * 16;
     BONEM[m] = r00; BONEM[m + 1] = r10; BONEM[m + 2] = r20; BONEM[m + 3] = 0;
     BONEM[m + 4] = r01; BONEM[m + 5] = r11; BONEM[m + 6] = r21; BONEM[m + 7] = 0;
     BONEM[m + 8] = r02; BONEM[m + 9] = r12; BONEM[m + 10] = r22; BONEM[m + 11] = 0;
@@ -324,19 +395,21 @@ function buildPanel() {
   $('afind').oninput = e => { const q = e.target.value.toLowerCase(); for (const b of L.children) b.hidden = !b.dataset.n.toLowerCase().replace(/_/g, ' ').includes(q) };
   $('afind').onkeydown = e => e.stopPropagation();
 }
-function markPanel() { for (const b of $('alist').children) b.classList.toggle('on', b.dataset.n === AS.act) }
+function markPanel() { for (const b of $('alist').children) b.classList.toggle('on', PS.s === 'action' && b.dataset.n === PS.clip) }
 function togglePanel() { const p = $('apanel'); p.hidden = !p.hidden; if (!p.hidden && LOCK()) document.exitPointerLock() }
 $('abtn').onclick = e => { e.stopPropagation(); togglePanel() };
 
 // ---------------------------------------------------------------- estado
 const keys = {};
-const PL = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, air: false, run: 0, walk: 0, crouch: false, jumped: false };
-const CAM = { tx: 0, tz: 0, yaw: -1.05, pitch: DEFCAM.pitch, vh: DEFCAM.vh, yawV: 0, lx: 0, lz: 0, ty: 0 };
-const CAMS = { F: [0, 0, -1], hw: 1, hh: 1 };
+const PL = { x: 0, y: 0, z: 0, ry: 0, yaw: 0, vx: 0, vz: 0, vy: 0, air: false, run: 0, walk: 0, crouch: false, fwd: 0 };   // el estado (suelo, salto, etc.) vive en PS
+const CAM = { mode: 3, tx: 0, tz: 0, yaw: Math.PI, pitch: DEFCAM.pitch, vh: DEFCAM.vh, yawV: 0, lx: 0, lz: 0, ty: 0 };
+const CAMS = { F: [0, 0, -1], hw: 1, hh: 1, eye: [0, 0, 0], persp: false };
 const JOY = { id: null, x: 0, y: 0, ox: 0, oy: 0 };
 const TJ = { on: false };
+const MJ = { on: false };   // clic derecho = saltar (algunos teclados no mandan Espacio con Shift izquierdo + D)
 let SW = 1, SH = 1, bufW = 2, bufH = 2, pxs = 1, VP = new Float32Array(16), lockFailed = false;
 let jumpHeld = false;
+let JQ = false;   // salto pedido (no se pierde aunque el toque dure menos de un cuadro)     // salto pedido: no se pierde aunque el toque dure menos de un cuadro (no hace falta mantenerlo)
 
 // ---------------------------------------------------------------- tamaño: render a baja resolución, escalado sin suavizar
 function fit() {
@@ -348,12 +421,50 @@ function fit() {
 }
 addEventListener('resize', fit); fit();
 
-// ---------------------------------------------------------------- cámara (ortográfica, igual que el viejo)
+// ---------------------------------------------------------------- cámara en tercera persona (estilo GTA, basada en cam3 del viejo)
+// Sigue al jugador desde atrás en perspectiva. Es "inteligente":
+//  - el objetivo y la distancia se suavizan (no da tirones al saltar o frenar)
+//  - al avanzar, se acomoda sola detrás del jugador, más rápido cuanto más rápido va
+//  - si movés la cámara a mano, respeta tu ángulo un rato antes de volver a acomodarse
+//  - se aleja un poco y abre el lente con la velocidad
+//  - nunca baja del piso
+const C3 = { tp: .3, d: 4.8, t: null, fov: 52 * Math.PI / 180, z: 1, dragT: 0 };
+function perspM(ty, asp, n, f) { const o = new Float32Array(16), k = 1 / ty; o[0] = k / asp; o[5] = k; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o }
+function cam3(dt) {
+  const p = PL, sp = Math.hypot(p.vx, p.vz);
+  const tg = [p.x, p.y + 1.6, p.z];
+  if (!C3.t) C3.t = tg.slice();
+  const q = 1 - Math.exp(-dt * 10); C3.t[0] += (tg[0] - C3.t[0]) * q; C3.t[2] += (tg[2] - C3.t[2]) * q;
+  C3.t[1] += (tg[1] - C3.t[1]) * (1 - Math.exp(-dt * (p.air ? 3 : 8)));   // en el salto sube más suave
+  // se acomoda detrás del jugador mientras avanza (salvo que la hayas movido hace poco)
+  C3.dragT = Math.max(0, C3.dragT - dt);
+  if (!dragging && !C3.dragT && sp > .5 && p.fwd > 0) {
+    const want = p.yaw + Math.PI, rate = (1.2 + sp * .25) * p.fwd;
+    CAM.yaw += angD(want, CAM.yaw) * (1 - Math.exp(-dt * rate));
+  }
+  const want = (4.8 + sp * .12) * C3.z; C3.d += (want - C3.d) * (1 - Math.exp(-dt * 3));
+  C3.tp = clamp(C3.tp, -.12, 1.15);
+  const cp = Math.cos(C3.tp), e = [Math.sin(CAM.yaw) * cp, Math.sin(C3.tp), Math.cos(CAM.yaw) * cp];
+  // si algo tapa al jugador, la cámara se acerca (como el viejo con los techos)
+  let dd = C3.d;
+  const inside = (x, y, z) => { for (const o of OB) if (x > o.x0 - .2 && x < o.x1 + .2 && z > o.z0 - .2 && z < o.z1 + .2 && y > o.y0 - .2 && y < o.y1 + .2) return true; return false };
+  for (let i = 0; i < 30 && dd > 1.2; i++) { let hit = false; for (let k = 1; k <= 6; k++) { const f = dd * k / 6; if (inside(C3.t[0] + e[0] * f, C3.t[1] + e[1] * f, C3.t[2] + e[2] * f)) { hit = true; break } } if (!hit) break; dd -= .3 }
+  C3.dd = C3.dd === undefined ? dd : dd < C3.dd ? dd : C3.dd + (dd - C3.dd) * (1 - Math.exp(-dt * 3));   // se acerca al instante, se aleja suave
+  const eye = [C3.t[0] + e[0] * C3.dd, C3.t[1] + e[1] * C3.dd, C3.t[2] + e[2] * C3.dd]; if (eye[1] < .5) eye[1] = .5;
+  const look = [C3.t[0] - e[0] * 2, C3.t[1] - .45, C3.t[2] - e[2] * 2], f = norm([look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]]), B = basis([-f[0], -f[1], -f[2]]);
+  const fv = C3.fov + sp * .008, asp = bufW / bufH, ty = Math.tan(fv / 2);
+  VP = mmul(perspM(ty, asp, .3, 215), viewM(eye, B.R, B.U, B.F));
+  CAMS.F = B.F; CAMS.eye = eye; CAMS.persp = true;
+  CAM.tx = p.x; CAM.tz = p.z;
+}
+
+// ---------------------------------------------------------------- cámara de arriba (ortográfica, igual que el viejo) · V cambia de vista
 function updCam(dt) {
   const k = keys;
-  if (k.KeyQ) CAM.yaw += dt * 1.4;
-  if (k.KeyZ) CAM.yaw -= dt * 1.4;
+  if (k.KeyQ) { CAM.yaw += dt * 1.4; C3.dragT = 1.5 }
+  if (k.KeyZ) { CAM.yaw -= dt * 1.4; C3.dragT = 1.5 }
   if (!dragging) { CAM.yaw += CAM.yawV * dt; CAM.yawV *= Math.exp(-dt * 4) }
+  if (CAM.mode === 3) return cam3(dt);
   // sigue al jugador con un poco de adelanto hacia donde camina
   const la = .35, q = 1 - Math.exp(-dt * 6);
   CAM.lx += (clamp(PL.vx, -20, 20) * la - CAM.lx) * (1 - Math.exp(-dt * 2));
@@ -368,32 +479,210 @@ function updCam(dt) {
   const eye = [CAM.tx + e[0] * CDIST, CAM.ty + e[1] * CDIST, CAM.tz + e[2] * CDIST];
   const hh = vh / 2, hw = hh * asp;
   VP = mmul(orthoM(-hw, hw, -hh, hh, CDIST - 160, CDIST + 260), viewM(eye, R, Up, F));
-  CAMS.F = F; CAMS.hw = hw; CAMS.hh = hh;
+  CAMS.F = F; CAMS.hw = hw; CAMS.hh = hh; CAMS.eye = eye; CAMS.persp = false;
 }
 
-// ---------------------------------------------------------------- jugador
-function updPlayer(dt) {
-  const p = PL, k = keys;
-  let mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), mz = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
+// ---------------------------------------------------------------- obstáculos (piezas de "Free 3D Modular Game Assets For Prototyping", Rgsdev, CC0)
+// Cada pieza trae su malla y un mapa de alturas para los choques (calculado de la propia malla).
+// Colocación: [pieza, x, y, z, giro en grados (múltiplo de 90), escala x, escala y, escala z, color, sinChoque]
+const PIECES = {"cube":{"p":[-1.0,0.0,1.0,-1.0,2.0,1.0,-1.0,2.0,-1.0,-1.0,0.0,1.0,-1.0,2.0,-1.0,-1.0,0.0,-1.0,-1.0,0.0,-1.0,-1.0,2.0,-1.0,1.0,2.0,-1.0,-1.0,0.0,-1.0,1.0,2.0,-1.0,1.0,0.0,-1.0,1.0,0.0,-1.0,1.0,2.0,-1.0,1.0,2.0,1.0,1.0,0.0,-1.0,1.0,2.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,2.0,1.0,-1.0,2.0,1.0,1.0,0.0,1.0,-1.0,2.0,1.0,-1.0,0.0,1.0,-1.0,0.0,-1.0,1.0,0.0,-1.0,1.0,0.0,1.0,-1.0,0.0,-1.0,1.0,0.0,1.0,-1.0,0.0,1.0,1.0,2.0,-1.0,-1.0,2.0,-1.0,-1.0,2.0,1.0,1.0,2.0,-1.0,-1.0,2.0,1.0,1.0,2.0,1.0],"n":[-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0],"w":2.0,"d":2.0,"hf":{"nx":1,"nz":1,"h":[2.0]}},"cube7":{"p":[-1.0,0.0,1.0,-1.0,1.0,1.0,-1.0,1.0,-1.0,-1.0,0.0,1.0,-1.0,1.0,-1.0,-1.0,0.0,-1.0,-1.0,0.0,-1.0,-1.0,1.0,-1.0,1.0,1.0,-1.0,-1.0,0.0,-1.0,1.0,1.0,-1.0,1.0,0.0,-1.0,1.0,0.0,-1.0,1.0,1.0,-1.0,1.0,1.0,1.0,1.0,0.0,-1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,-1.0,1.0,1.0,1.0,0.0,1.0,-1.0,1.0,1.0,-1.0,0.0,1.0,-1.0,0.0,-1.0,1.0,0.0,-1.0,1.0,0.0,1.0,-1.0,0.0,-1.0,1.0,0.0,1.0,-1.0,0.0,1.0,1.0,1.0,-1.0,-1.0,1.0,-1.0,-1.0,1.0,1.0,1.0,1.0,-1.0,-1.0,1.0,1.0,1.0,1.0,1.0],"n":[-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0],"w":2.0,"d":2.0,"hf":{"nx":1,"nz":1,"h":[1.0]}},"cube5":{"p":[-1.0,0.0,1.0,-1.0,0.5,1.0,-1.0,0.5,-1.0,-1.0,0.0,1.0,-1.0,0.5,-1.0,-1.0,0.0,-1.0,-1.0,0.0,-1.0,-1.0,0.5,-1.0,1.0,0.5,-1.0,-1.0,0.0,-1.0,1.0,0.5,-1.0,1.0,0.0,-1.0,1.0,0.0,-1.0,1.0,0.5,-1.0,1.0,0.5,1.0,1.0,0.0,-1.0,1.0,0.5,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.5,1.0,-1.0,0.5,1.0,1.0,0.0,1.0,-1.0,0.5,1.0,-1.0,0.0,1.0,-1.0,0.0,-1.0,1.0,0.0,-1.0,1.0,0.0,1.0,-1.0,0.0,-1.0,1.0,0.0,1.0,-1.0,0.0,1.0,1.0,0.5,-1.0,-1.0,0.5,-1.0,-1.0,0.5,1.0,1.0,0.5,-1.0,-1.0,0.5,1.0,1.0,0.5,1.0],"n":[-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0],"w":2.0,"d":2.0,"hf":{"nx":1,"nz":1,"h":[0.5]}},"pillar":{"p":[0.5,0.0,-0.5,0.5,2.0,-0.5,0.5,2.0,0.5,0.5,0.0,-0.5,0.5,2.0,0.5,0.5,0.0,0.5,0.5,0.0,0.5,0.5,2.0,0.5,-0.5,2.0,0.5,0.5,0.0,0.5,-0.5,2.0,0.5,-0.5,0.0,0.5,-0.5,0.0,0.5,-0.5,2.0,0.5,-0.5,2.0,-0.5,-0.5,0.0,0.5,-0.5,2.0,-0.5,-0.5,0.0,-0.5,-0.5,0.0,-0.5,-0.5,2.0,-0.5,0.5,2.0,-0.5,-0.5,0.0,-0.5,0.5,2.0,-0.5,0.5,0.0,-0.5,0.5,0.0,0.5,-0.5,0.0,0.5,-0.5,0.0,-0.5,0.5,0.0,0.5,-0.5,0.0,-0.5,0.5,0.0,-0.5,-0.5,2.0,0.5,0.5,2.0,0.5,0.5,2.0,-0.5,-0.5,2.0,0.5,0.5,2.0,-0.5,-0.5,2.0,-0.5],"n":[1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0],"w":1.0,"d":1.0,"hf":{"nx":1,"nz":1,"h":[2.0]}},"fence":{"p":[-1.595,2.0,-0.25,-1.595,0.0,-0.25,-2.002,0.0,-0.25,-1.595,2.0,-0.25,-2.002,0.0,-0.25,-2.002,2.0,-0.25,-1.595,0.0,0.25,-1.595,2.0,0.25,-2.002,2.0,0.25,-1.595,0.0,0.25,-2.002,2.0,0.25,-2.002,0.0,0.25,-1.595,2.0,-0.25,-1.595,2.0,0.25,-1.595,0.0,0.25,-1.595,2.0,-0.25,-1.595,0.0,0.25,-1.595,0.0,-0.25,-1.595,0.0,-0.25,-1.595,0.0,0.25,-2.002,0.0,0.25,-1.595,0.0,-0.25,-2.002,0.0,0.25,-2.002,0.0,-0.25,-2.002,2.0,-0.25,-2.002,2.0,0.25,-1.595,2.0,0.25,-2.002,2.0,-0.25,-1.595,2.0,0.25,-1.595,2.0,-0.25,-2.002,2.0,0.25,-2.002,2.0,-0.25,-2.002,0.0,-0.25,-2.002,2.0,0.25,-2.002,0.0,-0.25,-2.002,0.0,0.25,-1.798,1.294,-0.15,-1.798,1.294,0.15,-1.798,1.7,0.15,-1.798,1.294,-0.15,-1.798,1.7,0.15,-1.798,1.7,-0.15,-1.798,1.7,-0.15,-1.798,1.7,0.15,2.002,1.7,0.15,-1.798,1.7,-0.15,2.002,1.7,0.15,2.002,1.7,-0.15,2.002,0.706,-0.15,2.002,0.706,0.15,2.002,0.3,0.15,2.002,0.706,-0.15,2.002,0.3,0.15,2.002,0.3,-0.15,2.002,0.3,-0.15,2.002,0.3,0.15,-1.798,0.3,0.15,2.002,0.3,-0.15,-1.798,0.3,0.15,-1.798,0.3,-0.15,-1.798,0.706,-0.15,2.002,0.706,-0.15,2.002,0.3,-0.15,-1.798,0.706,-0.15,2.002,0.3,-0.15,-1.798,0.3,-0.15,2.002,0.706,0.15,-1.798,0.706,0.15,-1.798,0.3,0.15,2.002,0.706,0.15,-1.798,0.3,0.15,2.002,0.3,0.15,2.002,1.7,0.15,-1.798,1.7,0.15,-1.798,1.294,0.15,2.002,1.7,0.15,-1.798,1.294,0.15,2.002,1.294,0.15,-1.798,1.7,-0.15,2.002,1.7,-0.15,2.002,1.294,-0.15,-1.798,1.7,-0.15,2.002,1.294,-0.15,-1.798,1.294,-0.15,2.002,1.7,-0.15,2.002,1.7,0.15,2.002,1.294,0.15,2.002,1.7,-0.15,2.002,1.294,0.15,2.002,1.294,-0.15,-1.798,0.706,0.15,2.002,0.706,0.15,2.002,0.706,-0.15,-1.798,0.706,0.15,2.002,0.706,-0.15,-1.798,0.706,-0.15,-1.798,0.3,-0.15,-1.798,0.3,0.15,-1.798,0.706,0.15,-1.798,0.3,-0.15,-1.798,0.706,0.15,-1.798,0.706,-0.15,-1.798,1.294,0.15,-1.798,1.294,-0.15,2.002,1.294,-0.15,-1.798,1.294,0.15,2.002,1.294,-0.15,2.002,1.294,0.15],"n":[0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,-1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,-1.0,-0.0,-0.0,-1.0,-0.0,-0.0,-1.0,-0.0,-0.0,-1.0,-0.0,-0.0,-1.0,-0.0,-0.0,-1.0,-0.0,-0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0],"w":4.003,"d":0.5,"hf":{"nx":8,"nz":1,"h":[2.0,1.7,1.7,1.7,1.7,1.7,1.7,1.7]}},"ramp":{"p":[-1.0,0.0,1.0,-1.0,2.0,-1.0,-1.0,0.0,-1.0,-1.0,0.0,-1.0,-1.0,2.0,-1.0,1.0,2.0,-1.0,-1.0,0.0,-1.0,1.0,2.0,-1.0,1.0,0.0,-1.0,1.0,0.0,-1.0,1.0,2.0,-1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,2.0,-1.0,-1.0,2.0,-1.0,1.0,0.0,1.0,-1.0,2.0,-1.0,-1.0,0.0,1.0,-1.0,0.0,-1.0,1.0,0.0,-1.0,1.0,0.0,1.0,-1.0,0.0,-1.0,1.0,0.0,1.0,-1.0,0.0,1.0],"n":[-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,0.71,0.71,0.0,0.71,0.71,0.0,0.71,0.71,0.0,0.71,0.71,0.0,0.71,0.71,0.0,0.71,0.71,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0],"w":2.0,"d":2.0,"hf":{"nx":8,"nz":8,"h":[1.875,1.875,1.875,1.875,1.875,1.875,1.875,1.875,1.625,1.625,1.625,1.625,1.625,1.625,1.625,1.625,1.375,1.375,1.375,1.375,1.375,1.375,1.375,1.375,1.125,1.125,1.125,1.125,1.125,1.125,1.125,1.125,0.875,0.875,0.875,0.875,0.875,0.875,0.875,0.875,0.625,0.625,0.625,0.625,0.625,0.625,0.625,0.625,0.375,0.375,0.375,0.375,0.375,0.375,0.375,0.375,0.125,0.125,0.125,0.125,0.125,0.125,0.125,0.125]}},"stairs":{"p":[-1.0,1.667,-0.667,-1.0,2.0,-0.667,-1.0,2.0,-1.0,-1.0,1.667,-0.667,-1.0,2.0,-1.0,-1.0,1.667,-1.0,-1.0,1.667,-1.0,-1.0,2.0,-1.0,1.0,2.0,-1.0,-1.0,1.667,-1.0,1.0,2.0,-1.0,1.0,1.667,-1.0,-1.0,0.0,0.667,1.0,0.0,0.667,1.0,0.0,1.0,-1.0,0.0,0.667,1.0,0.0,1.0,-1.0,0.0,1.0,1.0,2.0,-1.0,-1.0,2.0,-1.0,-1.0,2.0,-0.667,1.0,2.0,-1.0,-1.0,2.0,-0.667,1.0,2.0,-0.667,-1.0,0.0,-1.0,1.0,0.0,-1.0,1.0,0.0,-0.667,-1.0,0.0,-1.0,1.0,0.0,-0.667,-1.0,0.0,-0.667,-1.0,0.0,-0.667,1.0,0.0,-0.667,1.0,0.0,-0.333,-1.0,0.0,-0.667,1.0,0.0,-0.333,-1.0,0.0,-0.333,-1.0,0.0,-0.333,1.0,0.0,-0.333,1.0,0.0,0.0,-1.0,0.0,-0.333,1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.333,-1.0,0.0,0.0,1.0,0.0,0.333,-1.0,0.0,0.333,-1.0,0.0,0.333,1.0,0.0,0.333,1.0,0.0,0.667,-1.0,0.0,0.333,1.0,0.0,0.667,-1.0,0.0,0.667,1.0,1.667,-1.0,1.0,2.0,-1.0,1.0,2.0,-0.667,1.0,1.667,-1.0,1.0,2.0,-0.667,1.0,1.667,-0.667,-1.0,0.0,-0.333,-1.0,0.333,-0.333,-1.0,0.333,-0.667,-1.0,0.0,-0.333,-1.0,0.333,-0.667,-1.0,0.0,-0.667,-1.0,0.333,-0.333,-1.0,0.667,-0.333,-1.0,0.667,-0.667,-1.0,0.333,-0.333,-1.0,0.667,-0.667,-1.0,0.333,-0.667,-1.0,0.667,-0.333,-1.0,1.0,-0.333,-1.0,1.0,-0.667,-1.0,0.667,-0.333,-1.0,1.0,-0.667,-1.0,0.667,-0.667,-1.0,1.0,-0.333,-1.0,1.333,-0.333,-1.0,1.333,-0.667,-1.0,1.0,-0.333,-1.0,1.333,-0.667,-1.0,1.0,-0.667,-1.0,1.333,-0.333,-1.0,1.667,-0.333,-1.0,1.667,-0.667,-1.0,1.333,-0.333,-1.0,1.667,-0.667,-1.0,1.333,-0.667,-1.0,0.0,0.0,-1.0,0.333,0.0,-1.0,0.333,-0.333,-1.0,0.0,0.0,-1.0,0.333,-0.333,-1.0,0.0,-0.333,-1.0,0.333,0.0,-1.0,0.667,0.0,-1.0,0.667,-0.333,-1.0,0.333,0.0,-1.0,0.667,-0.333,-1.0,0.333,-0.333,-1.0,0.667,0.0,-1.0,1.0,0.0,-1.0,1.0,-0.333,-1.0,0.667,0.0,-1.0,1.0,-0.333,-1.0,0.667,-0.333,-1.0,1.0,0.0,-1.0,1.333,-0.0,-1.0,1.333,-0.333,-1.0,1.0,0.0,-1.0,1.333,-0.333,-1.0,1.0,-0.333,-1.0,0.0,0.333,-1.0,0.333,0.333,-1.0,0.333,0.0,-1.0,0.0,0.333,-1.0,0.333,0.0,-1.0,0.0,0.0,-1.0,0.333,0.333,-1.0,0.667,0.333,-1.0,0.667,0.0,-1.0,0.333,0.333,-1.0,0.667,0.0,-1.0,0.333,0.0,-1.0,0.667,0.333,-1.0,1.0,0.333,-1.0,1.0,0.0,-1.0,0.667,0.333,-1.0,1.0,0.0,-1.0,0.667,0.0,-1.0,0.0,0.667,-1.0,0.333,0.667,-1.0,0.333,0.333,-1.0,0.0,0.667,-1.0,0.333,0.333,-1.0,0.0,0.333,-1.0,0.333,0.667,-1.0,0.667,0.667,-1.0,0.667,0.333,-1.0,0.333,0.667,-1.0,0.667,0.333,-1.0,0.333,0.333,-1.0,0.0,1.0,-1.0,0.333,1.0,-1.0,0.333,0.667,-1.0,0.0,1.0,-1.0,0.333,0.667,-1.0,0.0,0.667,1.0,0.0,0.333,1.0,0.333,0.333,1.0,0.333,0.667,1.0,0.0,0.333,1.0,0.333,0.667,1.0,0.0,0.667,1.0,0.333,0.333,1.0,0.667,0.333,1.0,0.667,0.667,1.0,0.333,0.333,1.0,0.667,0.667,1.0,0.333,0.667,1.0,0.0,0.0,1.0,0.333,0.0,1.0,0.333,0.333,1.0,0.0,0.0,1.0,0.333,0.333,1.0,0.0,0.333,1.0,0.333,0.0,1.0,0.667,0.0,1.0,0.667,0.333,1.0,0.333,0.0,1.0,0.667,0.333,1.0,0.333,0.333,1.0,0.667,0.0,1.0,1.0,-0.0,1.0,1.0,0.333,1.0,0.667,0.0,1.0,1.0,0.333,1.0,0.667,0.333,-1.0,2.0,-0.667,-1.0,1.667,-0.667,1.0,1.667,-0.667,-1.0,2.0,-0.667,1.0,1.667,-0.667,1.0,2.0,-0.667,1.0,0.0,-0.333,1.0,0.333,-0.333,1.0,0.333,0.0,1.0,0.0,-0.333,1.0,0.333,0.0,1.0,0.0,0.0,1.0,0.333,-0.333,1.0,0.667,-0.333,1.0,0.667,0.0,1.0,0.333,-0.333,1.0,0.667,0.0,1.0,0.333,0.0,1.0,0.667,-0.333,1.0,1.0,-0.333,1.0,1.0,-0.0,1.0,0.667,-0.333,1.0,1.0,-0.0,1.0,0.667,0.0,1.0,1.0,-0.333,1.0,1.333,-0.333,1.0,1.333,-0.0,1.0,1.0,-0.333,1.0,1.333,-0.0,1.0,1.0,-0.0,-1.0,1.667,-0.333,1.0,1.667,-0.333,1.0,1.667,-0.667,-1.0,1.667,-0.333,1.0,1.667,-0.667,-1.0,1.667,-0.667,1.0,0.0,-0.667,1.0,0.333,-0.667,1.0,0.333,-0.333,1.0,0.0,-0.667,1.0,0.333,-0.333,1.0,0.0,-0.333,1.0,0.333,-0.667,1.0,0.667,-0.667,1.0,0.667,-0.333,1.0,0.333,-0.667,1.0,0.667,-0.333,1.0,0.333,-0.333,1.0,0.667,-0.667,1.0,1.0,-0.667,1.0,1.0,-0.333,1.0,0.667,-0.667,1.0,1.0,-0.333,1.0,0.667,-0.333,1.0,1.0,-0.667,1.0,1.333,-0.667,1.0,1.333,-0.333,1.0,1.0,-0.667,1.0,1.333,-0.333,1.0,1.0,-0.333,1.0,1.333,-0.667,1.0,1.667,-0.667,1.0,1.667,-0.333,1.0,1.333,-0.667,1.0,1.667,-0.333,1.0,1.333,-0.333,1.0,0.0,-1.0,1.0,0.333,-1.0,1.0,0.333,-0.667,1.0,0.0,-1.0,1.0,0.333,-0.667,1.0,0.0,-0.667,1.0,0.333,-1.0,1.0,0.667,-1.0,1.0,0.667,-0.667,1.0,0.333,-1.0,1.0,0.667,-0.667,1.0,0.333,-0.667,1.0,0.667,-1.0,1.0,1.0,-1.0,1.0,1.0,-0.667,1.0,0.667,-1.0,1.0,1.0,-0.667,1.0,0.667,-0.667,1.0,1.0,-1.0,1.0,1.333,-1.0,1.0,1.333,-0.667,1.0,1.0,-1.0,1.0,1.333,-0.667,1.0,1.0,-0.667,1.0,1.333,-1.0,1.0,1.667,-1.0,1.0,1.667,-0.667,1.0,1.333,-1.0,1.0,1.667,-0.667,1.0,1.333,-0.667,1.0,0.0,1.0,1.0,0.333,1.0,-1.0,0.333,1.0,1.0,0.0,1.0,-1.0,0.333,1.0,-1.0,0.0,1.0,1.0,1.333,-0.333,1.0,1.667,-0.333,-1.0,1.667,-0.333,1.0,1.333,-0.333,-1.0,1.667,-0.333,-1.0,1.333,-0.333,-1.0,1.333,-0.0,1.0,1.333,-0.0,1.0,1.333,-0.333,-1.0,1.333,-0.0,1.0,1.333,-0.333,-1.0,1.333,-0.333,1.0,1.0,-0.0,1.0,1.333,-0.0,-1.0,1.333,-0.0,1.0,1.0,-0.0,-1.0,1.333,-0.0,-1.0,1.0,0.0,-1.0,1.0,0.333,1.0,1.0,0.333,1.0,1.0,-0.0,-1.0,1.0,0.333,1.0,1.0,-0.0,-1.0,1.0,0.0,1.0,0.0,0.667,1.0,0.333,0.667,1.0,0.333,1.0,1.0,0.0,0.667,1.0,0.333,1.0,1.0,0.0,1.0,1.0,0.667,0.333,1.0,1.0,0.333,-1.0,1.0,0.333,1.0,0.667,0.333,-1.0,1.0,0.333,-1.0,0.667,0.333,-1.0,0.667,0.667,1.0,0.667,0.667,1.0,0.667,0.333,-1.0,0.667,0.667,1.0,0.667,0.333,-1.0,0.667,0.333,1.0,0.333,0.667,1.0,0.667,0.667,-1.0,0.667,0.667,1.0,0.333,0.667,-1.0,0.667,0.667,-1.0,0.333,0.667,-1.0,0.333,1.0,1.0,0.333,1.0,1.0,0.333,0.667,-1.0,0.333,1.0,1.0,0.333,0.667,-1.0,0.333,0.667,-1.0,0.0,-1.0,-1.0,0.333,-1.0,1.0,0.333,-1.0,-1.0,0.0,-1.0,1.0,0.333,-1.0,1.0,0.0,-1.0,-1.0,0.333,-1.0,-1.0,0.667,-1.0,1.0,0.667,-1.0,-1.0,0.333,-1.0,1.0,0.667,-1.0,1.0,0.333,-1.0,-1.0,0.667,-1.0,-1.0,1.0,-1.0,1.0,1.0,-1.0,-1.0,0.667,-1.0,1.0,1.0,-1.0,1.0,0.667,-1.0,-1.0,1.0,-1.0,-1.0,1.333,-1.0,1.0,1.333,-1.0,-1.0,1.0,-1.0,1.0,1.333,-1.0,1.0,1.0,-1.0,-1.0,1.333,-1.0,-1.0,1.667,-1.0,1.0,1.667,-1.0,-1.0,1.333,-1.0,1.0,1.667,-1.0,1.0,1.333,-1.0,-1.0,0.0,-0.667,-1.0,0.333,-0.667,-1.0,0.333,-1.0,-1.0,0.0,-0.667,-1.0,0.333,-1.0,-1.0,0.0,-1.0,-1.0,0.333,-0.667,-1.0,0.667,-0.667,-1.0,0.667,-1.0,-1.0,0.333,-0.667,-1.0,0.667,-1.0,-1.0,0.333,-1.0,-1.0,0.667,-0.667,-1.0,1.0,-0.667,-1.0,1.0,-1.0,-1.0,0.667,-0.667,-1.0,1.0,-1.0,-1.0,0.667,-1.0,-1.0,1.0,-0.667,-1.0,1.333,-0.667,-1.0,1.333,-1.0,-1.0,1.0,-0.667,-1.0,1.333,-1.0,-1.0,1.0,-1.0,-1.0,1.333,-0.667,-1.0,1.667,-0.667,-1.0,1.667,-1.0,-1.0,1.333,-0.667,-1.0,1.667,-1.0,-1.0,1.333,-1.0],"n":[-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,1.0,-0.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,0.0,-0.0,-1.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0],"w":2.0,"d":2.0,"hf":{"nx":8,"nz":8,"h":[2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0,1.667,1.667,1.667,1.667,1.667,1.667,1.667,1.667,1.667,1.667,1.667,1.667,1.667,1.667,1.667,1.667,1.333,1.333,1.333,1.333,1.333,1.333,1.333,1.333,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.667,0.667,0.667,0.667,0.667,0.667,0.667,0.667,0.667,0.667,0.667,0.667,0.667,0.667,0.667,0.667,0.333,0.333,0.333,0.333,0.333,0.333,0.333,0.333]}},"cone":{"p":[-1.0,0.0,1.0,0.0,2.0,-0.0,-1.0,0.0,-1.0,-1.0,0.0,-1.0,0.0,2.0,-0.0,1.0,0.0,-1.0,1.0,0.0,-1.0,0.0,2.0,-0.0,1.0,0.0,1.0,1.0,0.0,1.0,0.0,2.0,-0.0,-1.0,0.0,1.0,-1.0,0.0,-1.0,1.0,0.0,-1.0,1.0,0.0,1.0,-1.0,0.0,-1.0,1.0,0.0,1.0,-1.0,0.0,1.0],"n":[-0.89,0.45,-0.0,-0.89,0.45,-0.0,-0.89,0.45,-0.0,0.0,0.45,-0.89,0.0,0.45,-0.89,0.0,0.45,-0.89,0.89,0.45,-0.0,0.89,0.45,-0.0,0.89,0.45,-0.0,0.0,0.45,0.89,0.0,0.45,0.89,0.0,0.45,0.89,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0],"w":2.0,"d":2.0,"hf":{"nx":4,"nz":4,"h":[0.5,0.5,0.5,0.5,0.5,1.5,1.5,0.5,0.5,1.5,1.5,0.5,0.5,0.5,0.5,0.5]}},"coin":{"p":[0.0,0.88,-0.078,0.0,0.88,0.078,0.381,0.66,0.078,0.0,0.88,-0.078,0.381,0.66,0.078,0.381,0.66,-0.078,0.381,0.66,-0.078,0.381,0.66,0.078,0.381,0.22,0.078,0.381,0.66,-0.078,0.381,0.22,0.078,0.381,0.22,-0.078,0.381,0.22,-0.078,0.381,0.22,0.078,-0.0,0.0,0.078,0.381,0.22,-0.078,-0.0,0.0,0.078,-0.0,0.0,-0.078,-0.0,0.0,-0.078,-0.0,0.0,0.078,-0.381,0.22,0.078,-0.0,0.0,-0.078,-0.381,0.22,0.078,-0.381,0.22,-0.078,0.243,0.3,0.078,0.243,0.58,0.078,0.243,0.58,0.043,0.243,0.3,0.078,0.243,0.58,0.043,0.243,0.3,0.043,-0.381,0.22,-0.078,-0.381,0.22,0.078,-0.381,0.66,0.078,-0.381,0.22,-0.078,-0.381,0.66,0.078,-0.381,0.66,-0.078,-0.381,0.66,-0.078,-0.381,0.66,0.078,0.0,0.88,0.078,-0.381,0.66,-0.078,0.0,0.88,0.078,0.0,0.88,-0.078,-0.0,0.16,-0.078,-0.243,0.3,-0.078,-0.243,0.3,-0.043,-0.0,0.16,-0.078,-0.243,0.3,-0.043,-0.0,0.16,-0.043,0.243,0.58,-0.078,0.0,0.72,-0.078,0.0,0.88,-0.078,0.243,0.58,-0.078,0.0,0.88,-0.078,0.381,0.66,-0.078,0.0,0.72,0.078,0.243,0.58,0.078,0.381,0.66,0.078,0.0,0.72,0.078,0.381,0.66,0.078,0.0,0.88,0.078,0.243,0.3,-0.078,0.243,0.58,-0.078,0.381,0.66,-0.078,0.243,0.3,-0.078,0.381,0.66,-0.078,0.381,0.22,-0.078,0.243,0.58,0.078,0.243,0.3,0.078,0.381,0.22,0.078,0.243,0.58,0.078,0.381,0.22,0.078,0.381,0.66,0.078,-0.0,0.16,-0.078,0.243,0.3,-0.078,0.381,0.22,-0.078,-0.0,0.16,-0.078,0.381,0.22,-0.078,-0.0,0.0,-0.078,0.243,0.3,0.078,-0.0,0.16,0.078,-0.0,0.0,0.078,0.243,0.3,0.078,-0.0,0.0,0.078,0.381,0.22,0.078,-0.243,0.3,-0.078,-0.0,0.16,-0.078,-0.0,0.0,-0.078,-0.243,0.3,-0.078,-0.0,0.0,-0.078,-0.381,0.22,-0.078,-0.0,0.16,0.078,-0.243,0.3,0.078,-0.381,0.22,0.078,-0.0,0.16,0.078,-0.381,0.22,0.078,-0.0,0.0,0.078,-0.243,0.58,-0.078,-0.243,0.3,-0.078,-0.381,0.22,-0.078,-0.243,0.58,-0.078,-0.381,0.22,-0.078,-0.381,0.66,-0.078,-0.243,0.3,0.078,-0.243,0.58,0.078,-0.381,0.66,0.078,-0.243,0.3,0.078,-0.381,0.66,0.078,-0.381,0.22,0.078,0.0,0.72,-0.078,-0.243,0.58,-0.078,-0.381,0.66,-0.078,0.0,0.72,-0.078,-0.381,0.66,-0.078,0.0,0.88,-0.078,-0.243,0.58,0.078,0.0,0.72,0.078,0.0,0.88,0.078,-0.243,0.58,0.078,0.0,0.88,0.078,-0.381,0.66,0.078,0.243,0.58,0.043,0.0,0.72,0.043,-0.243,0.58,0.043,0.243,0.58,0.043,-0.243,0.58,0.043,-0.243,0.3,0.043,0.243,0.58,0.043,-0.243,0.3,0.043,-0.0,0.16,0.043,0.243,0.58,0.043,-0.0,0.16,0.043,0.243,0.3,0.043,0.0,0.72,-0.043,0.243,0.58,-0.043,0.243,0.3,-0.043,0.0,0.72,-0.043,0.243,0.3,-0.043,-0.0,0.16,-0.043,0.0,0.72,-0.043,-0.0,0.16,-0.043,-0.243,0.3,-0.043,0.0,0.72,-0.043,-0.243,0.3,-0.043,-0.243,0.58,-0.043,-0.243,0.58,-0.078,0.0,0.72,-0.078,0.0,0.72,-0.043,-0.243,0.58,-0.078,0.0,0.72,-0.043,-0.243,0.58,-0.043,0.0,0.72,-0.078,0.243,0.58,-0.078,0.243,0.58,-0.043,0.0,0.72,-0.078,0.243,0.58,-0.043,0.0,0.72,-0.043,-0.243,0.3,0.078,-0.0,0.16,0.078,-0.0,0.16,0.043,-0.243,0.3,0.078,-0.0,0.16,0.043,-0.243,0.3,0.043,0.243,0.3,-0.078,-0.0,0.16,-0.078,-0.0,0.16,-0.043,0.243,0.3,-0.078,-0.0,0.16,-0.043,0.243,0.3,-0.043,0.0,0.72,0.078,-0.243,0.58,0.078,-0.243,0.58,0.043,0.0,0.72,0.078,-0.243,0.58,0.043,0.0,0.72,0.043,0.243,0.58,0.078,0.0,0.72,0.078,0.0,0.72,0.043,0.243,0.58,0.078,0.0,0.72,0.043,0.243,0.58,0.043,-0.243,0.3,-0.078,-0.243,0.58,-0.078,-0.243,0.58,-0.043,-0.243,0.3,-0.078,-0.243,0.58,-0.043,-0.243,0.3,-0.043,-0.0,0.16,0.078,0.243,0.3,0.078,0.243,0.3,0.043,-0.0,0.16,0.078,0.243,0.3,0.043,-0.0,0.16,0.043,0.243,0.58,-0.078,0.243,0.3,-0.078,0.243,0.3,-0.043,0.243,0.58,-0.078,0.243,0.3,-0.043,0.243,0.58,-0.043,-0.243,0.58,0.078,-0.243,0.3,0.078,-0.243,0.3,0.043,-0.243,0.58,0.078,-0.243,0.3,0.043,-0.243,0.58,0.043],"n":[0.5,0.87,0.0,0.5,0.87,0.0,0.5,0.87,0.0,0.5,0.87,0.0,0.5,0.87,0.0,0.5,0.87,0.0,1.0,-0.0,-0.0,1.0,-0.0,-0.0,1.0,-0.0,-0.0,1.0,-0.0,-0.0,1.0,-0.0,-0.0,1.0,-0.0,-0.0,0.5,-0.87,-0.0,0.5,-0.87,-0.0,0.5,-0.87,-0.0,0.5,-0.87,-0.0,0.5,-0.87,-0.0,0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-0.5,0.87,0.0,-0.5,0.87,0.0,-0.5,0.87,0.0,-0.5,0.87,0.0,-0.5,0.87,0.0,-0.5,0.87,0.0,0.5,0.87,0.0,0.5,0.87,0.0,0.5,0.87,0.0,0.5,0.87,0.0,0.5,0.87,0.0,0.5,0.87,0.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,-0.0,-0.0,1.0,-0.0,-0.0,1.0,-0.0,-0.0,1.0,-0.0,-0.0,1.0,-0.0,-0.0,1.0,-0.0,-0.0,1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,0.0,-0.0,1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,-0.0,0.0,-1.0,0.5,-0.87,-0.0,0.5,-0.87,-0.0,0.5,-0.87,-0.0,0.5,-0.87,-0.0,0.5,-0.87,-0.0,0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-0.5,-0.87,-0.0,0.5,0.87,0.0,0.5,0.87,0.0,0.5,0.87,0.0,0.5,0.87,0.0,0.5,0.87,0.0,0.5,0.87,0.0,-0.5,0.87,0.0,-0.5,0.87,0.0,-0.5,0.87,0.0,-0.5,0.87,0.0,-0.5,0.87,0.0,-0.5,0.87,0.0,0.5,-0.87,-0.0,0.5,-0.87,-0.0,0.5,-0.87,-0.0,0.5,-0.87,-0.0,0.5,-0.87,-0.0,0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-0.5,-0.87,-0.0,-0.5,-0.87,-0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,-0.5,0.87,0.0,-0.5,0.87,0.0,-0.5,0.87,0.0,-0.5,0.87,0.0,-0.5,0.87,0.0,-0.5,0.87,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,-1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0],"w":0.762,"d":0.155}};
+const PALC = { arena: '#ecd18b', lav: '#d4cfe6', lila: '#a4a2e4', azul: '#677fd2', oro: '#ffce3d', moneda: '#fffd30', verde: '#afd8c2', pizarra: '#576078', naranja: '#e05100', gris: '#6f7d9d', cono: '#c6261c' };
+const LAYOUT = [
+  // muro bajo de 1 m (se trepa o se salta)
+  ['cube7', -2, 0, 9, 0, 1, 1, 1, 'arena'], ['cube7', 0, 0, 9, 0, 1, 1, 1, 'arena'], ['cube7', 2, 0, 9, 0, 1, 1, 1, 'arena'],
+  // túnel bajo (1,3 m libre: de pie no pasa, agachado sí)
+  ['pillar', -3.5, 0, 17, 0, 1, .65, 2, 'pizarra'], ['pillar', 3.5, 0, 17, 0, 1, .65, 2, 'pizarra'],
+  ['cube5', 0, 1.3, 17, 0, 4, 1, 1, 'naranja'],
+  ['fence', -6, 0, 17, 0, 1, 1, 1, 'gris'], ['fence', 6, 0, 17, 0, 1, 1, 1, 'gris'],
+  // muro de 2 m (saltar y trepar)
+  ['cube', -2, 0, 25, 0, 1, 1, 1, 'lila'], ['cube', 0, 0, 25, 0, 1, 1, 1, 'lila'], ['cube', 2, 0, 25, 0, 1, 1, 1, 'lila'],
+  // plataformas de 2 m, 4 m y torre de 6,5 m
+  ['cube', -1, 0, 33, 0, 1, 1, 1, 'lav'], ['cube', 1, 0, 33, 0, 1, 1, 1, 'lav'], ['cube', -1, 0, 35, 0, 1, 1, 1, 'lav'], ['cube', 1, 0, 35, 0, 1, 1, 1, 'lav'],
+  ['cube', -1, 0, 37, 0, 1, 1, 1, 'azul'], ['cube', 1, 0, 37, 0, 1, 1, 1, 'azul'], ['cube', -1, 2, 37, 0, 1, 1, 1, 'azul'], ['cube', 1, 2, 37, 0, 1, 1, 1, 'azul'],
+  ['cube', -1, 0, 39, 0, 1, 1, 1, 'lila'], ['cube', 1, 0, 39, 0, 1, 1, 1, 'lila'], ['cube', -1, 2, 39, 0, 1, 1, 1, 'lila'], ['cube', 1, 2, 39, 0, 1, 1, 1, 'lila'],
+  ['cube', -1, 4, 39, 0, 1, 1, 1, 'lila'], ['cube', 1, 4, 39, 0, 1, 1, 1, 'lila'], ['cube5', 0, 6, 39, 0, 2, 1, 1, 'oro'],
+  // rampa que sube a 2 m y escalera que baja (a la izquierda)
+  ['ramp', -9, 0, 9, 180, 1, 1, 1, 'verde'], ['cube', -9, 0, 11, 0, 1, 1, 1, 'lav'], ['stairs', -9, 0, 13, 0, 1, 1, 1, 'verde'],
+  // dos plataformas de 2 m con un hueco de 4 m (a la derecha)
+  ['cube', 9, 0, 25, 0, 1, 1, 1, 'azul'], ['cube', 9, 0, 27, 0, 1, 1, 1, 'azul'], ['cube', 9, 0, 33, 0, 1, 1, 1, 'azul'], ['cube', 9, 0, 35, 0, 1, 1, 1, 'azul'],
+  // conos de largada
+  ['cone', -4, 0, 4, 0, .5, .5, .5, 'cono'], ['cone', 4, 0, 4, 0, .5, .5, .5, 'cono'],
+];
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255 * .72);   // ×0,72: compensa la luz fuerte del sol (si no, se lavan)
+const OB = [];   // choques: cajas sacadas del mapa de alturas de cada pieza (x0..x1, z0..z1, y0..y1)
+const WORLD = (() => {
+  const P = [], N = [], C = [];
+  for (const [name, x, y, z, rot, sx, sy, sz, col, nocol] of LAYOUT) {
+    const pc = PIECES[name], c = hex(PALC[col] || col), r = (((rot / 90) % 4) + 4) % 4;
+    const tf = (lx, lz) => { let a = lx * sx, b = lz * sz; for (let i = 0; i < r; i++) { const t = a; a = b; b = -t } return [a, b] };   // giro de 90° alrededor de Y
+    for (let i = 0; i < pc.p.length; i += 3) {
+      const [a, b] = tf(pc.p[i], pc.p[i + 2]); P.push(x + a, y + pc.p[i + 1] * sy, z + b);
+      let nx = pc.n[i] / sx, ny = pc.n[i + 1] / sy, nz = pc.n[i + 2] / sz; for (let k = 0; k < r; k++) { const t = nx; nx = nz; nz = -t }
+      const l = Math.hypot(nx, ny, nz) || 1; N.push(nx / l, ny / l, nz / l); C.push(...c);
+    }
+    if (nocol || !pc.hf) continue;
+    const { nx, nz, h } = pc.hf, cw = pc.w / nx, cd = pc.d / nz;
+    for (let i = 0; i < nz; i++) {   // filas del mapa de alturas: tramos de igual altura = una caja
+      let j = 0;
+      while (j < nx) {
+        const hv = h[i * nx + j]; let k = j + 1; while (k < nx && Math.abs(h[i * nx + k] - hv) < 1e-3) k++;
+        if (hv > .01) {
+          const a = tf(-pc.w / 2 + j * cw, -pc.d / 2 + i * cd), b = tf(-pc.w / 2 + k * cw, -pc.d / 2 + (i + 1) * cd);
+          OB.push({ x0: x + Math.min(a[0], b[0]), x1: x + Math.max(a[0], b[0]), z0: z + Math.min(a[1], b[1]), z1: z + Math.max(a[1], b[1]), y0: y, y1: y + hv * sy, walk: name === 'stairs' || name === 'ramp' });
+        }
+        j = k;
+      }
+    }
+  }
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const b = (data, loc) => { const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0) };
+  b(P, 0); b(N, 1); b(C, 3); gl.bindVertexArray(null);
+  return { vao, n: P.length / 3 }
+})();
+// ---------------------------------------------------------------- jugador: física simple
+// El jugador es un círculo (radio 0,3 m) contra cajas. Lo que mide menos de un escalón se sube caminando.
+// Estados: suelo (quieto / correr / agachado), aire (salto o caída), aterrizaje y animación del panel.
+const STEP = .4, WALK_STEP = .95, PR = .3, H_STAND = 1.85, H_CROUCH = 1.2, CLIMB_T = .8, ROLL_T = 1.1, ROLL_DROP = 3;   // caída de más de 3 m: voltereta   // escaleras y rampas (walk) se suben con un escalón más alto
+const RUN = 8.25, CROUCH_SP = 1.5, JUMP_V = 6.2, GRAV = 16;
+let PS = { s: 'ground', t: 0 };
+function go(s, data = {}) { PS = Object.assign({ s, t: 0 }, data); PL.air = s === 'air'; if (s === 'air' && PS.top === undefined) PS.top = PL.y }
+// aterrizar: si la caída fue alta, voltereta para amortiguar (conserva la velocidad); si no, aterrizaje normal
+function landOn(p, s, I) {
+  const drop = (PS.top ?? s) - s, v = Math.hypot(p.vx, p.vz); p.y = s; p.vy = 0; p.crouch = false;
+  if (drop > ROLL_DROP) go('roll', { dx: v > .5 ? p.vx / v : Math.sin(p.yaw), dz: v > .5 ? p.vz / v : Math.cos(p.yaw), sp: Math.max(6, v) });
+  else go(I.l > 0 ? 'ground' : 'land');
+}
+// piso bajo los pies: la caja más alta que tiene el centro del jugador encima y está a menos de un escalón
+function floorAt(x, z, feet) { let s = 0; for (const o of OB) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && o.y1 <= feet + (o.walk ? WALK_STEP : STEP) && o.y1 > s) s = o.y1; return s }
+function topAt(x, z, from) { let s = 0; for (const o of OB) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && o.y1 <= from && o.y1 > s) s = o.y1; return s }   // superficie más alta debajo de "from"
+// cajas que cortan el cuerpo (de un escalón sobre los pies hasta la cabeza). El escalón permitido crece con la
+// distancia al centro (pendiente de 45°): así las rampas y escaleras se suben sin que el borde del círculo las tome como pared
+const wall = (o, feet, h, d = 0, step = STEP) => o.y1 > feet + (o.walk && step === STEP ? WALK_STEP : step) + d && o.y0 < feet + h;   // en el aire step ≈ 0: no se sube a nada que esté más alto que los pies
+const dist = (o, x, z) => Math.hypot(Math.max(o.x0 - x, 0, x - o.x1), Math.max(o.z0 - z, 0, z - o.z1));
+const insideWall = (x, z, feet, h) => { for (const o of OB) if (wall(o, feet, h) && x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1) return true; return false };
+function push(p, h, step = STEP) {   // saca el círculo de las paredes que toca (por el lado más corto)
+  for (let it = 0; it < 4; it++) {
+    let moved = false;
+    for (const o of OB) {
+      const cx = clamp(p.x, o.x0, o.x1), cz = clamp(p.z, o.z0, o.z1), dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
+      if (d2 >= PR * PR || !wall(o, p.y, h, step ? Math.sqrt(d2) : 0, step)) continue;
+      if (d2 > 1e-8) { const d = Math.sqrt(d2), k = (PR - d) / d; p.x += dx * k; p.z += dz * k; HIT = o }
+      else {   // el centro quedó adentro: sale por la cara más cercana
+        const fs = [[p.x - o.x0, -1, 0], [o.x1 - p.x, 1, 0], [p.z - o.z0, 0, -1], [o.z1 - p.z, 0, 1]].sort((a, b) => a[0] - b[0]);
+        const e = fs.find(f => !insideWall(p.x + f[1] * (f[0] + PR), p.z + f[2] * (f[0] + PR), p.y, h)) || fs[0];   // la cara que no lleva a otro bloque pegado
+        p.x += e[1] * (e[0] + PR); p.z += e[2] * (e[0] + PR);
+      }
+      moved = true;
+    }
+    if (!moved) return
+  }
+}
+let HIT = null;   // última pared contra la que chocó
+function move(p, mx, mz, h, step = STEP) {   // avanza en pasos cortos para no atravesar nada; devuelve la pared que frenó
+  const n = Math.max(1, Math.ceil(Math.hypot(mx, mz) / .1)); HIT = null;
+  for (let i = 0; i < n; i++) { p.x += mx / n; p.z += mz / n; push(p, h, step) }
+  return HIT
+}
+// ¿hay lugar arriba? Solo cuentan techos (cajas cuya base está sobre la cintura), no las paredes que el cuerpo toca de costado
+function roomAbove(p, h) { for (const o of OB) { if (o.y0 < p.y + 1) continue; const d = dist(o, p.x, p.z); if (d < PR - .01 && o.y0 < p.y + h) return false } return true }
+// trepar: borde de hasta 1,3 m sobre los pies, con el cuerpo entero arriba (35 cm del filo) y lugar para pararse
+function canClimb(p, ux, uz) {
+  for (const d of [.55, .75, .95]) for (const sh of [0, .15, -.15, .3, -.3]) {
+    const tx = p.x + ux * d - uz * sh, tz = p.z + uz * d + ux * sh, top = topAt(tx, tz, p.y + 1.3), dh = top - p.y;
+    if (dh <= STEP + .02 || dh > 1.3) continue;
+    let ok = true; for (const [a, b] of [[.35, 0], [-.35, 0], [0, .35], [0, -.35]]) if (Math.abs(topAt(tx + a, tz + b, top + .05) - top) > .05) ok = false;
+    if (!ok) continue;
+    for (const o of OB) { const dd = dist(o, tx, tz); if (dd < PR && wall(o, top, H_STAND, dd)) { ok = false; break } }
+    if (ok) return { x0: p.x, y0: p.y, z0: p.z, x1: tx, y1: top, z1: tz, yaw: Math.atan2(ux, uz) };
+  }
+  return null
+}
+// agachado (como en Minecraft): hay apoyo si alguna parte del cuerpo tiene piso a menos de un escalón por debajo
+function supportUnder(x, z, y) {   // altura del apoyo más alto que toca alguna parte del cuerpo (-1 = ninguno)
+  let s = y - STEP <= 0 ? 0 : -1;   // el terreno
+  for (const o of OB) if (o.y1 <= y + STEP && o.y1 >= y - STEP && o.y1 > s && dist(o, x, z) < PR * .95) s = o.y1; return s
+}
+function sneakMove(p, mx, mz, h) {   // como move(), pero no deja pasar a un lugar sin apoyo; resbala a lo largo del borde
+  const n = Math.max(1, Math.ceil(Math.hypot(mx, mz) / .05)), sx = mx / n, sz = mz / n;
+  for (let i = 0; i < n; i++) {
+    if (supportUnder(p.x + sx, p.z, p.y) >= 0) p.x += sx;
+    if (supportUnder(p.x, p.z + sz, p.y) >= 0) p.z += sz;
+    push(p, h);
+  }
+}
+// borde de una caída real: el centro a menos de 12 cm del filo (los escalones no cuentan)
+function onEdge(x, z, y) { if (y < .01) return null; let ox = 0, oz = 0, n = 0; for (const [a, b] of [[.12, 0], [-.12, 0], [0, .12], [0, -.12], [.085, .085], [-.085, .085], [.085, -.085], [-.085, -.085]]) if (floorAt(x + a, z + b, y) < y - STEP) { ox += a; oz += b; n++ } if (!n) return null; const l = Math.hypot(ox, oz) || 1; return [ox / l, oz / l] }
+function readInput() {
+  const k = keys; let mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), mz = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
   const jm = Math.hypot(JOY.x, JOY.y); if (JOY.id !== null && jm > .15) { mx = JOY.x; mz = JOY.y }
-  let dx = 0, dz = 0;
-  if (mx || mz) { const c = Math.cos(CAM.yaw), s = Math.sin(CAM.yaw); dx = mx * c + mz * s; dz = -mx * s + mz * c }   // relativo a la cámara
-  const l = Math.hypot(dx, dz), run = (k.ShiftLeft || (JOY.id !== null && jm > .9)) && l > 0 && !p.crouch;
-  p.run += ((run ? 1 : 0) - p.run) * Math.min(1, dt * 6);
-  let sp = (1.9 + 5.3 * p.run) * (JOY.id !== null && jm > .15 ? clamp(jm * 1.4, .45, 1) : 1);
-  if (p.crouch) sp = Math.min(sp, 1.0);   // agachado: más lento
-  p.vx = p.vz = 0;
-  if (l > 0) {
-    const s = sp * (p.air ? .9 : 1); p.vx = dx / l * s; p.vz = dz / l * s;
-    p.x += p.vx * dt; p.z += p.vz * dt;
-    p.yaw += angD(Math.atan2(dx, dz), p.yaw) * Math.min(1, dt * 12);
-    p.walk += (1 - p.walk) * Math.min(1, dt * 8);
-  } else p.walk += (0 - p.walk) * Math.min(1, dt * 8);
+  let dx = 0, dz = 0; if (mx || mz) { const c = Math.cos(CAM.yaw), s = Math.sin(CAM.yaw); dx = mx * c + mz * s; dz = -mx * s + mz * c }   // relativo a la cámara
+  const l = Math.hypot(dx, dz), held = k.Space || TJ.on || MJ.on, jump = (held && !jumpHeld) || JQ; jumpHeld = held; JQ = false;
+  return { dx: l ? dx / l : 0, dz: l ? dz / l : 0, l: Math.min(1, l), mz, jump, crouch: !!(k.ShiftLeft || k.ShiftRight), joy: JOY.id !== null && jm > .15 ? clamp(jm * 1.4, .45, 1) : 1 };
+}
+function updPlayer(dt) {
+  const p = PL, I = readInput();
+  p.fwd = Math.max(0, -I.mz); PS.t += dt;
+  if (PS.s === 'climb') {   // trepando: sube y avanza parejo, como el movimiento de raíz original de ClimbUp_1m
+    const C = PS, u = Math.min(1, C.t / CLIMB_T);
+    p.x = C.x0 + (C.x1 - C.x0) * u; p.z = C.z0 + (C.z1 - C.z0) * u; p.y = p.ry = C.y0 + (C.y1 - C.y0) * u;
+    p.yaw = C.yaw; p.vx = p.vz = p.vy = 0; p.walk = 0;
+    if (u >= 1) { p.y = p.ry = C.y1; go('ground') }
+    return;
+  }
+  if (PS.s === 'roll') {   // voltereta: sigue hacia adelante a ras del piso, se puede girar un poco
+    const R = PS;
+    if (I.l > 0) { const a = Math.atan2(I.dx, I.dz), cur = Math.atan2(R.dx, R.dz), na = cur + angD(a, cur) * Math.min(1, dt * 2); R.dx = Math.sin(na); R.dz = Math.cos(na) }
+    const k = I.l > 0 ? 1 - .3 * R.t / ROLL_T : Math.max(0, 1 - R.t / ROLL_T);   // con dirección apretada casi no pierde velocidad
+    p.vx = R.dx * R.sp * k; p.vz = R.dz * R.sp * k; p.yaw = Math.atan2(R.dx, R.dz); p.walk = 0;
+    move(p, p.vx * dt, p.vz * dt, H_CROUCH);
+    const s = floorAt(p.x, p.z, p.y);
+    if (p.y - s > STEP) { p.vy = 0; go('air'); return }   // rodó hasta un borde: cae
+    p.y = s; push(p, H_CROUCH); p.ry += (p.y - p.ry) * Math.min(1, dt * 14);
+    if (R.t >= ROLL_T) { p.crouch = !roomAbove(p, H_STAND); if (I.l > 0) { p.run = 1; p.walk = 1 } go('ground') }
+    return;
+  }
+  if (PS.s === 'action') {   // animación del panel: cualquier tecla la corta
+    const c = AN.by[PS.clip];
+    if (I.l > 0 || I.jump || I.crouch || (!c.loop && PS.t >= c.dur)) { go('ground'); markPanel() } else return;
+  }
+  if (PS.s !== 'air') {
+    // agacharse mientras se mantiene Shift (si hay un techo bajo, sigue agachado)
+    p.crouch = I.crouch || (p.crouch && !roomAbove(p, H_STAND));
+    const h = p.crouch ? H_CROUCH : H_STAND;
+    const run = I.l > 0 && !p.crouch;
+    p.run += ((run ? 1 : 0) - p.run) * Math.min(1, dt * 6);
+    const sp = (p.crouch ? CROUCH_SP : RUN) * I.joy * I.l;
+    p.vx = I.dx * sp; p.vz = I.dz * sp;
+    if (I.l > 0) { p.yaw += angD(Math.atan2(I.dx, I.dz), p.yaw) * Math.min(1, dt * 12); p.walk += (1 - p.walk) * Math.min(1, dt * 8) }
+    else p.walk += (0 - p.walk) * Math.min(1, dt * 8);
+    const hit = p.crouch ? (sneakMove(p, p.vx * dt, p.vz * dt, h), null) : move(p, p.vx * dt, p.vz * dt, h);   // agachado no se cae de los bordes
+    if (I.jump && !p.crouch) { p.vy = JUMP_V; go('air', { jumped: true }); return }   // saltar tiene prioridad
+    if (hit && I.l > 0 && !p.crouch) { const c = canClimb(p, I.dx, I.dz); if (c) { go('climb', c); return } }   // corriendo contra un borde bajo: trepa
+    let s = floorAt(p.x, p.z, p.y); if (p.crouch && p.y - s > STEP) s = Math.max(s, supportUnder(p.x, p.z, p.y));   // agachado: escalones se bajan normal; en una caída real queda colgado del borde
+    const edge = p.crouch ? null : onEdge(p.x, p.z, s);
+    if (p.y - s > STEP || edge) {   // se fue de un borde: cae (y si quedó en el filo, resbala hacia afuera)
+      if (edge) { p.vx += edge[0] * 2.5; p.vz += edge[1] * 2.5 }
+      p.vy = 0; go('air'); return
+    }
+    p.y = s; push(p, h);   // escalones: sube y baja pegado (y vuelve a chequear paredes a la altura nueva)
+    p.ry += (p.y - p.ry) * Math.min(1, dt * 14);   // en pantalla la subida de escalones se suaviza
+    if (Math.abs(p.y - p.ry) > .8) p.ry = p.y;
+    if (PS.s === 'land' && (I.l > 0 || PS.t > .35)) go('ground');
+    return;
+  }
+  // en el aire: conserva la velocidad, se puede corregir un poco la dirección
+  if (I.l > 0) { const v = Math.max(Math.hypot(p.vx, p.vz), RUN * .8 * I.l), a = Math.min(1, dt * 4); p.vx += (I.dx * v - p.vx) * a; p.vz += (I.dz * v - p.vz) * a; p.yaw += angD(Math.atan2(I.dx, I.dz), p.yaw) * Math.min(1, dt * 8) }
+  const y0 = p.y; p.vy -= GRAV * dt; p.y += p.vy * dt; PS.top = Math.max(PS.top, p.y);   // primero en vertical…
+  if (p.vy > 0 && !roomAbove(p, H_STAND)) { p.y = y0; p.vy = 0 }   // cabezazo
+  let s = floorAt(p.x, p.z, y0);
+  const landEdge = s > .01 && onEdge(p.x, p.z, s);
+  if (p.y <= s && !landEdge) landOn(p, s, I)
+  else if (p.y <= s && landEdge) { p.y = s; p.x += landEdge[0] * .06; p.z += landEdge[1] * .06 }   // justo en el filo: no aterriza ahí, resbala afuera
+  const hit = move(p, p.vx * dt, p.vz * dt, H_STAND, .02);   // …después en horizontal, ya a la altura nueva
+  if (hit && I.l > 0 && PS.s === 'air') { const c = canClimb(p, I.dx, I.dz); if (c) { go('climb', c); return } }   // saltando contra un borde: se agarra y trepa
+  if (p.vy <= 0 && PS.s === 'air') { const s2 = floorAt(p.x, p.z, p.y); if (s2 > p.y && !onEdge(p.x, p.z, s2)) landOn(p, s2, I) }
+  p.ry = p.y;
   p.x = clamp(p.x, -HALF + 1, HALF - 1); p.z = clamp(p.z, -HALF + 1, HALF - 1);
-  // salto y gravedad (mismos valores que el viejo)
-  const jump = k.Space || TJ.on, jp = jump && !jumpHeld; jumpHeld = jump;
-  if (!p.air && jp) { p.air = true; p.vy = p.run > .5 ? 6.2 : 5.4; p.crouch = false; p.jumped = true }
-  if (p.air) { p.vy -= 16 * dt; p.y += p.vy * dt; if (p.y <= 0 && p.vy <= 0) { p.y = 0; p.vy = 0; p.air = false } }
 }
 
 // ---------------------------------------------------------------- dibujo
@@ -404,22 +693,25 @@ function drawBox(pr, m, col, grid) {
 }
 function drawHuman(pr) {
   const u = pr.u; gl.bindVertexArray(HUM.vao);
-  gl.uniformMatrix4fv(u.uM, false, mmul(mT(PL.x, PL.y, PL.z), mRy(PL.yaw)));
+  gl.uniformMatrix4fv(u.uM, false, mmul(mT(PL.x, PL.ry, PL.z), mRy(PL.yaw)));   // ry: altura suavizada (escalones)
   gl.uniform1f(u.uSkin, 1); gl.uniformMatrix4fv(u.uB, false, BONEM);
   if (u.uCol) { gl.uniform3fv(u.uCol, HCOL); gl.uniform1f(u.uGrid, 0) }
   gl.drawArrays(gl.TRIANGLES, 0, HUM.n)
 }
 const GROUND = mmul(mT(0, -.5, 0), mS(SIZE, 1, SIZE));
+const IDM = mT(0, 0, 0);
+function drawWorld(pr) { const u = pr.u; gl.bindVertexArray(WORLD.vao); gl.uniformMatrix4fv(u.uM, false, IDM); gl.uniform1f(u.uSkin, 0); if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0) } gl.drawArrays(gl.TRIANGLES, 0, WORLD.n); gl.vertexAttrib3f(3, 1, 1, 1) }
 
 function frame(dt) {
   updPlayer(dt); updCam(dt);
   if (updAnim(dt)) boneMats();
   // (a) sombras dinámicas: solo actores (como el viejo)
-  const shR = Math.max(CAMS.hw, CAMS.hh / Math.sin(CAM.pitch)) * 1.2 + 8;
+  const shR = CAMS.persp ? 45 : Math.max(CAMS.hw, CAMS.hh / Math.sin(CAM.pitch)) * 1.2 + 8;   // igual que el viejo
   const L = lightVP(CAM.tx, CAM.tz, shR, SHD.size); LD_VP = L.VP; LD_N = L.n; LD_F = L.f; LD_TEX = L.tex;
   gl.bindFramebuffer(gl.FRAMEBUFFER, SHD.f); gl.viewport(0, 0, SHD.size, SHD.size); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
   gl.useProgram(PDEP.p); gl.uniformMatrix4fv(PDEP.u.uVP, false, LD_VP);
+  drawWorld(PDEP);
   drawHuman(PDEP);
   gl.disable(gl.POLYGON_OFFSET_FILL);
   // (b) escena con luz toon + sombras
@@ -427,10 +719,11 @@ function frame(dt) {
   gl.clearColor(SKY[0], SKY[1], SKY[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   const p = PLIT, u = p.u; gl.useProgram(p.p);
   gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uLD, false, LD_VP);
-  gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uSunC, SUNC); gl.uniform3fv(u.uAmb, AMB); gl.uniform3fv(u.uF, CAMS.F);
+  gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uSunC, SUNC); gl.uniform3fv(u.uAmb, AMB); gl.uniform3fv(u.uF, CAMS.F); gl.uniform4f(u.uFog, 75, 205, CAMS.persp ? 1 : 0, 0); gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY);
   gl.uniform4f(u.uShB, 0, 0, LD_TEX * 1.5, .04 / (LD_F - LD_N)); gl.uniform1f(u.uLv, LV);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t); gl.uniform1i(u.uShD, 0);
   drawBox(p, GROUND, [.5, .5, .5], true);   // terreno plano gris 500 x 500 m
+  drawWorld(p);   // obstáculos
   drawHuman(p);
 }
 
@@ -438,9 +731,9 @@ function frame(dt) {
 addEventListener('keydown', e => {
   if (e.key === 'Alt') { e.preventDefault(); if (!e.repeat) toggleLock(); return }
   keys[e.code] = true;
-  if (e.code === 'KeyV' && !e.repeat) { CAM.pitch = DEFCAM.pitch; CAM.vh = DEFCAM.vh; CAM.yawV = 0 }
-  if (e.code === 'KeyC' && !e.repeat && !PL.air) PL.crouch = !PL.crouch;
+  if (e.code === 'KeyV' && !e.repeat) { CAM.mode = CAM.mode === 3 ? 0 : 3; CAM.yawV = 0; C3.t = null; if (CAM.mode === 3) { CAM.yaw = PL.yaw + Math.PI; C3.tp = .3 } else { CAM.pitch = DEFCAM.pitch; CAM.vh = DEFCAM.vh } }
   if (e.code === 'KeyT' && !e.repeat) togglePanel();
+  if (e.code === 'Space' && !e.repeat) JQ = true;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', e => { if (e.key === 'Alt') { e.preventDefault(); return } keys[e.code] = false });
@@ -453,13 +746,17 @@ function toggleLock() { if (LOCK()) document.exitPointerLock(); else reqLock() }
 document.addEventListener('mousemove', e => {
   if (!LOCK()) return;
   const mx = clamp(e.movementX, -200, 200), my = clamp(e.movementY, -200, 200);
-  CAM.yaw -= mx * .0032; CAM.yawV = 0; CAM.pitch = clamp(CAM.pitch + my * .002, .175, 1.32);
+  CAM.yaw -= mx * .0032; CAM.yawV = 0; C3.dragT = 1.5;
+  if (CAM.mode === 3) C3.tp += my * .0026; else CAM.pitch = clamp(CAM.pitch + my * .002, .175, 1.32);
 });
 const drag = new Map(); let dragging = false;
 cv.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('mousedown', e => { if (e.button === 2 && (e.target === cv || LOCK())) { e.preventDefault(); MJ.on = true; JQ = true } }, true);
+document.addEventListener('mouseup', e => { if (e.button === 2) MJ.on = false }, true);
 cv.addEventListener('pointerdown', e => {
   if (LOCK()) return;
   if (!$('apanel').hidden) { $('apanel').hidden = true; return }   // clic afuera cierra el panel
+  if (e.pointerType === 'mouse' && e.button === 2) return;   // clic derecho: salto
   if (e.pointerType === 'mouse' && !lockFailed) { reqLock(); return }
   if (e.pointerType === 'touch' && JOY.id === null && e.clientX < SW * .45 && e.clientY > SH * .25) {   // joystick en la mitad izquierda
     JOY.id = e.pointerId; JOY.ox = e.clientX; JOY.oy = e.clientY; JOY.x = JOY.y = 0; cv.setPointerCapture(e.pointerId); joyShow(true); return
@@ -471,14 +768,15 @@ cv.addEventListener('pointermove', e => {
   const o = drag.get(e.pointerId); if (!o) return;
   const dx = e.clientX - o[0], dy = e.clientY - o[1]; o[0] = e.clientX; o[1] = e.clientY;
   const k = 4.2 / Math.max(SW, 600);   // misma sensibilidad que el viejo
-  CAM.yaw -= dx * k; CAM.yawV = -dx * k / Math.max(1 / 120, lastDt) * .5; CAM.pitch = clamp(CAM.pitch + dy * k * .45, .175, 1.32);
+  CAM.yaw -= dx * k; CAM.yawV = -dx * k / Math.max(1 / 120, lastDt) * .5; C3.dragT = 1.5;
+  if (CAM.mode === 3) C3.tp += dy * k * .45; else CAM.pitch = clamp(CAM.pitch + dy * k * .45, .175, 1.32);
 });
 const endPtr = e => {
   if (e.pointerId === JOY.id) { JOY.id = null; JOY.x = JOY.y = 0; joyShow(false); return }
   drag.delete(e.pointerId); if (!drag.size) dragging = false
 };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-cv.addEventListener('wheel', e => { e.preventDefault(); CAM.vh = clamp(CAM.vh * Math.exp(e.deltaY * (e.deltaMode === 1 ? .05 : .0012)), 6, 95) }, { passive: false });   // rueda = zoom (misma fórmula que el viejo)
+cv.addEventListener('wheel', e => { e.preventDefault(); const f = Math.exp(e.deltaY * (e.deltaMode === 1 ? .05 : .0012)); if (CAM.mode === 3) C3.z = clamp(C3.z * f, .3, 2.6); else CAM.vh = clamp(CAM.vh * f, 6, 95) }, { passive: false });   // rueda = zoom (misma fórmula que el viejo)
 
 // ---------------------------------------------------------------- entrada: táctil
 function joyShow(on) { const b = $('jb'); b.hidden = !on; if (on) { b.style.left = (JOY.ox - 56) + 'px'; b.style.top = (JOY.oy - 56) + 'px' } joyKnob() }
