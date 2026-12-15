@@ -3477,9 +3477,12 @@ function ubEvent(k, a) {
     if (UB.ride && !UB.ride.hitPed) { UB.ride.hitPed = 1; UB.ride.tip = 0; UB.combo = 0; ubPop('¡Atropellaste a alguien!', 'Sin propina', 'bad'); ubSnd('bad') }
   }
 }
+function scrRot(dx, dz) {   // ángulo en pantalla hacia (dx, dz): vista normal = ejes de la pantalla; tercera persona = hacia dónde mira la cámara
+  const R = CAMS.R, V = CAMS.persp ? CAMS.F : CAMS.U; return Math.atan2(dx * R[0] + dz * R[2], dx * V[0] + dz * V[2]) * 180 / Math.PI
+}
 function ubSet(id, v) { const el = $(id); if (el && el.textContent !== v) el.textContent = v }
 function ubArrow(tx, tz) {
-  const c = DRV.car, cam = Math.atan2(-CAMS.F[0], -CAMS.F[2]) || 0, a = Math.atan2(tx - c.x, tz - c.z), deg = Math.round((cam - a) * 180 / Math.PI);
+  const c = DRV.car, deg = Math.round(scrRot(tx - c.x, tz - c.z));
   if (deg !== UB.arw) { UB.arw = deg; $('ub_arw').firstChild.style.transform = 'rotate(' + deg + 'deg)' }
 }
 function ubUpd(dt) {
@@ -3561,7 +3564,7 @@ function ubMap() {   // mapa de la app: calles, ruta del GPS, auto, pasajeros y 
   const dot = (x, z, c, rr) => { g.fillStyle = '#000'; g.beginPath(); g.arc(X(x), Y(z), rr + 3, 0, TAU); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(X(x), Y(z), rr, 0, TAU); g.fill() };
   if (UB.on && !UB.ride) for (const w of UB.wait) dot(w.p.x, w.p.z, ['#3ddc84', '#ff9f1a', '#ff4f44'][w.tier], 7);
   if (UB.ride) { const D = UB.ride.dst; dot(D.x, D.z, '#3ddc84', 9); g.fillStyle = '#fff'; g.font = '600 20px system-ui,Arial'; g.textAlign = 'center'; g.fillText(D.n, X(D.x), Y(D.z) - 18) }
-  g.save(); g.translate(W / 2, H / 2); g.rotate(me[2] || 0); g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 13); g.lineTo(9, -9); g.lineTo(0, -4); g.lineTo(-9, -9); g.closePath(); g.fill(); g.stroke(); g.restore()
+  g.save(); g.translate(W / 2, H / 2); g.rotate(-(me[2] || 0)); g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 13); g.lineTo(9, -9); g.lineTo(0, -4); g.lineTo(-9, -9); g.closePath(); g.fill(); g.stroke(); g.restore()
 }
 function ubIcon() {   // pixel art 18x18: recuadro con una "U"
   const c = document.createElement('canvas'); c.width = c.height = 18; const g = c.getContext('2d'); g.fillStyle = '#fff';
@@ -4534,7 +4537,7 @@ function gmHud() {   // chip de navegación en pantalla cuando hay destino
   GM.arr = 0; const nx = gpsNext(); if (!nx) return;
   const tg = nx[3], a = Math.atan2(tg[0] - me[0], tg[1] - me[1]), cam = Math.atan2(-CAMS.F[0], -CAMS.F[2]) || 0;
   const txt = nx[1] === 'llegada' ? 'Destino: ' + GM.dest.n + ' en ' + gmDist(nx[0]) : 'En ' + gmDist(nx[0]) + ' girá a la ' + nx[1] + (nx[2] && nx[2] !== 'camino de tierra' ? ' por ' + nx[2] : nx[2] ? ' al camino de tierra' : '');
-  el.hidden = false; el.innerHTML = '<i style="display:inline-block;transform:rotate(' + ((cam - a) * 180 / Math.PI).toFixed(0) + 'deg)">▲</i> ' + txt + '<small>' + gmDist(nx[4]) + ' restantes</small>'
+  el.hidden = false; el.innerHTML = '<i style="display:inline-block;transform:rotate(' + scrRot(tg[0] - me[0], tg[1] - me[1]).toFixed(0) + 'deg)">▲</i> ' + txt + '<small>' + gmDist(nx[4]) + ' restantes</small>'
 }
 function gmHit(px, py) {
   const cv = $('gm_cv'), r = cv.getBoundingClientRect(), W = r.width, H = r.height; let best = null, bd = 18;
