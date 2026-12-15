@@ -985,7 +985,7 @@ function renderFooter(){
   $('#foot').innerHTML=(img?'<div class="foot-img" style="'+esc('background-image:url('+cssUrl(img)+')')+'"></div>':'')+
     '<div class="foot-in"><b class="foot-nm">'+esc(norm(C.title)||'AgorShopping')+' '+ICON.heart+'</b>'+(norm(C.tagline)?'<span>'+esc(C.tagline)+'</span>':'')+
     (wa?'<a class="btn-mini wa" target="_blank" rel="noopener" href="'+esc(wa)+'">'+ICON.wa+' Escribinos por WhatsApp</a>':'')+
-    '<small>© '+new Date().getFullYear()+' · Hecho con cariño</small></div>';
+    '</div>';
 }
 function cats(){
   const m=new Map();S.productos.forEach(p=>{const c=norm(p.categoria);if(c)m.set(c,(m.get(c)||0)+1)});
