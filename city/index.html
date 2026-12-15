@@ -502,7 +502,7 @@ body.camapp #bars,body.camapp #prompt,body.camapp #cmp,body.camapp #gm_hud,body.
 <script>
 'use strict';
 // archivos de datos (fuera del HTML: se descargan en paralelo y quedan guardados en el navegador)
-const DFILES = {"d_geo":{"u":"data/geo.a3ad6d509a.bin","n":10995776,"k":"idxd"},"d_city":{"u":"data/city.c75f418071.webp","n":601794},"d_act":{"u":"data/act.3b6550cfe2.webp","n":894030},"d_mdl":{"u":"data/mdl.33f63c8acf.bin","n":795091,"gz":1},"d_mt_f20d8bf7":{"u":"data/mt_f20d8bf7.6757aa77d3.png","n":613503},"d_mt_952ad96f":{"u":"data/mt_952ad96f.6def4d8440.png","n":645636},"d_mt_7e6eadd6":{"u":"data/mt_7e6eadd6.ff39171c13.png","n":358672},"d_mt_2ec66ee3":{"u":"data/mt_2ec66ee3.5383ac866e.png","n":114650},"d_nana":{"u":"data/nana.0941a3636c.html","n":181031},"d_maggie":{"u":"data/maggie.213f65e048.html","n":52057},"d_pocket":{"u":"data/pocket.8bb3b5c314.html","n":149606},"d_act2":{"u":"data/act2.c49d07ec57.webp","n":88960},"d_skins":{"u":"data/skins.d267895b2a.webp","n":161846},"d_maca":{"u":"data/maca.7a2d89d35f.mp3","n":2026101}};
+const DFILES = {"d_geo":{"u":"data/geo.583f690fff.bin","n":11047964,"k":"idxd"},"d_city":{"u":"data/city.c75f418071.webp","n":601794},"d_act":{"u":"data/act.3b6550cfe2.webp","n":894030},"d_mdl":{"u":"data/mdl.33f63c8acf.bin","n":795091,"gz":1},"d_mt_f20d8bf7":{"u":"data/mt_f20d8bf7.6757aa77d3.png","n":613503},"d_mt_952ad96f":{"u":"data/mt_952ad96f.6def4d8440.png","n":645636},"d_mt_7e6eadd6":{"u":"data/mt_7e6eadd6.ff39171c13.png","n":358672},"d_mt_2ec66ee3":{"u":"data/mt_2ec66ee3.5383ac866e.png","n":114650},"d_nana":{"u":"data/nana.0941a3636c.html","n":181031},"d_maggie":{"u":"data/maggie.213f65e048.html","n":52057},"d_pocket":{"u":"data/pocket.8bb3b5c314.html","n":149606},"d_act2":{"u":"data/act2.24acb28d47.webp","n":270554},"d_skins":{"u":"data/skins.d267895b2a.webp","n":161846},"d_maca":{"u":"data/maca.7a2d89d35f.mp3","n":2026101}};
 /* =====================================================================
    ZASCANDEALER (antes AgorCity) · motor WebGL2 con pipeline pixel art (port de Lago Saltarín)
    1) Escena 3D -> render target de baja resolución (Nearest, sin AA)
@@ -1207,8 +1207,8 @@ function genCity() {
     if (rnd() < .5) { const u = u0 + 3, o = sg * 5.6; hor ? addProp(4, i * P + u, j * P + o) : addProp(4, i * P + o, j * P + u) }
   }
   // autos abandonados (el modelo sin ruedas): en patios, baldíos y la playa de estacionamiento
-  const ab = META.cars.findIndex(c => c.n === 'Car6');
-  for (let k = 0, n = 0; k < 400 && n < 14; k++) {
+  const abs = ['Car6', 'PSX_Sedan', 'PSX_Burnt'].map(n => META.cars.findIndex(c => c.n === n));
+  for (let k = 0, n = 0; k < 400 && n < 14; k++) { const ab = abs[n % 3];
     const bi = ri(0, NI - 1), bj = ri(0, NJ - 1); if (district(bi, bj) === 'plaza') continue;
     const x = bi * P + 9 + rr(3, LOT - 3), z = bj * P + 9 + rr(3, LOT - 3);
     if (BRECTS.some(r => x > r[0] - 3 && x < r[2] + 3 && z > r[1] - 3 && z < r[3] + 3) || solidHit(x, z, 2.5)) continue;
@@ -1305,7 +1305,7 @@ function fillGap(o, al, f, yaw, g0, g1, s) {
   if (park) {
     const tot = CAR_W.reduce((a, b) => a + b, 0);
     for (const dRow of [3.2, 11.4]) for (let a = 1.8; a < w - 1.2; a += 2.9) {
-      if (rnd() < .3) continue; let r = rnd() * tot, mi = 0; while (r > CAR_W[mi]) r -= CAR_W[mi++]; mi = carOk(mi);
+      if (rnd() < .3) continue; let r = rnd() * tot, mi = 0; while (r > CAR_W[mi]) r -= CAR_W[mi++]; mi = carOk(mi); if (++MOTON % 8 === 0) mi = carIx('PSX_Moto');
       const [x, z] = corner(a, dRow), md = META.cars[mi]; PARKED.push({ mi, layer: pick(md.layers), len: md.len, x, z, yaw: yaw + (rnd() < .5 ? 0 : Math.PI) + rr(-.05, .05) })
     }
     const pl = PM(); for (let a = .35; a < w; a += 2.9) { const p1 = corner(a, 7.3), p2 = corner(a + .12, 7.3), p3 = corner(a + .12, .2), p4 = corner(a, .2), m1 = corner(a, 15.8), m2 = corner(a + .12, 15.8), m3 = corner(a + .12, 8.7), m4 = corner(a, 8.7);
@@ -1683,7 +1683,9 @@ function dirtRoad(x0, z0, x1, z1, w) {
   KEEP.push([Math.min(x0, x1) - w, Math.min(z0, z1) - w, Math.max(x0, x1) + w, Math.max(z0, z1) + w])
 }
 // modelos que no circulan: Car6 (sin ruedas, solo abandonado) y Car7 (el auto antiguo, sacado del juego por ahora)
-function carOk(mi) { const n = META.cars[mi].n; return n === 'Car6' ? 0 : n === 'Car7' ? 2 : mi }
+function carOk(mi) { const n = META.cars[mi].n; return n === 'Car6' || n === 'PSX_Sedan' || n === 'PSX_Burnt' ? 0 : n === 'Car7' ? 2 : n === 'PSX_Moto' ? META.cars.findIndex(c => c.n === 'PSX_Hatch') : mi }
+const BIKE = []; function isBike(c) { const i = c.mi | 0; return BIKE[i] ?? (BIKE[i] = META.cars[i].n === 'PSX_Moto') }
+const carIx = n => META.cars.findIndex(c => c.n === n);
 function parkAt(x, z, yaw, mi) { mi = carOk(mi === undefined ? ri(0, META.cars.length - 1) : mi); const md = META.cars[mi]; PARKED.push({ mi, layer: pick(md.layers), len: md.len, x, z, y: groundYW(x, z), yaw }) }
 function ptype(n, r, m, extra) { let i = PTYPES.findIndex(t => t.n === n && t.m === m); if (i < 0) { i = PTYPES.length; PTYPES.push(Object.assign({ n, r, m, lift: 0 }, extra || {})) } return i }
 function mkq(t, x, z, yaw = rr(0, TAU)) { const q = mkProp({ t, x, z, y: 0, yaw, fy: 0, tl: 0, av: 0, vx: 0, vz: 0, vy: 0, py: 0, rest: 1 }); PROPS.push(q); return q }
@@ -1796,7 +1798,7 @@ function encounter0(kind, x, z) {
   if (kind === 'averia') { const mi = ri(0, 4); parkAt(x, z, Math.PI / 2 + rr(-.1, .1), mi); for (let k = 0; k < 3; k++) addProp(0, x + 5 + k * 2.5, z + rr(-.4, .4)); FISHERS.push({ x: x - 3, z: z + (z > RZ ? 1.5 : -1.5), y, yaw: Math.PI / 2, ch: rciv() }) }
   else if (kind === 'picnic') { const t = PM(); t.quad([x - 1.5, y + .02, z + 1.2], [x + 1.5, y + .02, z + 1.2], [x + 1.5, y + .02, z - 1.2], [x - 1.5, y + .02, z - 1.2], MAT.P_Red); const nm = 'manta' + x; t.done(nm); placeAbs(nm); place('mesa', x + 4, y, z, 0); addSolid(x + 4, z, 1); place('K_chair_large_red', x + 3.2, y, z + 1.6, Math.PI, { sx: .5, sy: .5, sz: .5 }); for (let k = 0; k < 3; k++) FISHERS.push({ x: x + rr(-1.2, 1.2), z: z + rr(-1, 1), y, yaw: rr(0, TAU), ch: rciv() }); animal('LabradorPuppy', x + 2, z + 3, 'town', [x - 8, z - 8, x + 8, z + 8]) }
   else if (kind === 'camping') { place('carpa', x, y, z, rr(0, TAU)); addSolid(x, z, 1.4); place('carpa', x + 4, y, z + 3, rr(0, TAU)); addSolid(x + 4, z + 3, 1.4); place('fogata', x + 2, y, z - 3, 0); LAMPS.push([x + 2, z - 3]); for (let k = 0; k < 3; k++) { const a = k * 2.1; FISHERS.push({ x: x + 2 + Math.cos(a) * 1.8, z: z - 3 + Math.sin(a) * 1.8, y, yaw: Math.atan2(-Math.cos(a), -Math.sin(a)), ch: rciv() }) } parkAt(x - 6, z + 2, rr(0, TAU)) }
-  else if (kind === 'chatarra') { for (let k = 0; k < 3; k++) PARKED.push({ mi: META.cars.findIndex(c => c.n === 'Car6'), layer: META.cars[META.cars.findIndex(c => c.n === 'Car6')].layers[0], len: 4, x: x + rr(-6, 6), z: z + rr(-6, 6), y, yaw: rr(0, TAU), abandoned: 1 }); place('K_tree_dead_large', x + 6, y, z - 5, 0) }
+  else if (kind === 'chatarra') { for (let k = 0; k < 3; k++) PARKED.push({ mi: carIx(['Car6', 'PSX_Burnt', 'PSX_Sedan'][k]), layer: META.cars[carIx(['Car6', 'PSX_Burnt', 'PSX_Sedan'][k])].layers[0], len: 4, x: x + rr(-6, 6), z: z + rr(-6, 6), y, yaw: rr(0, TAU), abandoned: 1 }); place('K_tree_dead_large', x + 6, y, z - 5, 0) }
   else if (kind === 'pozo') { place('F_Well', x, y, z, 0); addSolid(x, z, 1); place('K_bench', x + 3, y, z, Math.PI / 2) }
   else if (kind === 'calabazas') { for (let k = 0; k < 14; k++) place(pick(['K_pumpkin_orange', 'K_pumpkin_yellow_small', 'K_pumpkin_orange_jackolantern']), x + rr(-7, 7), y, z + rr(-7, 7), rr(0, TAU)); place('casa', x + 12, y, z, Math.PI / 2); addRectSolid([x + 9, z - 4, x + 15, z + 4]); FISHERS.push({ x: x + 2, z: z + 2, y, yaw: 1, ch: rciv() }) }
   else if (kind === 'molino') { place('F_Windmill', x, y, z, rr(0, TAU)); addSolid(x, z, 1.2); const t = PM(); t.cyl(x + 6, z, 3, y, y + .9, 10, MAT.MI_Concrete, false); t.cyl(x + 6, z, 2.85, y + .8, y + .8, 10, MAT.P_Lagoon); t.done('tanque' + x); placeAbs('tanque' + x); addSolid(x + 6, z, 3); for (let k = 0; k < 4; k++) animal(pick(['HolsteinCow', 'BrownCow']), x + rr(-15, 15), z + rr(-15, 15), 'farm', [x - 30, z - 30, x + 30, z + 30]) }
@@ -1959,7 +1961,7 @@ function updHwy(dt) {
     else if (c.x < RX1 + 4 || c.x > -38) { c.dir *= -1; c.yaw = c.dir > 0 ? -Math.PI / 2 : Math.PI / 2; c.z = hwyLane(c.dir); c.v = 2 }
   })
 }
-const OBSTW = [];
+const OBSTW = []; let MOTON = 0;
 
 // ---------------------------------------------------------------- mapa (M) y brújula
 const MAPV = { open: false, z: 1, cx: 0, cz: 0, t: 0 };
@@ -2147,7 +2149,7 @@ function buildRoads() {
 
 // ---------------------------------------------------------------- autos
 const CARS = [], OBST = [];
-const CAR_W = [3, 2, 2, 2, 3, 1.1, 1.6, 0, 0, .9];   // el modelo 6 (sin ruedas) no circula: queda abandonado; el 7 (antiguo) fuera del juego por ahora     // peso por modelo (taxis frecuentes, policía rara)
+const CAR_W = [3, 2, 2, 2, 3, 1.1, 1.6, 0, 0, .9, 2.2, 1.8, 1.2, .5, 0, 0, 0];   // + los PSX: hatchback, rural, camioneta, grúa (moto y chatarras no circulan)   // el modelo 6 (sin ruedas) no circula: queda abandonado; el 7 (antiguo) fuera del juego por ahora     // peso por modelo (taxis frecuentes, policía rara)
 function spawnCars(n) {
   const tot = CAR_W.reduce((a, b) => a + b, 0);
   for (let k = 0, tries = 0; k < n && tries < n * 30; tries++) {
@@ -2652,8 +2654,9 @@ function genStation(x0, z0, x1, z1) {
   // estacionamiento y patrulleros
   const pi = META.cars.findIndex(c => c.n === 'Car5_Police');
   for (let k = 0; k < 4; k++) PARKED.push({ mi: pi, layer: META.cars[pi].layers[0], len: META.cars[pi].len, x: bx0 + 3 + k * 4.2, z: bz0 - 6, y: 0, yaw: Math.PI, police: 1 });
-  place('PD_cruiser_90s', bx1 - 3, 0, bz0 - 6, Math.PI); addSolid(bx1 - 3, bz0 - 4.5, 1); addSolid(bx1 - 3, bz0 - 7.5, 1);
-  place('PD_motorcycle_police', bx1 - 7, 0, bz0 - 6, Math.PI); addSolid(bx1 - 7, bz0 - 6, .6);
+  // el patrullero y la moto de la comisaría se pueden manejar (antes eran adornos del pack)
+  { const pc = carIx('Car5_Police'), mo = carIx('PSX_Moto'); PARKED.push({ mi: pc, layer: META.cars[pc].layers[0], len: META.cars[pc].len, x: bx1 - 3, z: bz0 - 6, y: 0, yaw: Math.PI, police: 1 });
+    PARKED.push({ mi: mo, layer: META.cars[mo].layers[2], len: META.cars[mo].len, x: bx1 - 7, z: bz0 - 6, y: 0, yaw: Math.PI }) }
   for (let k = 0; k < 6; k++) { const t = PM(), x = bx0 + 1 + k * 4.2; t.quad([x, .012, bz0 - 2], [x + .1, .012, bz0 - 2], [x + .1, .012, bz0 - 10], [x, .012, bz0 - 10], MAT.P_White); t.done('st_lin' + k); placeAbs('st_lin' + k) }
   for (const [x, z] of [[x0 + 3, bz0 - 12], [x1 - 3, bz0 - 12]]) { place('PD_barricade_sawhorse', x, 0, z, Math.PI / 2); addSolid(x, z, .8) }
   for (const [x, z] of [[bx0 - 2, bz1 + 1], [bx1 + 2, bz1 + 1], [bx0 - 2, bz0 - 14], [bx1 + 2, bz0 - 14]]) { place('lamp', x, 0, z, 0); LAMPS.push([x, z]) }
@@ -4760,8 +4763,10 @@ function enterCar() {
     CARS.splice(i, 1); if (c.lane) c.lane.cars.splice(c.lane.cars.indexOf(c), 1); if (c.conn) { c.conn.cars.splice(c.conn.cars.indexOf(c), 1) }
     if (c.committed) for (const cw of (c.conn || c.next).cws) cw.cars--; PARKED.push(c)
   }
-  DRV.car = c; DRV.sp = c.v || 0; PLAYER.hidden = 1; PIN.tx = null; PK.climb = null; PK.ladder = null; PK.air = false; PK.vy = 0; PK.onCar = null; PK.anim = null; updBtn()
+  DRV.car = c; DRV.sp = c.v || 0; PLAYER.hidden = isBike(c) ? 0 : 1; PIN.tx = null; PK.climb = null; PK.ladder = null; PK.air = false; PK.vy = 0; PK.onCar = null; PK.anim = null; updBtn()
 }
+// en la moto el jugador va a la vista, sentado y con las manos en el manubrio
+function bikeRider(c) { const p = PLAYER, hx = Math.sin(c.yaw), hz = Math.cos(c.yaw); p.hidden = 0; p.x = c.x - hx * .12; p.z = c.z - hz * .12; p.y = (c.y || 0) + .36; p.yaw = c.yaw; p.walk = 0; p.ay = AL(CL.drive) }
 function exitCar() {
   const c = DRV.car, hx = Math.sin(c.yaw), hz = Math.cos(c.yaw);
   if (c.boat) {   // bajar del bote solo si hay tierra firme (orilla, muelle, escollera, isla) cerca
@@ -4824,7 +4829,14 @@ const CARPF = {
   Car5_Police: { n: 'Patrullero', vmax: 37, acc: 7.8, brake: 11, lock: .57, srate: 1.9, mu: 1.05, align: 8, drift: .35, roll: .9 },
   Car5_Taxi:   { n: 'Taxi', vmax: 32, acc: 6, brake: 9, lock: .56, srate: 1.75, mu: .93, align: 7.2, drift: .3, roll: 1.2, pitch: 1.15 },
   Car7:    { n: 'Carroza gótica', vmax: 27, acc: 4.6, brake: 8, lock: .55, srate: 1.6, mu: .9, align: 7, drift: .15, roll: 1.6, pitch: 1.3 },
-  Car8:    { n: 'Furgón', vmax: 27, acc: 4.1, brake: 7.5, lock: .52, srate: 1.5, mu: .8, align: 6, drift: .08, scrub: 1, roll: 2.2, pitch: 1.6 }
+  Car8:    { n: 'Furgón', vmax: 27, acc: 4.1, brake: 7.5, lock: .52, srate: 1.5, mu: .8, align: 6, drift: .08, scrub: 1, roll: 2.2, pitch: 1.6 },
+  PSX_Hatch:  { n: 'Hatchback', vmax: 30, acc: 6, lock: .7, srate: 2.3, mu: 1.0, align: 8.5, roll: 1.1 },
+  PSX_Wagon:  { n: 'Rural', vmax: 30, acc: 5.2, lock: .56, srate: 1.7, mu: .92, align: 7.4, roll: 1.4, pitch: 1.2 },
+  PSX_Pickup: { n: 'Camioneta oxidada', vmax: 29, acc: 5.4, brake: 8.5, lock: .54, srate: 1.6, mu: .86, align: 7, drift: .22, roll: 1.8, pitch: 1.4 },
+  PSX_Tow:    { n: 'Grúa', vmax: 25, acc: 3.8, brake: 7, lock: .5, srate: 1.4, mu: .82, align: 6, drift: .05, scrub: 1, roll: 2.3, pitch: 1.7 },
+  PSX_Moto:   { n: 'Moto', vmax: 40, acc: 9, brake: 11, lock: .8, vs: 26, srate: 2.8, mu: 1.1, align: 10, drift: .1, roll: -2.2, pitch: .6 },
+  PSX_Sedan:  { n: 'Auto abandonado', vmax: 18, acc: 3, brake: 6, mu: .7, roll: 1.5 },
+  PSX_Burnt:  { n: 'Auto quemado', vmax: 15, acc: 2.6, brake: 6, mu: .65, roll: 1.6 }
 };
 const CARPF_C = [];
 function carProf(c) { const i = c.mi | 0; return CARPF_C[i] || (CARPF_C[i] = Object.assign({}, CARPF.base, CARPF[(META.cars[i] || {}).n] || {})) }
@@ -4855,7 +4867,7 @@ function carPhysics(c, dt, th, st, hb) {
   v *= 1 - Math.min(.5, dt * Math.max(0, DRV.slip - .08) * P.scrub);
   DRV.lock = (hb && Math.abs(v) > 6) || (th < 0 && v > 14);   // marcas de frenada
   // peso: se inclina en las curvas y cabecea al acelerar o frenar (resorte con amortiguación)
-  const rlM = .04 + .045 * P.roll, rlT = clamp(v * r * P.roll * .005, -rlM, rlM), ptT = clamp(-a * P.pitch * .006, -.07, .07);
+  const rlM = P.roll < 0 ? .32 : .04 + .045 * P.roll, rlT = clamp(v * r * P.roll * .005, -rlM, rlM), ptT = clamp(-a * P.pitch * .006, -.07, .07);
   DRV.rlv += ((rlT - DRV.rl) * 60 - DRV.rlv * 9) * dt; DRV.rl += DRV.rlv * dt; DRV.ptv += ((ptT - DRV.pt) * 70 - DRV.ptv * 10) * dt; DRV.pt += DRV.ptv * dt;
   DRV.sp = v; return ny
 }
@@ -4905,7 +4917,7 @@ function updPlayer(dt) {
   if (DEATH.on) { OBST.length = 0; OBST.push({ x: p.x, z: p.z, r: .7, w: .4 }); return }
   if (!DRV.car) carHitsPlayer();
   OBST.length = 0; updPlayer.bt = (updPlayer.bt || 0) - dt; if (updPlayer.bt < 0) { updPlayer.bt = .2; updBtn() }
-  if (DRV.car) { updDrive(dt); OBST.push({ x: DRV.car.x, z: DRV.car.z, r: 2.3, w: 1 }); return }
+  if (DRV.car) { updDrive(dt); OBST.push({ x: DRV.car.x, z: DRV.car.z, r: 2.3, w: 1 }); if (isBike(DRV.car)) bikeRider(DRV.car); return }
   if (p.y < groundY(p.x, p.z) + 1) OBST.push({ x: p.x, z: p.z, r: .7, w: .3 });
   let mx = 0, mz = 0; const k = keys;
   if (CAM.mode !== 2) { mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0); mz = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0) }
