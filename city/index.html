@@ -546,12 +546,7 @@ void main(){vec2 tc=(gl_FragCoord.xy-uBuf*.5)/uPx+uRT*.5+uOff;vec3 c=texture(tO,
   if(uFm>.5&&uFm<1.5)c=vec3(dot(c,vec3(.299,.587,.114)));else if(uFm<2.5&&uFm>1.5){float g=dot(c,vec3(.299,.587,.114));c=vec3(g*1.07,g*.9,g*.68)+.04;}else if(uFm>2.5&&uFm<3.5)c*=vec3(1.1,1.,.84);else if(uFm>3.5)c*=vec3(.86,.98,1.14);
   vec2 q=gl_FragCoord.xy/uBuf-.5;c*=1.-uFx.z*smoothstep(.25,.75,length(q*vec2(1.,uBuf.y/uBuf.x))*1.25);c=clamp(c,0.,1.);}
  if(uWx.w>0.){float l=dot(c,vec3(.299,.587,.114));c=mix(c,vec3(l)*vec3(.96,1.,1.05),uWx.w*.3);}
- if(uWx.x>.01){vec2 p=floor(tc);
-  for(int L=0;L<2;L++){float sc=L==0?1.:2.;vec2 q=floor(p/sc);q.x+=floor(q.y*.3);float h=fract(sin(q.x*91.7+float(L)*13.1)*43758.5453);
-   float per=34.+h*40.;float y=mod(q.y+uWx.z*(L==0?150.:95.)*(.85+.3*h)+h*977.,per);
-   float on=step(y,L==0?6.:3.)*step(h,.15+uWx.x*.55);c=mix(c,vec3(.78,.84,.95),on*(L==0?.38:.24)*min(1.,uWx.x*1.6));}
-  float sp=fract(sin(dot(p,vec2(12.9898,78.233))+floor(uWx.z*9.)*7.13)*43758.5453);c=mix(c,vec3(.85,.9,1.),step(1.-.004*uWx.x,sp)*.55);}
- c=clamp(c+uWx.y*.45,0.,1.);
+ c=clamp(c+uWx.y*.22,0.,1.);
  c=floor(c*uLv+.5)/uLv;o=vec4(c,1.);}`;
 
 function mkSh(type, src) {
@@ -3217,6 +3212,38 @@ function wxUI() {
   if ($('swl')) $('swl').textContent = tx ? '(' + tx + ')' : '';
   const ph = $('ph_wxl'); if (ph) ph.textContent = WXN[k] + (on && WX.real ? ' · ' + WX.real.t + '°' : '')
 }
+
+// ---- LLUVIA 3D: gotas en el mundo (tapadas por edificios), 1 draw instanciado por mosaicos de 24 m alrededor de la cámara
+const RAIN = { p: null, vao: null, ib: null, tile: 24, per: 320, H: 30, inst: new Float32Array(2 * 400) };
+const RAIN_VS = `layout(location=0) in vec4 aD;layout(location=1) in vec2 aO;uniform mat4 uVP;uniform float uT,uN,uTile,uH,uLen,uMode;uniform vec2 uW;out float vA;
+void main(){float r=aD.w,e=float(gl_VertexID&1);vA=0.;gl_PointSize=1.;
+ if(uMode<.5){if(r>uN){gl_Position=vec4(2.,2.,2.,1.);return;}
+  float sp=.85+.3*fract(r*37.1),y=uH-mod(aD.z*uH+uT*22.*sp,uH),yy=y+e*uLen;
+  vec3 p=vec3(aO.x+aD.x*uTile+uW.x*yy,yy,aO.y+aD.y*uTile+uW.y*yy);vA=(.45+.35*fract(r*13.7))*(1.-.5*e);gl_Position=uVP*vec4(p,1.);}
+ else{float ph=fract(aD.z*7.3+uT*1.7*(.8+.4*fract(r*5.1)));if(e>.5||r>uN*.7||ph>.1){gl_Position=vec4(2.,2.,2.,1.);return;}
+  vA=.8*(1.-ph*10.);gl_Position=uVP*vec4(aO.x+aD.x*uTile,.04,aO.y+aD.y*uTile,1.);}}`;
+const RAIN_FS = `uniform vec3 uC;in float vA;layout(location=0) out vec4 oC;void main(){if(vA<.01)discard;oC=vec4(uC,vA);}`;
+function rainInit() {
+  RAIN.p = mkProg(RAIN_VS, RAIN_FS); const n = RAIN.per, d = new Float32Array(n * 8);
+  for (let i = 0; i < n; i++) { const a = [Math.random(), Math.random(), Math.random(), Math.random()]; d.set(a, i * 8); d.set(a, i * 8 + 4) }
+  RAIN.vao = gl.createVertexArray(); gl.bindVertexArray(RAIN.vao);
+  const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0);
+  RAIN.ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, RAIN.ib); gl.bufferData(gl.ARRAY_BUFFER, RAIN.inst.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 8, 0); gl.vertexAttribDivisor(1, 1);
+  gl.bindVertexArray(null)
+}
+function drawRain() {
+  if (INSIDE || WX.rn < .02) return; if (!RAIN.p) rainInit();
+  const T = RAIN.tile, view = CAMS.persp ? 40 : Math.max(CAMS.hw, CAMS.hh / Math.sin(CAM.pitch)), R = view + (CAMS.persp ? 0 : Math.min(60, RAIN.H / Math.tan(Math.max(CAM.pitch, .3)))) + T;
+  const nx = Math.min(20, Math.ceil(2 * R / T) + 1), x0 = Math.floor(CAM.tx / T) - (nx >> 1), z0 = Math.floor(CAM.tz / T) - (nx >> 1); let k = 0;
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nx; j++) { RAIN.inst[k++] = (x0 + i) * T; RAIN.inst[k++] = (z0 + j) * T }
+  const p = RAIN.p, u = p.u, li = clamp((AMB[0] * .3 + AMB[1] * .59 + AMB[2] * .11) * 1.25, .2, 1.1);
+  gl.useProgram(p.p); gl.bindVertexArray(RAIN.vao); gl.bindBuffer(gl.ARRAY_BUFFER, RAIN.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, RAIN.inst, 0, k);
+  gl.uniformMatrix4fv(u.uVP, false, CAMS.VP); gl.uniform1f(u.uT, SIMT % 600); gl.uniform1f(u.uN, WX.rn * clamp(70 / view, .3, 1)); gl.uniform1f(u.uTile, T); gl.uniform1f(u.uH, RAIN.H); gl.uniform1f(u.uLen, .9); gl.uniform2f(u.uW, .12, .05); gl.uniform3f(u.uC, .66 * li, .72 * li, .82 * li);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
+  gl.uniform1f(u.uMode, 0); gl.drawArraysInstanced(gl.LINES, 0, RAIN.per * 2, k / 2);
+  gl.uniform1f(u.uMode, 1); gl.drawArraysInstanced(gl.POINTS, 0, RAIN.per * 2, k / 2);
+  gl.disable(gl.BLEND); gl.depthMask(true); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); gl.bindVertexArray(null)
+}
 function wxInit() {
   const set = v => { SET.wx = v; saveSet(); wxUI() };
   $('swx').onchange = e => set(e.target.value); $('ph_wx').onchange = e => set(e.target.value);
@@ -3369,6 +3396,7 @@ function render() {
     drawInst(GROUPS.bldT, meshBL, p);
     gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
   }
+  drawRain();
   if (PLAYER && CAM.mode < 3 && SET.mk) {   // marcador del jugador: encima de todo (autos incluidos), más grande y con borde oscuro
     p = useP(PR.litSIG, CAMS.VP); setLit(p); setMats(p); gl.bindTexture(gl.TEXTURE_2D_ARRAY, TEXC); gl.disable(gl.DEPTH_TEST);
     const o = IC, b = Math.abs(Math.sin(SIMT * 3.2)) * .3, k = clamp(CAM.vh * (CAM.zk || 1) * .1, 2.2, 9), y = PLAYER.y + (DRV.car ? 2.6 : 2.2) + k * .55 + b * k * .6;
