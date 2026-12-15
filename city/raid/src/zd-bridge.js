@@ -1,6 +1,8 @@
 // Puente Zascandealer ⇄ Tiny Strike: arranca un operativo directo (policía = CT) con el mapa, las rondas y los
 // bots que pide el juego, cuenta lo que hiciste y le avisa al juego de la ciudad cuando termina.
+import zdLook from './zd-look.js';
 export default function zdBridge(game) {
+  zdLook(game);
   const q = new URLSearchParams(location.search);
   const M = game.config.MATCH;
   const rounds = Math.max(1, Math.min(5, +q.get('r') || 2));

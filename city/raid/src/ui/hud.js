@@ -2000,7 +2000,7 @@ export default class HUD {
       c.round = round;
       const winRounds = (this.game.config && this.game.config.MATCH &&
         this.game.config.MATCH.WIN_ROUNDS) || 8;
-      if (this._el.round) this._el.round.textContent = 'ROUND ' + round + '  ·  FIRST TO ' + winRounds;
+      if (this._el.round) this._el.round.textContent = 'RONDA ' + round + '  ·  GANA CON ' + winRounds;
     }
   }
 
@@ -3150,7 +3150,7 @@ export default class HUD {
       '<span class="hud-num" id="hud-timer-num">0:00</span></div>' +
       '<div id="hud-scores"><span class="sc-ct">CT</span> <span class="hud-num" id="hud-score-ct">0</span>' +
       '<span class="sc-colon">:</span><span class="hud-num" id="hud-score-t">0</span> <span class="sc-t">T</span></div>' +
-      '<div id="hud-round">ROUND 1 · FIRST TO 8</div>' +
+      '<div id="hud-round">RONDA 1</div>' +
       '</div>' +
 
       // top-right: killfeed
