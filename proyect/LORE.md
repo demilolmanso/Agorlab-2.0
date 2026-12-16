@@ -52,7 +52,7 @@ Unidad de reconocimiento de la Fundación que sobrevivió al ataque. Sigue en pr
 | Hora, clima y luna reales de Mar del Plata | La cárcel sigue anclada al reloj y al clima del mundo real (una falla o ventana de la propia cárcel). |
 | Pradera infinita (mundo sin bordes) | La cárcel dimensional. |
 
-## Arco del prólogo (propuesta)
+## Arco del prólogo
 
 1. **Exploración y reconstrucción**: Greg recorre la pradera —a pie para pasar desapercibido, o en VEH-02 cuando necesita distancia, sabiendo que la entidad lo usa y lo mide— buscando los cuerpos, cajas de equipo y dispositivos de contención que dejaron sus compañeros.
 2. **El protocolo de sueño**: con los restos del pelotón y los registros de DRN-7, Greg arma la forma de volver a dormir a SCP-1417 (separándolo de la camioneta o neutralizando su control sobre ella).
