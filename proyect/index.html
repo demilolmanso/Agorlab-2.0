@@ -27,6 +27,7 @@
   #wpanel button:hover { background: #ffffff33 } #wpanel .sub { opacity: .6; font-size: 11px; margin: 0 }
   #xh { position: fixed; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; background: rgba(255,255,255,.42); box-shadow: 0 0 0 1px rgba(0,0,0,.12); pointer-events: none; z-index: 3 }
   body.nohud #hint, body.nohud #astat { display: none !important }
+  #compass { position: fixed; left: 50%; top: calc(9.5vh + 6px); transform: translateX(-50%); width: min(460px, 52vw); height: 34px; pointer-events: none; z-index: 2 }
   .lbx { position: fixed; left: 0; right: 0; height: 9.5vh; background: #000; pointer-events: none; z-index: 1 } #lbt { top: 0 } #lbb { bottom: 0 }
   body.nolb .lbx { display: none }
   #tv { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; z-index: 2; display: none }
@@ -34,7 +35,7 @@
 <body class="nohud">
 <canvas id="cv"></canvas>
 <canvas id="tv" width="120" height="68"></canvas>
-<div class="lbx" id="lbt"></div><div class="lbx" id="lbb"></div>
+<div class="lbx" id="lbt"></div><div class="lbx" id="lbb"></div><canvas id="compass"></canvas>
 <div id="jb" hidden><div id="jk"></div></div>
 <div id="jump">Saltar</div>
 <div id="astat"></div>
@@ -52,11 +53,10 @@
   <hr>
   <label>Cámara<select id="scam"><option value="3">Tercera persona (dron)</option><option value="1">Primera persona</option><option value="0">Vista de arriba (helicóptero)</option></select></label>
   <label class="ck"><input id="shud" type="checkbox"> Mostrar HUD (ayuda en pantalla)</label>
-  <label class="ck"><input id="slbx" type="checkbox"> Franjas de cine</label>
   <button id="sback">Volver al juego</button>
   <p class="sub">Esc abre y cierra este menú · tocá fuera para volver</p>
 </div>
-<div id="hint">WASD / flechas: moverse (corre hasta quedarse sin aire: escuchá la respiración) · R: caminar / correr · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar vista (tercera persona / primera persona / arriba) · Esc: menú · X: HUD · L: franjas de cine · M: sonido</div>
+<div id="hint">WASD / flechas: moverse (corre hasta quedarse sin aire: escuchá la respiración) · R: caminar / correr · E: subir / bajar de la SUV por la puerta del conductor (WASD manejar, Shift turbo, Espacio freno de mano, X faros, Z luz de cabina) · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar vista (tercera persona / primera persona / arriba) · Esc: menú · M: sonido</div>
 <div id="msg">Tu navegador no soporta WebGL2.</div>
 <script>
 'use strict';
@@ -95,31 +95,45 @@ const LV = 22;                              // niveles de color (cuantización r
 // Mismo shader para el suelo y el humano. El humano se deforma con 20 huesos (uSkin = 1).
 const VS_COMMON = `#version 300 es
 precision highp float;
-in vec3 aP; in vec3 aN; in float aB; in vec3 aC;
+in vec3 aP; in vec3 aN; in float aB; in vec3 aC; in vec2 aT;
 uniform mat4 uVP; uniform mat4 uM; uniform float uSkin; uniform mat4 uB[20];
-out vec3 vN; out vec3 vW; out vec3 vC;
+out vec3 vN; out vec3 vW; out vec3 vC; out vec2 vT;
 void main(){
-  vec3 p = aP, n = aN; vC = aC;
+  vec3 p = aP, n = aN; vC = aC; vT = aT;
   if (uSkin > .5) { mat4 B = uB[int(aB + .5)]; p = (B * vec4(p, 1.)).xyz; n = mat3(B) * n; }
   vec4 w = uM * vec4(p, 1.); vW = w.xyz; vN = mat3(uM) * n; gl_Position = uVP * w;
 }`;
 // iluminación del viejo: 3 tonos duros + sombra dinámica (sampler2DShadow)
 const FS_LIT = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
-in vec3 vN; in vec3 vW; in vec3 vC;
+in vec3 vN; in vec3 vW; in vec3 vC; in vec2 vT;
+uniform sampler2D uTx; uniform float uTxOn; uniform vec4 uHL; uniform vec3 uHD, uHS; uniform vec4 uCL; uniform float uClip; uniform vec4 uClipC;
 uniform sampler2DShadow uShD; uniform mat4 uLD; uniform vec4 uShB;
 uniform vec3 uSun, uSunC, uAmb, uF, uCol, uEye, uFogC; uniform float uGrid, uLv, uTg; uniform vec4 uFog;
 float gh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 uniform sampler2D uNz; float gvn(vec2 p){ return texture(uNz, p / 64.).r; }
 out vec4 o;
+// faro realista: centro concentrado (alcanza lejos) + halo ancho y suave; corte de luz baja arriba (no ilumina hacia el cielo)
+// caída con la distancia al cuadrado, hasta ~70 m
+float hlBeam(vec3 L, float d){
+  vec3 R = normalize(cross(uHD, vec3(0., 1., 0.))), U = cross(R, uHD);
+  float f = dot(L, uHD); if (f <= 0.) return 0.;
+  vec2 a = vec2(dot(L, R), dot(L, U)) / f;   // ángulo respecto al eje del faro
+  float hot = exp(-(a.x * a.x / .03 + a.y * a.y / .003)), spill = exp(-(a.x * a.x / .3 + a.y * a.y / .04));
+  float cut = smoothstep(.06, .0, a.y);   // corte arriba
+  float att = 1. / (1. + d * d * .0016) * smoothstep(80., 35., d);
+  return (hot * 1.5 + spill * .55) * cut * att;
+}
 float shd(sampler2DShadow s, mat4 M, vec3 w, float b){ vec4 q = M * vec4(w, 1.); vec3 u = q.xyz * .5 + .5;
   if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. || u.z > 1.) return 1.; return texture(s, vec3(u.xy, u.z - b)); }
 void main(){
-  vec3 base = uCol * vC;
+  if (vW.y < uClip) { vec2 d = vW.xz - uClipC.xy; float lx = uClipC.z * d.x - uClipC.w * d.y, lz = uClipC.w * d.x + uClipC.z * d.y;   // conductor: nada asoma por debajo del piso
+    if (abs(lx) < 1.02 && abs(lz) < 2.25) discard; }   // (solo dentro de la carrocería: las piernas que cuelgan afuera de la puerta se ven)
+  vec3 base = uCol * vC; if (uTxOn > .5) { vec4 tx = texture(uTx, vT); if (tx.a < .5) discard; base *= tx.rgb; }   // huecos de las ventanas: transparentes
   if (uGrid > 1.5) {   // alfombra de pasto: mismos colores y manchas que las hojas, grano fino y olas de viento (de lejos reemplaza a las hojas)
-    vec2 bp = vW.xz; float pat = gvn(bp * .045) * .65 + gvn(bp * .17 + 9.) * .35, dry = smoothstep(.42, .74, pat);
-    vec3 green = mix(vec3(.25, .38, .13), vec3(.35, .45, .16), gvn(bp * .3)), gc = mix(green, vec3(.56, .50, .26), dry * .85);
-    float grain = gh1(floor(bp * 9.)) * .5 + gh1(floor(bp * 3.1)) * .5;
+    vec2 bp = mod(vW.xz, 4096.); float pat = gvn(bp * .046875) * .65 + gvn(bp * .171875 + 9.) * .35, dry = smoothstep(.42, .74, pat);
+    vec3 green = mix(vec3(.25, .38, .13), vec3(.35, .45, .16), gvn(bp * .296875)), gc = mix(green, vec3(.56, .50, .26), dry * .85);
+    float grain = gh1(floor(bp * 9.)) * .5 + gh1(floor(bp * 3.125)) * .5;
     float g = sin(uTg * 1.3 + dot(bp, vec2(.8, .45)) * .22) * .5 + .5;
     base = gc * (.92 + grain * .16 + g * g * .06);   // igual al brillo de las hojas: donde se ve el suelo entre ellas no aparecen zonas oscuras   // ≈ el brillo medio de las hojas vistas desde arriba (sin escalón de color)
   } else if (uGrid > .5) {   // rejilla muy suave cada 5 m para tener referencia al moverse
@@ -131,6 +145,14 @@ void main(){
   float d = dot(n, uSun); float g = d < -.3333 ? .235 : d < .3333 ? .647 : 1.;
   float sh = shd(uShD, uLD, vW + n * uShB.z, uShB.w);
   vec3 c = base * (uAmb + uSunC * g * sh);
+  if (uCL.w > .5) { vec3 L = vW - uCL.xyz; float d = length(L);   // foquito de cabina: luz cálida y débil, solo adentro
+    float k = smoothstep(2.3, .2, d) / (1. + d * d * 2.5) * (.45 + .55 * max(dot(n, -L / max(d, .01)), 0.));
+    k *= step(vW.y, uCL.y + .02);   // el techo por fuera no se ilumina
+    c += base * vec3(1., .78, .45) * k * 1.6; c = mix(c, vec3(1., .9, .6), smoothstep(.09, .04, d)); }
+  if (uHL.w > .5) for (int i = 0; i < 2; i++) { vec3 lp = uHL.xyz + uHS * (i == 0 ? 1. : -1.), L = vW - lp; float d = length(L); L /= d;   // faros de la SUV: un cono desde cada óptica
+    float k = hlBeam(L, d) * (.3 + .7 * max(dot(n, -L), 0.));
+    c += base * vec3(1., .9, .72) * k * step(.25, d);
+    c = mix(c, vec3(1., .96, .85), smoothstep(.22, .11, d)); }   // la óptica misma encendida
   if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); f = floor(f * 6. + .5) / 6.; c = mix(c, uFogC, f); }   // niebla en bandas (viejo)
   c = floor(clamp(c, 0., 1.) * uLv + .5) / uLv;
   o = vec4(c, 1.);
@@ -140,7 +162,7 @@ precision highp float; void main(){}`;
 function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s }
 function mkProg(vs, fs) {
   const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
-  gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aB'); gl.bindAttribLocation(p, 3, 'aC'); gl.linkProgram(p);
+  gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aB'); gl.bindAttribLocation(p, 3, 'aC'); gl.bindAttribLocation(p, 4, 'aT'); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name) }
@@ -157,6 +179,7 @@ const NZ = (() => {
   gl.activeTexture(gl.TEXTURE0); return t
 })();
 const PLIT = mkProg(VS_COMMON, FS_LIT), PDEP = mkProg(VS_COMMON, FS_DEP);
+gl.useProgram(PLIT.p); gl.uniform1f(PLIT.u.uClip, -99); gl.useProgram(null);
 gl.vertexAttrib1f(2, 0); gl.vertexAttrib3f(3, 1, 1, 1);
 
 // ---------------------------------------------------------------- sombras (sistema del viejo: mapa dinámico para actores)
@@ -318,7 +341,7 @@ function locoPose(dt, q, p) {
 // Qué pose corresponde al estado actual del jugador. Cada estado de la máquina (ver "máquina de estados del jugador")
 // dice qué clip se ve; cuando la clave cambia se hace un fundido corto desde la pose anterior.
 // Qué pose corresponde al estado del jugador; cuando cambia, fundido corto desde la pose anterior.
-const FADE = { loco: .2, jumpS: .08, jumpL: .25, land: .06, act: .2, climb: .1, roll: .08 };
+const FADE = { loco: .2, jumpS: .08, jumpL: .25, land: .06, act: .2, climb: .1, roll: .08, drive: .001, gin: .3 };   // al subir a la SUV se sienta al instante (si no, por un momento la cabeza atraviesa el techo)
 function poseSpec() {
   const C = AN.by, t = PS.t;
   switch (PS.s) {
@@ -326,6 +349,8 @@ function poseSpec() {
     case 'land': return ['land', C.Jump_Land, t * 1.4, false];
     case 'climb': return ['climb', C.ClimbUp_1m, t * C.ClimbUp_1m.dur / CLIMB_T, false];
     case 'roll': return ['roll', C.Roll, t * C.Roll.dur / ROLL_T, false];
+    case 'drive': return ['drive', C.Driving_Loop, t, true];
+    case 'getin': case 'getout': return PS.spec || ['drive', C.Driving_Loop, t, true];
     case 'action': return ['act:' + PS.clip, C[PS.clip], t, C[PS.clip].loop];
     default: return ['loco'];
   }
@@ -472,6 +497,7 @@ function boneMats() {
   fk();
   if (AS.ik > .01) footIK(); else AS.hip *= .8;
   if (PS.s === 'climb') climbHands();
+  if (PS.s === 'getin' || PS.s === 'getout') transIK();
   lookAtCam();
   const J = AN.H.joints;
   for (let b = 0; b < NB; b++) {
@@ -558,6 +584,18 @@ function updBreath(dt) {   // cansancio y ritmo (en todas las cámaras: la usa l
 }
 const C1 = { p: 0, fov: 75 * Math.PI / 180, eye: null };
 function camFP(dt) {
+  if (DRV.car) {   // sentado al volante: los ojos van fijos en el asiento, la mirada gira con el auto y se puede mirar alrededor
+    const c = DRV.car; CAM.yaw += angD(c.yaw, C1.cyaw ?? c.yaw); C1.cyaw = c.yaw; C1.eye = null;
+    const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), lx = .48, lz = -.05, ly = 1.42 + DRV.pt * .3;
+    const eye = [c.x + cy * lx + sy * lz, ly, c.z - sy * lx + cy * lz];
+    C1.p = clamp(C1.p, -1.2, 1.0); const pt = C1.p - DRV.pt * .6, cp = Math.cos(pt), F = [-Math.sin(CAM.yaw) * cp, Math.sin(pt), -Math.cos(CAM.yaw) * cp], B = basis([-F[0], -F[1], -F[2]]);
+    const roll = -DRV.rl * .5, cr = Math.cos(roll), sr = Math.sin(roll), R = B.R.map((v, i) => v * cr + B.U[i] * sr), U = B.U.map((v, i) => v * cr - B.R[i] * sr);
+    const asp = bufW / bufH, ty = Math.tan(C1.fov / 2);
+    VP = mmul(perspM(ty, asp, .05, 215), viewM(eye, R, U, B.F));
+    CAMS.R = R; CAMS.U = U; CAMS.tan = [ty * asp, ty]; CAMS.F = B.F; CAMS.eye = eye; CAMS.persp = true; CAMS.heli = false; CAMS.fog = [75, 205];
+    CAM.tx = c.x; CAM.tz = c.z; return
+  }
+  C1.cyaw = undefined;
   const p = PL, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
   let hx = 0, hy = p.crouch ? 1.05 : 1.65, hz = .12;   // si las animaciones no cargaron: altura fija
   if (AN.ok) { hx = JA[5 * 3]; hy = JA[5 * 3 + 1] + .1; hz = JA[5 * 3 + 2] + .12 }   // articulación de la cabeza + un poco arriba y adelante (ojos)
@@ -611,7 +649,9 @@ function spr(o, k, to, K, C, dt, ang) {
   return o[k]
 }
 function cam3(dt) {
-  const p = PL, sp = Math.hypot(p.vx, p.vz);
+  const p = PL, car = DRV.car, sp = car ? Math.abs(DRV.sp) : Math.hypot(p.vx, p.vz);
+  if (car) { p.vx = Math.sin(DRV.va) * DRV.sp; p.vz = Math.cos(DRV.va) * DRV.sp; p.fwd = 0; p.y = 0; p.air = false;
+    C3.dragT = Math.max(0, C3.dragT - dt); if (!dragging && !C3.dragT && Math.abs(DRV.sp) > 1) CAM.yaw += angD(car.yaw + (DRV.sp < -1 ? 0 : Math.PI), CAM.yaw) * (1 - Math.exp(-dt * 2.2)) }   // en la SUV la cámara la sigue desde atrás
   // dron inteligente: se adelanta hacia donde va el personaje (lo encuadra con aire adelante) y se vuelve más firme al moverse
   const mvN = clamp(sp / RUN, 0, 1);
   C3.lx = (C3.lx || 0) + (p.vx * .3 - (C3.lx || 0)) * (1 - Math.exp(-dt * 2)); C3.lz = (C3.lz || 0) + (p.vz * .3 - (C3.lz || 0)) * (1 - Math.exp(-dt * 2));
@@ -628,7 +668,7 @@ function cam3(dt) {
     if (Math.abs(d) < .35) { const rate = (.9 + sp * .22) * p.fwd * (1 - Math.abs(d) / .35); CAM.yaw += d * (1 - Math.exp(-dt * rate)) }   // solo corrige desvíos chicos: en diagonal no gira sin fin
     C3.tp += (clamp(.3 + sp * .012, .3, .42) - C3.tp) * (1 - Math.exp(-dt * .8));   // con velocidad sube un poco para ver más adelante
   }
-  const want = (4.8 + sp * .2) * C3.z; C3.d += (want - C3.d) * (1 - Math.exp(-dt * 3));
+  const want = (car ? 8 + sp * .12 : 4.8 + sp * .2) * C3.z; C3.d += (want - C3.d) * (1 - Math.exp(-dt * 3));
   C3.tp = clamp(C3.tp, -.12, 1.15);
   // el dron no gira al instante: persigue el ángulo pedido con inercia (se pasa un poquito y vuelve)
   if (C3.t && C3.fresh !== C3.t) { C3.fresh = C3.t; delete C3.ay; delete C3.ap; delete C3.ex }
@@ -678,7 +718,7 @@ function teleFx(dt) {
 function updCam(dt) {
   const k = keys;
   if (k.KeyQ) { CAM.yaw += dt * 1.4; C3.dragT = 1.5 }
-  if (k.KeyZ) { CAM.yaw -= dt * 1.4; C3.dragT = 1.5 }
+  if (k.KeyZ && !DRV.car) { CAM.yaw -= dt * 1.4; C3.dragT = 1.5 }
   if (!dragging) { CAM.yaw += CAM.yawV * dt; CAM.yawV *= Math.exp(-dt * 4) }
   if (CAM.mode === 3) return cam3(dt);
   if (CAM.mode === 1) return camFP(dt);
@@ -930,7 +970,7 @@ function updPlayerCore(dt) {
   if (hit && I.l > 0 && PS.s === 'air') { const c = canClimb(p, I.dx, I.dz); if (c) { go('climb', c); return } }   // saltando contra un borde: se agarra y trepa
   if (p.vy <= 0 && PS.s === 'air') { const s2 = floorAt(p.x, p.z, p.y); if (s2 > p.y && !onEdge(p.x, p.z, s2)) landOn(p, s2, I) }
   p.ry = p.y;
-  p.x = clamp(p.x, -HALF + 1, HALF - 1); p.z = clamp(p.z, -HALF + 1, HALF - 1);
+
 }
 
 // =====================================================================
@@ -1129,10 +1169,9 @@ function wxUI() { $('swx').value = wxKind(); $('srt').checked = !!SET.rt; $('sho
 {
   $('wbtn').onclick = e => { e.stopPropagation(); toggleWx() };
   $('shud').onchange = e => setHud(e.target.checked);
-  $('slbx').onchange = e => setLbx(e.target.checked);
   $('scam').onchange = e => setCamMode(+e.target.value);
   $('sback').onclick = e => { e.stopPropagation(); closeMenu(true) };
-  setHud(!!SET.hud); setLbx(SET.lbx !== false);
+  setHud(!!SET.hud); setLbx(true);   // franjas de cine fijas
   // Esc: con el mouse bloqueado el navegador solo suelta el mouse (no avisa la tecla): eso abre el menú
   document.addEventListener('pointerlockchange', () => { if (!LOCK()) { if (MENU.selfExit) MENU.selfExit = false; else toggleWx(true) } });
   $('wpanel').addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Escape' && performance.now() - (MENU.at || 0) > 250) closeMenu(true) });
@@ -1337,6 +1376,10 @@ function trailStep(dt) {
       const k = ((gz % n) + n) % n * n + ((gx % n) + n) % n; A[k] = Math.min(255, Math.max(A[k], add * (1 - d * d)));
     }
   }
+  for (const c of CARS) { if (Math.hypot(c.x - PL.x, c.z - PL.z) > 22) continue;   // la SUV aplasta el pasto debajo (más lejos la grilla en bucle se repetiría)
+    const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw), A = c.len / 2 + .2, W = c.wid / 2 + .15, r = Math.ceil(A / TR.c) + 1, cx = c.x / TR.c, cz = c.z / TR.c;
+    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const gx = Math.floor(cx) + dx, gz = Math.floor(cz) + dz, wx = (gx + .5) * TR.c - c.x, wz = (gz + .5) * TR.c - c.z;
+      if (Math.abs(wx * hx + wz * hz) > A || Math.abs(wx * hz - wz * hx) > W) continue; TR.a[((gz % n) + n) % n * n + ((gx % n) + n) % n] = 255 } }
   gl.bindTexture(gl.TEXTURE_2D, TR.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, n, gl.RED, gl.UNSIGNED_BYTE, A);
   gl.activeTexture(gl.TEXTURE0);
 }
@@ -1350,12 +1393,13 @@ out float vH; out vec3 vW; out vec3 vC; out vec3 vN; out float vF; out vec3 vB;
 float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 uniform sampler2D uNz; float vn(vec2 p){ return textureLod(uNz, p / 64., 0.).r; }   // ruido leído de la textura (mucho más barato)
 void main(){
-  vec2 cell = floor(uO / uTile);
+  vec2 cell = mod(floor(uO / uTile), 4096. / uTile);   // todo el dibujo del pasto se repite exacto cada 4096 m (origen flotante sin saltos)
   float sd = fract(aI.w + h1(cell) * 7.13);
   vec2 bp = uO + fract(aI.xy / uTile + h1(cell + sd) * vec2(.37, .71)) * uTile;     // varía el patrón en cada mosaico
+  vec2 bq = mod(bp, 4096.);
   // manchas: zonas más altas/verdes y zonas más secas/bajas (como en el video)
-  float pat = vn(bp * .045) * .65 + vn(bp * .17 + 9.) * .35, dry = smoothstep(.42, .74, pat);
-  float h = (.38 + sd * .32) * mix(1.15, .8, dry) * (.85 + vn(bp * .9) * .3);
+  float pat = vn(bq * .046875) * .65 + vn(bq * .171875 + 9.) * .35, dry = smoothstep(.42, .74, pat);
+  float h = (.38 + sd * .32) * mix(1.15, .8, dry) * (.85 + vn(bq * .90625) * .3);
   float fe = smoothstep(uRc.z, uRc.z * .78, length(bp - uRc.xy)); h *= fe * .9 + .1;   // al borde del radio se achica: sin corte visible
   // las hojas que sobran por distancia no aparecen de golpe: se achican de a poco (sin parpadeo)
   float idf = (float(gl_InstanceID) + .5) / ${GR.N}.;
@@ -1368,7 +1412,7 @@ void main(){
   vec2 side = vec2(ca, sa); float t = aV.y;
   vec3 p = vec3(bp.x + side.x * aV.x * w * (1. - t * .85), t * h, bp.y + side.y * aV.x * w * (1. - t * .85));
   // viento: ráfagas que recorren el campo + temblor propio de cada hoja
-  float g = sin(uT * 1.3 + dot(bp, uWind) * .22) * .5 + .5, gust = g * g * (.6 + vn(bp * .05 + uT * .15) * .8);
+  float g = sin(uT * 1.3 + dot(bq, uWind) * .22) * .5 + .5, gust = g * g * (.6 + vn(bq * .046875 + uT * .15) * .8);
   float bend = (gust * .55 + sin(uT * 3.1 + sd * 40.) * .06 + .12) * t * t;
   p.xz += normalize(uWind) * bend * h;
   p.y -= bend * bend * h * .35;
@@ -1392,7 +1436,7 @@ void main(){
   // saltando cerca: el aire lo agita un poco
   p.xz += vec2(sin(uT * 9. + sd * 30.), cos(uT * 8. + sd * 21.)) * .05 * h * t * clamp(1. - dl / 1.6, 0., 1.) * step(.2, uPl.y) * step(uPl.y, 1.6);
   vH = t; vW = p; vB = vec3(bp.x, .05, bp.y);
-  vec3 green = mix(vec3(.25, .38, .13), vec3(.35, .45, .16), vn(bp * .3));   // verde oliva, no fluo
+  vec3 green = mix(vec3(.25, .38, .13), vec3(.35, .45, .16), vn(bq * .296875));   // verde oliva, no fluo
   vec3 yel = vec3(.56, .50, .26);   // pasto seco
   vC = mix(green, yel, dry * .85) * (.9 + sd * .2) * (1. - uWet * .22);
   vN = normalize(vec3(side.y * .08, 1., -side.x * .08));   // casi hacia arriba: el tono no salta de una hoja a otra (sin manchas de luz)
@@ -1403,7 +1447,19 @@ precision highp float; precision highp sampler2DShadow;
 in float vH; in vec3 vW; in vec3 vC; in vec3 vN; in float vF; in vec3 vB;
 uniform sampler2DShadow uShD; uniform mat4 uLD; uniform vec4 uShB;
 uniform vec3 uSun, uSunC, uAmb, uEye, uFogC, uPlF; uniform float uLv, uShR; uniform vec4 uFog;
+uniform vec4 uHL; uniform vec3 uHD, uHS;
 out vec4 o;
+// faro realista: centro concentrado (alcanza lejos) + halo ancho y suave; corte de luz baja arriba (no ilumina hacia el cielo)
+// caída con la distancia al cuadrado, hasta ~70 m
+float hlBeam(vec3 L, float d){
+  vec3 R = normalize(cross(uHD, vec3(0., 1., 0.))), U = cross(R, uHD);
+  float f = dot(L, uHD); if (f <= 0.) return 0.;
+  vec2 a = vec2(dot(L, R), dot(L, U)) / f;   // ángulo respecto al eje del faro
+  float hot = exp(-(a.x * a.x / .03 + a.y * a.y / .003)), spill = exp(-(a.x * a.x / .3 + a.y * a.y / .04));
+  float cut = smoothstep(.06, .0, a.y);   // corte arriba
+  float att = 1. / (1. + d * d * .0016) * smoothstep(80., 35., d);
+  return (hot * 1.5 + spill * .55) * cut * att;
+}
 void main(){
   float sh = 1.;
   if (length(vW.xz - uPlF.xz) < uShR) { vec4 q = uLD * vec4(vB, 1.); vec3 u = q.xyz * .5 + .5;   // sombra del personaje leída en la base de cada hoja: forma prolija, sin manchones
@@ -1411,6 +1467,9 @@ void main(){
   float d = dot(normalize(vN), uSun), g = d < -.3333 ? .235 : d < .3333 ? .647 : 1.;
   float ao = mix(mix(.95, .78, vF), 1.05, vH);   // abajo, entre las hojas, más oscuro (las que se achican al irse no oscurecen: sin franja)
   vec3 c = vC * ao * (uAmb + uSunC * g * sh);
+  if (uHL.w > .5) for (int i = 0; i < 2; i++) { vec3 L = vW - (uHL.xyz + uHS * (i == 0 ? 1. : -1.)); float dl = length(L); L /= dl;   // faros de la SUV sobre las hojas (las puntas brillan más)
+    float k = hlBeam(L, dl) * (.55 + .45 * vH);
+    c += vC * ao * vec3(1., .9, .72) * k; }
   if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); f = floor(f * 6. + .5) / 6.; c = mix(c, uFogC, f); }
   c = floor(clamp(c, 0., 1.) * uLv + .5) / uLv;
   o = vec4(c, 1.);
@@ -1443,7 +1502,7 @@ function drawGrass() {
   if (!GR.p) { try { grassInit() } catch (e) { GR.off = true; console.warn('pasto desactivado', e); return } }
   const T = GR.TILE, R = (.65 + .35 * GR.q) * (CAMS.heli ? Math.min(58, Math.max(CAMS.hw, CAMS.hh) * 1.1 + 4) : CAM.mode === 1 ? 30 : 40);   // con calidad baja, también se acorta el radio
   const ex = CAMS.heli ? CAM.tx : CAMS.eye[0], ez = CAMS.heli ? CAM.tz : CAMS.eye[2];
-  const p = GR.p, u = p.u; gl.useProgram(p.p); gl.bindVertexArray(GR.vao);
+  const p = GR.p, u = p.u; gl.useProgram(p.p); gl.bindVertexArray(GR.vao); setHeadlights(p);
   gl.uniform1f(u.uLodQ, GR.q); gl.uniform1f(u.uHeli, CAMS.heli ? 1 : 0); gl.uniform1f(u.uFar, CAMS.heli ? clamp(.0005 / ((CAMS.hh * 2 / bufH) ** 2), .03, .5) : 1);
   gl.uniform3f(u.uPlF, PL.x, PL.y, PL.z); gl.uniform1f(u.uShR, clamp(2.5 + 2.1 / Math.max(SUN[1], .08), 5, 30));   // con el sol bajo la sombra es larga: el radio crece (antes se cortaba en seco)
   gl.uniform1i(u.uNz, 2); gl.uniform2f(u.uPv, PL.vx, PL.vz);
@@ -1470,7 +1529,7 @@ function drawGrass() {
   // pocas y más anchas, y la alfombra del suelo (mismos colores, grano y viento) completa el resto. Así cuesta lo mismo con zoom o sin.
   const pxm = CAMS.heli ? CAMS.hh * 2 / bufH : 0, far = CAMS.heli ? clamp(.0005 / (pxm * pxm), .03, .5) : 1;
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
-    const x0 = i * T, z0 = j * T; if (Math.abs(x0) > HALF || Math.abs(z0) > HALF) continue;
+    const x0 = i * T, z0 = j * T;
     const dx = x0 + T / 2 - (CAMS.heli ? ex : CAMS.eye[0]), dz = z0 + T / 2 - (CAMS.heli ? ez : CAMS.eye[2]), d = Math.hypot(dx, dz);
     if (d > R + T) continue; if (!tileVis(x0, z0, T)) continue;
     list.push([d, x0, z0]);
@@ -1494,24 +1553,340 @@ function drawBox(pr, m, col, grid) {
   if (u.uCol) { gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uGrid, grid === 2 ? 2 : grid ? 1 : 0) }
   gl.drawElements(gl.TRIANGLES, BOX.n, gl.UNSIGNED_SHORT, 0)
 }
+const SEAT = { x: .48, y: .27, z: .18 };   // asiento del conductor (desde el centro de la SUV)
 function drawHuman(pr) {
-  const u = pr.u; gl.bindVertexArray(HUM.vao);
-  gl.uniformMatrix4fv(u.uM, false, mmul(mT(PL.x, PL.ry, PL.z), mRy(PL.yaw)));   // ry: altura suavizada (escalones)
+  const u = pr.u; gl.bindVertexArray(HUM.vao); const T = DRV.tr, c = DRV.car || (T && T.l ? T.c : null), l = DRV.car ? { x: SEAT.x, y: SEAT.y, z: SEAT.z, yaw: 0 } : T && T.l;
+  gl.uniformMatrix4fv(u.uM, false, c ? mmul(carBody(c), mmul(mT(l.x, l.y, l.z), mRy(l.yaw))) : mmul(mT(PL.x, PL.ry, PL.z), mRy(PL.yaw)));   // ry: altura suavizada (escalones)
   gl.uniform1f(u.uSkin, 1); gl.uniformMatrix4fv(u.uB, false, BONEM);
   if (u.uCol) { gl.uniform3fv(u.uCol, HCOL); gl.uniform1f(u.uGrid, 0) }
-  gl.drawArrays(gl.TRIANGLES, 0, HUM.n)
+  if (u.uClip) { gl.uniform1f(u.uClip, c ? c.y + .5 : -99); if (c) gl.uniform4f(u.uClipC, c.x, c.z, Math.cos(c.yaw), Math.sin(c.yaw)) }
+  gl.drawArrays(gl.TRIANGLES, 0, HUM.n);
+  if (u.uClip) gl.uniform1f(u.uClip, -99)
 }
-const GROUND = mmul(mT(0, -.5, 0), mS(SIZE, 1, SIZE));
+// ---------------------------------------------------------------- SUV (models/suv.json) con la conducción del viejo index
+// cuerpo + 4 ruedas separadas (giran y doblan); textura pixelada sin filtro en la unidad 3
+const SUV = { ok: false, parts: {} };
+fetch('models/suv.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(j => {
+  for (const k of ['Body', 'FLWheel', 'FRWheel', 'RLWheel', 'RRWheel']) { const g = j[k], m = mkVAO(g.p, g.n);
+    gl.bindVertexArray(m.vao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g.u), gl.STATIC_DRAW); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
+    SUV.parts[k] = { m, piv: g.piv } }
+  SUV.int = {}; for (const k in j.int) { const g = j.int[k], m = mkVAO(g.p, g.n); gl.bindVertexArray(m.vao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g.u), gl.STATIC_DRAW); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); SUV.int[k] = { m, piv: g.piv } }
+  const im = new Image(); im.onload = () => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, wornTex(im)); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.activeTexture(gl.TEXTURE0); SUV.tex = t; SUV.ok = true }; im.src = j.tex;
+}).catch(e => console.warn('SUV', e));
+// pintura gastada: menos saturada, más oscura y con mugre en manchas (encaja con el pasto y la luz del escenario)
+function wornTex(im) {
+  const cv2 = document.createElement('canvas'); cv2.width = im.width; cv2.height = im.height; const x = cv2.getContext('2d'); x.drawImage(im, 0, 0);
+  const D = x.getImageData(0, 0, cv2.width, cv2.height), d = D.data, W = cv2.width, h = (i, j) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v) };
+  for (let j = 0; j < cv2.height; j++) for (let i = 0; i < W; i++) { const k = (j * W + i) * 4, r = d[k], g = d[k + 1], b = d[k + 2], l = r * .3 + g * .59 + b * .11;
+    const blot = (h(i >> 3, j >> 3) * .6 + h(i >> 1, j >> 1) * .4), dirt = .78 - blot * .14, sat = .5;   // manchas grandes + grano fino
+    const mix = c => (c * sat + l * (1 - sat)) * dirt;
+    d[k] = mix(r) * 1.02 + 6; d[k + 1] = mix(g) * .98 + 5; d[k + 2] = mix(b) * .88 + 2 }   // un poco hacia el marrón (polvo)
+  x.putImageData(D, 0, 0); return cv2
+}
+const mRx = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]) };
+const mRz = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) };
+const CARS = [{ x: 4, z: 6, y: 0, yaw: 0, len: 4.4, wid: 2.1, v: 0, spin: 0 }];
+const DRV = { car: null, sp: 0, steer: 0, va: 0, rl: 0, pt: 0, rlv: 0, ptv: 0, slip: 0, lock: false };
+const CARP = { vmax: 30, acc: 5.4, brake: 9, rev: 7, lock: .55, vs: 20, srate: 1.7, mu: .88, align: 7, hbAlign: 1.3, drift: .15, scrub: .8, roll: .5, pitch: .4 };   // perfil "SUV" del viejo
+// ---- mundo infinito con origen flotante: cuando te alejás más de 2 km del centro, TODO se corre 4096 m de golpe.
+// Los dibujos del pasto y del suelo se repiten exactamente cada 4096 m, así que el salto no se nota, y los números
+// nunca crecen (sin temblores por falta de precisión). Cuesta lo mismo a 10 m que a 1000 km.
+const ORIGIN = { x: 0, z: 0 };   // cuánto se corrió el mundo en total
+function recenter() {
+  const P = 4096, sx = Math.abs(PL.x) > P / 2 ? Math.round(PL.x / P) * P : 0, sz = Math.abs(PL.z) > P / 2 ? Math.round(PL.z / P) * P : 0;
+  if (!sx && !sz) return;
+  ORIGIN.x += sx; ORIGIN.z += sz;
+  const mv = (o, kx, kz) => { if (o && o[kx] !== undefined && o[kx] !== null) { o[kx] -= sx; o[kz] -= sz } };
+  mv(PL, 'x', 'z'); for (const c of CARS) mv(c, 'x', 'z');
+  mv(CAM, 'tx', 'tz'); if (C3.t) { C3.t[0] -= sx; C3.t[2] -= sz } if (C3.ex) { C3.ex[0] -= sx; C3.ex[2] -= sz } if (C1.eye) { C1.eye[0] -= sx; C1.eye[2] -= sz }
+  for (const k of ['ax0', 'tx0', 'axs']) if (HELI[k] !== undefined) HELI[k] -= sx; for (const k of ['az0', 'tz0', 'azs']) if (HELI[k] !== undefined) HELI[k] -= sz;
+  for (const g of SKID.segs) { g[0] = [g[0][0] - sx, g[0][1] - sz]; g[1] = [g[1][0] - sx, g[1][1] - sz] } SKID.last = null; SKID.t = 1;
+  GR.shock[0] -= sx; GR.shock[1] -= sz; TR.a.fill(0);
+  for (const o of OB) { o.x0 -= sx; o.x1 -= sx; o.z0 -= sz; o.z1 -= sz }
+}
+function carBody(c) {   // carrocería con el balanceo (inclinación en curvas y cabeceo): el conductor va pegado a ella
+  const base = mmul(mT(c.x, c.y, c.z), mRy(c.yaw));
+  return c === DRV.car ? mmul(base, mmul(mT(0, .35, 0), mmul(mRz(-DRV.rl), mmul(mRx(DRV.pt), mT(0, -.35, 0))))) : base
+}
+function drawCar(pr) {
+  if (!SUV.ok) return; const u = pr.u;
+  gl.uniform1f(u.uSkin, 0); if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0) }
+  if (u.uTx) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, SUV.tex); gl.uniform1i(u.uTx, 3); gl.uniform1f(u.uTxOn, 1); gl.activeTexture(gl.TEXTURE0) }
+  const inside = DRV.car && CAM.mode === 1 && !!u.uCol;
+  for (const c of CARS) {
+    const me = c === DRV.car, base = mmul(mT(c.x, c.y, c.z), mRy(c.yaw)), body = carBody(c);
+    drawCabin(u, c, body);   // carrocería con cabina (suvinterior): sin vidrios adelante, se ve al conductor
+    for (const k in SUV.parts) { const P = SUV.parts[k]; let m;
+      if (k === 'Body') continue;
+      else { const fr = k[0] === 'F'; m = mmul(base, mmul(mT(P.piv[0], P.piv[1], P.piv[2]), mmul(mRy(fr && me ? DRV.steer : 0), mRx(c.spin)))) }
+      gl.bindVertexArray(P.m.vao); gl.uniformMatrix4fv(u.uM, false, m); gl.drawArrays(gl.TRIANGLES, 0, P.m.n) }
+  }
+  if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); gl.bindVertexArray(null)
+}
+// cabina (suvinterior del zip): volante que gira con la dirección, acelerador y freno que se hunden
+const WAX = (() => { const l = Math.hypot(.436, .9); return [0, -.436 / l, .9 / l] })();   // eje de la columna de dirección (inclinada)
+function mAxis(a, t) { const [x, y, z] = a, c = Math.cos(t), s = Math.sin(t), k = 1 - c;
+  return new Float32Array([c + x * x * k, y * x * k + z * s, z * x * k - y * s, 0, x * y * k - z * s, c + y * y * k, z * y * k + x * s, 0, x * z * k + y * s, y * z * k - x * s, c + z * z * k, 0, 0, 0, 0, 1]) }
+function drawCabin(u, c, body) {
+  if (!SUV.int) return; const k = keys, gas = DRV.car && (k.KeyW || k.ArrowUp) ? 1 : 0, brk = DRV.car && (k.KeyS || k.ArrowDown) && DRV.sp > .5 ? 1 : 0;
+  DRV.wv = (DRV.wv || 0) + (DRV.steer - (DRV.wv || 0)) * .12;   // el volante sigue a la dirección suave, sin tirones
+  DRV.gas = (DRV.gas || 0) + (gas - (DRV.gas || 0)) * .3; DRV.brk = (DRV.brk || 0) + (brk - (DRV.brk || 0)) * .3;
+  for (const n in SUV.int) { const P = SUV.int[n]; let m = body;
+    if (n !== 'Static' && n !== 'Glass') { const r = n === 'LDoor' ? mRy(-(c.door || 0) * 1.35) : n === 'RDoor' ? mRy(0) : n === 'SteeringWheel' ? mAxis(WAX, -DRV.wv * 2.2) : mRx(.35 * (n === 'Throttle' ? DRV.gas : DRV.brk)); m = mmul(body, mmul(mT(P.piv[0], P.piv[1], P.piv[2]), r)) }
+    const glass = n === 'Glass'; if (glass && u.uCol) { gl.uniform1f(u.uTxOn, 0); gl.uniform3f(u.uCol, .05, .06, .07) }   // vidrios traseros oscuros
+    gl.bindVertexArray(P.m.vao); gl.uniformMatrix4fv(u.uM, false, m); gl.drawArrays(gl.TRIANGLES, 0, P.m.n)
+    if (glass && u.uCol) { gl.uniform1f(u.uTxOn, 1); gl.uniform3f(u.uCol, 1, 1, 1) } }
+}
+// faros: H los prende y apaga; de noche se prenden solos al subir
+const DOME = { x: 0, y: 1.68, z: -.15 };   // foquito del techo (Z lo prende y apaga estando adentro)
+function setDome(u) {
+  const c = CARS.find(c => c.dome); if (!u.uCL) return; if (!c) { gl.uniform4f(u.uCL, 0, 0, 0, 0); return }
+  const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw); gl.uniform4f(u.uCL, c.x + cy * DOME.x + sy * DOME.z, DOME.y, c.z - sy * DOME.x + cy * DOME.z, 1)
+}
+const LAMP = { x: .74, y: .98, z: 2.17 };   // óptica delantera (en metros, desde el centro de la SUV)
+function setHeadlights(pr) {
+  const u = pr.u; if (!u.uHL) return; const c = CARS.find(c => c.lights);
+  if (!c) { gl.uniform4f(u.uHL, 0, 0, 0, 0); return }
+  const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw); gl.uniform4f(u.uHL, c.x + hx * LAMP.z, LAMP.y, c.z + hz * LAMP.z, 1); gl.uniform3f(u.uHS, hz * LAMP.x, 0, -hx * LAMP.x); gl.uniform3f(u.uHD, hx * .9988, -.045, hz * .9988)
+}
+// marcas de frenada: dos tiras oscuras detrás de las ruedas traseras, se borran en ~15 s
+const SKID = { segs: [], vao: null, buf: null, n: 0, last: null, t: 0 };
+function skidStep(c, dt) {
+  SKID.t += dt;
+  const on = DRV.car === c && (DRV.slip > .18 || DRV.lock) && Math.abs(DRV.sp) > 3.5, hx = Math.sin(c.yaw), hz = Math.cos(c.yaw), w = .78, rb = -1.43;
+  const pts = on ? [-1, 1].map(s => [c.x + hx * rb + hz * w * s, c.z + hz * rb - hx * w * s]) : null;
+  if (!on) SKID.last = null;
+  else if (!SKID.last || Math.hypot(pts[0][0] - SKID.last[0][0], pts[0][1] - SKID.last[0][1]) > .4) { if (SKID.last) for (let i = 0; i < 2; i++) SKID.segs.push([SKID.last[i], pts[i], SIMT]); SKID.last = pts }
+  while (SKID.segs.length && (SKID.segs.length > 700 || SIMT - SKID.segs[0][2] > 15)) SKID.segs.shift();
+  if (SKID.t < .2 && !on) return; SKID.t = 0;
+  const P = [], N = [], C = [];
+  for (const [a, b, t0] of SKID.segs) { const age = (SIMT - t0) / 15, hw = .13 * (1 - age * age), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, px = -dz / l * hw, pz = dx / l * hw, y = .03, g = .07 + age * .2;
+    const q = [[a[0] - px, a[1] - pz], [a[0] + px, a[1] + pz], [b[0] + px, b[1] + pz], [b[0] - px, b[1] - pz]];
+    for (const i of [0, 1, 2, 0, 2, 3]) { P.push(q[i][0], y, q[i][1]); N.push(0, 1, 0); C.push(g, g * .95, g * .9) } }
+  if (!SKID.vao) { SKID.vao = gl.createVertexArray(); gl.bindVertexArray(SKID.vao); SKID.buf = [0, 1, 3].map(loc => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0); return b }); gl.bindVertexArray(null) }
+  [P, N, C].forEach((d, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, SKID.buf[i]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.DYNAMIC_DRAW) }); SKID.n = P.length / 3
+}
+function drawSkids(pr) { if (!SKID.n) return; const u = pr.u; gl.bindVertexArray(SKID.vao); gl.uniformMatrix4fv(u.uM, false, IDM); gl.uniform1f(u.uSkin, 0); gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0); gl.drawArrays(gl.TRIANGLES, 0, SKID.n); gl.bindVertexArray(null) }
+// motor (dos osciladores con filtro, cambios automáticos) y chirrido de cubiertas (ruido filtrado)
+const ENG = { ok: false };
+function engineSound(dt) {
+  if (!AUDIO_CTX || !SND.ok) return; const a = AUDIO_CTX, t = a.currentTime;
+  if (!ENG.ok) { ENG.ok = true;
+    ENG.g = a.createGain(); ENG.g.gain.value = 0; ENG.f = a.createBiquadFilter(); ENG.f.type = 'lowpass'; ENG.f.frequency.value = 600; ENG.f.connect(ENG.g); ENG.g.connect(SND.m);
+    ENG.o1 = a.createOscillator(); ENG.o1.type = 'sawtooth'; ENG.o2 = a.createOscillator(); ENG.o2.type = 'square'; const g2 = a.createGain(); g2.gain.value = .5;
+    ENG.o1.connect(ENG.f); ENG.o2.connect(g2); g2.connect(ENG.f); ENG.o1.start(); ENG.o2.start();
+    const ns = a.createBufferSource(); ns.buffer = SND.noise; ns.loop = true; ENG.sf = a.createBiquadFilter(); ENG.sf.type = 'bandpass'; ENG.sf.frequency.value = 1900; ENG.sf.Q.value = 3;
+    ENG.sg = a.createGain(); ENG.sg.gain.value = 0; ns.connect(ENG.sf); ENG.sf.connect(ENG.sg); ENG.sg.connect(SND.m); ns.start() }
+  const c = DRV.car, v = Math.abs(DRV.sp), G = [0, 8, 15, 22, 30, 40]; let gi = 1; while (gi < G.length - 1 && v > G[gi]) gi++;
+  const rpm = c ? clamp((v - G[gi - 1] * .6) / (G[gi] - G[gi - 1] * .6), 0, 1) : 0, th = c && (keys.KeyW || keys.ArrowUp) ? 1 : 0;
+  ENG.rpm = (ENG.rpm || 0) + (rpm * .85 + th * .15 - (ENG.rpm || 0)) * Math.min(1, dt * 6);
+  const f = 32 + ENG.rpm * 85, vol = c ? (.05 + .05 * th + ENG.rpm * .03) : 0, sk = c && Math.abs(DRV.sp) > 3.5 ? clamp((DRV.slip - .15) * 2.5, 0, 1) + (DRV.lock ? .6 : 0) : 0;
+  ENG.o1.frequency.setTargetAtTime(f, t, .05); ENG.o2.frequency.setTargetAtTime(f * .5, t, .05); ENG.f.frequency.setTargetAtTime(300 + ENG.rpm * 900 + th * 300, t, .08);
+  ENG.g.gain.setTargetAtTime(vol, t, c ? .08 : .25); ENG.sg.gain.setTargetAtTime(Math.min(.18, sk * .14), t, .06)
+}
+// caja girada del auto: el jugador no la atraviesa
+function carPush() {
+  for (const c of CARS) { const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw), dx = PL.x - c.x, dz = PL.z - c.z;
+    if (PL.y > 1.7) continue;
+    let a = dx * hx + dz * hz, l = dx * hz - dz * hx; const A = c.len / 2 + PR, W = c.wid / 2 + PR;
+    if (Math.abs(a) >= A || Math.abs(l) >= W) continue;
+    if (A - Math.abs(a) < W - Math.abs(l)) a = Math.sign(a || 1) * A; else l = Math.sign(l || 1) * W;
+    PL.x = c.x + a * hx + l * hz; PL.z = c.z + a * hz - l * hx }
+}
+// subir y bajar por la puerta del conductor (lado izquierdo, +x del auto). Todo en coordenadas del auto.
+// Empieza y termina parado junto a la puerta, mirando el picaporte. Nunca atraviesa la carrocería:
+// espera detrás del barrido de la puerta mientras abre, entra al hueco, se sienta de costado mirando afuera
+// (agachado, la cabeza por debajo del marco), gira las piernas hacia adentro y recién ahí cierra.
+const P0 = { x: 1.5, z: -.62 };              // parado junto a la puerta, fuera del barrido al abrir
+const ST = { x: 1.33, z: .17 };              // en el hueco de la puerta, de espaldas al asiento
+const EDGE = { x: 1.13, y: .3, z: .17 };     // sentado de costado en el borde del asiento (piernas afuera)
+const HANDLE = { x: 1.12, z: -.1 };          // picaporte
+const HY = Math.atan2(HANDLE.x - P0.x, HANDLE.z - P0.z);   // mirando el picaporte
+const carW = (c, lx, lz) => { const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw); return [c.x + cy * lx + sy * lz, c.z - sy * lx + cy * lz] };
+const carL = (c, x, z) => { const dx = x - c.x, dz = z - c.z, cy = Math.cos(c.yaw), sy = Math.sin(c.yaw); return [cy * dx - sy * dz, sy * dx + cy * dz] };
+function nearestCar() {
+  for (const c of CARS) { const [lx, lz] = carL(c, PL.x, PL.z); if (lx > 1.15 && lz > -2.7 && lz < 1.7 && Math.hypot(lx - P0.x, lz - P0.z) < 2.3) return c }
+  return null
+}
+const sm01 = (a, b, t) => { const u = clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u) };
+const angL = (a, b, u) => a + angD(b, a) * u;
+// fases: [nombre, duración]
+function transPlan(T) {
+  if (T.dir > 0) return [['walk', T.wd], ['reach', .3], ['open', .6], ['step', .95], ['sit', 1.05], ['swing', .8], ['close', .7]];
+  return [['open', .7], ['swing', .8], ['stand', 1.0], ['walkOut', 1.25], ['close', .75]];
+}
+const HINGE = { x: 1.0207, z: .7813 }, H_OUT = { x: 1.13, y: 1.08, z: -.1 }, H_IN = { x: .84, y: 1.02, z: .28 };
+function doorPt(c, P) {   // punto de la puerta (picaporte) según cuánto está abierta
+  const a = (c.door || 0) * 1.35, rx = P.x - HINGE.x, rz = P.z - HINGE.z, ca = Math.cos(a), sa = Math.sin(a);
+  return [HINGE.x + ca * rx - sa * rz, P.y, HINGE.z + sa * rx + ca * rz]
+}
+function enterCar() {
+  const c = nearestCar(); if (!c || DRV.tr || PS.s !== 'ground') return;
+  const [lx, lz] = carL(c, PL.x, PL.z), d = Math.hypot(P0.x - lx, P0.z - lz);
+  DRV.tr = { c, dir: 1, t: 0, wt: 0, a: { x: lx, z: lz, yaw: angD(PL.yaw - c.yaw, 0) }, wd: d < .1 ? .3 : Math.max(.4, d / 1.2), l: null };
+  PL.vx = PL.vz = PL.vy = 0; go('getin'); updTrans(0)
+}
+function exitCar() {
+  const c = DRV.car; if (DRV.tr) return;
+  if (Math.abs(DRV.sp) > .8) { DRV.wantOut = true; return }   // en movimiento: primero frena, después abre la puerta
+  DRV.wantOut = false;
+  c.v = 0; DRV.sp = 0; DRV.car = null; DRV.tr = { c, dir: -1, t: 0, wt: 0, l: null }; go('getout'); updTrans(0)
+}
+const ss = (a, b, t) => { const u = clamp((t - a) / (b - a), 0, 1); return u * u * u * (u * (u * 6 - 15) + 10) };   // más suave que smoothstep
+function updTrans(dt) {
+  const T = DRV.tr, c = T.c, C = AN.ok ? AN.by : null; T.t += dt; PS.t = T.t;
+  const plan = transPlan(T); let t = T.t, ph = null, u = 0;
+  for (const [n, d] of plan) { if (t < d) { ph = n; u = t / d; break } t -= d }
+  const SE = { x: SEAT.x, y: SEAT.y, z: SEAT.z, yaw: 0 }, OUT = Math.PI / 2;
+  const spec = (k, clip, tm, loop) => { PS.spec = C && ['gin:' + k, C[clip], tm, loop] };
+  const walk = (rate) => { T.wt += dt * rate; spec('w', 'Walk_Loop', T.wt, true) };   // pasos al ritmo del desplazamiento
+  const swingAt = (v) => {   // gira sobre la cadera; a mitad de camino se agacha para pasar bajo el marco del techo
+    const yaw = OUT * (1 - v), pz = -.28 + .02 * v, px = .85 + (.48 - .85) * v, pzz = EDGE.z + (-.08 - EDGE.z) * v;
+    return { x: px - Math.sin(yaw) * pz, y: EDGE.y - .14 * ss(0, .25, v) * (1 - ss(.9, 1, v)), z: pzz - Math.cos(yaw) * pz, yaw } };
+  T.ik = null; let L;
+  if (!ph) {   // terminó
+    if (T.dir > 0) { DRV.tr = null; c.door = 0; DRV.car = c; go('drive'); DRV.sp = 0; DRV.va = c.yaw; DRV.steer = DRV.rl = DRV.pt = DRV.rlv = DRV.ptv = 0;
+      if (CAM.mode === 3) C3.dragT = 0; if (CAM.mode === 1) { CAM.yaw = c.yaw + Math.PI; C1.p = -.1 } if (NIGHT > .4) c.lights = true; return }
+    const p = carW(c, P0.x, P0.z); DRV.tr = null; c.door = 0; PL.x = p[0]; PL.z = p[1]; PL.yaw = c.yaw + HY; PL.y = PL.ry = 0; PL.vx = PL.vz = PL.vy = 0; go('ground'); return
+  }
+  const sd = Math.atan2(ST.x - P0.x, ST.z - P0.z), back = Math.atan2(P0.x - ST.x, P0.z - ST.z);
+  if (T.dir > 0) {
+    if (ph === 'walk') { const a = T.a, w = ss(0, 1, u), wd = Math.atan2(P0.x - a.x, P0.z - a.z), far = T.wd > .45;
+      L = { x: a.x + (P0.x - a.x) * w, y: 0, z: a.z + (P0.z - a.z) * w, yaw: far ? angL(angL(a.yaw, wd, ss(0, .3, u)), HY, ss(.6, 1, u)) : angL(a.yaw, HY, w) };
+      c.door = 0; far ? walk(1 - .5 * ss(.75, 1, u)) : spec('i', 'Idle_Loop', T.t, true) }
+    else if (ph === 'reach') { L = { x: P0.x, y: 0, z: P0.z, yaw: HY }; c.door = 0; spec('i', 'Idle_Loop', T.t, true); T.ik = { arm: 1, p: doorPt(c, H_OUT), w: ss(0, 1, u) } }
+    else if (ph === 'open') {   // tira del picaporte y da medio paso atrás mientras la puerta se abre
+      const bk = .12 * Math.sin(Math.PI * u); L = { x: P0.x + bk * .5, y: 0, z: P0.z - bk, yaw: HY }; c.door = ss(0, .85, u); spec('i', 'Idle_Loop', T.t, true);
+      T.ik = { arm: 1, p: doorPt(c, H_OUT), w: 1 - ss(.7, 1, u) } }
+    else if (ph === 'step') {   // entra al hueco y se da vuelta de espaldas al asiento, con pasos
+      const w = ss(0, .7, u); L = { x: P0.x + (ST.x - P0.x) * w, y: 0, z: P0.z + (ST.z - P0.z) * w, yaw: angL(angL(HY, sd, ss(0, .3, u)), OUT, ss(.4, 1, u)) };
+      c.door = 1; u < .9 ? walk(.9) : spec('i', 'Idle_Loop', T.t, true) }
+    else if (ph === 'sit') { L = { x: ST.x + (EDGE.x - ST.x) * ss(.5, .85, u), y: EDGE.y * ss(.45, .85, u), z: ST.z, yaw: OUT }; c.door = 1; spec('s', 'Sitting_Enter', u * C.Sitting_Enter.dur, false) }
+    else if (ph === 'swing') { const v = ss(0, 1, u); L = swingAt(v); c.door = 1; v < .6 ? spec('si', 'Sitting_Idle_Loop', T.t, true) : spec('d', 'Driving_Loop', T.t, true); T.ik = { lift: ss(.08, .3, v) * (1 - ss(.96, 1, v)) } }
+    else {   // estira la mano izquierda al picaporte de adentro y cierra
+      L = SE; c.door = 1 - ss(.25, .85, u); spec('d', 'Driving_Loop', T.t, true); T.ik = { arm: 0, p: doorPt(c, H_IN), w: ss(0, .3, u) * (1 - ss(.82, 1, u)) * .9 } }
+  } else {
+    if (ph === 'open') { L = SE; c.door = ss(.35, 1, u); spec('d', 'Driving_Loop', T.t, true); T.ik = { arm: 0, p: doorPt(c, H_IN), w: ss(0, .3, u) * (1 - ss(.8, 1, u)) * .9 } }
+    else if (ph === 'swing') { const v = 1 - ss(0, 1, u); L = swingAt(v); c.door = 1; v > .6 ? spec('d', 'Driving_Loop', T.t, true) : spec('si', 'Sitting_Idle_Loop', T.t, true); T.ik = { lift: ss(.08, .3, v) * (1 - ss(.96, 1, v)) } }
+    else if (ph === 'stand') { L = { x: EDGE.x + (ST.x - EDGE.x) * ss(.05, .4, u), y: EDGE.y * (1 - ss(.1, .45, u)), z: ST.z, yaw: OUT }; c.door = 1; spec('x', 'Sitting_Exit', u * C.Sitting_Exit.dur, false) }
+    else if (ph === 'walkOut') {   // sale caminando hacia atrás de la puerta y se da vuelta hacia el picaporte
+      const w = ss(.1, .7, u); L = { x: ST.x + (P0.x - ST.x) * w, y: 0, z: ST.z + (P0.z - ST.z) * w, yaw: angL(OUT, back, ss(0, .3, u)) + (((HY - back) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI)) * ss(.6, 1, u) };
+      c.door = 1; u < .92 ? walk(1) : spec('i', 'Idle_Loop', T.t, true) }
+    else { L = { x: P0.x, y: 0, z: P0.z, yaw: HY }; c.door = 1 - ss(.3, .85, u); spec('i', 'Idle_Loop', T.t, true); T.ik = { arm: 1, p: doorPt(c, H_OUT), w: ss(0, .3, u) * (1 - ss(.85, 1, u)) } }
+  }
+  T.l = L; const p = carW(c, L.x, L.z); PL.x = p[0]; PL.z = p[1]; PL.yaw = c.yaw + L.yaw; PL.y = PL.ry = L.y; PL.vx = PL.vz = PL.vy = 0; PL.walk = 0
+}
+// IK de la secuencia: una mano en el picaporte (sigue a la puerta) y las piernas que se levantan para pasar el zócalo
+function transIK() {
+  const T = DRV.tr; if (!T || !T.ik || !T.l) return; const L = T.l, I = T.ik, c = Math.cos(L.yaw), s = Math.sin(L.yaw);
+  const toM = (x, y, z) => { const dx = x - L.x, dz = z - L.z; return [c * dx - s * dz, y - L.y, s * dx + c * dz] };
+  if (I.p && I.w > .001) { const k = I.arm, hb = ARMS[k][2], h = vJ(hb), g = toM(I.p[0], I.p[1], I.p[2]);
+    solve2(ARMS[k], [h[0] + (g[0] - h[0]) * I.w, h[1] + (g[1] - h[1]) * I.w, h[2] + (g[2] - h[2]) * I.w]) }
+  if (I.lift > .001) for (const leg of LEGS) {   // levanta las rodillas (flexión de cadera): la pierna entera sube por encima del zócalo
+    const q = qAx(1, 0, 0, -.85 * I.lift), h = vJ(leg[0]);
+    for (const b of leg) setQ(b, qm(q, getQ(b)));
+    for (const b of leg.slice(1)) { const r = qrot(q, [JA[b * 3] - h[0], JA[b * 3 + 1] - h[1], JA[b * 3 + 2] - h[2]]); JA[b * 3] = h[0] + r[0]; JA[b * 3 + 1] = h[1] + r[1]; JA[b * 3 + 2] = h[2] + r[2] } }
+}
+// física del viejo (modelo de bicicleta, derrape, peso que se inclina) con el perfil de la SUV
+function carPhysics(c, dt, th, st, hb) {
+  const P = CARP, tb = (keys.ShiftLeft || keys.ShiftRight) && th > 0;
+  const vmax = P.vmax * (tb ? 1.35 : 1), acc = P.acc * (tb ? 1.45 : 1);
+  let v = DRV.sp, a = 0;
+  if (th > 0) a = v < -.5 ? P.brake : acc * th * Math.max(0, 1 - Math.pow(Math.max(0, v) / vmax, 3.2));
+  else if (th < 0) a = v > .5 ? -P.brake * -th : (v > -P.rev ? -acc * .55 * -th : 0);
+  else a = -Math.sign(v) * Math.min(Math.abs(v) / dt, 1.1 + Math.abs(v) * .035);
+  if (hb) a -= Math.sign(v) * Math.min(Math.abs(v) / dt, P.brake * .5);
+  if (v > vmax && th >= 0) a = Math.min(a, -2.5);
+  const v0 = v; v += a * dt; if (th === 0 && Math.sign(v) !== Math.sign(v0)) v = 0;
+  const lock = P.lock * 1.13 / (1 + Math.abs(v) / P.vs), tgt = st * lock, rate = (st ? P.srate : P.srate * 1.7) * 1.35;
+  DRV.steer += clamp(tgt - DRV.steer, -rate * dt, rate * dt);
+  const L = c.len * .5, av = Math.max(3, Math.abs(v)); let r = v * Math.tan(DRV.steer) / L;
+  const rmax = P.mu * (14 + .6 * av) / av * (hb ? 1.6 : 1); if (Math.abs(r) > rmax) r = Math.sign(r) * rmax;
+  const ny = c.yaw + r * dt;
+  let g = P.align * (1 + 1.5 * Math.abs(r)); if (hb && Math.abs(v) > 4) g = P.hbAlign; else if (th > 0 && Math.abs(r) >= rmax * .95 && Math.abs(v) > 8) g = tb ? P.align * (1 - P.drift * .65) : g * (1 - P.drift * .65);
+  DRV.va += angD(ny, DRV.va) * Math.min(1, dt * g); DRV.slip = Math.abs(angD(ny, DRV.va));
+  v *= 1 - Math.min(.5, dt * Math.max(0, DRV.slip - .08) * P.scrub);
+  DRV.lock = (hb && Math.abs(v) > 6) || (th < 0 && v > 14);   // frenada fuerte: marcas y chirrido
+  const rlM = .04 + .045 * P.roll, rlT = clamp(v * r * P.roll * .005, -rlM, rlM), ptT = clamp(-a * P.pitch * .006, -.07, .07);
+  DRV.rlv += ((rlT - DRV.rl) * 60 - DRV.rlv * 9) * dt; DRV.rl += DRV.rlv * dt; DRV.ptv += ((ptT - DRV.pt) * 70 - DRV.ptv * 10) * dt; DRV.pt += DRV.ptv * dt;
+  DRV.sp = v; return ny
+}
+function updDrive(dt) {
+  const c = DRV.car, k = keys;
+  let th = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0), st = (k.KeyA || k.ArrowLeft ? 1 : 0) - (k.KeyD || k.ArrowRight ? 1 : 0);
+  if (!th && !st && JOY.id !== null && Math.hypot(JOY.x, JOY.y) > .2) { th = clamp(-JOY.y * 1.3, -1, 1); st = clamp(-JOY.x * 1.3, -1, 1) }   // joystick táctil
+  if (DRV.wantOut) { th = 0; st = 0; if (Math.abs(DRV.sp) < .8) { exitCar(); return } }
+  const ny = carPhysics(c, dt, th, st, !!k.Space || DRV.wantOut);
+  const nx = c.x + Math.sin(DRV.va) * DRV.sp * dt, nz = c.z + Math.cos(DRV.va) * DRV.sp * dt, q = c.len * .3;
+  const hitAt = (x, z, yw) => { const ax = Math.sin(yw), az = Math.cos(yw); return [1, -1, 0].some(sg => { const px = x + ax * q * sg, pz = z + az * q * sg;
+    return OB.some(o => px > o.x0 - .9 && px < o.x1 + .9 && pz > o.z0 - .9 && pz < o.z1 + .9 && o.y1 > .4 && o.y0 < 1.6) }) };
+  let fx = nx, fz = nz, hit = false;
+  if (hitAt(nx, nz, ny)) {
+    if (hitAt(c.x, c.z, c.yaw)) DRV.sp *= .9;
+    else if (!hitAt(nx, c.z, ny)) { fz = c.z; DRV.sp *= .9 }
+    else if (!hitAt(c.x, nz, ny)) { fx = c.x; DRV.sp *= .9 }
+    else if (Math.abs(DRV.sp) > .4 && !hitAt(c.x, c.z, ny)) { fx = c.x; fz = c.z; DRV.sp *= .5 }
+    else hit = true
+  }
+  if (hit) { DRV.sp *= -.3; if (Math.abs(DRV.sp) < .3) DRV.sp = 0 } else { c.x = fx; c.z = fz; c.yaw = ny }
+  c.v = Math.abs(DRV.sp); c.spin += DRV.sp * dt / .52;
+  PL.x = c.x; PL.z = c.z; PL.y = PL.ry = 0; PL.yaw = c.yaw; PL.walk = 0; PS.t += dt
+}
+const GROUND_M = () => mmul(mT(CAM.tx, -.5, CAM.tz), mS(1400, 1, 1400));   // el suelo sigue a la cámara: mundo sin bordes
 const IDM = mT(0, 0, 0);
 function drawWorld(pr) { const u = pr.u; gl.bindVertexArray(WORLD.vao); gl.uniformMatrix4fv(u.uM, false, IDM); gl.uniform1f(u.uSkin, 0); if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0) } gl.drawArrays(gl.TRIANGLES, 0, WORLD.n); gl.vertexAttrib3f(3, 1, 1, 1) }
 
+// ---- brújula: cinta fina dentro de la franja de cine de arriba. Sigue a la cámara con un poco de inercia;
+// marcas cada 5° y 15°, números cada 30°, puntos cardinales en español; se desvanece hacia los costados.
+// Solo se redibuja cuando el rumbo cambia (no cuesta nada en la netbook).
+const CMP = { h: null, v: 0, drawn: null, cv: null, x: null, w: 0, hh: 0 };
+const CMP_L = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SO', 270: 'O', 315: 'NO' };
+function compass(dt) {
+  if (!CMP.cv) { CMP.cv = $('compass'); CMP.x = CMP.cv.getContext('2d') }
+  const F = CAMS.F || [0, 0, -1]; let fx = F[0], fz = F[2];
+  if (Math.hypot(fx, fz) < .15) { fx = -Math.sin(CAM.yaw); fz = -Math.cos(CAM.yaw) }   // mirando al piso: usa el giro de la cámara
+  const tgt = ((Math.atan2(fx, -fz) * 180 / Math.PI) % 360 + 360) % 360;   // norte = −z, este = +x
+  if (CMP.h === null) CMP.h = tgt;
+  { const d = ((tgt - CMP.h + 540) % 360) - 180; CMP.v += (d * 90 - CMP.v * 19) * Math.min(dt, .05); CMP.h = (CMP.h + CMP.v * Math.min(dt, .05) + 360) % 360 }   // resorte suave, sin rebote
+  const cv = CMP.cv, dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); CMP.drawn = null }
+  const hd = Math.round(CMP.h * 10) / 10; if (CMP.drawn === hd) return; CMP.drawn = hd;
+  const x = CMP.x; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  { const bg = x.createLinearGradient(0, 0, W, 0); bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(.5, 'rgba(0,0,0,.22)'); bg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = bg; x.fillRect(0, 2, W, H - 2) }   // velo oscuro muy tenue detrás
+  x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 3; x.shadowOffsetY = .5;   // sobre la imagen: sombra suave para que se lea con cielo claro
+  const span = 130, ppd = W / span, cx = W / 2, base = 19;
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  for (let a = Math.floor((hd - span / 2) / 5) * 5; a <= hd + span / 2; a += 5) {
+    const px = cx + (a - hd) * ppd, deg = ((a % 360) + 360) % 360, lab = CMP_L[deg];
+    const fade = Math.max(0, 1 - Math.pow(Math.abs(px - cx) / (W / 2), 2.2));   // se apaga hacia los bordes
+    if (fade <= .01) continue;
+    if (lab) {
+      const card = lab.length === 1, al = (card ? .95 : .7) * fade;
+      x.fillStyle = deg === 0 ? `rgba(255,170,140,${al})` : `rgba(255,255,255,${al})`;
+      x.font = `${card ? 600 : 500} ${card ? 12 : 10}px system-ui, sans-serif`; x.fillText(lab, px, 12);
+      x.fillStyle = `rgba(255,255,255,${.6 * fade})`; x.fillRect(Math.round(px) - .5, 15, 1, 6);
+    } else if (deg % 15 === 0) {
+      x.fillStyle = `rgba(255,255,255,${.6 * fade})`; x.fillRect(Math.round(px) - .5, 16, 1, 5);
+      if (deg % 30 === 0) { x.fillStyle = `rgba(255,255,255,${.6 * fade})`; x.font = '400 8.5px system-ui, sans-serif'; x.fillText(deg, px, 11) }
+    } else { x.fillStyle = `rgba(255,255,255,${.38 * fade})`; x.fillRect(Math.round(px) - .5, 18, 1, 3) }
+  }
+  // línea base muy tenue y marcador central
+  const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 21, W, 1);
+  x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.moveTo(cx - 3.5, 26); x.lineTo(cx + 3.5, 26); x.lineTo(cx, 22.5); x.closePath(); x.fill();
+  x.font = '500 9px system-ui, sans-serif'; x.fillStyle = 'rgba(255,255,255,.75)'; x.fillText(Math.round(hd) % 360 + '°', cx, 34);
+}
 function frame(dt) {
   dynRes(dt);
   teleFx(dt);
   updBreath(dt);
   tvFrame(dt);
   SIMT += dt; updDayNight(dt);
-  updPlayer(dt); updCam(dt);
+  try { compass(dt) } catch (e) { }
+  recenter();
+  if (DRV.tr) updTrans(dt); else if (DRV.car) updDrive(dt); else { updPlayer(dt); carPush() } skidStep(CARS[0], dt); engineSound(dt); updCam(dt); if (DRV.car || DRV.tr) { PL.vx = PL.vz = PL.vy = 0 }   // sentado: no corre ni se agita (la cámara usa la velocidad del auto solo para encuadrar)
   if (updAnim(dt)) boneMats();
   updSound(dt);
   // (a) sombras dinámicas: solo actores (como el viejo)
@@ -1521,7 +1896,7 @@ function frame(dt) {
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
   gl.useProgram(PDEP.p); gl.uniformMatrix4fv(PDEP.u.uVP, false, LD_VP);
   drawWorld(PDEP);
-  drawHuman(PDEP);
+  drawHuman(PDEP); drawCar(PDEP);
   gl.disable(gl.POLYGON_OFFSET_FILL);
   // (b) escena con luz toon + sombras
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, bufW, bufH);
@@ -1532,9 +1907,11 @@ function frame(dt) {
   gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uSunC, SUNC); gl.uniform3fv(u.uAmb, AMB); gl.uniform3fv(u.uF, CAMS.F); gl.uniform4f(u.uFog, (CAMS.fog || [75, 205])[0], (CAMS.fog || [75, 205])[1], CAMS.persp ? 1 : 0, 0); gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY);
   gl.uniform4f(u.uShB, 0, 0, LD_TEX * 1.5, .04 / (LD_F - LD_N)); gl.uniform1f(u.uLv, LV);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t); gl.uniform1i(u.uShD, 0);
-  gl.uniform1f(u.uTg, SIMT % 1000); gl.uniform1i(u.uNz, 2); drawBox(p, GROUND, [1, 1, 1], 2);   // alfombra de pasto (debajo de las hojas y, de lejos, en su lugar) 500 x 500 m
+  setHeadlights(p); setDome(u); gl.uniform1f(u.uTg, SIMT % 1000); gl.uniform1i(u.uNz, 2); drawBox(p, GROUND_M(), [1, 1, 1], 2);   // alfombra de pasto (debajo de las hojas y, de lejos, en su lugar) 500 x 500 m
   drawWorld(p);   // escenario
-  if (CAM.mode !== 1) drawHuman(p);   // en primera persona el cuerpo no se ve (su sombra sí)
+  if (CAM.mode !== 1) drawHuman(p);
+  drawCar(p); drawSkids(p);
+  // en primera persona el cuerpo no se ve (su sombra sí)
   drawGrass();
   drawRain();
 }
@@ -1573,11 +1950,12 @@ addEventListener('keydown', e => {
     setCamMode(CAM.mode === 3 ? 1 : CAM.mode === 1 ? 0 : 3);   // puntero solo en primera persona
   }
   if (e.code === 'Escape' && !e.repeat && performance.now() - (MENU.at || 0) > 250) { if ($('wpanel').hidden) toggleWx(true); else closeMenu(true) }
-  if (e.code === 'KeyL' && !e.repeat) setLbx(document.body.classList.contains('nolb'));   // L: franjas de cine on/off
+  if ((e.code === 'KeyE' || e.code === 'KeyF') && !e.repeat && !DRV.tr) { if (DRV.car) exitCar(); else enterCar() }   // E / F: subir y bajar del auto
+  if (e.code === 'KeyZ' && !e.repeat && DRV.car) DRV.car.dome = !DRV.car.dome;   // Z (adentro): foquito de la cabina
+  if (e.code === 'KeyX' && !e.repeat) { const c = DRV.car || nearestCar(); if (c) c.lights = !c.lights }   // X: faros
   if (e.code === 'KeyR' && !e.repeat) PL.walkMode = !PL.walkMode;   // R: caminar / correr
   if (e.code === 'KeyM' && !e.repeat) sndToggle();   // M: sonido on/off
-  if (e.code === 'KeyX' && !e.repeat) setHud(document.body.classList.contains('nohud'));   // X: mostrar / ocultar el HUD
-  if (e.code === 'Space' && !e.repeat) JQ = true;
+  if (e.code === 'Space' && !e.repeat && !DRV.car) JQ = true;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', e => { if (e.key === 'Alt') { e.preventDefault(); return } keys[e.code] = false });
