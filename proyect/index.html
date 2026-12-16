@@ -46,7 +46,8 @@
   <label>Hora del día <span id="shl">--:--</span><input id="shour" type="range" min="0" max="23.98" step="0.05"></label>
   <label class="ck"><input id="srt" type="checkbox"> Hora real de Mar del Plata</label>
   <label>Clima<select id="swx"><option value="sol">☀ Soleado</option><option value="nub">☁ Nublado frío</option><option value="llu">🌧 Nublado lluvioso</option><option value="tor">⛈ Tormenta eléctrica</option></select></label>
-  <label class="ck"><input id="swsnd" type="checkbox"> Sonido de lluvia y truenos</label>
+  <label class="ck"><input id="swrt" type="checkbox"> Clima real de Mar del Plata <span id="swl"></span></label>
+  <label class="ck"><input id="swsnd" type="checkbox"> Sonido</label>
   <label>Velocidad del reloj<select id="sspd"><option value="1">1 hora por minuto</option><option value="0">Detenido</option><option value="10">10 horas por minuto</option></select></label>
 </div>
 <div id="hint">WASD / flechas: moverse (siempre corre) · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · T: animaciones · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar vista (tercera persona / primera persona / arriba) · H: hora y clima · X: ocultar el HUD · L: franjas de cine · M: sonido</div>
@@ -803,7 +804,7 @@ const PALS = [
   { sun: H2('#cfdcff'), sunI: .7, amb: H2('#3b5583'), ambI: 1.4, n: 1 }];
 const SR = 5.9, SS = 20.3;   // amanecer y atardecer de verano en Mar del Plata
 const CLOCK = { h0: 0, h: 12 }; let GTIME = 0;
-const SET = { wx: 'sol', rt: false, wsnd: true, spd: 1 };
+const SET = { wx: 'sol', rt: false, wrt: false, spd: 1 };
 try { Object.assign(SET, JSON.parse(localStorage.getItem('zd_set') || '{}')) } catch (e) { }
 function saveSet() { try { localStorage.setItem('zd_set', JSON.stringify(SET)) } catch (e) { } }
 let MDP = { t: -1e9, h: 10 };   // hora de Mar del Plata (misma zona que Buenos Aires), cacheada 1 s
@@ -871,14 +872,31 @@ function drawSky() {
 const WXT = { sol: { cl: 0, rn: 0, st: 0, co: 0 }, nub: { cl: .8, rn: 0, st: 0, co: 1 }, llu: { cl: .9, rn: .45, st: 0, co: .6 }, tor: { cl: 1, rn: 1, st: 1, co: .5 } };
 const WX = { cl: 0, rn: 0, st: 0, co: 0, fl: 0, flT: 3, pq: [], ok: 0 }, WXA = { g: null, brown: null };
 let AUDIO_CTX = null;
-function wxKind() { return WXT[SET.wx] ? SET.wx : 'sol' }
+function wxKind() { return SET.wrt && WX.real ? WX.real.k : (WXT[SET.wx] ? SET.wx : 'sol') }
+// clima real de Mar del Plata (Open-Meteo), se relee cada 10 min
+function wxFromCode(w, cc, pr) {
+  if (w >= 95) return 'tor';
+  if ((w >= 51 && w <= 67) || (w >= 80 && w <= 82) || pr > .2) return 'llu';
+  if ((w >= 71 && w <= 77) || w === 85 || w === 86 || w === 45 || w === 48 || w === 3) return 'nub';
+  if (w === 2) return cc >= 65 ? 'nub' : 'sol';
+  return 'sol'
+}
+async function wxFetch(force) {
+  if (!SET.wrt || WX.busy || (!force && Date.now() - (WX.at || 0) < 6e5)) return; WX.busy = 1; WX.at = Date.now(); wxUI();
+  try {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=-38.0023&longitude=-57.5575&current=temperature_2m,weather_code,cloud_cover,precipitation&timezone=America%2FArgentina%2FBuenos_Aires');
+    if (!r.ok) throw new Error(r.status); const c = (await r.json()).current;
+    WX.real = { k: wxFromCode(c.weather_code, c.cloud_cover, c.precipitation), t: Math.round(c.temperature_2m) }
+  } catch (e) { }
+  WX.busy = 0; wxUI()
+}
 function wxStep(dt) {
   const T = WXT[wxKind()], k = 1 - Math.exp(-dt / 2.5);
   if (!WX.ok) { WX.ok = 1; Object.assign(WX, T) } else for (const n of ['cl', 'rn', 'st', 'co']) WX[n] += (T[n] - WX[n]) * k;
   WX.fl = Math.max(0, WX.fl - dt * 3.2);
   for (const q of WX.pq) { q.t -= dt; if (q.t <= 0) WX.fl = Math.max(WX.fl, q.v) } WX.pq = WX.pq.filter(q => q.t > 0);
   if (WX.st > .5) { WX.flT -= dt; if (WX.flT <= 0) { WX.flT = (4 + Math.random() * 12) / WX.st; wxBolt() } }
-  if (WXA.g && AUDIO_CTX) { const v = SET.wsnd !== false && !document.hidden ? WX.rn * .07 : 0; WXA.g.gain.setTargetAtTime(v, AUDIO_CTX.currentTime, .4) }
+  if (WXA.g && AUDIO_CTX) { const v = SND.on && !document.hidden ? WX.rn * .07 : 0; WXA.g.gain.setTargetAtTime(v, AUDIO_CTX.currentTime, .4) }
 }
 function wxBolt() {   // relámpago: 1 a 3 destellos y el trueno llega un rato después según la distancia
   const near = Math.random(), n = 1 + Math.floor(Math.random() * 3); let t = 0;
@@ -904,7 +922,7 @@ function wxAudioInit() {   // el navegador solo deja sonar audio después de toc
   } catch (e) { }
 }
 function wxThunder(dist) {
-  const a = AUDIO_CTX; if (!a || !WXA.brown || SET.wsnd === false || document.hidden) return;
+  const a = AUDIO_CTX; if (!a || !WXA.brown || !SND.on || document.hidden) return;
   try {
     const t = a.currentTime + dist, d = 2.5 + Math.random() * 2.5, v = .55 * (1.15 - dist * .25);
     const src = a.createBufferSource(); src.buffer = WXA.brown; const lp = a.createBiquadFilter(); lp.type = 'lowpass';
@@ -952,7 +970,9 @@ function drawRain() {
 
 // ---- panel "Hora y clima"
 function toggleWx() { const p = $('wpanel'); p.hidden = !p.hidden; if (!p.hidden) { $('apanel').hidden = true; if (LOCK()) document.exitPointerLock() } }
-function wxUI() { $('swx').value = wxKind(); $('srt').checked = !!SET.rt; $('shour').disabled = !!SET.rt; $('sspd').disabled = !!SET.rt; $('sspd').value = String(SET.spd); $('swsnd').checked = SET.wsnd !== false }
+function wxUI() { $('swx').value = wxKind(); $('srt').checked = !!SET.rt; $('shour').disabled = !!SET.rt; $('sspd').disabled = !!SET.rt; $('sspd').value = String(SET.spd); $('swsnd').checked = SND.on;
+  const on = !!SET.wrt; $('swrt').checked = on; $('swx').disabled = on;
+  $('swl').textContent = on ? '(' + (WX.real ? WX.real.t + '°' : WX.busy ? 'leyendo…' : 'sin datos') + ')' : '' }
 {
   $('wbtn').onclick = e => { e.stopPropagation(); toggleWx() };
   $('wpanel').addEventListener('keydown', e => e.stopPropagation());
@@ -961,11 +981,13 @@ function wxUI() { $('swx').value = wxKind(); $('srt').checked = !!SET.rt; $('sho
   $('shour').oninput = e => { CLOCK.h0 = +e.target.value; GTIME = 0; SET.hour = CLOCK.h0; saveSet() };
   $('srt').onchange = e => { SET.rt = e.target.checked; if (!SET.rt) { CLOCK.h0 = CLOCK.h; GTIME = 0 } saveSet(); wxUI() };
   $('sspd').onchange = e => { CLOCK.h0 = CLOCK.h; GTIME = 0; SET.spd = +e.target.value; saveSet() };
-  $('swsnd').onchange = e => { SET.wsnd = e.target.checked; saveSet(); if (SET.wsnd) wxAudioInit() };
+  $('swsnd').onchange = e => { if (e.target.checked !== SND.on) sndToggle(); if (SND.on) wxAudioInit() };
+  $('swrt').onchange = e => { SET.wrt = e.target.checked; saveSet(); if (SET.wrt) wxFetch(true); wxUI() };
+  setInterval(() => wxFetch(), 60000); if (SET.wrt) setTimeout(() => wxFetch(true), 0);
   const g = () => { wxAudioInit(); removeEventListener('pointerdown', g, true); removeEventListener('keydown', g, true) };
   addEventListener('pointerdown', g, true); addEventListener('keydown', g, true);
   addEventListener('beforeunload', () => { if (!SET.rt) { SET.hour = CLOCK.h; saveSet() } });
-  wxUI();
+  setTimeout(wxUI, 0);   // después de que existan los sonidos (SND)
 }
 
 // =====================================================================
@@ -984,10 +1006,19 @@ function sndInit() {
     const src = a.createBufferSource(); src.buffer = b; src.loop = true;
     SND.windF = a.createBiquadFilter(); SND.windF.type = 'bandpass'; SND.windF.frequency.value = 400; SND.windF.Q.value = .7;
     SND.wind = a.createGain(); SND.wind.gain.value = 0; src.connect(SND.windF); SND.windF.connect(SND.wind); SND.wind.connect(SND.pb); src.start();
+    // motores de las cámaras: dron (zumbido de hélices) y helicóptero (golpe de rotor + turbina)
+    const D = SND.dr = {}; D.o1 = a.createOscillator(); D.o2 = a.createOscillator(); D.o1.type = D.o2.type = 'sawtooth'; D.o1.frequency.value = 170; D.o2.frequency.value = 257;
+    D.f = a.createBiquadFilter(); D.f.type = 'bandpass'; D.f.frequency.value = 1100; D.f.Q.value = .9; D.g = a.createGain(); D.g.gain.value = 0;
+    D.o1.connect(D.f); D.o2.connect(D.f); D.f.connect(D.g); D.g.connect(SND.m); D.o1.start(); D.o2.start();
+    const Hh = SND.he = {}; Hh.n = a.createBufferSource(); Hh.n.buffer = b; Hh.n.loop = true; Hh.f = a.createBiquadFilter(); Hh.f.type = 'lowpass'; Hh.f.frequency.value = 260;
+    Hh.am = a.createGain(); Hh.am.gain.value = .5; Hh.lfo = a.createOscillator(); Hh.lfo.type = 'square'; Hh.lfo.frequency.value = 11; Hh.ld = a.createGain(); Hh.ld.gain.value = .5; Hh.lfo.connect(Hh.ld); Hh.ld.connect(Hh.am.gain);
+    Hh.g = a.createGain(); Hh.g.gain.value = 0; Hh.n.connect(Hh.f); Hh.f.connect(Hh.am); Hh.am.connect(Hh.g); Hh.g.connect(SND.m);
+    Hh.w = a.createOscillator(); Hh.w.type = 'sine'; Hh.w.frequency.value = 820; Hh.wg = a.createGain(); Hh.wg.gain.value = 0; Hh.w.connect(Hh.wg); Hh.wg.connect(SND.m);
+    Hh.n.start(); Hh.lfo.start(); Hh.w.start();
     SND.ok = true;
   } catch (e) { }
 }
-function sndToggle() { SND.on = !SND.on; try { localStorage.setItem('zd_snd', JSON.stringify(SND.on)) } catch (e) { } if (SND.m) SND.m.gain.setTargetAtTime(SND.on ? .9 : 0, AUDIO_CTX.currentTime, .05) }
+function sndToggle() { SND.on = !SND.on; if ($('swsnd')) $('swsnd').checked = SND.on; try { localStorage.setItem('zd_snd', JSON.stringify(SND.on)) } catch (e) { } if (SND.m) SND.m.gain.setTargetAtTime(SND.on ? .9 : 0, AUDIO_CTX.currentTime, .05) }
 // ráfaga de ruido filtrado con envolvente (base de casi todos los efectos)
 function sNoise(t, dur, type, f0, f1, q, vol, pan = 0, att = .004) {
   const a = AUDIO_CTX, s = a.createBufferSource(); s.buffer = SND.noise;
@@ -1053,6 +1084,18 @@ function updSound(dt) {
   else if (CAM.mode === 0) cd = CAM.vh * 1.1;   // vista de arriba: la distancia "aparente" sale del zoom
   const pg = CAM.mode === 1 ? 1 : clamp(.85 / (1 + cd / 2.6), .05, .6);
   SND.pb.gain.setTargetAtTime(pg, AUDIO_CTX.currentTime, .15);
+  // cámaras: el dron zumba y el helicóptero retumba según qué tan rápido se mueven y giran (casi mudos quietos; entran despacio)
+  { const t = AUDIO_CTX.currentTime;
+    let mv = 0;
+    if (CAM.mode === 3 && C3.ev) mv = Math.hypot(C3.ev[0], C3.ev[1], C3.ev[2]) + Math.abs(C3.ayv || 0) * (C3.dd || 5) + Math.abs(C3.apv || 0) * (C3.dd || 5);
+    if (CAM.mode === 0) mv = Math.hypot(HELI.xv || 0, HELI.zv || 0) + Math.abs(HELI.yv || 0) * 12 + Math.abs(HELI.pv || 0) * 12 + Math.abs(HELI.vv || 0) * .6;
+    const u = clamp((mv - .6) / 9, 0, 1), m = u * u * (3 - 2 * u);
+    SND.cm = SND.cm || 0; SND.cm += (m - SND.cm) * (1 - Math.exp(-dt / (m > SND.cm ? .9 : .5)));
+    const dOn = CAM.mode === 3 ? 1 : 0, hOn = CAM.mode === 0 ? 1 : 0, c = SND.cm;
+    SND.dr.g.gain.setTargetAtTime(dOn * (.004 + c * .028), t, .12);
+    SND.dr.o1.frequency.setTargetAtTime(165 + c * 120, t, .15); SND.dr.o2.frequency.setTargetAtTime(251 + c * 175, t, .15); SND.dr.f.frequency.setTargetAtTime(900 + c * 900, t, .2);
+    SND.he.g.gain.setTargetAtTime(hOn * (.015 + c * .09), t, .25); SND.he.lfo.frequency.setTargetAtTime(10 + c * 4, t, .4); SND.he.f.frequency.setTargetAtTime(220 + c * 180, t, .3);
+    SND.he.wg.gain.setTargetAtTime(hOn * (.002 + c * .008), t, .3); SND.he.w.frequency.setTargetAtTime(780 + c * 160, t, .4); }
   // pasos: dos por ciclo de la animación (fase 0 y 0,5), volumen según la velocidad
   const ph = AS.ph - Math.floor(AS.ph), half = ph >= .5 ? 1 : 0;
   if (s === 'ground' && sp > .4 && half !== SND.foot) sStep(clamp(.35 + sp / RUN * .65, .2, 1), half ? 1 : -1, PL.crouch);
