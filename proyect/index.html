@@ -1015,6 +1015,15 @@ function sndInit() {
     Hh.g = a.createGain(); Hh.g.gain.value = 0; Hh.n.connect(Hh.f); Hh.f.connect(Hh.am); Hh.am.connect(Hh.g); Hh.g.connect(SND.m);
     Hh.w = a.createOscillator(); Hh.w.type = 'sine'; Hh.w.frequency.value = 820; Hh.wg = a.createGain(); Hh.wg.gain.value = 0; Hh.w.connect(Hh.wg); Hh.wg.connect(SND.m);
     Hh.n.start(); Hh.lfo.start(); Hh.w.start();
+    // fondo: rumor grave de ciudad lejana + aire suave con ráfagas lentas + algún paso de auto lejano de vez en cuando
+    const bb = a.createBuffer(1, a.sampleRate * 4, a.sampleRate), bd = bb.getChannelData(0); let l = 0; for (let i = 0; i < bd.length; i++) { l = (l + .02 * (Math.random() * 2 - 1)) / 1.02; bd[i] = l * 3.5 }
+    const A = SND.amb = {};
+    A.b = a.createBufferSource(); A.b.buffer = bb; A.b.loop = true; A.bf = a.createBiquadFilter(); A.bf.type = 'lowpass'; A.bf.frequency.value = 380; A.bg = a.createGain(); A.bg.gain.value = 0;
+    A.b.connect(A.bf); A.bf.connect(A.bg); A.bg.connect(SND.m); A.b.start();
+    A.a = a.createBufferSource(); A.a.buffer = b; A.a.loop = true; A.af = a.createBiquadFilter(); A.af.type = 'bandpass'; A.af.frequency.value = 1800; A.af.Q.value = .35; A.ag = a.createGain(); A.ag.gain.value = 0;
+    A.a.connect(A.af); A.af.connect(A.ag); A.ag.connect(SND.m); A.a.start();
+    A.cf = a.createBiquadFilter(); A.cf.type = 'bandpass'; A.cf.Q.value = .8; A.cg = a.createGain(); A.cg.gain.value = 0; A.c = a.createBufferSource(); A.c.buffer = bb; A.c.loop = true;
+    A.c.connect(A.cf); A.cf.connect(A.cg); A.cg.connect(SND.m); A.c.start(); A.carT = 4;
     SND.ok = true;
   } catch (e) { }
 }
@@ -1096,6 +1105,15 @@ function updSound(dt) {
     SND.dr.o1.frequency.setTargetAtTime(165 + c * 120, t, .15); SND.dr.o2.frequency.setTargetAtTime(251 + c * 175, t, .15); SND.dr.f.frequency.setTargetAtTime(900 + c * 900, t, .2);
     SND.he.g.gain.setTargetAtTime(hOn * (.015 + c * .09), t, .25); SND.he.lfo.frequency.setTargetAtTime(10 + c * 4, t, .4); SND.he.f.frequency.setTargetAtTime(220 + c * 180, t, .3);
     SND.he.wg.gain.setTargetAtTime(hOn * (.002 + c * .008), t, .3); SND.he.w.frequency.setTargetAtTime(780 + c * 160, t, .4); }
+  // fondo: más presente de día, más calmo de noche; la lluvia lo tapa
+  { const t = AUDIO_CTX.currentTime, A = SND.amb, day = clamp(1 - NIGHT * 1.2, 0, 1), cover = 1 - clamp(WX.rn * .8, 0, .8);
+    A.bg.gain.setTargetAtTime((.05 + day * .04) * cover, t, 1.5); A.bf.frequency.setTargetAtTime(300 + day * 160, t, 2);
+    const gust = .5 + .5 * drift(SIMT * .35, 11);
+    A.ag.gain.setTargetAtTime((.004 + gust * .009 + WX.cl * .004) * cover, t, .8); A.af.frequency.setTargetAtTime(1400 + gust * 900, t, .8);
+    A.carT -= dt; if (A.carT <= 0) { A.carT = (6 + Math.random() * 14) / (.35 + day * .65);   // auto que pasa a lo lejos: sube y baja en unos segundos
+      const d = 2.5 + Math.random() * 2.5, v = (.02 + Math.random() * .025) * (.5 + day * .5) * cover;
+      A.cg.gain.cancelScheduledValues(t); A.cg.gain.setValueAtTime(A.cg.gain.value, t); A.cg.gain.linearRampToValueAtTime(v, t + d * .55); A.cg.gain.linearRampToValueAtTime(0, t + d);
+      A.cf.frequency.cancelScheduledValues(t); A.cf.frequency.setValueAtTime(260, t); A.cf.frequency.linearRampToValueAtTime(520, t + d * .55); A.cf.frequency.linearRampToValueAtTime(220, t + d) } }
   // pasos: dos por ciclo de la animación (fase 0 y 0,5), volumen según la velocidad
   const ph = AS.ph - Math.floor(AS.ph), half = ph >= .5 ? 1 : 0;
   if (s === 'ground' && sp > .4 && half !== SND.foot) sStep(clamp(.35 + sp / RUN * .65, .2, 1), half ? 1 : -1, PL.crouch);
