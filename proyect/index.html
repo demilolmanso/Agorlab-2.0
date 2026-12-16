@@ -14,7 +14,6 @@
   #jump { position: fixed; right: 22px; bottom: 36px; width: 78px; height: 78px; border-radius: 50%; background: rgba(255,255,255,.22); border: 2px solid rgba(255,255,255,.5); color: #fff; font-size: 13px; display: none; align-items: center; justify-content: center }
   body.touch #jump { display: flex }
   body.touch #hint { display: none }
-  #abtn { position: fixed; top: 10px; right: 10px; z-index: 5; font: 600 13px system-ui, sans-serif; color: #fff; background: rgba(20,30,40,.75); border: 1px solid #ffffff55; border-radius: 8px; padding: 7px 12px; cursor: pointer }
   #apanel { position: fixed; top: 48px; right: 10px; bottom: 40px; width: min(270px, 80vw); z-index: 5; overflow: auto; background: rgba(20,30,40,.88); border: 1px solid #ffffff44; border-radius: 10px; padding: 8px; color: #fff; font: 13px system-ui, sans-serif }
   #apanel input { width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 6px 8px; border-radius: 6px; border: 0; font: 13px system-ui, sans-serif }
   #apanel button { display: block; width: 100%; text-align: left; margin: 2px 0; padding: 5px 8px; border: 0; border-radius: 5px; background: #ffffff14; color: #fff; font: 12px system-ui, sans-serif; cursor: pointer }
@@ -23,13 +22,13 @@
   #apanel .loop { opacity: .6; font-size: 10px; float: right }
   #astat { position: fixed; top: 14px; left: 12px; color: #fff; font-size: 12px; text-shadow: 0 1px 2px #000; pointer-events: none }
   #clk { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4; font: 700 20px/1 ui-monospace, Menlo, monospace; color: #f2c14b; letter-spacing: .08em; text-shadow: 2px 2px 0 #050c10, -1px -1px 0 #050c10; pointer-events: none }
-  #wbtn { position: fixed; top: 10px; right: 160px; z-index: 5; font: 600 13px system-ui, sans-serif; color: #fff; background: rgba(20,30,40,.75); border: 1px solid #ffffff55; border-radius: 8px; padding: 7px 12px; cursor: pointer }
+  #wbtn { position: fixed; top: 10px; right: 10px; z-index: 5; font: 600 13px system-ui, sans-serif; color: #fff; background: rgba(20,30,40,.75); border: 1px solid #ffffff55; border-radius: 8px; padding: 7px 12px; cursor: pointer }
   #wpanel { position: fixed; top: 48px; right: 10px; width: min(270px, 80vw); z-index: 6; background: rgba(20,30,40,.92); border: 1px solid #ffffff44; border-radius: 10px; padding: 10px; color: #fff; font: 13px system-ui, sans-serif }
   #wpanel label { display: block; margin: 0 0 10px } #wpanel input[type=range], #wpanel select { width: 100%; margin-top: 4px; font: 14px system-ui, sans-serif }
   #wpanel .ck { display: flex; gap: 6px; align-items: center }
-  @media (max-width: 560px) { #wbtn { top: 46px; right: 10px } #wpanel { top: 84px } #clk { top: 90px } }
+  @media (max-width: 560px) { #clk { top: 52px } }
   #xh { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; background: rgba(255,255,255,.75); box-shadow: 0 0 0 1px rgba(0,0,0,.35); pointer-events: none; z-index: 3 }
-  body.nohud #hint, body.nohud #abtn, body.nohud #apanel, body.nohud #wbtn, body.nohud #wpanel, body.nohud #clk, body.nohud #astat, body.nohud #xh { display: none !important }
+  body.nohud #hint, body.nohud #apanel, body.nohud #wbtn, body.nohud #wpanel, body.nohud #clk, body.nohud #astat, body.nohud #xh { display: none !important }
   .lbx { position: fixed; left: 0; right: 0; height: 9.5vh; background: #000; pointer-events: none; z-index: 1 } #lbt { top: 0 } #lbb { bottom: 0 }
   body.nolb .lbx { display: none }
 </style></head>
@@ -38,7 +37,6 @@
 <div class="lbx" id="lbt"></div><div class="lbx" id="lbb"></div>
 <div id="jb" hidden><div id="jk"></div></div>
 <div id="jump">Saltar</div>
-<button id="abtn">Animaciones (T)</button>
 <div id="apanel" hidden><input id="afind" placeholder="Buscar animación…"><div id="alist"></div></div>
 <div id="astat"></div>
 <div id="xh" hidden></div>
@@ -443,7 +441,6 @@ function buildPanel() {
 }
 function markPanel() { for (const b of $('alist').children) b.classList.toggle('on', PS.s === 'action' && b.dataset.n === PS.clip) }
 function togglePanel() { const p = $('apanel'); p.hidden = !p.hidden; if (!p.hidden && LOCK()) document.exitPointerLock() }
-$('abtn').onclick = e => { e.stopPropagation(); togglePanel() };
 
 // ---------------------------------------------------------------- estado
 const keys = {};
