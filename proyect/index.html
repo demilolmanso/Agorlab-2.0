@@ -237,6 +237,15 @@ function sample(c, t, loop, q, p) {
   for (let m = 0; m < 3; m++) p[m] = (D[o0 + j + m] + (D[o1 + j + m] - D[o0 + j + m]) * a) * pk;
 }
 // mezcla dos poses: out = a·(1-w) + b·w (nlerp)
+// mezcla solo algunos huesos (qa ← qb con peso w)
+const ARMREL = .2;   // cuánto se acercan los brazos al cuerpo (radianes)
+const getQ2 = (q, b) => [q[b * 4], q[b * 4 + 1], q[b * 4 + 2], q[b * 4 + 3]], setQ2 = (q, b, v) => { q[b * 4] = v[0]; q[b * 4 + 1] = v[1]; q[b * 4 + 2] = v[2]; q[b * 4 + 3] = v[3] };
+const ARMB = [6, 7, 8, 9, 10, 11, 12, 13], BODYB = [0, 1, 2, 3, 4, 5, 14, 15, 16, 17, 18, 19];
+function blendBones(qa, qb, w, list) {
+  for (const b of list) { const i = b * 4, s = (qa[i] * qb[i] + qa[i + 1] * qb[i + 1] + qa[i + 2] * qb[i + 2] + qa[i + 3] * qb[i + 3]) < 0 ? -1 : 1;
+    const x = qa[i] + (qb[i] * s - qa[i]) * w, y = qa[i + 1] + (qb[i + 1] * s - qa[i + 1]) * w, z = qa[i + 2] + (qb[i + 2] * s - qa[i + 2]) * w, ww = qa[i + 3] + (qb[i + 3] * s - qa[i + 3]) * w, l = 1 / (Math.hypot(x, y, z, ww) || 1);
+    qa[i] = x * l; qa[i + 1] = y * l; qa[i + 2] = z * l; qa[i + 3] = ww * l }
+}
 function blend(qa, pa, qb, pb, w, qo, po) {
   if (w <= 0) { qo.set(qa); po.set(pa); return } if (w >= 1) { qo.set(qb); po.set(pb); return }
   for (let b = 0; b < NB; b++) {
@@ -264,10 +273,14 @@ function locoPose(dt, q, p) {
   // de pie
   sample(C.Idle_Loop, AS.idleT, true, QA, PA);
   sample(C.Walk_Loop, ph * C.Walk_Loop.dur, true, QB, PB);
+  sample(C.Walk_Formal_Loop, ph * C.Walk_Formal_Loop.dur, true, QT, PT); blendBones(QB, QT, .8, ARMB);   // brazos más sueltos y bajos al caminar
   // caminar → trotar → correr según la velocidad real (así frenar o cansarse pasa por el trote, sin saltos)
   if (PL.run < .5) { sample(C.Jog_Fwd_Loop, ph * C.Jog_Fwd_Loop.dur, true, QT, PT); blend(QB, PB, QT, PT, PL.run * 2, QB, PB) }
   else { sample(C.Jog_Fwd_Loop, ph * C.Jog_Fwd_Loop.dur, true, QB, PB); sample(C.Sprint_Loop, ph * C.Sprint_Loop.dur, true, QT, PT); blend(QB, PB, QT, PT, (PL.run - .5) * 2, QB, PB) }
   blend(QA, PA, QB, PB, PL.walk, q, p);
+  // brazos relajados: los acerca al cuerpo y los baja (la animación los trae separados, como tenso); menos al correr
+  { const w = ARMREL * (1 - PL.run * .8), J = AN.H.joints;
+    for (const [sh, list] of [[7, [7, 8, 9]], [11, [11, 12, 13]]]) { const sg = Math.sign(J[sh][0]) || 1, dq = qAx(0, 0, 1, -sg * w); for (const b of list) setQ2(q, b, qm(dq, getQ2(q, b))) } }
   // cansancio: se encorva un poco (mezcla suave con una postura caída), más cuanto más agitado
   AS.tw = (AS.tw || 0) + ((BR.tired ? .38 : BR.ex * BR.ex * .25) - (AS.tw || 0)) * (1 - Math.exp(-dt * 1.5));
   if (AS.tw > .01) {
@@ -275,7 +288,7 @@ function locoPose(dt, q, p) {
     sample(C.Zombie_Walk_Fwd_Loop, ph * C.Zombie_Walk_Fwd_Loop.dur, true, QB, PB);
     blend(QA, PA, QB, PB, PL.walk, QA, PA);
     PA[0] = p[0]; PA[2] = p[2];   // sin corrimientos de la pelvis de la otra animación
-    blend(q, p, QA, PA, AS.tw * (1 - PL.run * .7), q, p);
+    { const w = AS.tw * (1 - PL.run * .7); blendBones(q, QA, w, BODYB); p[1] += (PA[1] - p[1]) * w }   // solo torso, cabeza y piernas: los brazos quedan colgando, no al frente
   }
   if (cr > .001) {   // agachado
     sample(C.Crouch_Idle_Loop, AS.idleT, true, QA, PA);
@@ -581,9 +594,10 @@ function cam3(dt) {
   // se acomoda detrás del jugador mientras avanza (salvo que la hayas movido hace poco)
   C3.dragT = Math.max(0, C3.dragT - dt);
   // se acomoda detrás de la dirección en que va (también en diagonal o de costado), sin darse vuelta si viene hacia la cámara
-  if (!dragging && !C3.dragT && sp > .5) {
+  // (solo cuando avanza: de costado o hacia atrás la cámara se queda quieta, si no el personaje terminaría dando vueltas)
+  if (!dragging && !C3.dragT && sp > .5 && p.fwd > .2) {
     const wantY = Math.atan2(p.vx, p.vz) + Math.PI, d = angD(wantY, CAM.yaw);
-    if (Math.abs(d) < 2.3) { const rate = (.9 + sp * .22) * (1 - Math.abs(d) / 2.3 * .5); CAM.yaw += d * (1 - Math.exp(-dt * rate)) }
+    if (Math.abs(d) < .35) { const rate = (.9 + sp * .22) * p.fwd * (1 - Math.abs(d) / .35); CAM.yaw += d * (1 - Math.exp(-dt * rate)) }   // solo corrige desvíos chicos: en diagonal no gira sin fin
     C3.tp += (clamp(.3 + sp * .012, .3, .42) - C3.tp) * (1 - Math.exp(-dt * .8));   // con velocidad sube un poco para ver más adelante
   }
   const want = (4.8 + sp * .2) * C3.z; C3.d += (want - C3.d) * (1 - Math.exp(-dt * 3));
