@@ -550,12 +550,19 @@ function camFP(dt) {
   const asp = bufW / bufH, ty = Math.tan(C1.fov / 2);
   VP = mmul(perspM(ty, asp, .05, 215), viewM(eye, R, U, B.F));
   CAMS.R = R; CAMS.U = U; CAMS.tan = [ty * asp, ty];
-  CAMS.F = B.F; CAMS.eye = eye; CAMS.persp = true;
+  CAMS.F = B.F; CAMS.eye = eye; CAMS.persp = true; CAMS.heli = false; CAMS.fog = [75, 205];
   CAM.tx = p.x; CAM.tz = p.z;
 }
 // ruido suave para el movimiento de las cámaras (suma de senos lentos, entre -1 y 1)
 const drift = (t, k) => (Math.sin(t * (.31 + k * .047) + k * 1.7) * .55 + Math.sin(t * (.53 + k * .031) + k * 4.1) * .3 + Math.sin(t * (.97 + k * .019) + k * 2.3) * .15);
 // resorte amortiguado (inercia de un aparato que vuela): o[k] persigue a "to" con algo de retraso y un leve rebote
+// como spr, pero con aceleración (A) y velocidad (V) máximas: inercia de algo pesado
+function slew(o, k, to, K, C, A, V, dt, ang) {
+  if (o[k] === undefined) { o[k] = to; o[k + 'v'] = 0 }
+  const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n;
+  for (let i = 0; i < n; i++) { const d = ang ? angD(to, o[k]) : to - o[k]; o[k + 'v'] = clamp(o[k + 'v'] + clamp(K * d - C * o[k + 'v'], -A, A) * h, -V, V); o[k] += o[k + 'v'] * h }
+  return o[k]
+}
 function spr(o, k, to, K, C, dt, ang) {
   if (o[k] === undefined) { o[k] = to; o[k + 'v'] = 0 }
   const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n;
@@ -611,12 +618,21 @@ function cam3(dt) {
   const fv = C3.fov + sp * .008, asp = bufW / bufH, ty = Math.tan(fv / 2);
   VP = mmul(perspM(ty, asp, .3, 215), viewM(eye, DR, DU, B.F));
   CAMS.R = DR; CAMS.U = DU; CAMS.tan = [ty * asp, ty];
-  CAMS.F = B.F; CAMS.eye = eye; CAMS.persp = true;
+  CAMS.F = B.F; CAMS.eye = eye; CAMS.persp = true; CAMS.heli = false; CAMS.fog = [75, 205];
   CAM.tx = p.x; CAM.tz = p.z;
 }
 
 // ---------------------------------------------------------------- cámara de arriba (ortográfica, igual que el viejo) · V cambia de vista
-const HELI = {};
+const HELI = {}, HELI_MAXVH = 38;   // ~38 m de alto de cuadro (≈65 m de ancho): más lejos ya no tendría sentido para seguir a una persona
+// teleobjetivo en la vista de arriba con zoom: apenas más blando (aire entre el helicóptero y el suelo), con el foco
+// que "respira" un poco como un lente largo; sin zoom no se nota
+const TELE = { z: 0, k: 0, f: '' };
+function teleFx(dt) {
+  const want = CAM.mode === 0 ? TELE.z : 0; TELE.k += (want - TELE.k) * (1 - Math.exp(-dt * 4));
+  const k = TELE.k < .02 ? 0 : TELE.k, fb = .5 + .5 * drift(SIMT * .6, 16);
+  const f = k ? `blur(${(k * (.28 + fb * .14)).toFixed(2)}px)` : '';
+  if (f !== TELE.f) { TELE.f = f; cv.style.filter = f }
+}
 function updCam(dt) {
   const k = keys;
   if (k.KeyQ) { CAM.yaw += dt * 1.4; C3.dragT = 1.5 }
@@ -624,34 +640,64 @@ function updCam(dt) {
   if (!dragging) { CAM.yaw += CAM.yawV * dt; CAM.yawV *= Math.exp(-dt * 4) }
   if (CAM.mode === 3) return cam3(dt);
   if (CAM.mode === 1) return camFP(dt);
-  // sigue al jugador con un poco de adelanto hacia donde camina
-  const la = .6, q = 1 - Math.exp(-dt * 6);   // adelanto mayor: deja más pantalla hacia donde va
-  CAM.lx += (clamp(PL.vx * la, -CAM.vh * .28, CAM.vh * .28) - CAM.lx) * (1 - Math.exp(-dt * 1.6));
-  CAM.lz += (clamp(PL.vz * la, -CAM.vh * .28, CAM.vh * .28) - CAM.lz) * (1 - Math.exp(-dt * 1.6));
-  HELI.zo = (HELI.zo || 0) + (Math.hypot(PL.vx, PL.vz) / RUN * .22 - (HELI.zo || 0)) * (1 - Math.exp(-dt * .7));   // abre un poco el plano con la velocidad
-  CAM.tx += (PL.x + CAM.lx - CAM.tx) * q; CAM.tz += (PL.z + CAM.lz - CAM.tz) * q;
-  CAM.ty += (Math.max(0, PL.y) - CAM.ty) * (1 - Math.exp(-dt * 4));
-  CAM.pitch = clamp(CAM.pitch, .175, 1.32);
-  CAM.vh = clamp(CAM.vh, 6, 95);   // límites de zoom del viejo
-  // helicóptero: todo con inercia pesada (rumbo, inclinación, altura/zoom y posición); se pasa un poco y se acomoda
-  const H = HELI, hy0 = spr(H, 'y', CAM.yaw, 4.5, 2.9, dt, true), hp0 = spr(H, 'p', CAM.pitch, 5, 3.2, dt), hv = spr(H, 'v', CAM.vh * (1 + (HELI.zo || 0)), 6, 4, dt);
-  const hsp = clamp(Math.hypot(PL.vx, PL.vz) / RUN, 0, 1), KH = 5.5 + hsp * 6, CH = 2 * Math.sqrt(KH) * (.72 + hsp * .2);   // helicóptero: más firme y sin rebote al seguir a alguien que corre
-  const pvx = H.xv || 0, pvz = H.zv || 0; let hx0 = spr(H, 'x', CAM.tx, KH, CH, dt), hz0 = spr(H, 'z', CAM.tz, KH, CH, dt);
-  { const lim = CAM.vh * .22, dx = hx0 - CAM.tx, dz = hz0 - CAM.tz, d = Math.hypot(dx, dz); if (d > lim) { H.x = hx0 = CAM.tx + dx / d * lim; H.z = hz0 = CAM.tz + dz / d * lim } }   // el personaje nunca se sale del cuadro
-  const axw = ((H.xv - pvx) / Math.max(dt, 1e-3)), azw = ((H.zv - pvz) / Math.max(dt, 1e-3));
-  H.ax = (H.ax || 0) + (axw - (H.ax || 0)) * (1 - Math.exp(-dt * 4)); H.az = (H.az || 0) + (azw - (H.az || 0)) * (1 - Math.exp(-dt * 4));
-  const asp = bufW / bufH, vh = asp >= 1 ? hv : Math.min(hv / asp, hv * 1.9);
-  // vuelo estacionario: deriva lenta del encuadre y balanceo de rumbo, inclinación y horizonte
-  const T = SIMT, hc = 1 - hsp * .5, yw = hy0 + drift(T * .7, 4) * .05 * hc, pw = hp0 + drift(T * .7, 5) * .035 * hc;
+  heliCam(dt);
+}
+// ---------------------------------------------------------------- helicóptero: teleobjetivo de verdad
+// Cámara en perspectiva a ~200 m del personaje, alta, con un ángulo de visión muy cerrado: el zoom es óptico (cierra el
+// ángulo), así hay compresión y perspectiva reales. Encuadre de camarógrafo: el personaje se mueve libre en el centro y
+// la cámara solo lo persigue cuando se acerca al borde. Imagen estabilizada (gimbal) con turbulencias de vez en cuando,
+// más seguidas con mal tiempo. Orbita despacio solo con el personaje quieto.
+const HD = 200;   // distancia de la cámara al personaje (m)
+function heliCam(dt) {
+  const H = HELI, T = SIMT, sp = Math.hypot(PL.vx, PL.vz), hsp = clamp(sp / RUN, 0, 1);
+  C3.dragT = Math.max(0, C3.dragT - dt);
+  CAM.pitch = clamp(CAM.pitch, .3, 1.3);
+  CAM.vh = clamp(CAM.vh, 6, HELI_MAXVH);
+  // órbita lenta solo si el personaje está quieto y no tocás la cámara
+  if (!dragging && !C3.dragT && sp < .3) CAM.yaw += drift(T * .04, 17) * .035 * dt;
+  if (H.y !== undefined) { const d = angD(CAM.yaw, H.y); if (Math.abs(d) > 1.1) CAM.yaw = H.y + Math.sign(d) * 1.1 }   // no acumula giros que no puede seguir
+  // pesado: giro, inclinación y zoom con velocidad y aceleración limitadas
+  const hy0 = slew(H, 'y', CAM.yaw, 3, 2.6, .55, .45, dt, true), hp0 = slew(H, 'p', CAM.pitch, 3, 2.6, .3, .22, dt);
+  H.zo = (H.zo || 0) + (hsp * .22 - (H.zo || 0)) * (1 - Math.exp(-dt * .7));   // corriendo abre un poco el plano
+  const zt = CAM.vh * (1 + H.zo);
+  const hv0 = H.v ?? zt, hv = H.v = hv0 * Math.exp(clamp(Math.log(zt / hv0) * (1 - Math.exp(-dt * 2.2)), -.5 * dt, .5 * dt));
+  H.vv = (hv - hv0) / Math.max(dt, 1e-3);
+  // ejes de la vista sobre el piso (adelante y derecha) para medir el encuadre en pantalla
+  const fx = -Math.sin(hy0), fz = -Math.cos(hy0), rx = -fz, rz = fx;
+  // encuadre de camarógrafo: zona libre en el centro; afuera, reencuadra con un pequeño retraso (y a veces se pasa un poco)
+  const lead = .35, px = PL.x + clamp(PL.vx * lead, -hv * .2, hv * .2), pz = PL.z + clamp(PL.vz * lead, -hv * .2, hv * .2);
+  if (H.ax0 === undefined) { H.ax0 = H.tx0 = H.axs = px; H.az0 = H.tz0 = H.azs = pz; H.axsv = H.azsv = 0 }
+  const ex = px - H.ax0, ez = pz - H.az0, sR = ex * rx + ez * rz, sF = (ex * fx + ez * fz) * Math.sin(hp0);   // el avance en profundidad se acorta en pantalla por la inclinación
+  const dzn = hv * .14, err = Math.hypot(sR, sF);
+  H.out = err > dzn ? (H.out || 0) + dt : 0;
+  if (H.out > .2 || err > hv * .3) { const k = (err - dzn * .45) / Math.max(err, 1e-3); H.tx0 = H.ax0 + ex * k; H.tz0 = H.az0 + ez * k }   // lo vuelve a dejar cerca del centro
+  const K = 2.2 + hsp * 3, C = 2 * Math.sqrt(K) * .78, pvx = H.axsv || 0, pvz = H.azsv || 0;
+  H.ax0 = spr(H, 'axs', H.tx0, K, C, dt); H.az0 = spr(H, 'azs', H.tz0, K, C, dt);
+  { const ex2 = px - H.ax0, ez2 = pz - H.az0, d2 = Math.hypot(ex2, ez2), lim = hv * .42; if (d2 > lim) { const k = (d2 - lim) / d2; H.ax0 += ex2 * k; H.az0 += ez2 * k; H.axs = H.ax0; H.azs = H.az0 } }   // nunca se sale del cuadro
+  H.xv = H.axsv; H.zv = H.azsv;   // (los usa el sonido del rotor)
+  const acx = (H.axsv - pvx) / Math.max(dt, 1e-3), acz = (H.azsv - pvz) / Math.max(dt, 1e-3);
+  H.ax = (H.ax || 0) + (acx - (H.ax || 0)) * (1 - Math.exp(-dt * 4)); H.az = (H.az || 0) + (acz - (H.az || 0)) * (1 - Math.exp(-dt * 4));
+  CAM.tx = H.ax0; CAM.tz = H.az0; CAM.ty += (Math.max(0, PL.y) - CAM.ty) * (1 - Math.exp(-dt * 4));
+  // turbulencia: el gimbal deja la imagen casi quieta, pero cada tanto el aire sacude al helicóptero un par de segundos
+  H.tT = (H.tT ?? 6) - dt;
+  if (H.tT <= 0 && !(H.tD > 0)) { H.tD = 1.4 + Math.random() * 1.8; H.tL = H.tD; H.tA = .5 + Math.random() * .5 + WX.st * .6; H.tT = (9 + Math.random() * 14) / (1 + WX.st * 3 + WX.rn + WX.cl * .5) }
+  let tb = 0; if (H.tD > 0) { H.tD -= dt; const u = 1 - H.tD / H.tL; tb = Math.sin(Math.PI * Math.min(1, u)) ** 1.5 * H.tA }
+  const sh = .00035 + tb * .0032 + WX.st * .0004;   // en radianes: el lente largo lo amplía solo
+  const jy = (drift(T * 3.1, 12) * .6 + drift(T * 8.3, 14) * .3 + drift(T * 17, 19) * .1) * sh, jp = (drift(T * 2.8, 13) * .6 + drift(T * 7.7, 15) * .3 + drift(T * 16, 20) * .1) * sh;
+  const yw = hy0 + drift(T * .35, 4) * .004 + jy, pw = hp0 + drift(T * .3, 5) * .003 + jp;
+  const dist = HD + drift(T * .12, 18) * 4;   // la altura respira unos metros
   const e = [Math.sin(yw) * Math.cos(pw), Math.sin(pw), Math.cos(yw) * Math.cos(pw)];
   const F = [-e[0], -e[1], -e[2]], R0 = norm(cross(F, [0, 1, 0])), U0 = cross(R0, F);
-  const roll = drift(T * .6, 6) * .04 + clamp(-(H.yv || 0) * .09 - (H.ax * R0[0] + H.az * R0[2]) * .01, -.16, .16), cr = Math.cos(roll), sr = Math.sin(roll);
+  const roll = drift(T * .5, 6) * .006 + (drift(T * 4.2, 21) * .6 + drift(T * 11, 22) * .4) * sh * .8 + clamp(-(H.yv || 0) * .05 - (H.ax * R0[0] + H.az * R0[2]) * .004, -.06, .06), cr = Math.cos(roll), sr = Math.sin(roll);
   const R = R0.map((v, i) => v * cr + U0[i] * sr), Up = U0.map((v, i) => v * cr - R0[i] * sr);
-  const ox = drift(T * .5, 7) * vh * .05 * hc, oy = drift(T * .5, 8) * vh * .04 * hc;
-  const eye = [hx0 + e[0] * CDIST + R[0] * ox + Up[0] * oy, CAM.ty + e[1] * CDIST + R[1] * ox + Up[1] * oy, hz0 + e[2] * CDIST + R[2] * ox + Up[2] * oy];
-  const hh = vh / 2, hw = hh * asp;
-  VP = mmul(orthoM(-hw, hw, -hh, hh, CDIST - 160, CDIST + 260), viewM(eye, R, Up, F));
-  CAMS.F = F; CAMS.hw = hw; CAMS.hh = hh; CAMS.eye = eye; CAMS.persp = false;
+  const aim = [H.ax0, CAM.ty + .9, H.az0], eye = [aim[0] + e[0] * dist, aim[1] + e[1] * dist, aim[2] + e[2] * dist];
+  // zoom óptico: el ángulo vertical encuadra "hv" metros a la distancia del personaje
+  const asp = bufW / bufH, vh = asp >= 1 ? hv : Math.min(hv / asp, hv * 1.9), ty = vh / 2 / dist;
+  TELE.z = clamp((30 - hv) / 24, 0, 1);
+  VP = mmul(perspM(ty, asp, Math.max(20, dist - 140), dist + 420), viewM(eye, R, Up, F));
+  CAMS.F = F; CAMS.R = R; CAMS.U = Up; CAMS.tan = [ty * asp, ty]; CAMS.eye = eye; CAMS.persp = true; CAMS.heli = true;
+  CAMS.hh = vh / 2; CAMS.hw = vh / 2 * asp / Math.sin(Math.max(.3, pw));
+  CAMS.fog = [dist + 60, dist + 320];
 }
 
 // ---------------------------------------------------------------- escenario (piezas con malla y mapa de alturas para los choques)
@@ -767,7 +813,8 @@ function onEdge(x, z, y) { if (y < .01) return null; let ox = 0, oz = 0, n = 0; 
 function readInput() {
   const k = keys; let mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), mz = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
   const jm = Math.hypot(JOY.x, JOY.y); if (JOY.id !== null && jm > .15) { mx = JOY.x; mz = JOY.y }
-  let dx = 0, dz = 0; if (mx || mz) { const c = Math.cos(CAM.yaw), s = Math.sin(CAM.yaw); dx = mx * c + mz * s; dz = -mx * s + mz * c }   // relativo a la cámara
+  let dx = 0, dz = 0; if (mx || mz) { const vy = CAM.mode === 0 && HELI.y !== undefined ? HELI.y : CAM.yaw, c = Math.cos(vy), s = Math.sin(vy);   // relativo a lo que se ve en pantalla
+    dx = mx * c + mz * s; dz = -mx * s + mz * c }   // relativo a la cámara
   const l = Math.hypot(dx, dz), held = k.Space || TJ.on || MJ.on, jump = (held && !jumpHeld) || JQ; jumpHeld = held; JQ = false;
   return { dx: l ? dx / l : 0, dz: l ? dz / l : 0, l: Math.min(1, l), mz, jump, crouch: !!(k.ShiftLeft || k.ShiftRight), joy: JOY.id !== null && jm > .15 ? clamp(jm * 1.4, .45, 1) : 1 };
 }
@@ -1008,7 +1055,7 @@ function rainInit() {
 }
 function drawRain() {
   if (WX.rn < .02) return; if (!RAIN.p) rainInit();
-  const T = RAIN.tile, view = CAMS.persp ? 40 : Math.max(CAMS.hw, CAMS.hh / Math.sin(CAM.pitch)), R = view + (CAMS.persp ? 0 : Math.min(60, RAIN.H / Math.tan(Math.max(CAM.pitch, .3)))) + T;
+  const T = RAIN.tile, view = CAMS.heli ? Math.max(CAMS.hw, CAMS.hh) * 1.1 : CAMS.persp ? 40 : Math.max(CAMS.hw, CAMS.hh / Math.sin(CAM.pitch)), R = view + (CAMS.persp ? 0 : Math.min(60, RAIN.H / Math.tan(Math.max(CAM.pitch, .3)))) + T;
   const nx = Math.min(20, Math.ceil(2 * R / T) + 1), x0 = Math.floor(CAM.tx / T) - (nx >> 1), z0 = Math.floor(CAM.tz / T) - (nx >> 1); let k = 0;
   for (let i = 0; i < nx; i++) for (let j = 0; j < nx; j++) { RAIN.inst[k++] = (x0 + i) * T; RAIN.inst[k++] = (z0 + j) * T }
   const p = RAIN.p, u = p.u, li = clamp((AMB[0] * .3 + AMB[1] * .59 + AMB[2] * .11) * 1.25, .2, 1.1);
@@ -1191,7 +1238,7 @@ function updSound(dt) {
     const u = clamp((mv - .6) / 9, 0, 1), m = u * u * (3 - 2 * u);
     SND.cm = SND.cm || 0; SND.cm += (m - SND.cm) * (1 - Math.exp(-dt / (m > SND.cm ? .9 : .5)));
     const dOn = CAM.mode === 3 ? 1 : 0, hOn = CAM.mode === 0 ? 1 : 0, c = SND.cm;
-    SND.dr.g.gain.setTargetAtTime(dOn * (.004 + c * .028), t, .12);
+    SND.dr.g.gain.setTargetAtTime(dOn * (.002 + c * .013), t, .12);
     SND.dr.o1.frequency.setTargetAtTime(165 + c * 120, t, .15); SND.dr.o2.frequency.setTargetAtTime(251 + c * 175, t, .15); SND.dr.f.frequency.setTargetAtTime(900 + c * 900, t, .2);
     SND.he.g.gain.setTargetAtTime(hOn * (.015 + c * .09), t, .25); SND.he.lfo.frequency.setTargetAtTime(10 + c * 4, t, .4); SND.he.f.frequency.setTargetAtTime(220 + c * 180, t, .3);
     SND.he.wg.gain.setTargetAtTime(hOn * (.002 + c * .008), t, .3); SND.he.w.frequency.setTargetAtTime(780 + c * 160, t, .4); }
@@ -1242,6 +1289,7 @@ const IDM = mT(0, 0, 0);
 function drawWorld(pr) { const u = pr.u; gl.bindVertexArray(WORLD.vao); gl.uniformMatrix4fv(u.uM, false, IDM); gl.uniform1f(u.uSkin, 0); if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0) } gl.drawArrays(gl.TRIANGLES, 0, WORLD.n); gl.vertexAttrib3f(3, 1, 1, 1) }
 
 function frame(dt) {
+  teleFx(dt);
   updBreath(dt);
   tvFrame(dt);
   SIMT += dt; updDayNight(dt);
@@ -1249,7 +1297,7 @@ function frame(dt) {
   if (updAnim(dt)) boneMats();
   updSound(dt);
   // (a) sombras dinámicas: solo actores (como el viejo)
-  const shR = CAMS.persp ? 45 : Math.max(CAMS.hw, CAMS.hh / Math.sin(CAM.pitch)) * 1.2 + 8;   // igual que el viejo
+  const shR = CAMS.heli ? Math.max(CAMS.hw, CAMS.hh) * 1.3 + 8 : CAMS.persp ? 45 : Math.max(CAMS.hw, CAMS.hh / Math.sin(CAM.pitch)) * 1.2 + 8;   // igual que el viejo
   const L = lightVP(CAM.tx, CAM.tz, shR, SHD.size); LD_VP = L.VP; LD_N = L.n; LD_F = L.f; LD_TEX = L.tex;
   gl.bindFramebuffer(gl.FRAMEBUFFER, SHD.f); gl.viewport(0, 0, SHD.size, SHD.size); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
@@ -1263,7 +1311,7 @@ function frame(dt) {
   if (CAMS.persp) drawSky();
   const p = PLIT, u = p.u; gl.useProgram(p.p);
   gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uLD, false, LD_VP);
-  gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uSunC, SUNC); gl.uniform3fv(u.uAmb, AMB); gl.uniform3fv(u.uF, CAMS.F); gl.uniform4f(u.uFog, 75, 205, CAMS.persp ? 1 : 0, 0); gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY);
+  gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uSunC, SUNC); gl.uniform3fv(u.uAmb, AMB); gl.uniform3fv(u.uF, CAMS.F); gl.uniform4f(u.uFog, (CAMS.fog || [75, 205])[0], (CAMS.fog || [75, 205])[1], CAMS.persp ? 1 : 0, 0); gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY);
   gl.uniform4f(u.uShB, 0, 0, LD_TEX * 1.5, .04 / (LD_F - LD_N)); gl.uniform1f(u.uLv, LV);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t); gl.uniform1i(u.uShD, 0);
   drawBox(p, GROUND, [.5, .5, .5], true);   // terreno plano gris 500 x 500 m
@@ -1352,7 +1400,7 @@ const endPtr = e => {
   drag.delete(e.pointerId); if (!drag.size) dragging = false
 };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-cv.addEventListener('wheel', e => { e.preventDefault(); const f = Math.exp(e.deltaY * (e.deltaMode === 1 ? .05 : .0012)); if (CAM.mode === 3) C3.z = clamp(C3.z * f, .3, 2.6); else CAM.vh = clamp(CAM.vh * f, 6, 95) }, { passive: false });   // rueda = zoom (misma fórmula que el viejo)
+cv.addEventListener('wheel', e => { e.preventDefault(); const f = Math.exp(e.deltaY * (e.deltaMode === 1 ? .05 : .0012)); if (CAM.mode === 3) C3.z = clamp(C3.z * f, .3, 2.6); else CAM.vh = clamp(CAM.vh * f, 6, HELI_MAXVH) }, { passive: false });   // rueda = zoom (misma fórmula que el viejo)
 
 // ---------------------------------------------------------------- entrada: táctil
 function joyShow(on) { const b = $('jb'); b.hidden = !on; if (on) { b.style.left = (JOY.ox - 56) + 'px'; b.style.top = (JOY.oy - 56) + 'px' } joyKnob() }
