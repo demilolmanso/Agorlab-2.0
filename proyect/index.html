@@ -2,8 +2,12 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#3d5a35">
-<title>Zascandealer</title>
-<meta name="claude:search" content="Prototipo de juego en pixel art 3D: un humano low poly blanco corre, salta y se agacha sobre un terreno gris con rejilla, con cámaras de dron, helicóptero y primera persona. Tiene día y noche, cielo con sol, luna, estrellas y nubes, clima con lluvia y tormentas, sonido ambiente y stamina que se escucha en la respiración. Parecido a un GTA clásico visto desde arriba.">
+<title>Proyect</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2275 75 272 272%22%3E%3Crect x=%2275%22 y=%2275%22 width=%22272%22 height=%22272%22 rx=%2256%22 fill=%22%23000%22/%3E%3Cpath d=%22M 105.8 176.9 Q 122.3 189.7%2C 129.1 191.5 Q 135.8 193.4%2C 146.6 193.6 Q 157.4 193.9%2C 174.5 189.2 Q 191.7 184.6%2C 208.6 177.6 Q 225.6 170.6%2C 237.9 164.5 Q 250.2 158.4%2C 258.1 152.9 Q 266.1 147.5%2C 270.3 144.6 Q 274.5 141.8%2C 274.8 140.7 Q 275.2 139.6%2C 273.4 139.7 Q 271.7 139.8%2C 260.6 140.7 Q 249.4 141.6%2C 233.8 146.8 Q 218.1 151.9%2C 203.5 160.8 Q 188.8 169.7%2C 177.6 178.6 Q 166.5 187.4%2C 157.8 196.6 Q 149.1 205.8%2C 143.2 214.2 Q 137.4 222.7%2C 133.5 231.5 Q 129.7 240.2%2C 127.9 246.5 Q 126.2 252.7%2C 126.1 256.7 Q 126.0 260.7%2C 127.3 263.4 Q 128.5 266.1%2C 133.9 267.2 Q 139.2 268.3%2C 152.3 261.5 Q 165.5 254.8%2C 177.9 245.7 Q 190.4 236.7%2C 204.7 225.8 Q 219.1 214.9%2C 232.1 206.0 Q 245.1 197.0%2C 254.4 191.4 Q 263.7 185.8%2C 268.6 184.4 Q 273.5 183.0%2C 274.0 183.0 Q 274.4 183.0%2C 274.2 183.4 Q 274.0 183.8%2C 270.6 195.9 Q 267.2 208.0%2C 266.3 211.4 Q 265.4 214.9%2C 265.4 216.3 Q 265.3 217.8%2C 266.1 218.1 Q 266.9 218.4%2C 275.5 215.9 Q 284.1 213.5%2C 295.4 207.8 Q 306.6 202.1%2C 314.6 197.2 Q 322.7 192.2%2C 328.2 188.8 Q 333.8 185.3%2C 335.5 183.8 Q 337.2 182.2%2C 337.5 182.7 Q 337.7 183.2%2C 338.2 186.1 Q 338.7 188.9%2C 337.8 195.9 Q 336.8 202.8%2C 333.2 213.5 Q 329.7 224.2%2C 320.6 245.0 Q 311.5 265.8%2C 306.9 274.5 L 302.4 283.1%22 fill=%22none%22 stroke=%22%23d8f4ff%22 stroke-width=%2222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 transform=%22translate%28211 211%29 scale%28.92%29 translate%28-222 -211%29%22/%3E%3C/svg%3E">
+<meta name="application-name" content="Proyect">
+<meta property="og:title" content="Proyect">
+<meta name="apple-mobile-web-app-title" content="Proyect">
+<meta name="claude:search" content="Proyect: juego en pixel art 3D. Un robot de vóxeles blanco y naranja recorre una pradera infinita en primera persona, con un dron compañero con personalidad, clima y hora del día, y un celular físico con ajustes, cámara de fotos y galería.">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #aecbe6; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, sans-serif }
   #cv { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block }
@@ -141,7 +145,7 @@
 <script>
 'use strict';
 // =====================================================================
-//  ZASCANDEALER · base nueva
+//  PROYECT · base nueva
 //  Terreno plano gris de 500 x 500 m + humano 3D (Nikita, adaptado al esqueleto).
 //  Vista, controles e iluminación/sombras tomados del index anterior (viejoindex.html):
 //   - cámara ortográfica inclinada, render pixel art a baja resolución
@@ -2705,7 +2709,7 @@ function camAfterRender() {
   if (!CAMA.shot) return; CAMA.shot = 0; const S = Math.max(1, Math.round(1600 / cv.width));
   const c = document.createElement('canvas'); c.width = cv.width * S; c.height = cv.height * S; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
   const f = CAM_FX[CAMA.fx][1]; if (f !== 'none') g.filter = f; g.drawImage(cv, 0, 0, c.width, c.height); g.filter = 'none';
-  g.font = Math.max(14, Math.round(c.height * .025)) + "px 'Pix', monospace"; g.fillStyle = '#f4f5f1'; g.textAlign = 'right'; g.fillText('ZASCANDEALER', c.width - 16, c.height - 16);
+  g.font = Math.max(14, Math.round(c.height * .025)) + "px 'Pix', monospace"; g.fillStyle = '#f4f5f1'; g.textAlign = 'right'; g.fillText('PROYECT', c.width - 16, c.height - 16);
   const fl = $('cam_flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
   if (AUDIO_CTX && SND.ok && SND.on) { const t = AUDIO_CTX.currentTime; sNoise(t, .05, 'highpass', 3000, 2000, 1, .3, 0, .001); sNoise(t + .07, .06, 'bandpass', 1800, 1200, 2, .22, 0, .001) }
   c.toBlob(b => galSave(b, c.width, c.height), 'image/png') }
@@ -2732,7 +2736,7 @@ async function galRender() {
   g.textContent = ''; if (!L.length) { g.innerHTML = '<p>Sin fotos todavía. Abrí la Cámara y apretá Espacio.</p>'; return }
   for (const p of L) { if (!GAL.urls.has(p.id)) GAL.urls.set(p.id, URL.createObjectURL(p.blob)); const b = document.createElement('button'); b.innerHTML = '<img alt="" loading="lazy">'; b.firstChild.src = GAL.urls.get(p.id);
     b.onclick = () => { GAL.cur = p; $('gal_img').src = GAL.urls.get(p.id); $('gal_view').hidden = false }; g.appendChild(b) } }
-function galDownload() { const p = GAL.cur; if (!p) return; const a = document.createElement('a'); a.href = GAL.urls.get(p.id); a.download = 'Zascandealer_' + p.id + '.png'; document.body.appendChild(a); a.click(); a.remove() }
+function galDownload() { const p = GAL.cur; if (!p) return; const a = document.createElement('a'); a.href = GAL.urls.get(p.id); a.download = 'Proyect_' + p.id + '.png'; document.body.appendChild(a); a.click(); a.remove() }
 async function galDelete() { const p = GAL.cur; if (!p) return; try { await galOp('del', p.id) } catch (e) { } $('gal_view').hidden = true; GAL.cur = null; galRender() }
 // ---------------------------------------------------------------- bucle
 let last = 0, lastDt = 1 / 60, NEXTF = 0;
