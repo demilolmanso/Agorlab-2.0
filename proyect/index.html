@@ -56,7 +56,7 @@
   <button id="sback">Volver al juego</button>
   <p class="sub">Esc abre y cierra este menú · tocá fuera para volver</p>
 </div>
-<div id="hint">WASD / flechas: moverse (corre hasta quedarse sin aire: escuchá la respiración) · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar vista (tercera persona / primera persona / arriba) · Esc: menú · X: HUD · L: franjas de cine · M: sonido</div>
+<div id="hint">WASD / flechas: moverse (corre hasta quedarse sin aire: escuchá la respiración) · R: caminar / correr · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar vista (tercera persona / primera persona / arriba) · Esc: menú · X: HUD · L: franjas de cine · M: sonido</div>
 <div id="msg">Tu navegador no soporta WebGL2.</div>
 <script>
 'use strict';
@@ -853,7 +853,7 @@ function updPlayerCore(dt) {
     p.crouch = I.crouch || (p.crouch && !roomAbove(p, H_STAND));
     const h = p.crouch ? H_CROUCH : H_STAND;
     // velocidad con inercia: arranca rápido, pero al cansarse va frenando de a poco (correr → trote → caminar)
-    const tgt = (p.crouch ? CROUCH_SP : BR.tired ? WALK_SP : RUN) * I.joy * I.l;
+    const tgt = (p.crouch ? CROUCH_SP : BR.tired || p.walkMode ? WALK_SP : RUN) * I.joy * I.l;   // R alterna caminar / correr
     p.spd = p.spd ?? 0; p.spd += (tgt - p.spd) * (1 - Math.exp(-dt * (I.l === 0 ? 12 : tgt > p.spd ? 5 : p.crouch ? 10 : 1.1)));
     const sp = p.spd;
     p.run = p.crouch ? p.run * Math.exp(-dt * 8) : clamp((sp - WALK_SP) / (RUN - WALK_SP), 0, 1);
@@ -1355,6 +1355,7 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'Escape' && !e.repeat && performance.now() - (MENU.at || 0) > 250) { if ($('wpanel').hidden) toggleWx(true); else closeMenu(true) }
   if (e.code === 'KeyL' && !e.repeat) setLbx(document.body.classList.contains('nolb'));   // L: franjas de cine on/off
+  if (e.code === 'KeyR' && !e.repeat) PL.walkMode = !PL.walkMode;   // R: caminar / correr
   if (e.code === 'KeyM' && !e.repeat) sndToggle();   // M: sonido on/off
   if (e.code === 'KeyX' && !e.repeat) setHud(document.body.classList.contains('nohud'));   // X: mostrar / ocultar el HUD
   if (e.code === 'Space' && !e.repeat) JQ = true;
