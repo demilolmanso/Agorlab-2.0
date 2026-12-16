@@ -22,18 +22,24 @@
   #apanel .loop { opacity: .6; font-size: 10px; float: right }
   #astat { position: fixed; top: 14px; left: 12px; color: #fff; font-size: 12px; text-shadow: 0 1px 2px #000; pointer-events: none }
   #clk { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4; font: 700 20px/1 ui-monospace, Menlo, monospace; color: #f2c14b; letter-spacing: .08em; text-shadow: 2px 2px 0 #050c10, -1px -1px 0 #050c10; pointer-events: none }
-  #wbtn { position: fixed; top: 10px; right: 10px; z-index: 5; font: 600 13px system-ui, sans-serif; color: #fff; background: rgba(20,30,40,.75); border: 1px solid #ffffff55; border-radius: 8px; padding: 7px 12px; cursor: pointer }
-  #wpanel { position: fixed; top: 48px; right: 10px; width: min(270px, 80vw); z-index: 6; background: rgba(20,30,40,.92); border: 1px solid #ffffff44; border-radius: 10px; padding: 10px; color: #fff; font: 13px system-ui, sans-serif }
+  #wbtn { display: none; position: fixed; top: 10px; right: 10px; z-index: 5; font: 600 13px system-ui, sans-serif; color: #fff; background: rgba(20,30,40,.75); border: 1px solid #ffffff55; border-radius: 8px; padding: 7px 12px; cursor: pointer }
+  #wpanel { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); max-height: 86vh; overflow: auto; width: min(300px, 86vw); z-index: 6; background: rgba(20,30,40,.92); border: 1px solid #ffffff44; border-radius: 10px; padding: 10px; color: #fff; font: 13px system-ui, sans-serif }
   #wpanel label { display: block; margin: 0 0 10px } #wpanel input[type=range], #wpanel select { width: 100%; margin-top: 4px; font: 14px system-ui, sans-serif }
   #wpanel .ck { display: flex; gap: 6px; align-items: center }
-  @media (max-width: 560px) { #clk { top: 52px } }
-  #xh { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; background: rgba(255,255,255,.75); box-shadow: 0 0 0 1px rgba(0,0,0,.35); pointer-events: none; z-index: 3 }
-  body.nohud #hint, body.nohud #apanel, body.nohud #wbtn, body.nohud #wpanel, body.nohud #clk, body.nohud #astat, body.nohud #xh { display: none !important }
+  #clk { display: none !important }   /* reloj visual oculto por ahora */
+  body.touch #wbtn { display: block }
+  #wpanel h2 { margin: 0 0 10px; font: 700 16px system-ui, sans-serif } #wpanel hr { border: 0; border-top: 1px solid #ffffff2a; margin: 4px 0 10px }
+  #wpanel button { width: 100%; padding: 8px; border: 0; border-radius: 6px; background: #ffffff1c; color: #fff; font: 600 13px system-ui, sans-serif; cursor: pointer; margin-bottom: 8px }
+  #wpanel button:hover { background: #ffffff33 } #wpanel .sub { opacity: .6; font-size: 11px; margin: 0 }
+  #xh { position: fixed; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; background: rgba(255,255,255,.42); box-shadow: 0 0 0 1px rgba(0,0,0,.12); pointer-events: none; z-index: 3 }
+  body.nohud #hint, body.nohud #astat { display: none !important }
   .lbx { position: fixed; left: 0; right: 0; height: 9.5vh; background: #000; pointer-events: none; z-index: 1 } #lbt { top: 0 } #lbb { bottom: 0 }
   body.nolb .lbx { display: none }
+  #tv { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; z-index: 2; display: none }
 </style></head>
-<body>
+<body class="nohud">
 <canvas id="cv"></canvas>
+<canvas id="tv" width="120" height="68"></canvas>
 <div class="lbx" id="lbt"></div><div class="lbx" id="lbb"></div>
 <div id="jb" hidden><div id="jk"></div></div>
 <div id="jump">Saltar</div>
@@ -41,16 +47,24 @@
 <div id="astat"></div>
 <div id="xh" hidden></div>
 <div id="clk">--:--</div>
-<button id="wbtn">Hora y clima (H)</button>
+<button id="wbtn">Menú</button>
 <div id="wpanel" hidden>
+  <h2>Menú</h2>
   <label>Hora del día <span id="shl">--:--</span><input id="shour" type="range" min="0" max="23.98" step="0.05"></label>
   <label class="ck"><input id="srt" type="checkbox"> Hora real de Mar del Plata</label>
   <label>Clima<select id="swx"><option value="sol">☀ Soleado</option><option value="nub">☁ Nublado frío</option><option value="llu">🌧 Nublado lluvioso</option><option value="tor">⛈ Tormenta eléctrica</option></select></label>
   <label class="ck"><input id="swrt" type="checkbox"> Clima real de Mar del Plata <span id="swl"></span></label>
   <label class="ck"><input id="swsnd" type="checkbox"> Sonido</label>
   <label>Velocidad del reloj<select id="sspd"><option value="1">1 hora por minuto</option><option value="0">Detenido</option><option value="10">10 horas por minuto</option></select></label>
+  <hr>
+  <label>Cámara<select id="scam"><option value="3">Tercera persona (dron)</option><option value="1">Primera persona</option><option value="0">Vista de arriba (helicóptero)</option></select></label>
+  <label class="ck"><input id="shud" type="checkbox"> Mostrar HUD (ayuda en pantalla)</label>
+  <label class="ck"><input id="slbx" type="checkbox"> Franjas de cine</label>
+  <button id="sanim">Animaciones…</button>
+  <button id="sback">Volver al juego</button>
+  <p class="sub">Esc abre y cierra este menú · tocá fuera para volver</p>
 </div>
-<div id="hint">WASD / flechas: moverse (siempre corre) · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · T: animaciones · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar vista (tercera persona / primera persona / arriba) · H: hora y clima · X: ocultar el HUD · L: franjas de cine · M: sonido</div>
+<div id="hint">WASD / flechas: moverse (corre hasta quedarse sin aire: escuchá la respiración) · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · T: animaciones · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar vista (tercera persona / primera persona / arriba) · Esc: menú · X: HUD · L: franjas de cine · M: sonido</div>
 <div id="msg">Tu navegador no soporta WebGL2.</div>
 <script>
 'use strict';
@@ -248,18 +262,29 @@ const AS = {
   key: '', ph: 0, idleT: 0, cr: 0, ik: 0, hip: 0,     // ik: peso de los pies procedurales, hip: bajada de cadera                     // clave de la pose actual, fase de paso, tiempo idle, peso agachado
   fade: 1, fadeDur: .2, has: false                     // fundido desde la última pose
 };
-const STRIDE = { walk: 1.30, sprint: 5.50, crouch: 1.50 };   // metros por ciclo (medidos en las versiones con root motion)
+const STRIDE = { walk: 1.30, jog: 4.40, sprint: 5.50, crouch: 1.50 };   // metros por ciclo (medidos en las versiones con root motion)
 function locoPose(dt, q, p) {
   const C = AN.by, sp = Math.hypot(PL.vx, PL.vz), cr = AS.cr;
-  const strd = (STRIDE.walk + (STRIDE.sprint - STRIDE.walk) * PL.run) * (1 - cr) + STRIDE.crouch * cr;
+  const r = PL.run, sd = r < .5 ? STRIDE.walk + (STRIDE.jog - STRIDE.walk) * r * 2 : STRIDE.jog + (STRIDE.sprint - STRIDE.jog) * (r - .5) * 2;
+  const strd = sd * (1 - cr) + STRIDE.crouch * cr;
   AS.ph += sp * dt / strd; AS.idleT += dt;
   const ph = AS.ph - Math.floor(AS.ph);
   // de pie
   sample(C.Idle_Loop, AS.idleT, true, QA, PA);
   sample(C.Walk_Loop, ph * C.Walk_Loop.dur, true, QB, PB);
-  sample(C.Sprint_Loop, ph * C.Sprint_Loop.dur, true, QT, PT);
-  blend(QB, PB, QT, PT, PL.run, QB, PB);
+  // caminar → trotar → correr según la velocidad real (así frenar o cansarse pasa por el trote, sin saltos)
+  if (PL.run < .5) { sample(C.Jog_Fwd_Loop, ph * C.Jog_Fwd_Loop.dur, true, QT, PT); blend(QB, PB, QT, PT, PL.run * 2, QB, PB) }
+  else { sample(C.Jog_Fwd_Loop, ph * C.Jog_Fwd_Loop.dur, true, QB, PB); sample(C.Sprint_Loop, ph * C.Sprint_Loop.dur, true, QT, PT); blend(QB, PB, QT, PT, (PL.run - .5) * 2, QB, PB) }
   blend(QA, PA, QB, PB, PL.walk, q, p);
+  // cansancio: se encorva un poco (mezcla suave con una postura caída), más cuanto más agitado
+  AS.tw = (AS.tw || 0) + ((BR.tired ? .38 : BR.ex * BR.ex * .25) - (AS.tw || 0)) * (1 - Math.exp(-dt * 1.5));
+  if (AS.tw > .01) {
+    sample(C.Zombie_Idle_Loop, AS.idleT * (.8 + BR.ex * .6), true, QA, PA);
+    sample(C.Zombie_Walk_Fwd_Loop, ph * C.Zombie_Walk_Fwd_Loop.dur, true, QB, PB);
+    blend(QA, PA, QB, PB, PL.walk, QA, PA);
+    PA[0] = p[0]; PA[2] = p[2];   // sin corrimientos de la pelvis de la otra animación
+    blend(q, p, QA, PA, AS.tw * (1 - PL.run * .7), q, p);
+  }
   if (cr > .001) {   // agachado
     sample(C.Crouch_Idle_Loop, AS.idleT, true, QA, PA);
     sample(C.Crouch_Fwd_Loop, ph * C.Crouch_Fwd_Loop.dur, true, QB, PB);
@@ -292,9 +317,23 @@ function updAnim(dt) {
     AS.key = key; if (key !== 'loco') AS.ph = 0
   }
   if (key === 'loco') locoPose(dt, QO, PO); else sample(sp[1], sp[2], sp[3], QO, PO);
+  breathPose();
   if (AS.fade < 1) { AS.fade = Math.min(1, AS.fade + dt / AS.fadeDur); blend(QF, PF, QO, PO, AS.fade * AS.fade * (3 - 2 * AS.fade), QO, PO) }
   AS.has = true;
   return true
+}
+// respiración visible en el cuerpo (tercera persona y vista de arriba): el pecho se abre y el torso se echa
+// apenas atrás al inhalar, los hombros suben y bajan; en el respiro profundo se nota claramente
+const qmulList = (q, list) => { for (const b of list) setQ(b, qm(q, getQ(b))) };
+function breathPose() {
+  if (PS.s === 'air' || PS.s === 'roll' || PS.s === 'climb') return;
+  const deep = BR.deep >= 0, amp = (.018 + BR.ex * .03) * (deep ? 1.6 : 1) * (1 - PL.walk * .75);
+  const v = BR.val * amp; if (Math.abs(v) < 1e-4) return;
+  qmulList(qAx(1, 0, 0, -v * .9), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);   // pecho afuera / torso atrás
+  const sh = Math.max(-.02, v * 1.6), J = AN.H.joints;
+  qmulList(qAx(0, 0, 1, sh * Math.sign(J[7][0] || 1)), [6, 7, 8, 9]);    // hombros arriba (cada uno para su lado)
+  qmulList(qAx(0, 0, 1, sh * Math.sign(J[11][0] || -1)), [10, 11, 12, 13]);
+  PO[1] += v * .05;   // el cuerpo entero sube un pelo al llenarse
 }
 function playAction(name) {   // panel: solo desde el suelo
   if (!AN.ok || PS.s !== 'ground' || !AN.by[name]) return;
@@ -397,11 +436,11 @@ function lookAtCam() {
   const c = Math.cos(p.yaw), s = Math.sin(p.yaw), hy = JA[5 * 3 + 1];
   const dx = CAMS.eye[0] - p.x, dy = CAMS.eye[1] - (p.ry + hy), dz = CAMS.eye[2] - p.z, mx = c * dx - s * dz, mz = s * dx + c * dz;
   let a = Math.atan2(mx, mz), b = Math.atan2(dy, Math.hypot(mx, mz));
-  if (Math.abs(a) > 1.5) { const k = clamp((Math.PI - Math.abs(a)) / (Math.PI - 1.5), 0, 1); a = Math.sign(a) * 1.5 * (.7 + .3 * k) }   // cámara atrás: mira por encima del hombro, sin torcerse de más
-  b = clamp(b, -.45, .8);
+  if (Math.abs(a) > 1) { const k = clamp((Math.PI - Math.abs(a)) / (Math.PI - 1), 0, 1); a = Math.sign(a) * 1 * (.75 + .25 * k) }   // máx. ~57°: no se tuerce de más   // cámara atrás: mira por encima del hombro, sin torcerse de más
+  b = clamp(b, -.35, .55);
   LK.a += (a - LK.a) * (1 - Math.exp(-dt * 4)); LK.b += (b - LK.b) * (1 - Math.exp(-dt * 4));   // sigue a la cámara con un poco de retraso
   const ya = LK.a * LK.w, pa = LK.b * LK.w;
-  const qN = qm(qAx(0, 1, 0, ya * .6), qAx(1, 0, 0, -pa * .5)), qH = qm(qAx(0, 1, 0, ya), qAx(1, 0, 0, -pa));
+  const qN = qm(qAx(0, 1, 0, ya * .4), qAx(1, 0, 0, -pa * .4)), qH = qm(qAx(0, 1, 0, ya), qAx(1, 0, 0, -pa));
   setQ(4, qm(qN, getQ(4)));
   const N = vJ(4), r = qrot(qN, [JA[15] - N[0], JA[16] - N[1], JA[17] - N[2]]); JA[15] = N[0] + r[0]; JA[16] = N[1] + r[1]; JA[17] = N[2] + r[2];   // la cabeza se mueve con el cuello
   setQ(5, qm(qH, getQ(5)));
@@ -441,7 +480,7 @@ function buildPanel() {
   $('afind').onkeydown = e => e.stopPropagation();
 }
 function markPanel() { for (const b of $('alist').children) b.classList.toggle('on', PS.s === 'action' && b.dataset.n === PS.clip) }
-function togglePanel() { const p = $('apanel'); p.hidden = !p.hidden; if (!p.hidden && LOCK()) document.exitPointerLock() }
+function togglePanel() { const p = $('apanel'); p.hidden = !p.hidden; if (!p.hidden && LOCK()) { MENU.selfExit = true; document.exitPointerLock() } }
 
 // ---------------------------------------------------------------- estado
 const keys = {};
@@ -477,6 +516,29 @@ const C3 = { tp: .3, d: 4.8, t: null, fov: 52 * Math.PI / 180, z: 1, dragT: 0 };
 function perspM(ty, asp, n, f) { const o = new Float32Array(16), k = 1 / ty; o[0] = k / asp; o[5] = k; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o }
 // ---------------------------------------------------------------- cámara en primera persona
 // Los ojos van en la cabeza del personaje (siguen su movimiento real: agacharse, trepar, rodar); el cuerpo no se dibuja.
+const BR = { ex: 0, rate: .24, ph: 0, tired: false, val: 0, deep: -1, dT: 4 };   // respiración del personaje
+function updBreath(dt) {   // cansancio y ritmo (en todas las cámaras: la usa la primera persona y el sonido)
+  const sp = Math.hypot(PL.vx, PL.vz), run = PS.s === 'ground' && sp > 4 ? sp / RUN : 0;
+  // stamina auditiva: la respiración es la barra. Corriendo se agita; al llegar al tope ya no puede correr y camina
+  // hasta recuperar el aire (quieto se recupera más rápido que caminando)
+  BR.ex = clamp(BR.ex + (run > 0 ? run * dt / 14 : -dt / (sp > .5 ? 32 : 20)), 0, 1);
+  if (!BR.tired && BR.ex >= 1) BR.tired = true; else if (BR.tired && BR.ex < .4) BR.tired = false;
+  BR.rate += ((.24 + BR.ex * .5) - BR.rate) * (1 - Math.exp(-dt * .8));   // respiraciones por segundo (≈14 a ≈44 por minuto)
+  // respiro profundo mientras se recupera: cada tanto inhala lento y hondo, sostiene y suelta todo el aire
+  const DI = 1.8, DH = .35, DE = 2.4;
+  if (BR.deep < 0) {
+    BR.ph += BR.rate * dt * 2 * Math.PI;
+    BR.val = Math.sin(BR.ph) + Math.sin(BR.ph * 2) * .15 * BR.ex;
+    BR.dT -= dt;
+    const q = ((BR.ph / (2 * Math.PI)) % 1 + 1) % 1;
+    if (BR.dT <= 0 && run === 0 && BR.ex > .2 && BR.ex < .9 && q > .7 && q < .78) { BR.deep = 0; BR.v0 = BR.val; BR.dT = 5 + Math.random() * 6; BR.deepNew = true }   // arranca al final de una exhalación
+  } else {
+    BR.deep += dt; const t = BR.deep, sm = x => x * x * (3 - 2 * x);
+    BR.val = t < DI ? BR.v0 + (2.2 - BR.v0) * sm(t / DI) : t < DI + DH ? 2.2 : t < DI + DH + DE ? 2.2 - 3.6 * sm((t - DI - DH) / DE) : -1.4 + .4 * sm(Math.min(1, (t - DI - DH - DE) / .6));
+    if (t > DI + DH + DE + .6) { BR.deep = -1; BR.ph = Math.PI * 1.5; BR.ex = Math.max(0, BR.ex - .06) }   // vuelve al ritmo normal, un poco más calmo
+    if (run > 0) BR.deep = -1;
+  }
+}
 const C1 = { p: 0, fov: 75 * Math.PI / 180, eye: null };
 function camFP(dt) {
   const p = PL, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
@@ -501,7 +563,10 @@ function camFP(dt) {
   C1.air = (C1.air || 0) + ((air ? clamp(p.vy * .012, -.05, .04) : 0) - (C1.air || 0)) * (1 - Math.exp(-dt * 7));   // sube: mira apenas arriba · cae: apenas abajo
   C1.dv = (C1.dv || 0) + (-(C1.dip || 0) * 160 - (C1.dv || 0) * 18) * dt; C1.dip = (C1.dip || 0) + C1.dv * dt;   // resorte amortiguado
   const ph = AS.ph * 2 * Math.PI, bw = C1.bob;
-  const vert = (Math.cos(2 * ph) * .5 - .5) * .055 * bw + C1.dip, lat = Math.sin(ph) * .028 * bw, roll = Math.sin(ph) * .011 * bw, nod = (Math.cos(2 * ph) * .5 - .5) * .009 * bw + C1.dip * .15 + C1.air;
+  // respiración: en reposo el pecho sube y baja apenas; después de correr está agitada y se calma despacio.
+  // El cansancio (ex) sube de a poco mientras corre y baja más lento al parar.
+  const bAmp = (.015 + BR.ex * .04) * (1 - bw * .85), bS = BR.val;   // respiración (ritmo normal o respiro profundo)
+  const vert = (Math.cos(2 * ph) * .5 - .5) * .055 * bw + C1.dip + bS * bAmp, lat = Math.sin(ph) * .028 * bw, roll = Math.sin(ph) * .011 * bw, nod = (Math.cos(2 * ph) * .5 - .5) * .009 * bw + C1.dip * .15 + C1.air - bS * bAmp * .45;
   const pt = clamp(C1.p + nod, -1.5, 1.5), cp = Math.cos(pt), F = [-Math.sin(CAM.yaw) * cp, Math.sin(pt), -Math.cos(CAM.yaw) * cp], B = basis([-F[0], -F[1], -F[2]]);
   const cr = Math.cos(roll), sr = Math.sin(roll);
   const R = B.R.map((v, i) => v * cr + B.U[i] * sr), U = B.U.map((v, i) => v * cr - B.R[i] * sr);
@@ -523,21 +588,26 @@ function spr(o, k, to, K, C, dt, ang) {
 }
 function cam3(dt) {
   const p = PL, sp = Math.hypot(p.vx, p.vz);
-  const tg = [p.x, p.y + 1.6, p.z];
+  // dron inteligente: se adelanta hacia donde va el personaje (lo encuadra con aire adelante) y se vuelve más firme al moverse
+  const mvN = clamp(sp / RUN, 0, 1);
+  C3.lx = (C3.lx || 0) + (p.vx * .3 - (C3.lx || 0)) * (1 - Math.exp(-dt * 2)); C3.lz = (C3.lz || 0) + (p.vz * .3 - (C3.lz || 0)) * (1 - Math.exp(-dt * 2));
+  const tg = [p.x + C3.lx, p.y + 1.6, p.z + C3.lz];
   if (!C3.t) C3.t = tg.slice();
   const q = 1 - Math.exp(-dt * 10); C3.t[0] += (tg[0] - C3.t[0]) * q; C3.t[2] += (tg[2] - C3.t[2]) * q;
   C3.t[1] += (tg[1] - C3.t[1]) * (1 - Math.exp(-dt * (p.air ? 3 : 8)));   // en el salto sube más suave
   // se acomoda detrás del jugador mientras avanza (salvo que la hayas movido hace poco)
   C3.dragT = Math.max(0, C3.dragT - dt);
-  if (!dragging && !C3.dragT && sp > .5 && p.fwd > 0) {
-    const want = p.yaw + Math.PI, rate = (1.2 + sp * .25) * p.fwd;
-    CAM.yaw += angD(want, CAM.yaw) * (1 - Math.exp(-dt * rate));
+  // se acomoda detrás de la dirección en que va (también en diagonal o de costado), sin darse vuelta si viene hacia la cámara
+  if (!dragging && !C3.dragT && sp > .5) {
+    const wantY = Math.atan2(p.vx, p.vz) + Math.PI, d = angD(wantY, CAM.yaw);
+    if (Math.abs(d) < 2.3) { const rate = (.9 + sp * .22) * (1 - Math.abs(d) / 2.3 * .5); CAM.yaw += d * (1 - Math.exp(-dt * rate)) }
+    C3.tp += (clamp(.3 + sp * .012, .3, .42) - C3.tp) * (1 - Math.exp(-dt * .8));   // con velocidad sube un poco para ver más adelante
   }
-  const want = (4.8 + sp * .12) * C3.z; C3.d += (want - C3.d) * (1 - Math.exp(-dt * 3));
+  const want = (4.8 + sp * .2) * C3.z; C3.d += (want - C3.d) * (1 - Math.exp(-dt * 3));
   C3.tp = clamp(C3.tp, -.12, 1.15);
   // el dron no gira al instante: persigue el ángulo pedido con inercia (se pasa un poquito y vuelve)
   if (C3.t && C3.fresh !== C3.t) { C3.fresh = C3.t; delete C3.ay; delete C3.ap; delete C3.ex }
-  const ay = spr(C3, 'ay', CAM.yaw, 16, 6, dt, true), ap = spr(C3, 'ap', C3.tp, 16, 6.5, dt);
+  const ay = spr(C3, 'ay', CAM.yaw, 16, 6 + mvN * 2.5, dt, true), ap = spr(C3, 'ap', C3.tp, 16, 6.5 + mvN * 2, dt);   // en movimiento casi sin rebote
   const cp = Math.cos(ap), e = [Math.sin(ay) * cp, Math.sin(ap), Math.cos(ay) * cp];
   // si algo tapa al jugador, la cámara se acerca (como el viejo con los techos)
   let dd = C3.d;
@@ -547,14 +617,15 @@ function cam3(dt) {
   const want3 = [C3.t[0] + e[0] * C3.dd, C3.t[1] + e[1] * C3.dd, C3.t[2] + e[2] * C3.dd];
   // posición con inercia: el dron acelera, frena y se pasa apenas; de esa aceleración salen la inclinación y el ladeo
   if (!C3.ex) { C3.ex = want3.slice(); C3.ev = [0, 0, 0]; C3.ea = [0, 0, 0] }
-  { const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, prev = C3.ev.slice();
-    for (let j = 0; j < n; j++) for (let i = 0; i < 3; i++) { C3.ev[i] += (26 * (want3[i] - C3.ex[i]) - 8.5 * C3.ev[i]) * h; C3.ex[i] += C3.ev[i] * h }
+  { const KD = 26 + mvN * 30, CD = 2 * Math.sqrt(KD) * (.83 + mvN * .17), n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, prev = C3.ev.slice();
+    for (let j = 0; j < n; j++) for (let i = 0; i < 3; i++) { C3.ev[i] += (KD * (want3[i] - C3.ex[i]) - CD * C3.ev[i]) * h; C3.ex[i] += C3.ev[i] * h }
+    for (let i = 0; i < 3; i++) { const d = C3.ex[i] - want3[i]; if (Math.abs(d) > 1.6) C3.ex[i] = want3[i] + Math.sign(d) * 1.6 }   // nunca se queda muy atrás
     for (let i = 0; i < 3; i++) C3.ea[i] += ((C3.ev[i] - prev[i]) / Math.max(dt, 1e-3) - C3.ea[i]) * (1 - Math.exp(-dt * 6)) }
   const eye = C3.ex.slice(); if (eye[1] < .5) eye[1] = .5;
   // dron: flota en el lugar (sube, baja y deriva), se ladea al girar y al acelerar de costado, cabecea al acelerar
-  const T = SIMT, hx = drift(T, 1) * .26, hy = drift(T, 2) * .2;
+  const T = SIMT, calm = 1 - mvN * .6, hx = drift(T, 1) * .26 * calm, hy = drift(T, 2) * .2 * calm;   // en movimiento flota menos: encuadre estable
   const yr = (C3.ayv || 0);
-  const look = [C3.t[0] - e[0] * 2, C3.t[1] - .45, C3.t[2] - e[2] * 2], f0 = norm([look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]]), B0 = basis([-f0[0], -f0[1], -f0[2]]);
+  const look = [C3.t[0] - e[0] * 2 + C3.lx * .5, C3.t[1] - .45, C3.t[2] - e[2] * 2 + C3.lz * .5], f0 = norm([look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]]), B0 = basis([-f0[0], -f0[1], -f0[2]]);
   const side = dot(C3.ea, B0.R), fwdA = C3.ea[0] * f0[0] + C3.ea[2] * f0[2];
   const bank = clamp(-yr * .06 - side * .012, -.2, .2), nose = clamp(fwdA * .006, -.08, .08);
   for (let i = 0; i < 3; i++) eye[i] += B0.R[i] * hx + (i === 1 ? hy : 0);
@@ -578,26 +649,29 @@ function updCam(dt) {
   if (CAM.mode === 3) return cam3(dt);
   if (CAM.mode === 1) return camFP(dt);
   // sigue al jugador con un poco de adelanto hacia donde camina
-  const la = .35, q = 1 - Math.exp(-dt * 6);
-  CAM.lx += (clamp(PL.vx, -20, 20) * la - CAM.lx) * (1 - Math.exp(-dt * 2));
-  CAM.lz += (clamp(PL.vz, -20, 20) * la - CAM.lz) * (1 - Math.exp(-dt * 2));
+  const la = .6, q = 1 - Math.exp(-dt * 6);   // adelanto mayor: deja más pantalla hacia donde va
+  CAM.lx += (clamp(PL.vx * la, -CAM.vh * .28, CAM.vh * .28) - CAM.lx) * (1 - Math.exp(-dt * 1.6));
+  CAM.lz += (clamp(PL.vz * la, -CAM.vh * .28, CAM.vh * .28) - CAM.lz) * (1 - Math.exp(-dt * 1.6));
+  HELI.zo = (HELI.zo || 0) + (Math.hypot(PL.vx, PL.vz) / RUN * .22 - (HELI.zo || 0)) * (1 - Math.exp(-dt * .7));   // abre un poco el plano con la velocidad
   CAM.tx += (PL.x + CAM.lx - CAM.tx) * q; CAM.tz += (PL.z + CAM.lz - CAM.tz) * q;
   CAM.ty += (Math.max(0, PL.y) - CAM.ty) * (1 - Math.exp(-dt * 4));
   CAM.pitch = clamp(CAM.pitch, .175, 1.32);
   CAM.vh = clamp(CAM.vh, 6, 95);   // límites de zoom del viejo
   // helicóptero: todo con inercia pesada (rumbo, inclinación, altura/zoom y posición); se pasa un poco y se acomoda
-  const H = HELI, hy0 = spr(H, 'y', CAM.yaw, 4.5, 2.9, dt, true), hp0 = spr(H, 'p', CAM.pitch, 5, 3.2, dt), hv = spr(H, 'v', CAM.vh, 6, 4, dt);
-  const pvx = H.xv || 0, pvz = H.zv || 0, hx0 = spr(H, 'x', CAM.tx, 5.5, 3.4, dt), hz0 = spr(H, 'z', CAM.tz, 5.5, 3.4, dt);
+  const H = HELI, hy0 = spr(H, 'y', CAM.yaw, 4.5, 2.9, dt, true), hp0 = spr(H, 'p', CAM.pitch, 5, 3.2, dt), hv = spr(H, 'v', CAM.vh * (1 + (HELI.zo || 0)), 6, 4, dt);
+  const hsp = clamp(Math.hypot(PL.vx, PL.vz) / RUN, 0, 1), KH = 5.5 + hsp * 6, CH = 2 * Math.sqrt(KH) * (.72 + hsp * .2);   // helicóptero: más firme y sin rebote al seguir a alguien que corre
+  const pvx = H.xv || 0, pvz = H.zv || 0; let hx0 = spr(H, 'x', CAM.tx, KH, CH, dt), hz0 = spr(H, 'z', CAM.tz, KH, CH, dt);
+  { const lim = CAM.vh * .22, dx = hx0 - CAM.tx, dz = hz0 - CAM.tz, d = Math.hypot(dx, dz); if (d > lim) { H.x = hx0 = CAM.tx + dx / d * lim; H.z = hz0 = CAM.tz + dz / d * lim } }   // el personaje nunca se sale del cuadro
   const axw = ((H.xv - pvx) / Math.max(dt, 1e-3)), azw = ((H.zv - pvz) / Math.max(dt, 1e-3));
   H.ax = (H.ax || 0) + (axw - (H.ax || 0)) * (1 - Math.exp(-dt * 4)); H.az = (H.az || 0) + (azw - (H.az || 0)) * (1 - Math.exp(-dt * 4));
   const asp = bufW / bufH, vh = asp >= 1 ? hv : Math.min(hv / asp, hv * 1.9);
   // vuelo estacionario: deriva lenta del encuadre y balanceo de rumbo, inclinación y horizonte
-  const T = SIMT, yw = hy0 + drift(T * .7, 4) * .05, pw = hp0 + drift(T * .7, 5) * .035;
+  const T = SIMT, hc = 1 - hsp * .5, yw = hy0 + drift(T * .7, 4) * .05 * hc, pw = hp0 + drift(T * .7, 5) * .035 * hc;
   const e = [Math.sin(yw) * Math.cos(pw), Math.sin(pw), Math.cos(yw) * Math.cos(pw)];
   const F = [-e[0], -e[1], -e[2]], R0 = norm(cross(F, [0, 1, 0])), U0 = cross(R0, F);
   const roll = drift(T * .6, 6) * .04 + clamp(-(H.yv || 0) * .09 - (H.ax * R0[0] + H.az * R0[2]) * .01, -.16, .16), cr = Math.cos(roll), sr = Math.sin(roll);
   const R = R0.map((v, i) => v * cr + U0[i] * sr), Up = U0.map((v, i) => v * cr - R0[i] * sr);
-  const ox = drift(T * .5, 7) * vh * .05, oy = drift(T * .5, 8) * vh * .04;
+  const ox = drift(T * .5, 7) * vh * .05 * hc, oy = drift(T * .5, 8) * vh * .04 * hc;
   const eye = [hx0 + e[0] * CDIST + R[0] * ox + Up[0] * oy, CAM.ty + e[1] * CDIST + R[1] * ox + Up[1] * oy, hz0 + e[2] * CDIST + R[2] * ox + Up[2] * oy];
   const hh = vh / 2, hw = hh * asp;
   VP = mmul(orthoM(-hw, hw, -hh, hh, CDIST - 160, CDIST + 260), viewM(eye, R, Up, F));
@@ -645,7 +719,7 @@ const WORLD = (() => {
 // El jugador es un círculo (radio 0,3 m) contra cajas. Lo que mide menos de un escalón se sube caminando.
 // Estados: suelo (quieto / correr / agachado), aire (salto o caída), aterrizaje y animación del panel.
 const STEP = .4, WALK_STEP = .95, PR = .3, H_STAND = 1.85, H_CROUCH = 1.2, CLIMB_T = .8, ROLL_T = 1.1, ROLL_DROP = 3;   // caída de más de 3 m: voltereta   // escaleras y rampas (walk) se suben con un escalón más alto
-const RUN = 8.25, CROUCH_SP = 1.5, JUMP_V = 6.2, GRAV = 16;
+const RUN = 8.25, WALK_SP = 1.15, CROUCH_SP = 1.5, JUMP_V = 6.2, GRAV = 16;
 let PS = { s: 'ground', t: 0 };
 function go(s, data = {}) { PS = Object.assign({ s, t: 0 }, data); PL.air = s === 'air'; if (s === 'air' && PS.top === undefined) PS.top = PL.y }
 // aterrizar: si la caída fue alta, voltereta para amortiguar (conserva la velocidad); si no, aterrizaje normal
@@ -744,7 +818,7 @@ function updPlayerCore(dt) {
     const s = floorAt(p.x, p.z, p.y);
     if (p.y - s > STEP) { p.vy = 0; go('air'); return }   // rodó hasta un borde: cae
     p.y = s; push(p, H_CROUCH); p.ry += (p.y - p.ry) * Math.min(1, dt * 14);
-    if (R.t >= ROLL_T) { p.crouch = !roomAbove(p, H_STAND); if (I.l > 0) { p.run = 1; p.walk = 1 } go('ground') }
+    if (R.t >= ROLL_T) { p.crouch = !roomAbove(p, H_STAND); if (I.l > 0) { p.run = 1; p.walk = 1; p.spd = RUN * .8 } go('ground') }
     return;
   }
   if (PS.s === 'action') {   // animación del panel: cualquier tecla la corta
@@ -755,9 +829,11 @@ function updPlayerCore(dt) {
     // agacharse mientras se mantiene Shift (si hay un techo bajo, sigue agachado)
     p.crouch = I.crouch || (p.crouch && !roomAbove(p, H_STAND));
     const h = p.crouch ? H_CROUCH : H_STAND;
-    const run = I.l > 0 && !p.crouch;
-    p.run += ((run ? 1 : 0) - p.run) * Math.min(1, dt * 6);
-    const sp = (p.crouch ? CROUCH_SP : RUN) * I.joy * I.l;
+    // velocidad con inercia: arranca rápido, pero al cansarse va frenando de a poco (correr → trote → caminar)
+    const tgt = (p.crouch ? CROUCH_SP : BR.tired ? WALK_SP : RUN) * I.joy * I.l;
+    p.spd = p.spd ?? 0; p.spd += (tgt - p.spd) * (1 - Math.exp(-dt * (I.l === 0 ? 12 : tgt > p.spd ? 5 : p.crouch ? 10 : 1.1)));
+    const sp = p.spd;
+    p.run = p.crouch ? p.run * Math.exp(-dt * 8) : clamp((sp - WALK_SP) / (RUN - WALK_SP), 0, 1);
     p.vx = I.dx * sp; p.vz = I.dz * sp;
     if (I.l > 0) { p.yaw += angD(Math.atan2(I.dx, I.dz), p.yaw) * Math.min(1, dt * 12); p.walk += (1 - p.walk) * Math.min(1, dt * 8) }
     else p.walk += (0 - p.walk) * Math.min(1, dt * 8);
@@ -969,13 +1045,32 @@ function drawRain() {
 }
 
 // ---- panel "Hora y clima"
-function toggleWx() { const p = $('wpanel'); p.hidden = !p.hidden; if (!p.hidden) { $('apanel').hidden = true; if (LOCK()) document.exitPointerLock() } }
+function toggleWx(open) { const p = $('wpanel'); p.hidden = open === undefined ? !p.hidden : !open; if (!p.hidden) { MENU.at = performance.now(); $('apanel').hidden = true; if (LOCK()) { MENU.selfExit = true; document.exitPointerLock() } wxUI() } }
+function closeMenu(relock) { $('wpanel').hidden = true; if (relock && !MOBILE && !lockFailed) try { const q = cv.requestPointerLock(); if (q && q.catch) q.catch(() => { }) } catch (e) { } }
+const MENU = { selfExit: false };
+function setHud(on) { document.body.classList.toggle('nohud', !on); SET.hud = on; saveSet(); if ($('shud')) $('shud').checked = on }
+function setLbx(on) { document.body.classList.toggle('nolb', !on); SET.lbx = on; saveSet(); if ($('slbx')) $('slbx').checked = on }
+function setCamMode(next) {   // misma lógica que la tecla V
+  if (next === CAM.mode) return; CAM.yawV = 0;
+  if (next === 3) { CAM.yaw = PL.yaw + Math.PI; C3.tp = .3; C3.t = null }
+  if (next === 1) { CAM.yaw = PL.yaw + Math.PI; C1.p = 0; C1.eye = null }
+  if (next === 0) { CAM.pitch = DEFCAM.pitch; CAM.vh = DEFCAM.vh; for (const k in HELI) delete HELI[k] }
+  tvSwitch(); CAM.mode = next; $('xh').hidden = next !== 1; if ($('scam')) $('scam').value = String(next)
+}
 function wxUI() { $('swx').value = wxKind(); $('srt').checked = !!SET.rt; $('shour').disabled = !!SET.rt; $('sspd').disabled = !!SET.rt; $('sspd').value = String(SET.spd); $('swsnd').checked = SND.on;
   const on = !!SET.wrt; $('swrt').checked = on; $('swx').disabled = on;
   $('swl').textContent = on ? '(' + (WX.real ? WX.real.t + '°' : WX.busy ? 'leyendo…' : 'sin datos') + ')' : '' }
 {
   $('wbtn').onclick = e => { e.stopPropagation(); toggleWx() };
-  $('wpanel').addEventListener('keydown', e => e.stopPropagation());
+  $('shud').onchange = e => setHud(e.target.checked);
+  $('slbx').onchange = e => setLbx(e.target.checked);
+  $('scam').onchange = e => setCamMode(+e.target.value);
+  $('sanim').onclick = e => { e.stopPropagation(); closeMenu(false); togglePanel() };
+  $('sback').onclick = e => { e.stopPropagation(); closeMenu(true) };
+  setHud(!!SET.hud); setLbx(SET.lbx !== false);
+  // Esc: con el mouse bloqueado el navegador solo suelta el mouse (no avisa la tecla): eso abre el menú
+  document.addEventListener('pointerlockchange', () => { if (!LOCK()) { if (MENU.selfExit) MENU.selfExit = false; else toggleWx(true) } });
+  $('wpanel').addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Escape' && performance.now() - (MENU.at || 0) > 250) closeMenu(true) });
   $('wpanel').addEventListener('pointerdown', e => e.stopPropagation());
   $('swx').onchange = e => { SET.wx = e.target.value; saveSet() };
   $('shour').oninput = e => { CLOCK.h0 = +e.target.value; GTIME = 0; SET.hour = CLOCK.h0; saveSet() };
@@ -1000,7 +1095,9 @@ try { const v = JSON.parse(localStorage.getItem('zd_snd') || 'true'); SND.on = v
 function sndInit() {
   if (SND.ok || !AUDIO_CTX) return; const a = AUDIO_CTX;
   try {
-    SND.m = a.createGain(); SND.m.gain.value = SND.on ? .9 : 0; SND.m.connect(a.destination);
+    SND.m = a.createGain(); SND.m.gain.value = SND.on ? .9 : 0;
+    const lim = a.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 8; lim.ratio.value = 8; lim.attack.value = .004; lim.release.value = .2;   // limitador: nada satura
+    SND.m.connect(lim); lim.connect(a.destination);
     SND.pb = a.createGain(); SND.pb.connect(SND.m);   // bus de los sonidos del personaje: baja con la distancia a la cámara
     const b = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; SND.noise = b;
     const src = a.createBufferSource(); src.buffer = b; src.loop = true;
@@ -1057,6 +1154,24 @@ function sLand(v) {   // v: velocidad de caída (m/s)
 }
 function sRoll() { const t = AUDIO_CTX.currentTime; sNoise(t, .55, 'bandpass', 700, 250, .8, .35, 0, .08); sTone(t + .25, .15, 'sine', 90, 40, .3); sNoise(t + .6, .1, 'bandpass', 1500, 600, 1.2, .3) }
 function sClimb() { const t = AUDIO_CTX.currentTime; sNoise(t, .12, 'bandpass', 1100, 500, 1, .35, -.2); sNoise(t + .28, .2, 'bandpass', 900, 300, .9, .3, .2, .03); sNoise(t + .55, .07, 'bandpass', 1600, 600, 1.2, .35) }
+// respiro humano: ruido "rosado" (más cuerpo, menos siseo) por resonancias de boca/garganta, con envolvente
+// redondeada (crece, se sostiene y se apaga como el aire de verdad) y variaciones chicas en cada respiro
+function sBreath(t, dur, inhale, vol) {
+  const a = AUDIO_CTX;
+  if (!SND.pink) { const n = a.sampleRate * 3, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; b0 = .99765 * b0 + w * .099046; b1 = .963 * b1 + w * .2965; b2 = .57 * b2 + w * 1.0526; d[i] = (b0 + b1 + b2 + w * .1848) * .2 } SND.pink = b }
+  const src = a.createBufferSource(); src.buffer = SND.pink; src.loop = true; src.playbackRate.value = .9 + Math.random() * .2;   // en bucle: un respiro largo no se queda sin muestra
+  const out = a.createGain(), env = a.createGain(), lp = a.createBiquadFilter(), hp = a.createBiquadFilter();
+  hp.type = 'highpass'; hp.frequency.value = inhale ? 350 : 140; lp.type = 'lowpass'; lp.frequency.value = inhale ? 3800 : 2400; lp.Q.value = .5;
+  src.connect(hp); hp.connect(lp);
+  // formantes: la boca abierta al exhalar ("jaaa") y la nariz/garganta al inhalar
+  const F = inhale ? [[900, 2.5, .5], [2300, 3, .7], [3600, 4, .35]] : [[550 + Math.random() * 80, 3, .9], [1150, 3.5, .55], [2500, 4, .25]];
+  for (const [fr, q, g] of F) { const bp = a.createBiquadFilter(), gg = a.createGain(); bp.type = 'bandpass'; bp.frequency.value = fr * (.95 + Math.random() * .1); bp.Q.value = q; gg.gain.value = g; lp.connect(bp); bp.connect(gg); gg.connect(env) }
+  const k = a.createGain(); k.gain.value = .25; lp.connect(k); k.connect(env);   // un poco de aire sin filtrar para que no quede "silbado"
+  const N = 32, c = new Float32Array(N); for (let i = 0; i < N; i++) { const x = i / (N - 1); c[i] = Math.pow(Math.sin(Math.PI * Math.pow(x, inhale ? .8 : .6)), inhale ? 1.4 : 1.1) }
+  env.gain.value = 0; env.gain.setValueCurveAtTime(c, t, dur); out.gain.value = vol * 1.5;
+  env.connect(out); out.connect(SND.pb); src.start(t, Math.random() * 2); src.stop(t + dur + .05)
+}
 function sBird() {   // trino: 2 a 5 silbidos cortos que suben y bajan, desde un costado al azar
   const a = AUDIO_CTX, t0 = a.currentTime, n = 2 + Math.floor(Math.random() * 4), base = 2600 + Math.random() * 1800, pan = Math.random() * 1.6 - .8, v = .035 + Math.random() * .03;
   for (let i = 0; i < n; i++) {
@@ -1107,13 +1222,22 @@ function updSound(dt) {
     SND.he.wg.gain.setTargetAtTime(hOn * (.002 + c * .008), t, .3); SND.he.w.frequency.setTargetAtTime(780 + c * 160, t, .4); }
   // fondo: más presente de día, más calmo de noche; la lluvia lo tapa
   { const t = AUDIO_CTX.currentTime, A = SND.amb, day = clamp(1 - NIGHT * 1.2, 0, 1), cover = 1 - clamp(WX.rn * .8, 0, .8);
-    A.bg.gain.setTargetAtTime((.05 + day * .04) * cover, t, 1.5); A.bf.frequency.setTargetAtTime(300 + day * 160, t, 2);
+    A.bg.gain.setTargetAtTime((.022 + day * .018) * cover, t, 1.5); A.bf.frequency.setTargetAtTime(300 + day * 160, t, 2);
     const gust = .5 + .5 * drift(SIMT * .35, 11);
-    A.ag.gain.setTargetAtTime((.004 + gust * .009 + WX.cl * .004) * cover, t, .8); A.af.frequency.setTargetAtTime(1400 + gust * 900, t, .8);
+    A.ag.gain.setTargetAtTime((.002 + gust * .0045 + WX.cl * .002) * cover, t, .8); A.af.frequency.setTargetAtTime(1400 + gust * 900, t, .8);
     A.carT -= dt; if (A.carT <= 0) { A.carT = (6 + Math.random() * 14) / (.35 + day * .65);   // auto que pasa a lo lejos: sube y baja en unos segundos
       const d = 2.5 + Math.random() * 2.5, v = (.02 + Math.random() * .025) * (.5 + day * .5) * cover;
       A.cg.gain.cancelScheduledValues(t); A.cg.gain.setValueAtTime(A.cg.gain.value, t); A.cg.gain.linearRampToValueAtTime(v, t + d * .55); A.cg.gain.linearRampToValueAtTime(0, t + d);
       A.cf.frequency.cancelScheduledValues(t); A.cf.frequency.setValueAtTime(260, t); A.cf.frequency.linearRampToValueAtTime(520, t + d * .55); A.cf.frequency.linearRampToValueAtTime(220, t + d) } }
+  if (BR.tired && !SND.wasT) sBreath(AUDIO_CTX.currentTime, .9, false, .09);   // se quedó sin aire: resoplido largo
+  SND.wasT = BR.tired;
+  // respiración: inhala (aire más agudo, por la nariz) y exhala (más grave y largo, por la boca), al ritmo de BR;
+  // casi muda en reposo, clara cuando está agitado
+  if (BR.deepNew) { BR.deepNew = false; const t = AUDIO_CTX.currentTime, v = (.004 + BR.ex * BR.ex * .07) * 1.1 + .01;   // respiro profundo: inhalación larga por la nariz y exhalación larga por la boca
+    sBreath(t, 1.8, true, v); sBreath(t + 2.1, 2.5, false, v * 1.15) }
+  if (BR.deep < 0) { const q = ((BR.ph / (2 * Math.PI)) % 1 + 1) % 1, half = q >= .75 || q < .25 ? 0 : 1, per = 1 / BR.rate;
+    if (half !== SND.brH) { SND.brH = half; const t = AUDIO_CTX.currentTime, v = .004 + BR.ex * BR.ex * .07, j = Math.random() * .1;
+      sBreath(t + (half ? j * per * .1 : 0), per * (half ? .46 : .36) * (.9 + Math.random() * .2), !half, v * (.85 + Math.random() * .3)) } }
   // pasos: dos por ciclo de la animación (fase 0 y 0,5), volumen según la velocidad
   const ph = AS.ph - Math.floor(AS.ph), half = ph >= .5 ? 1 : 0;
   if (s === 'ground' && sp > .4 && half !== SND.foot) sStep(clamp(.35 + sp / RUN * .65, .2, 1), half ? 1 : -1, PL.crouch);
@@ -1143,6 +1267,8 @@ const IDM = mT(0, 0, 0);
 function drawWorld(pr) { const u = pr.u; gl.bindVertexArray(WORLD.vao); gl.uniformMatrix4fv(u.uM, false, IDM); gl.uniform1f(u.uSkin, 0); if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0) } gl.drawArrays(gl.TRIANGLES, 0, WORLD.n); gl.vertexAttrib3f(3, 1, 1, 1) }
 
 function frame(dt) {
+  updBreath(dt);
+  tvFrame(dt);
   SIMT += dt; updDayNight(dt);
   updPlayer(dt); updCam(dt);
   if (updAnim(dt)) boneMats();
@@ -1172,22 +1298,43 @@ function frame(dt) {
 }
 // ---- letterbox fijo: franjas de cine (9,5 % arriba y abajo), activas por defecto · L las prende y apaga
 
+// ---- transición de TV al cambiar de cámara: la imagen se aplasta en una línea, estática con barrido y vuelve a abrirse
+const TV = { t: 9, D: .16 };
+function tvSwitch() {
+  TV.t = 0; const el = $('tv'), w = Math.ceil(innerWidth / 1.5), h = Math.ceil(innerHeight / 1.5); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; TV.img = null } el.style.display = 'block';
+  if (AUDIO_CTX && SND.ok && SND.on) { const t = AUDIO_CTX.currentTime; sNoiseTo(SND.m, t, .14, 'highpass', 3200, 1500, .4, .08) }   // chasquido de estática
+}
+function sNoiseTo(dst, t, dur, type, f0, f1, q, vol) {
+  const a = AUDIO_CTX, s = a.createBufferSource(); s.buffer = SND.noise; const f = a.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = a.createGain();
+  g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol * .6, t + dur * .5); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+  s.connect(f); f.connect(g); g.connect(dst); s.start(t, Math.random()); s.stop(t + dur + .05)
+}
+function tvFrame(dt) {
+  if (TV.t >= TV.D) return; TV.t += dt; const u = Math.min(1, TV.t / TV.D), el = $('tv');
+  if (u >= 1) { el.style.display = 'none'; cv.style.transform = ''; return }
+  // aplastado vertical: se cierra en una raya (0–25 %) y se abre de nuevo (25–100 %)
+  const sy = u < .25 ? 1 - (u / .25) * .97 : .03 + .97 * (1 - Math.pow(1 - (u - .25) / .75, 3));
+  cv.style.transform = 'scaleY(' + sy.toFixed(3) + ')';
+  const x = el.getContext('2d'), W = el.width, H = el.height, img = TV.img || (TV.img = x.createImageData(W, H)), d = img.data, bar = ((u * 1.6) % 1) * H, bw = Math.max(3, H * .03);
+  const al = u < .2 ? u / .2 : u < .45 ? 1 : 1 - (u - .45) / .55;
+  for (let y = 0; y < H; y++) { const lb = Math.abs(y - bar) < bw ? 70 : 0, ln = y & 1 ? .8 : 1;
+    for (let i = 0; i < W; i++) { const k = (y * W + i) * 4, v = Math.min(255, (Math.random() * 200 + lb) * ln); d[k] = d[k + 1] = d[k + 2] = v; d[k + 3] = 255 * al * .85 } }
+  x.putImageData(img, 0, 0);
+}
+
 // ---------------------------------------------------------------- entrada: teclado
 addEventListener('keydown', e => {
   if (e.key === 'Alt') { e.preventDefault(); if (!e.repeat) toggleLock(); return }
   keys[e.code] = true;
   if (e.code === 'KeyV' && !e.repeat) {   // V: tercera persona → primera persona → arriba → tercera persona
-    const next = CAM.mode === 3 ? 1 : CAM.mode === 1 ? 0 : 3; CAM.yawV = 0;
-    if (next === 3) { CAM.yaw = PL.yaw + Math.PI; C3.tp = .3; C3.t = null }
-    if (next === 1) { CAM.yaw = PL.yaw + Math.PI; C1.p = 0; C1.eye = null }
-    if (next === 0) { CAM.pitch = DEFCAM.pitch; CAM.vh = DEFCAM.vh; for (const k in HELI) delete HELI[k] }
-    CAM.mode = next; $('xh').hidden = next !== 1;   // puntero solo en primera persona
+    setCamMode(CAM.mode === 3 ? 1 : CAM.mode === 1 ? 0 : 3);   // puntero solo en primera persona
   }
   if (e.code === 'KeyT' && !e.repeat) togglePanel();
-  if (e.code === 'KeyH' && !e.repeat) toggleWx();
-  if (e.code === 'KeyL' && !e.repeat) document.body.classList.toggle('nolb');   // L: franjas de cine on/off
+  if (e.code === 'Escape' && !e.repeat && performance.now() - (MENU.at || 0) > 250) { if ($('wpanel').hidden) toggleWx(true); else closeMenu(true) }
+  if (e.code === 'KeyL' && !e.repeat) setLbx(document.body.classList.contains('nolb'));   // L: franjas de cine on/off
   if (e.code === 'KeyM' && !e.repeat) sndToggle();   // M: sonido on/off
-  if (e.code === 'KeyX' && !e.repeat) document.body.classList.toggle('nohud');   // X: mostrar / ocultar el HUD
+  if (e.code === 'KeyX' && !e.repeat) setHud(document.body.classList.contains('nohud'));   // X: mostrar / ocultar el HUD
   if (e.code === 'Space' && !e.repeat) JQ = true;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
 });
@@ -1197,7 +1344,7 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false });
 // ---------------------------------------------------------------- entrada: ratón bloqueado (clic o Alt) y arrastre
 const LOCK = () => document.pointerLockElement === cv;
 function reqLock() { try { const r = cv.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(() => { try { const r2 = cv.requestPointerLock(); if (r2 && r2.catch) r2.catch(() => lockFailed = true) } catch (_) { lockFailed = true } }) } catch (_) { try { cv.requestPointerLock() } catch (__) { lockFailed = true } } }
-function toggleLock() { if (LOCK()) document.exitPointerLock(); else reqLock() }
+function toggleLock() { if (LOCK()) { MENU.selfExit = true; document.exitPointerLock() } else reqLock() }
 document.addEventListener('mousemove', e => {
   if (!LOCK()) return;
   const mx = clamp(e.movementX, -200, 200), my = clamp(e.movementY, -200, 200);
@@ -1211,7 +1358,7 @@ document.addEventListener('mouseup', e => { if (e.button === 2) MJ.on = false },
 cv.addEventListener('pointerdown', e => {
   if (LOCK()) return;
   if (!$('apanel').hidden) { $('apanel').hidden = true; return }
-  if (!$('wpanel').hidden) { $('wpanel').hidden = true; return }   // clic afuera cierra el panel
+  if (!$('wpanel').hidden) { closeMenu(e.pointerType === 'mouse'); return }   // clic fuera del menú: vuelve al juego
   if (e.pointerType === 'mouse' && e.button === 2) return;   // clic derecho: salto
   if (e.pointerType === 'mouse' && !lockFailed) { reqLock(); return }
   if (e.pointerType === 'touch' && JOY.id === null && e.clientX < SW * .45 && e.clientY > SH * .25) {   // joystick en la mitad izquierda
