@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#3d5a35">
 <title>Zascandealer</title>
-<meta name="claude:search" content="Prototipo de juego en pixel art 3D: un humano low poly blanco corre, salta y se agacha sobre un terreno gris con rejilla, con cámara inclinada que se gira y hace zoom. Tiene luz de tres tonos, sombras duras y un panel con decenas de animaciones para probar. Parecido a un GTA clásico visto desde arriba.">
+<meta name="claude:search" content="Prototipo de juego en pixel art 3D: un humano low poly blanco corre, salta y se agacha sobre un terreno gris con rejilla, con cámara inclinada que se gira y hace zoom. Tiene ciclo de día y noche con reloj, cielo con sol, luna, estrellas y nubes, clima con lluvia y tormentas, sombras duras y un panel de animaciones. Parecido a un GTA clásico visto desde arriba.">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #aecbe6; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, sans-serif }
   #cv { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block }
@@ -22,15 +22,36 @@
   #apanel button.on { background: #3fa7ff; color: #000 }
   #apanel .loop { opacity: .6; font-size: 10px; float: right }
   #astat { position: fixed; top: 14px; left: 12px; color: #fff; font-size: 12px; text-shadow: 0 1px 2px #000; pointer-events: none }
+  #clk { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4; font: 700 20px/1 ui-monospace, Menlo, monospace; color: #f2c14b; letter-spacing: .08em; text-shadow: 2px 2px 0 #050c10, -1px -1px 0 #050c10; pointer-events: none }
+  #wbtn { position: fixed; top: 10px; right: 160px; z-index: 5; font: 600 13px system-ui, sans-serif; color: #fff; background: rgba(20,30,40,.75); border: 1px solid #ffffff55; border-radius: 8px; padding: 7px 12px; cursor: pointer }
+  #wpanel { position: fixed; top: 48px; right: 10px; width: min(270px, 80vw); z-index: 6; background: rgba(20,30,40,.92); border: 1px solid #ffffff44; border-radius: 10px; padding: 10px; color: #fff; font: 13px system-ui, sans-serif }
+  #wpanel label { display: block; margin: 0 0 10px } #wpanel input[type=range], #wpanel select { width: 100%; margin-top: 4px; font: 14px system-ui, sans-serif }
+  #wpanel .ck { display: flex; gap: 6px; align-items: center }
+  @media (max-width: 560px) { #wbtn { top: 46px; right: 10px } #wpanel { top: 84px } #clk { top: 90px } }
+  #xh { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; background: rgba(255,255,255,.75); box-shadow: 0 0 0 1px rgba(0,0,0,.35); pointer-events: none; z-index: 3 }
+  body.nohud #hint, body.nohud #abtn, body.nohud #apanel, body.nohud #wbtn, body.nohud #wpanel, body.nohud #clk, body.nohud #astat, body.nohud #xh { display: none !important }
+  .lbx { position: fixed; left: 0; right: 0; height: 9.5vh; background: #000; pointer-events: none; z-index: 1 } #lbt { top: 0 } #lbb { bottom: 0 }
+  body.nolb .lbx { display: none }
 </style></head>
 <body>
 <canvas id="cv"></canvas>
+<div class="lbx" id="lbt"></div><div class="lbx" id="lbb"></div>
 <div id="jb" hidden><div id="jk"></div></div>
 <div id="jump">Saltar</div>
 <button id="abtn">Animaciones (T)</button>
 <div id="apanel" hidden><input id="afind" placeholder="Buscar animación…"><div id="alist"></div></div>
 <div id="astat"></div>
-<div id="hint">WASD / flechas: moverse (siempre corre) · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · T: animaciones · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar vista (tercera persona / arriba)</div>
+<div id="xh" hidden></div>
+<div id="clk">--:--</div>
+<button id="wbtn">Hora y clima (H)</button>
+<div id="wpanel" hidden>
+  <label>Hora del día <span id="shl">--:--</span><input id="shour" type="range" min="0" max="23.98" step="0.05"></label>
+  <label class="ck"><input id="srt" type="checkbox"> Hora real de Mar del Plata</label>
+  <label>Clima<select id="swx"><option value="sol">☀ Soleado</option><option value="nub">☁ Nublado frío</option><option value="llu">🌧 Nublado lluvioso</option><option value="tor">⛈ Tormenta eléctrica</option></select></label>
+  <label class="ck"><input id="swsnd" type="checkbox"> Sonido de lluvia y truenos</label>
+  <label>Velocidad del reloj<select id="sspd"><option value="1">1 hora por minuto</option><option value="0">Detenido</option><option value="10">10 horas por minuto</option></select></label>
+</div>
+<div id="hint">WASD / flechas: moverse (siempre corre) · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · T: animaciones · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar vista (tercera persona / primera persona / arriba) · H: hora y clima · X: ocultar el HUD · L: franjas de cine · M: sonido</div>
 <div id="msg">Tu navegador no soporta WebGL2.</div>
 <script>
 'use strict';
@@ -56,14 +77,13 @@ const angD = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; wh
 
 // ---------------------------------------------------------------- parámetros
 const SIZE = 500, HALF = SIZE / 2;          // terreno 500 x 500 m, centrado en el origen
-const PIX = 330;                            // filas de píxeles lógicos en el lado corto (igual que el viejo)
 const DEFCAM = { pitch: .5, vh: 15 };       // vista por defecto del viejo index
 const CDIST = 260;
-const SUN = (() => { const v = [.52, .80, -.46], l = Math.hypot(...v); return v.map(x => x / l) })();   // sol del viejo
+let SUN = (() => { const v = [.52, .80, -.46], l = Math.hypot(...v); return v.map(x => x / l) })();   // sol del viejo
 const EXPO = 1.4;
-const SUNC = [1, .945, .77].map(v => v * 1.75 / Math.PI * EXPO);
-const AMB = [.737, .839, .902].map(v => v * 1.85 / Math.PI * EXPO);
-const SKY = [.68, .8, .9];
+let SUNC = [1, .945, .77].map(v => v * 1.75 / Math.PI * EXPO);
+let AMB = [.737, .839, .902].map(v => v * 1.85 / Math.PI * EXPO);
+let SKY = [.68, .8, .9];   // color del horizonte (niebla y fondo): lo cambia el día/noche y el clima
 const LV = 22;                              // niveles de color (cuantización retro del viejo)
 
 // ---------------------------------------------------------------- shaders
@@ -93,7 +113,8 @@ void main(){
     vec2 g = abs(fract(vW.xz / 5. + .5) - .5) * 5.;
     base *= 1. - .09 * (1. - step(.07, min(g.x, g.y)));
   }
-  vec3 n = normalize(vN); if (dot(n, uF) > 0.) n = -n;
+  vec3 vd = uFog.z > .5 ? vW - uEye : uF;   // dirección real ojo → punto (en perspectiva cambia en cada punto)
+  vec3 n = normalize(vN); if (dot(n, vd) > 0.) n = -n;   // solo da vuelta las caras que de verdad se ven de atrás
   float d = dot(n, uSun); float g = d < -.3333 ? .235 : d < .3333 ? .647 : 1.;
   float sh = shd(uShD, uLD, vW + n * uShB.z, uShB.w);
   vec3 c = base * (uAmb + uSunC * g * sh);
@@ -362,10 +383,35 @@ function climbHands() {
     if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 1e-3) solve2(ARMS[k], [JA[hb * 3] + dx, JA[hb * 3 + 1] + dy, JA[hb * 3 + 2] + dz]);
   }
 }
+// ---- se siente observado: en tercera persona y vista de arriba, si está quieto un rato, gira apenas la cabeza
+// hacia la cámara (cuello + cabeza), la mira unos segundos y vuelve a mirar al frente; después repite cada tanto.
+const LK = { idle: 0, on: false, t: 0, w: 0, a: 0, b: 0 };
+const qAx = (x, y, z, ang) => { const s = Math.sin(ang / 2); return [x * s, y * s, z * s, Math.cos(ang / 2)] };
+function lookAtCam() {
+  const p = PL, dt = lastDt, idle = PS.s === 'ground' && Math.hypot(p.vx, p.vz) < .3 && CAM.mode !== 1;
+  LK.idle = idle ? LK.idle + dt : 0;
+  if (!idle) LK.on = false;
+  else if (LK.idle > 1.2) { LK.t -= dt; if (LK.t <= 0) { LK.on = !LK.on; LK.t = LK.on ? 3.5 + Math.random() * 3.5 : 2 + Math.random() * 4 } }
+  LK.w += ((LK.on ? 1 : 0) - LK.w) * (1 - Math.exp(-dt * (LK.on ? 3 : 1.8)));
+  if (LK.w < .005 || !CAMS.eye) return;
+  // dirección a la cámara en el espacio del personaje (mira hacia +Z)
+  const c = Math.cos(p.yaw), s = Math.sin(p.yaw), hy = JA[5 * 3 + 1];
+  const dx = CAMS.eye[0] - p.x, dy = CAMS.eye[1] - (p.ry + hy), dz = CAMS.eye[2] - p.z, mx = c * dx - s * dz, mz = s * dx + c * dz;
+  let a = Math.atan2(mx, mz), b = Math.atan2(dy, Math.hypot(mx, mz));
+  if (Math.abs(a) > 1.5) { const k = clamp((Math.PI - Math.abs(a)) / (Math.PI - 1.5), 0, 1); a = Math.sign(a) * 1.5 * (.7 + .3 * k) }   // cámara atrás: mira por encima del hombro, sin torcerse de más
+  b = clamp(b, -.45, .8);
+  LK.a += (a - LK.a) * (1 - Math.exp(-dt * 4)); LK.b += (b - LK.b) * (1 - Math.exp(-dt * 4));   // sigue a la cámara con un poco de retraso
+  const ya = LK.a * LK.w, pa = LK.b * LK.w;
+  const qN = qm(qAx(0, 1, 0, ya * .6), qAx(1, 0, 0, -pa * .5)), qH = qm(qAx(0, 1, 0, ya), qAx(1, 0, 0, -pa));
+  setQ(4, qm(qN, getQ(4)));
+  const N = vJ(4), r = qrot(qN, [JA[15] - N[0], JA[16] - N[1], JA[17] - N[2]]); JA[15] = N[0] + r[0]; JA[16] = N[1] + r[1]; JA[17] = N[2] + r[2];   // la cabeza se mueve con el cuello
+  setQ(5, qm(qH, getQ(5)));
+}
 function boneMats() {
   fk();
   if (AS.ik > .01) footIK(); else AS.hip *= .8;
   if (PS.s === 'climb') climbHands();
+  lookAtCam();
   const J = AN.H.joints;
   for (let b = 0; b < NB; b++) {
     const i = b * 4, x = QO[i], y = QO[i + 1], z = QO[i + 2], w = QO[i + 3];
@@ -412,10 +458,11 @@ let jumpHeld = false;
 let JQ = false;   // salto pedido (no se pierde aunque el toque dure menos de un cuadro)     // salto pedido: no se pierde aunque el toque dure menos de un cuadro (no hace falta mantenerlo)
 
 // ---------------------------------------------------------------- tamaño: render a baja resolución, escalado sin suavizar
+const PXSET = 2.2;   // pixelado fijo: cada píxel del juego mide 2,2 píxeles de pantalla
 function fit() {
   SW = innerWidth; SH = innerHeight;
   const dpr = Math.min(devicePixelRatio || 1, 3), fw = Math.max(2, Math.floor(SW * dpr)), fh = Math.max(2, Math.floor(SH * dpr));
-  pxs = Math.max(1, Math.round(Math.min(fw, fh) / PIX));
+  pxs = PXSET;
   bufW = Math.ceil(fw / pxs); bufH = Math.ceil(fh / pxs);
   if (cv.width !== bufW || cv.height !== bufH) { cv.width = bufW; cv.height = bufH }
 }
@@ -430,6 +477,52 @@ addEventListener('resize', fit); fit();
 //  - nunca baja del piso
 const C3 = { tp: .3, d: 4.8, t: null, fov: 52 * Math.PI / 180, z: 1, dragT: 0 };
 function perspM(ty, asp, n, f) { const o = new Float32Array(16), k = 1 / ty; o[0] = k / asp; o[5] = k; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o }
+// ---------------------------------------------------------------- cámara en primera persona
+// Los ojos van en la cabeza del personaje (siguen su movimiento real: agacharse, trepar, rodar); el cuerpo no se dibuja.
+const C1 = { p: 0, fov: 75 * Math.PI / 180, eye: null };
+function camFP(dt) {
+  const p = PL, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+  let hx = 0, hy = p.crouch ? 1.05 : 1.65, hz = .12;   // si las animaciones no cargaron: altura fija
+  if (AN.ok) { hx = JA[5 * 3]; hy = JA[5 * 3 + 1] + .1; hz = JA[5 * 3 + 2] + .12 }   // articulación de la cabeza + un poco arriba y adelante (ojos)
+  const tgt = [p.x + c * hx + s * hz, p.ry + hy, p.z - s * hx + c * hz];
+  if (!C1.eye) C1.eye = tgt.slice();
+  const qh = 1 - Math.exp(-dt * 30), qv = 1 - Math.exp(-dt * 12);   // la altura se suaviza más (sin mareo al correr)
+  C1.eye[0] += (tgt[0] - C1.eye[0]) * qh; C1.eye[2] += (tgt[2] - C1.eye[2]) * qh; C1.eye[1] += (tgt[1] - C1.eye[1]) * qv;
+  C1.p = clamp(C1.p, -1.45, 1.45);
+  // balanceo al correr: sube y baja con cada paso (2 por ciclo), se mece de lado a lado y se inclina apenas hacia el pie que apoya.
+  // Va sincronizado con la fase de pasos de la animación y crece con la velocidad; al aterrizar, un pequeño hundimiento con rebote.
+  const sp = Math.hypot(p.vx, p.vz), onG = PS.s === 'ground';
+  C1.bob = (C1.bob || 0) + ((onG ? clamp(sp / RUN, 0, 1) * (p.crouch ? .5 : 1) : 0) - (C1.bob || 0)) * (1 - Math.exp(-dt * 6));
+  // salto: al despegar, un pequeño impulso hacia arriba; en el aire la mirada acompaña la trayectoria;
+  // al tocar el piso, hundimiento proporcional a la velocidad de caída (corriendo o parado)
+  const air = PS.s === 'air', wasAir = C1.lastS === 'air';
+  if (air && !wasAir && PS.jumped) C1.dv = (C1.dv || 0) + .45;
+  if (air) C1.fallV = p.vy;
+  if (!air && wasAir) C1.dv = (C1.dv || 0) - clamp(.35 + Math.max(0, -(C1.fallV || 0)) * .11, .35, 1.8) * (PS.s === 'roll' ? .6 : 1);
+  C1.lastS = PS.s;
+  C1.air = (C1.air || 0) + ((air ? clamp(p.vy * .012, -.05, .04) : 0) - (C1.air || 0)) * (1 - Math.exp(-dt * 7));   // sube: mira apenas arriba · cae: apenas abajo
+  C1.dv = (C1.dv || 0) + (-(C1.dip || 0) * 160 - (C1.dv || 0) * 18) * dt; C1.dip = (C1.dip || 0) + C1.dv * dt;   // resorte amortiguado
+  const ph = AS.ph * 2 * Math.PI, bw = C1.bob;
+  const vert = (Math.cos(2 * ph) * .5 - .5) * .055 * bw + C1.dip, lat = Math.sin(ph) * .028 * bw, roll = Math.sin(ph) * .011 * bw, nod = (Math.cos(2 * ph) * .5 - .5) * .009 * bw + C1.dip * .15 + C1.air;
+  const pt = clamp(C1.p + nod, -1.5, 1.5), cp = Math.cos(pt), F = [-Math.sin(CAM.yaw) * cp, Math.sin(pt), -Math.cos(CAM.yaw) * cp], B = basis([-F[0], -F[1], -F[2]]);
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+  const R = B.R.map((v, i) => v * cr + B.U[i] * sr), U = B.U.map((v, i) => v * cr - B.R[i] * sr);
+  const eye = [C1.eye[0] + R[0] * lat, C1.eye[1] + vert, C1.eye[2] + R[2] * lat];
+  const asp = bufW / bufH, ty = Math.tan(C1.fov / 2);
+  VP = mmul(perspM(ty, asp, .05, 215), viewM(eye, R, U, B.F));
+  CAMS.R = R; CAMS.U = U; CAMS.tan = [ty * asp, ty];
+  CAMS.F = B.F; CAMS.eye = eye; CAMS.persp = true;
+  CAM.tx = p.x; CAM.tz = p.z;
+}
+// ruido suave para el movimiento de las cámaras (suma de senos lentos, entre -1 y 1)
+const drift = (t, k) => (Math.sin(t * (.31 + k * .047) + k * 1.7) * .55 + Math.sin(t * (.53 + k * .031) + k * 4.1) * .3 + Math.sin(t * (.97 + k * .019) + k * 2.3) * .15);
+// resorte amortiguado (inercia de un aparato que vuela): o[k] persigue a "to" con algo de retraso y un leve rebote
+function spr(o, k, to, K, C, dt, ang) {
+  if (o[k] === undefined) { o[k] = to; o[k + 'v'] = 0 }
+  const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n;
+  for (let i = 0; i < n; i++) { const d = ang ? angD(to, o[k]) : to - o[k]; o[k + 'v'] += (K * d - C * o[k + 'v']) * h; o[k] += o[k + 'v'] * h }
+  return o[k]
+}
 function cam3(dt) {
   const p = PL, sp = Math.hypot(p.vx, p.vz);
   const tg = [p.x, p.y + 1.6, p.z];
@@ -444,27 +537,48 @@ function cam3(dt) {
   }
   const want = (4.8 + sp * .12) * C3.z; C3.d += (want - C3.d) * (1 - Math.exp(-dt * 3));
   C3.tp = clamp(C3.tp, -.12, 1.15);
-  const cp = Math.cos(C3.tp), e = [Math.sin(CAM.yaw) * cp, Math.sin(C3.tp), Math.cos(CAM.yaw) * cp];
+  // el dron no gira al instante: persigue el ángulo pedido con inercia (se pasa un poquito y vuelve)
+  if (C3.t && C3.fresh !== C3.t) { C3.fresh = C3.t; delete C3.ay; delete C3.ap; delete C3.ex }
+  const ay = spr(C3, 'ay', CAM.yaw, 16, 6, dt, true), ap = spr(C3, 'ap', C3.tp, 16, 6.5, dt);
+  const cp = Math.cos(ap), e = [Math.sin(ay) * cp, Math.sin(ap), Math.cos(ay) * cp];
   // si algo tapa al jugador, la cámara se acerca (como el viejo con los techos)
   let dd = C3.d;
   const inside = (x, y, z) => { for (const o of OB) if (x > o.x0 - .2 && x < o.x1 + .2 && z > o.z0 - .2 && z < o.z1 + .2 && y > o.y0 - .2 && y < o.y1 + .2) return true; return false };
   for (let i = 0; i < 30 && dd > 1.2; i++) { let hit = false; for (let k = 1; k <= 6; k++) { const f = dd * k / 6; if (inside(C3.t[0] + e[0] * f, C3.t[1] + e[1] * f, C3.t[2] + e[2] * f)) { hit = true; break } } if (!hit) break; dd -= .3 }
   C3.dd = C3.dd === undefined ? dd : dd < C3.dd ? dd : C3.dd + (dd - C3.dd) * (1 - Math.exp(-dt * 3));   // se acerca al instante, se aleja suave
-  const eye = [C3.t[0] + e[0] * C3.dd, C3.t[1] + e[1] * C3.dd, C3.t[2] + e[2] * C3.dd]; if (eye[1] < .5) eye[1] = .5;
-  const look = [C3.t[0] - e[0] * 2, C3.t[1] - .45, C3.t[2] - e[2] * 2], f = norm([look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]]), B = basis([-f[0], -f[1], -f[2]]);
+  const want3 = [C3.t[0] + e[0] * C3.dd, C3.t[1] + e[1] * C3.dd, C3.t[2] + e[2] * C3.dd];
+  // posición con inercia: el dron acelera, frena y se pasa apenas; de esa aceleración salen la inclinación y el ladeo
+  if (!C3.ex) { C3.ex = want3.slice(); C3.ev = [0, 0, 0]; C3.ea = [0, 0, 0] }
+  { const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, prev = C3.ev.slice();
+    for (let j = 0; j < n; j++) for (let i = 0; i < 3; i++) { C3.ev[i] += (26 * (want3[i] - C3.ex[i]) - 8.5 * C3.ev[i]) * h; C3.ex[i] += C3.ev[i] * h }
+    for (let i = 0; i < 3; i++) C3.ea[i] += ((C3.ev[i] - prev[i]) / Math.max(dt, 1e-3) - C3.ea[i]) * (1 - Math.exp(-dt * 6)) }
+  const eye = C3.ex.slice(); if (eye[1] < .5) eye[1] = .5;
+  // dron: flota en el lugar (sube, baja y deriva), se ladea al girar y al acelerar de costado, cabecea al acelerar
+  const T = SIMT, hx = drift(T, 1) * .26, hy = drift(T, 2) * .2;
+  const yr = (C3.ayv || 0);
+  const look = [C3.t[0] - e[0] * 2, C3.t[1] - .45, C3.t[2] - e[2] * 2], f0 = norm([look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]]), B0 = basis([-f0[0], -f0[1], -f0[2]]);
+  const side = dot(C3.ea, B0.R), fwdA = C3.ea[0] * f0[0] + C3.ea[2] * f0[2];
+  const bank = clamp(-yr * .06 - side * .012, -.2, .2), nose = clamp(fwdA * .006, -.08, .08);
+  for (let i = 0; i < 3; i++) eye[i] += B0.R[i] * hx + (i === 1 ? hy : 0);
+  const f = norm([look[0] - eye[0], look[1] - nose * C3.dd - eye[1], look[2] - eye[2]]), B = basis([-f[0], -f[1], -f[2]]);
+  const roll = drift(T, 3) * .045 + bank, cr = Math.cos(roll), sr = Math.sin(roll);
+  const DR = B.R.map((v, i) => v * cr + B.U[i] * sr), DU = B.U.map((v, i) => v * cr - B.R[i] * sr);
   const fv = C3.fov + sp * .008, asp = bufW / bufH, ty = Math.tan(fv / 2);
-  VP = mmul(perspM(ty, asp, .3, 215), viewM(eye, B.R, B.U, B.F));
+  VP = mmul(perspM(ty, asp, .3, 215), viewM(eye, DR, DU, B.F));
+  CAMS.R = DR; CAMS.U = DU; CAMS.tan = [ty * asp, ty];
   CAMS.F = B.F; CAMS.eye = eye; CAMS.persp = true;
   CAM.tx = p.x; CAM.tz = p.z;
 }
 
 // ---------------------------------------------------------------- cámara de arriba (ortográfica, igual que el viejo) · V cambia de vista
+const HELI = {};
 function updCam(dt) {
   const k = keys;
   if (k.KeyQ) { CAM.yaw += dt * 1.4; C3.dragT = 1.5 }
   if (k.KeyZ) { CAM.yaw -= dt * 1.4; C3.dragT = 1.5 }
   if (!dragging) { CAM.yaw += CAM.yawV * dt; CAM.yawV *= Math.exp(-dt * 4) }
   if (CAM.mode === 3) return cam3(dt);
+  if (CAM.mode === 1) return camFP(dt);
   // sigue al jugador con un poco de adelanto hacia donde camina
   const la = .35, q = 1 - Math.exp(-dt * 6);
   CAM.lx += (clamp(PL.vx, -20, 20) * la - CAM.lx) * (1 - Math.exp(-dt * 2));
@@ -473,10 +587,20 @@ function updCam(dt) {
   CAM.ty += (Math.max(0, PL.y) - CAM.ty) * (1 - Math.exp(-dt * 4));
   CAM.pitch = clamp(CAM.pitch, .175, 1.32);
   CAM.vh = clamp(CAM.vh, 6, 95);   // límites de zoom del viejo
-  const asp = bufW / bufH, vh = asp >= 1 ? CAM.vh : Math.min(CAM.vh / asp, CAM.vh * 1.9);
-  const e = [Math.sin(CAM.yaw) * Math.cos(CAM.pitch), Math.sin(CAM.pitch), Math.cos(CAM.yaw) * Math.cos(CAM.pitch)];
-  const F = [-e[0], -e[1], -e[2]], R = norm(cross(F, [0, 1, 0])), Up = cross(R, F);
-  const eye = [CAM.tx + e[0] * CDIST, CAM.ty + e[1] * CDIST, CAM.tz + e[2] * CDIST];
+  // helicóptero: todo con inercia pesada (rumbo, inclinación, altura/zoom y posición); se pasa un poco y se acomoda
+  const H = HELI, hy0 = spr(H, 'y', CAM.yaw, 4.5, 2.9, dt, true), hp0 = spr(H, 'p', CAM.pitch, 5, 3.2, dt), hv = spr(H, 'v', CAM.vh, 6, 4, dt);
+  const pvx = H.xv || 0, pvz = H.zv || 0, hx0 = spr(H, 'x', CAM.tx, 5.5, 3.4, dt), hz0 = spr(H, 'z', CAM.tz, 5.5, 3.4, dt);
+  const axw = ((H.xv - pvx) / Math.max(dt, 1e-3)), azw = ((H.zv - pvz) / Math.max(dt, 1e-3));
+  H.ax = (H.ax || 0) + (axw - (H.ax || 0)) * (1 - Math.exp(-dt * 4)); H.az = (H.az || 0) + (azw - (H.az || 0)) * (1 - Math.exp(-dt * 4));
+  const asp = bufW / bufH, vh = asp >= 1 ? hv : Math.min(hv / asp, hv * 1.9);
+  // vuelo estacionario: deriva lenta del encuadre y balanceo de rumbo, inclinación y horizonte
+  const T = SIMT, yw = hy0 + drift(T * .7, 4) * .05, pw = hp0 + drift(T * .7, 5) * .035;
+  const e = [Math.sin(yw) * Math.cos(pw), Math.sin(pw), Math.cos(yw) * Math.cos(pw)];
+  const F = [-e[0], -e[1], -e[2]], R0 = norm(cross(F, [0, 1, 0])), U0 = cross(R0, F);
+  const roll = drift(T * .6, 6) * .04 + clamp(-(H.yv || 0) * .09 - (H.ax * R0[0] + H.az * R0[2]) * .01, -.16, .16), cr = Math.cos(roll), sr = Math.sin(roll);
+  const R = R0.map((v, i) => v * cr + U0[i] * sr), Up = U0.map((v, i) => v * cr - R0[i] * sr);
+  const ox = drift(T * .5, 7) * vh * .05, oy = drift(T * .5, 8) * vh * .04;
+  const eye = [hx0 + e[0] * CDIST + R[0] * ox + Up[0] * oy, CAM.ty + e[1] * CDIST + R[1] * ox + Up[1] * oy, hz0 + e[2] * CDIST + R[2] * ox + Up[2] * oy];
   const hh = vh / 2, hw = hh * asp;
   VP = mmul(orthoM(-hw, hw, -hh, hh, CDIST - 160, CDIST + 260), viewM(eye, R, Up, F));
   CAMS.F = F; CAMS.hw = hw; CAMS.hh = hh; CAMS.eye = eye; CAMS.persp = false;
@@ -600,6 +724,10 @@ function readInput() {
   return { dx: l ? dx / l : 0, dz: l ? dz / l : 0, l: Math.min(1, l), mz, jump, crouch: !!(k.ShiftLeft || k.ShiftRight), joy: JOY.id !== null && jm > .15 ? clamp(jm * 1.4, .45, 1) : 1 };
 }
 function updPlayer(dt) {
+  updPlayerCore(dt);
+  if (CAM.mode === 1 && PS.s !== 'climb' && PS.s !== 'roll') PL.yaw = CAM.yaw + Math.PI;   // primera persona: el cuerpo mira hacia donde mirás
+}
+function updPlayerCore(dt) {
   const p = PL, I = readInput();
   p.fwd = Math.max(0, -I.mz); PS.t += dt;
   if (PS.s === 'climb') {   // trepando: sube y avanza parejo, como el movimiento de raíz original de ClimbUp_1m
@@ -665,6 +793,280 @@ function updPlayer(dt) {
   p.x = clamp(p.x, -HALF + 1, HALF - 1); p.z = clamp(p.z, -HALF + 1, HALF - 1);
 }
 
+// =====================================================================
+//  DÍA / NOCHE Y CLIMA (portado de viejoindex.html)
+//  24 min de juego = 24 h (1 h por minuto). Paletas de Pesca. Cielo con sol, luna, estrellas y nubes.
+//  Clima: soleado, nublado frío, nublado lluvioso y tormenta eléctrica (lluvia 3D, relámpagos y truenos).
+// =====================================================================
+let SIMT = 0;
+const H2 = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+const PALS = [
+  { sun: H2('#fff1c4'), sunI: 1.75, amb: H2('#bcd6e6'), ambI: 1.85, n: 0 },
+  { sun: H2('#ffb36b'), sunI: 1.6, amb: H2('#b38fac'), ambI: 1.6, n: .35 },
+  { sun: H2('#cfdcff'), sunI: .7, amb: H2('#3b5583'), ambI: 1.4, n: 1 }];
+const SR = 5.9, SS = 20.3;   // amanecer y atardecer de verano en Mar del Plata
+const CLOCK = { h0: 0, h: 12 }; let GTIME = 0;
+const SET = { wx: 'sol', rt: false, wsnd: true, spd: 1 };
+try { Object.assign(SET, JSON.parse(localStorage.getItem('zd_set') || '{}')) } catch (e) { }
+function saveSet() { try { localStorage.setItem('zd_set', JSON.stringify(SET)) } catch (e) { } }
+let MDP = { t: -1e9, h: 10 };   // hora de Mar del Plata (misma zona que Buenos Aires), cacheada 1 s
+function mdpHour() { const now = Date.now(); if (now - MDP.t > 1000) { MDP.t = now; try { const p = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()); MDP.h = (+p.find(x => x.type === 'hour').value % 24) + (+p.find(x => x.type === 'minute').value) / 60 } catch (e) { } } return MDP.h }
+CLOCK.h0 = mdpHour(); if (!SET.rt && typeof SET.hour === 'number') CLOCK.h0 = SET.hour;   // hora guardada por el jugador, si no usa la real
+let NIGHT = 0, SUNSTEP = -1;
+const mix3 = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
+function updDayNight(dt) {
+  GTIME += dt * (+SET.spd || 0);
+  const h = CLOCK.h = SET.rt ? mdpHour() : (((CLOCK.h0 + GTIME / 60) % 24) + 24) % 24;
+  let a = 0, b = 0, f = 0;
+  if (h < SR - .5 || h > SS + .7) a = b = 2;
+  else if (h < SR + .8) { const u = (h - SR + .5) / 1.3; if (u < .5) { a = 2; b = 1; f = u * 2 } else { a = 1; b = 0; f = (u - .5) * 2 } }
+  else if (h < SS - 1) a = b = 0;
+  else { const u = (h - SS + 1) / 1.7; if (u < .6) { a = 0; b = 1; f = u / .6 } else { a = 1; b = 2; f = (u - .6) / .4 } }
+  f = f * f * (3 - 2 * f); const A = PALS[a], B = PALS[b], L = (k) => A[k] + (B[k] - A[k]) * f;
+  NIGHT = L('n'); SUNC = mix3(A.sun, B.sun, f).map(v => v * L('sunI') / Math.PI * EXPO); AMB = mix3(A.amb, B.amb, f).map(v => v * L('ambI') / Math.PI * EXPO);
+  wxStep(dt); wxLight();
+  // sol: sale por el este (+x) y se pone al oeste; de noche, luz de luna fija. Se mueve en pasos de 20 min de juego
+  const step = Math.floor(h * 3); if (step !== SUNSTEP) {
+    SUNSTEP = step; const hs = step / 3, u = clamp((hs - SR) / (SS - SR), 0, 1), day = hs > SR - .3 && hs < SS + .3;
+    SUN = day ? norm([Math.cos(Math.PI * u) * .85, .22 + Math.sin(Math.PI * u) * .75, -.42]) : norm([-.35, .78, -.52]);
+  }
+  updSky(); SKY = SKYC.hor;
+  const hh = Math.floor(h), mm = Math.floor((h - hh) * 60), t = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  if ($('clk').textContent !== t) { $('clk').textContent = t; $('shl').textContent = t; if (document.activeElement !== $('shour')) $('shour').value = h }
+}
+
+// ---- cielo (perspectiva): degradé en bandas, sol, luna, estrellas titilando y nubes pixeladas
+const SKYC = { top: [.3, .52, .8], hor: [.68, .8, .9], sun: [0, 1, 0], moon: [0, -1, 0] };
+function updSky() {
+  const h = CLOCK.h, arc = t => norm([Math.cos(Math.PI * t), Math.sin(Math.PI * t) * .95, -.38 * Math.sin(Math.PI * t) - .05]);
+  SKYC.sun = arc((h - SR) / (SS - SR)); const nl = 24 - SS + SR; SKYC.moon = arc((((h - SS) % 24) + 24) % 24 / nl);
+  const n = NIGHT, dusk = clamp(1 - Math.abs(SUN[1]) * 4, 0, 1) * (1 - n * .6), L = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  SKYC.top = L(L([.3, .52, .82], [.34, .34, .6], dusk), [.02, .035, .09], n); SKYC.hor = L(L([.7, .83, .92], [.98, .62, .4], dusk), [.08, .1, .2], n);
+  { const g = [.56, .6, .66].map(v => v * (1 - n * .85) * (1 - WX.st * .45)); SKYC.top = L(SKYC.top, g, WX.cl * .85); SKYC.hor = L(SKYC.hor, g.map(v => v * 1.12), WX.cl * .8); if (WX.fl > 0) { SKYC.top = SKYC.top.map(v => v + WX.fl * .5); SKYC.hor = SKYC.hor.map(v => v + WX.fl * .5) } }
+}
+const VS_SKY = `#version 300 es
+in vec3 aP; out vec2 vU; void main(){ vU = aP.xy * .5 + .5; gl_Position = vec4(aP.xy, 0., 1.); }`;
+const FS_SKY = `#version 300 es
+precision highp float;
+uniform vec3 uR,uU,uF,uSun,uMoon,uTop,uHor;uniform vec2 uTan;uniform float uT,uNight,uCld;in vec2 vU;out vec4 oC;
+float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
+void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);
+ float h=max(d.y,0.),hb=floor(pow(h,.45)*8.)/8.;vec3 c=mix(uHor,uTop,hb);
+ float sv=smoothstep(-.06,.04,uSun.y)*(1.-uCld*.95),sd=dot(d,uSun);c=mix(c,mix(uHor,vec3(1.,.82,.55),.6),step(.985,sd)*.4*sv);c=mix(c,mix(vec3(1.,.55,.3),vec3(1.,.96,.8),smoothstep(0.,.25,uSun.y)),step(.9975,sd)*sv);
+ float mv=smoothstep(-.06,.04,uMoon.y)*(1.-uCld*.9);float md=dot(d,uMoon);c=mix(c,vec3(.92,.93,1.),step(.9985,md)*mv);c=mix(c,c+vec3(.08,.1,.16),step(.993,md)*step(md,.9985)*mv*uNight);
+ if(uNight>.05&&d.y>0.){vec2 sp=floor(d.xz/(d.y+.25)*110.);float st=step(.9965,h2(sp));c+=st*uNight*(1.-uCld)*.85*(.6+.4*sin(uT*3.+h2(sp+3.)*40.))*step(.04,d.y);}
+ if(d.y>.015){vec2 p=d.xz/(d.y+.05)*2.2+vec2(uT*.015,uT*.006)*(1.+uCld*2.);float n=vn(p)*.62+vn(p*2.7+7.)*.38;float ct=mix(.6,.18,uCld),cl=step(ct,n),sh=step(ct,n)-step(ct+.08+uCld*.12,n);
+  vec3 cc=mix(mix(uHor,vec3(1.),.55*(1.-uCld*.75)),uHor*.55,uNight*.7);cc=mix(cc,cc*.78,sh);c=mix(c,cc,cl*smoothstep(.015,.12,d.y));}
+ if(d.y<0.)c=uHor;
+ oC=vec4(c,1.);}`;
+const PSKY = mkProg(VS_SKY, FS_SKY);
+const SKYVAO = (() => { const v = gl.createVertexArray(); gl.bindVertexArray(v); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); return v })();
+function drawSky() {
+  const u = PSKY.u; gl.useProgram(PSKY.p); gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
+  gl.uniform3fv(u.uR, CAMS.R); gl.uniform3fv(u.uU, CAMS.U); gl.uniform3fv(u.uF, CAMS.F); gl.uniform3fv(u.uSun, SKYC.sun); gl.uniform3fv(u.uMoon, SKYC.moon);
+  gl.uniform3fv(u.uTop, SKYC.top); gl.uniform3fv(u.uHor, SKYC.hor); gl.uniform2f(u.uTan, CAMS.tan[0], CAMS.tan[1]); gl.uniform1f(u.uT, SIMT % 2000); gl.uniform1f(u.uNight, NIGHT); gl.uniform1f(u.uCld, WX.cl);
+  gl.bindVertexArray(SKYVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
+  gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+}
+
+// ---- CLIMA: soleado, nublado frío, nublado lluvioso y tormenta eléctrica
+const WXT = { sol: { cl: 0, rn: 0, st: 0, co: 0 }, nub: { cl: .8, rn: 0, st: 0, co: 1 }, llu: { cl: .9, rn: .45, st: 0, co: .6 }, tor: { cl: 1, rn: 1, st: 1, co: .5 } };
+const WX = { cl: 0, rn: 0, st: 0, co: 0, fl: 0, flT: 3, pq: [], ok: 0 }, WXA = { g: null, brown: null };
+let AUDIO_CTX = null;
+function wxKind() { return WXT[SET.wx] ? SET.wx : 'sol' }
+function wxStep(dt) {
+  const T = WXT[wxKind()], k = 1 - Math.exp(-dt / 2.5);
+  if (!WX.ok) { WX.ok = 1; Object.assign(WX, T) } else for (const n of ['cl', 'rn', 'st', 'co']) WX[n] += (T[n] - WX[n]) * k;
+  WX.fl = Math.max(0, WX.fl - dt * 3.2);
+  for (const q of WX.pq) { q.t -= dt; if (q.t <= 0) WX.fl = Math.max(WX.fl, q.v) } WX.pq = WX.pq.filter(q => q.t > 0);
+  if (WX.st > .5) { WX.flT -= dt; if (WX.flT <= 0) { WX.flT = (4 + Math.random() * 12) / WX.st; wxBolt() } }
+  if (WXA.g && AUDIO_CTX) { const v = SET.wsnd !== false && !document.hidden ? WX.rn * .07 : 0; WXA.g.gain.setTargetAtTime(v, AUDIO_CTX.currentTime, .4) }
+}
+function wxBolt() {   // relámpago: 1 a 3 destellos y el trueno llega un rato después según la distancia
+  const near = Math.random(), n = 1 + Math.floor(Math.random() * 3); let t = 0;
+  for (let i = 0; i < n; i++) { WX.pq.push({ t, v: (.55 + Math.random() * .45) * (1.2 - near * .5) }); t += .07 + Math.random() * .16 }
+  wxThunder(.25 + near * 2.6)
+}
+function wxLight() {
+  const c = WX.cl, s = WX.st, co = WX.co, fl = WX.fl, lum = v => v[0] * .3 + v[1] * .59 + v[2] * .11;
+  const tint = [1 - co * .08, 1 - co * .02, 1 + co * .08], sm = 1 - c * .78;
+  SUNC = SUNC.map((v, i) => v * sm * tint[i]);
+  const al = lum(AMB), gray = [al * .93, al * .98, al * 1.06], am = 1 + c * .22 - s * .38 - WX.rn * .08;
+  AMB = AMB.map((v, i) => (v + (gray[i] - v) * c * .7) * am * tint[i] + fl * 1.1);
+  NIGHT = Math.max(NIGHT, s * .35 + WX.rn * .08);
+}
+function wxAudioInit() {   // el navegador solo deja sonar audio después de tocar o apretar algo
+  try {
+    AUDIO_CTX = AUDIO_CTX || new AudioContext(); const a = AUDIO_CTX; if (a.state === 'suspended') a.resume(); if (WXA.g) return;
+    const mk = (sec, brown) => { const b = a.createBuffer(1, a.sampleRate * sec, a.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; if (brown) { l = (l + .02 * w) / 1.02; d[i] = l * 3.5 } else d[i] = w } return b };
+    WXA.brown = mk(6, 1);
+    const src = a.createBufferSource(); src.buffer = mk(2, 0); src.loop = true;
+    const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 800; const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5500;
+    WXA.g = a.createGain(); WXA.g.gain.value = 0; src.connect(hp); hp.connect(lp); lp.connect(WXA.g); WXA.g.connect(a.destination); src.start()
+  } catch (e) { }
+}
+function wxThunder(dist) {
+  const a = AUDIO_CTX; if (!a || !WXA.brown || SET.wsnd === false || document.hidden) return;
+  try {
+    const t = a.currentTime + dist, d = 2.5 + Math.random() * 2.5, v = .55 * (1.15 - dist * .25);
+    const src = a.createBufferSource(); src.buffer = WXA.brown; const lp = a.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(Math.max(160, 1100 - dist * 350), t); lp.frequency.exponentialRampToValueAtTime(90, t + d);
+    const g = a.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .05); g.gain.linearRampToValueAtTime(v * .55, t + .35); g.gain.linearRampToValueAtTime(v * .85, t + .6); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    src.connect(lp); lp.connect(g); g.connect(a.destination); src.start(t, Math.random() * 1.5); src.stop(t + d + .1)
+  } catch (e) { }
+}
+
+// ---- LLUVIA 3D: gotas en el mundo, 1 draw instanciado por mosaicos de 24 m alrededor de la cámara (+ salpicaduras en el piso)
+const RAIN = { p: null, vao: null, ib: null, tile: 24, per: 320, H: 30, inst: new Float32Array(2 * 400) };
+const RAIN_VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec4 aD;layout(location=1) in vec2 aO;uniform mat4 uVP;uniform float uT,uN,uTile,uH,uLen,uMode;uniform vec2 uW;out float vA;
+void main(){float r=aD.w,e=float(gl_VertexID&1);vA=0.;gl_PointSize=1.;
+ if(uMode<.5){if(r>uN){gl_Position=vec4(2.,2.,2.,1.);return;}
+  float sp=.85+.3*fract(r*37.1),y=uH-mod(aD.z*uH+uT*22.*sp,uH),yy=y+e*uLen;
+  vec3 p=vec3(aO.x+aD.x*uTile+uW.x*yy,yy,aO.y+aD.y*uTile+uW.y*yy);vA=(.45+.35*fract(r*13.7))*(1.-.5*e);gl_Position=uVP*vec4(p,1.);}
+ else{float ph=fract(aD.z*7.3+uT*1.7*(.8+.4*fract(r*5.1)));if(e>.5||r>uN*.7||ph>.1){gl_Position=vec4(2.,2.,2.,1.);return;}
+  vA=.8*(1.-ph*10.);gl_Position=uVP*vec4(aO.x+aD.x*uTile,.04,aO.y+aD.y*uTile,1.);}}`;
+const RAIN_FS = `#version 300 es
+precision highp float;
+uniform vec3 uC;in float vA;out vec4 oC;void main(){if(vA<.01)discard;oC=vec4(uC,vA);}`;
+function rainInit() {
+  RAIN.p = mkProg(RAIN_VS, RAIN_FS); const n = RAIN.per, d = new Float32Array(n * 8);
+  for (let i = 0; i < n; i++) { const a = [Math.random(), Math.random(), Math.random(), Math.random()]; d.set(a, i * 8); d.set(a, i * 8 + 4) }
+  RAIN.vao = gl.createVertexArray(); gl.bindVertexArray(RAIN.vao);
+  const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0);
+  RAIN.ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, RAIN.ib); gl.bufferData(gl.ARRAY_BUFFER, RAIN.inst.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 8, 0); gl.vertexAttribDivisor(1, 1);
+  gl.bindVertexArray(null)
+}
+function drawRain() {
+  if (WX.rn < .02) return; if (!RAIN.p) rainInit();
+  const T = RAIN.tile, view = CAMS.persp ? 40 : Math.max(CAMS.hw, CAMS.hh / Math.sin(CAM.pitch)), R = view + (CAMS.persp ? 0 : Math.min(60, RAIN.H / Math.tan(Math.max(CAM.pitch, .3)))) + T;
+  const nx = Math.min(20, Math.ceil(2 * R / T) + 1), x0 = Math.floor(CAM.tx / T) - (nx >> 1), z0 = Math.floor(CAM.tz / T) - (nx >> 1); let k = 0;
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nx; j++) { RAIN.inst[k++] = (x0 + i) * T; RAIN.inst[k++] = (z0 + j) * T }
+  const p = RAIN.p, u = p.u, li = clamp((AMB[0] * .3 + AMB[1] * .59 + AMB[2] * .11) * 1.25, .2, 1.1);
+  gl.useProgram(p.p); gl.bindVertexArray(RAIN.vao); gl.bindBuffer(gl.ARRAY_BUFFER, RAIN.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, RAIN.inst, 0, k);
+  gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1f(u.uT, SIMT % 600); gl.uniform1f(u.uN, WX.rn * clamp(70 / view, .3, 1)); gl.uniform1f(u.uTile, T); gl.uniform1f(u.uH, RAIN.H); gl.uniform1f(u.uLen, .9); gl.uniform2f(u.uW, .12, .05); gl.uniform3f(u.uC, .66 * li, .72 * li, .82 * li);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
+  gl.uniform1f(u.uMode, 0); gl.drawArraysInstanced(gl.LINES, 0, RAIN.per * 2, k / 2);
+  gl.uniform1f(u.uMode, 1); gl.drawArraysInstanced(gl.POINTS, 0, RAIN.per * 2, k / 2);
+  gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.bindVertexArray(null)
+}
+
+// ---- panel "Hora y clima"
+function toggleWx() { const p = $('wpanel'); p.hidden = !p.hidden; if (!p.hidden) { $('apanel').hidden = true; if (LOCK()) document.exitPointerLock() } }
+function wxUI() { $('swx').value = wxKind(); $('srt').checked = !!SET.rt; $('shour').disabled = !!SET.rt; $('sspd').disabled = !!SET.rt; $('sspd').value = String(SET.spd); $('swsnd').checked = SET.wsnd !== false }
+{
+  $('wbtn').onclick = e => { e.stopPropagation(); toggleWx() };
+  $('wpanel').addEventListener('keydown', e => e.stopPropagation());
+  $('wpanel').addEventListener('pointerdown', e => e.stopPropagation());
+  $('swx').onchange = e => { SET.wx = e.target.value; saveSet() };
+  $('shour').oninput = e => { CLOCK.h0 = +e.target.value; GTIME = 0; SET.hour = CLOCK.h0; saveSet() };
+  $('srt').onchange = e => { SET.rt = e.target.checked; if (!SET.rt) { CLOCK.h0 = CLOCK.h; GTIME = 0 } saveSet(); wxUI() };
+  $('sspd').onchange = e => { CLOCK.h0 = CLOCK.h; GTIME = 0; SET.spd = +e.target.value; saveSet() };
+  $('swsnd').onchange = e => { SET.wsnd = e.target.checked; saveSet(); if (SET.wsnd) wxAudioInit() };
+  const g = () => { wxAudioInit(); removeEventListener('pointerdown', g, true); removeEventListener('keydown', g, true) };
+  addEventListener('pointerdown', g, true); addEventListener('keydown', g, true);
+  addEventListener('beforeunload', () => { if (!SET.rt) { SET.hour = CLOCK.h; saveSet() } });
+  wxUI();
+}
+
+// =====================================================================
+//  SONIDO procedural (Web Audio, sin archivos): pasos sincronizados con la animación, salto, aterrizaje
+//  según la altura, voltereta, trepar, viento según la velocidad y el clima, y ambiente que cambia con la hora
+//  (pájaros de día, grillos de noche, se apagan con la lluvia). M: silenciar / activar.
+// =====================================================================
+const SND = { ok: false, m: null, wind: null, windF: null, noise: null, lastS: 'ground', lastPh: 0, foot: 0, fallV: 0, birdT: 2, crT: 0, on: true };
+try { const v = JSON.parse(localStorage.getItem('zd_snd') || 'true'); SND.on = v !== false } catch (e) { }
+function sndInit() {
+  if (SND.ok || !AUDIO_CTX) return; const a = AUDIO_CTX;
+  try {
+    SND.m = a.createGain(); SND.m.gain.value = SND.on ? .9 : 0; SND.m.connect(a.destination);
+    SND.pb = a.createGain(); SND.pb.connect(SND.m);   // bus de los sonidos del personaje: baja con la distancia a la cámara
+    const b = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; SND.noise = b;
+    const src = a.createBufferSource(); src.buffer = b; src.loop = true;
+    SND.windF = a.createBiquadFilter(); SND.windF.type = 'bandpass'; SND.windF.frequency.value = 400; SND.windF.Q.value = .7;
+    SND.wind = a.createGain(); SND.wind.gain.value = 0; src.connect(SND.windF); SND.windF.connect(SND.wind); SND.wind.connect(SND.pb); src.start();
+    SND.ok = true;
+  } catch (e) { }
+}
+function sndToggle() { SND.on = !SND.on; try { localStorage.setItem('zd_snd', JSON.stringify(SND.on)) } catch (e) { } if (SND.m) SND.m.gain.setTargetAtTime(SND.on ? .9 : 0, AUDIO_CTX.currentTime, .05) }
+// ráfaga de ruido filtrado con envolvente (base de casi todos los efectos)
+function sNoise(t, dur, type, f0, f1, q, vol, pan = 0, att = .004) {
+  const a = AUDIO_CTX, s = a.createBufferSource(); s.buffer = SND.noise;
+  const f = a.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+  const g = a.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+  let out = g; if (a.createStereoPanner) { const p = a.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p }
+  s.connect(f); f.connect(g); out.connect(SND.pb); s.start(t, Math.random() * 1.5); s.stop(t + dur + .05);
+}
+function sTone(t, dur, type, f0, f1, vol) {
+  const a = AUDIO_CTX, o = a.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  const g = a.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .005); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+  o.connect(g); g.connect(SND.pb); o.start(t); o.stop(t + dur + .05);
+}
+// ---- efectos
+function sStep(vol, side, soft) {   // pisada: chasquido de suela + golpe grave; agachado más suave
+  const t = AUDIO_CTX.currentTime, r = Math.random();
+  sNoise(t, .06 + r * .03, 'bandpass', 650 + r * 350, 220, 1.1, vol * (soft ? .32 : .5), side * .18);   // suela: más grave
+  sTone(t, .09, 'sine', 70 + r * 15, 32, vol * (soft ? .3 : .6));   // golpe del talón
+  if (WX.rn > .2) sNoise(t + .01, .12, 'highpass', 2500, 1800, .5, vol * WX.rn * .35, side * .18);   // piso mojado: chapoteo
+}
+function sJump() { const t = AUDIO_CTX.currentTime; sNoise(t, .09, 'bandpass', 1200, 400, 1, .35); sNoise(t + .02, .35, 'bandpass', 600, 1800, .8, .12, 0, .1) }
+function sLand(v) {   // v: velocidad de caída (m/s)
+  const t = AUDIO_CTX.currentTime, k = clamp(v / 14, .15, 1);
+  sTone(t, .12 + k * .15, 'sine', 120, 38, .45 + k * .45); sNoise(t, .08 + k * .1, 'lowpass', 1800, 200, .7, .3 + k * .4);
+  sNoise(t + .03, .1, 'bandpass', 1400, 600, 1.2, .25 * k, -.15); sNoise(t + .06, .1, 'bandpass', 1300, 600, 1.2, .25 * k, .15);
+  if (WX.rn > .2) sNoise(t, .25, 'highpass', 2200, 1500, .5, .25 * WX.rn);
+}
+function sRoll() { const t = AUDIO_CTX.currentTime; sNoise(t, .55, 'bandpass', 700, 250, .8, .35, 0, .08); sTone(t + .25, .15, 'sine', 90, 40, .3); sNoise(t + .6, .1, 'bandpass', 1500, 600, 1.2, .3) }
+function sClimb() { const t = AUDIO_CTX.currentTime; sNoise(t, .12, 'bandpass', 1100, 500, 1, .35, -.2); sNoise(t + .28, .2, 'bandpass', 900, 300, .9, .3, .2, .03); sNoise(t + .55, .07, 'bandpass', 1600, 600, 1.2, .35) }
+function sBird() {   // trino: 2 a 5 silbidos cortos que suben y bajan, desde un costado al azar
+  const a = AUDIO_CTX, t0 = a.currentTime, n = 2 + Math.floor(Math.random() * 4), base = 2600 + Math.random() * 1800, pan = Math.random() * 1.6 - .8, v = .035 + Math.random() * .03;
+  for (let i = 0; i < n; i++) {
+    const t = t0 + i * (.09 + Math.random() * .06), o = a.createOscillator(), g = a.createGain(), p = a.createStereoPanner ? a.createStereoPanner() : null;
+    o.type = 'sine'; o.frequency.setValueAtTime(base * (.9 + Math.random() * .2), t); o.frequency.exponentialRampToValueAtTime(base * (Math.random() < .5 ? 1.35 : .75), t + .07);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0005, t + .08);
+    o.connect(g); if (p) { p.pan.value = pan; g.connect(p); p.connect(SND.m) } else g.connect(SND.m); o.start(t); o.stop(t + .1);
+  }
+}
+function sCricket() {   // grillo: tren de pulsos agudos
+  const a = AUDIO_CTX, t0 = a.currentTime, f = 4200 + Math.random() * 900, pan = Math.random() * 1.8 - .9, v = .02 + Math.random() * .015, n = 3 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < n; i++) {
+    const t = t0 + i * .045, o = a.createOscillator(), g = a.createGain(), p = a.createStereoPanner ? a.createStereoPanner() : null;
+    o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0005, t + .03);
+    o.connect(g); if (p) { p.pan.value = pan; g.connect(p); p.connect(SND.m) } else g.connect(SND.m); o.start(t); o.stop(t + .04);
+  }
+}
+// ---- por cuadro: detecta eventos del jugador y actualiza viento y ambiente
+function updSound(dt) {
+  if (!AUDIO_CTX || document.hidden) return; if (!SND.ok) sndInit(); if (!SND.ok || !SND.on) { SND.lastS = PS.s; return }
+  const s = PS.s, last = SND.lastS, sp = Math.hypot(PL.vx, PL.vz);
+  if (s === 'air') SND.fallV = Math.max(SND.fallV, -PL.vy);
+  if (s !== last) {
+    if (s === 'air' && PS.jumped) sJump();
+    if (last === 'air' && s !== 'air') sLand(SND.fallV);
+    if (s === 'roll') sRoll();
+    if (s === 'climb') sClimb();
+    if (s === 'air') SND.fallV = 0;
+  }
+  SND.lastS = s;
+  // distancia cámara → personaje: en primera persona se oye pleno; en tercera persona y desde arriba, más bajo cuanto más lejos
+  let cd = 0;
+  if (CAM.mode === 3) cd = Math.hypot(CAMS.eye[0] - PL.x, CAMS.eye[1] - PL.y - 1.2, CAMS.eye[2] - PL.z);
+  else if (CAM.mode === 0) cd = CAM.vh * 1.1;   // vista de arriba: la distancia "aparente" sale del zoom
+  const pg = CAM.mode === 1 ? 1 : clamp(.85 / (1 + cd / 2.6), .05, .6);
+  SND.pb.gain.setTargetAtTime(pg, AUDIO_CTX.currentTime, .15);
+  // pasos: dos por ciclo de la animación (fase 0 y 0,5), volumen según la velocidad
+  const ph = AS.ph - Math.floor(AS.ph), half = ph >= .5 ? 1 : 0;
+  if (s === 'ground' && sp > .4 && half !== SND.foot) sStep(clamp(.35 + sp / RUN * .65, .2, 1), half ? 1 : -1, PL.crouch);
+  SND.foot = half;
+  // viento: crece con la velocidad (sobre todo en el aire) y con el clima
+  const a = AUDIO_CTX, vel = Math.hypot(sp, PL.vy), u = clamp((vel - 7) / 9, 0, 1), sv = u * u * (3 - 2 * u);   // por debajo de ~7 m/s no se oye; aparece de a poco
+  const wv = sv * (s === 'air' ? .08 : .035) + WX.cl * .012 + WX.st * .025;   // sutil
+  SND.wv = SND.wv || 0; SND.wv += (wv - SND.wv) * (1 - Math.exp(-dt / (wv > SND.wv ? 1.6 : .5)));   // tarda en crecer, se apaga más rápido
+  SND.wind.gain.setTargetAtTime(SND.wv, a.currentTime, .1); SND.windF.frequency.setTargetAtTime(260 + vel * 30 + WX.st * 120, a.currentTime, .3);
+}
+
 // ---------------------------------------------------------------- dibujo
 function drawBox(pr, m, col, grid) {
   const u = pr.u; gl.bindVertexArray(BOX.vao); gl.uniformMatrix4fv(u.uM, false, m); gl.uniform1f(u.uSkin, 0);
@@ -683,8 +1085,10 @@ const IDM = mT(0, 0, 0);
 function drawWorld(pr) { const u = pr.u; gl.bindVertexArray(WORLD.vao); gl.uniformMatrix4fv(u.uM, false, IDM); gl.uniform1f(u.uSkin, 0); if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0) } gl.drawArrays(gl.TRIANGLES, 0, WORLD.n); gl.vertexAttrib3f(3, 1, 1, 1) }
 
 function frame(dt) {
+  SIMT += dt; updDayNight(dt);
   updPlayer(dt); updCam(dt);
   if (updAnim(dt)) boneMats();
+  updSound(dt);
   // (a) sombras dinámicas: solo actores (como el viejo)
   const shR = CAMS.persp ? 45 : Math.max(CAMS.hw, CAMS.hh / Math.sin(CAM.pitch)) * 1.2 + 8;   // igual que el viejo
   const L = lightVP(CAM.tx, CAM.tz, shR, SHD.size); LD_VP = L.VP; LD_N = L.n; LD_F = L.f; LD_TEX = L.tex;
@@ -697,6 +1101,7 @@ function frame(dt) {
   // (b) escena con luz toon + sombras
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, bufW, bufH);
   gl.clearColor(SKY[0], SKY[1], SKY[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (CAMS.persp) drawSky();
   const p = PLIT, u = p.u; gl.useProgram(p.p);
   gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uLD, false, LD_VP);
   gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uSunC, SUNC); gl.uniform3fv(u.uAmb, AMB); gl.uniform3fv(u.uF, CAMS.F); gl.uniform4f(u.uFog, 75, 205, CAMS.persp ? 1 : 0, 0); gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY);
@@ -704,15 +1109,27 @@ function frame(dt) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t); gl.uniform1i(u.uShD, 0);
   drawBox(p, GROUND, [.5, .5, .5], true);   // terreno plano gris 500 x 500 m
   drawWorld(p);   // escenario
-  drawHuman(p);
+  if (CAM.mode !== 1) drawHuman(p);   // en primera persona el cuerpo no se ve (su sombra sí)
+  drawRain();
 }
+// ---- letterbox fijo: franjas de cine (9,5 % arriba y abajo), activas por defecto · L las prende y apaga
 
 // ---------------------------------------------------------------- entrada: teclado
 addEventListener('keydown', e => {
   if (e.key === 'Alt') { e.preventDefault(); if (!e.repeat) toggleLock(); return }
   keys[e.code] = true;
-  if (e.code === 'KeyV' && !e.repeat) { CAM.mode = CAM.mode === 3 ? 0 : 3; CAM.yawV = 0; C3.t = null; if (CAM.mode === 3) { CAM.yaw = PL.yaw + Math.PI; C3.tp = .3 } else { CAM.pitch = DEFCAM.pitch; CAM.vh = DEFCAM.vh } }
+  if (e.code === 'KeyV' && !e.repeat) {   // V: tercera persona → primera persona → arriba → tercera persona
+    const next = CAM.mode === 3 ? 1 : CAM.mode === 1 ? 0 : 3; CAM.yawV = 0;
+    if (next === 3) { CAM.yaw = PL.yaw + Math.PI; C3.tp = .3; C3.t = null }
+    if (next === 1) { CAM.yaw = PL.yaw + Math.PI; C1.p = 0; C1.eye = null }
+    if (next === 0) { CAM.pitch = DEFCAM.pitch; CAM.vh = DEFCAM.vh; for (const k in HELI) delete HELI[k] }
+    CAM.mode = next; $('xh').hidden = next !== 1;   // puntero solo en primera persona
+  }
   if (e.code === 'KeyT' && !e.repeat) togglePanel();
+  if (e.code === 'KeyH' && !e.repeat) toggleWx();
+  if (e.code === 'KeyL' && !e.repeat) document.body.classList.toggle('nolb');   // L: franjas de cine on/off
+  if (e.code === 'KeyM' && !e.repeat) sndToggle();   // M: sonido on/off
+  if (e.code === 'KeyX' && !e.repeat) document.body.classList.toggle('nohud');   // X: mostrar / ocultar el HUD
   if (e.code === 'Space' && !e.repeat) JQ = true;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
 });
@@ -727,7 +1144,7 @@ document.addEventListener('mousemove', e => {
   if (!LOCK()) return;
   const mx = clamp(e.movementX, -200, 200), my = clamp(e.movementY, -200, 200);
   CAM.yaw -= mx * .0032; CAM.yawV = 0; C3.dragT = 1.5;
-  if (CAM.mode === 3) C3.tp += my * .0026; else CAM.pitch = clamp(CAM.pitch + my * .002, .175, 1.32);
+  if (CAM.mode === 3) C3.tp += my * .0026; else if (CAM.mode === 1) C1.p -= my * .0026; else CAM.pitch = clamp(CAM.pitch + my * .002, .175, 1.32);
 });
 const drag = new Map(); let dragging = false;
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -735,7 +1152,8 @@ document.addEventListener('mousedown', e => { if (e.button === 2 && (e.target ==
 document.addEventListener('mouseup', e => { if (e.button === 2) MJ.on = false }, true);
 cv.addEventListener('pointerdown', e => {
   if (LOCK()) return;
-  if (!$('apanel').hidden) { $('apanel').hidden = true; return }   // clic afuera cierra el panel
+  if (!$('apanel').hidden) { $('apanel').hidden = true; return }
+  if (!$('wpanel').hidden) { $('wpanel').hidden = true; return }   // clic afuera cierra el panel
   if (e.pointerType === 'mouse' && e.button === 2) return;   // clic derecho: salto
   if (e.pointerType === 'mouse' && !lockFailed) { reqLock(); return }
   if (e.pointerType === 'touch' && JOY.id === null && e.clientX < SW * .45 && e.clientY > SH * .25) {   // joystick en la mitad izquierda
@@ -749,7 +1167,7 @@ cv.addEventListener('pointermove', e => {
   const dx = e.clientX - o[0], dy = e.clientY - o[1]; o[0] = e.clientX; o[1] = e.clientY;
   const k = 4.2 / Math.max(SW, 600);   // misma sensibilidad que el viejo
   CAM.yaw -= dx * k; CAM.yawV = -dx * k / Math.max(1 / 120, lastDt) * .5; C3.dragT = 1.5;
-  if (CAM.mode === 3) C3.tp += dy * k * .45; else CAM.pitch = clamp(CAM.pitch + dy * k * .45, .175, 1.32);
+  if (CAM.mode === 3) C3.tp += dy * k * .45; else if (CAM.mode === 1) C1.p -= dy * k * .45; else CAM.pitch = clamp(CAM.pitch + dy * k * .45, .175, 1.32);
 });
 const endPtr = e => {
   if (e.pointerId === JOY.id) { JOY.id = null; JOY.x = JOY.y = 0; joyShow(false); return }
