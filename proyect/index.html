@@ -27,7 +27,6 @@
   #wpanel button:hover { background: #ffffff33 } #wpanel .sub { opacity: .6; font-size: 11px; margin: 0 }
   #xh { position: fixed; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; background: rgba(255,255,255,.42); box-shadow: 0 0 0 1px rgba(0,0,0,.12); pointer-events: none; z-index: 3 }
   body.nohud #hint, body.nohud #astat { display: none !important }
-  #compass { position: fixed; left: 50%; top: calc(9.5vh + 6px); transform: translateX(-50%); width: min(460px, 52vw); height: 34px; pointer-events: none; z-index: 2 }
   .lbx { position: fixed; left: 0; right: 0; height: 9.5vh; background: #000; pointer-events: none; z-index: 1 } #lbt { top: 0 } #lbb { bottom: 0 }
   body.nolb .lbx { display: none }
   #tv { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; z-index: 2; display: none }
@@ -35,7 +34,7 @@
 <body class="nohud">
 <canvas id="cv"></canvas>
 <canvas id="tv" width="120" height="68"></canvas>
-<div class="lbx" id="lbt"></div><div class="lbx" id="lbb"></div><canvas id="compass"></canvas>
+<div class="lbx" id="lbt"></div><div class="lbx" id="lbb"></div>
 <div id="jb" hidden><div id="jk"></div></div>
 <div id="jump">Saltar</div>
 <div id="astat"></div>
@@ -107,7 +106,7 @@ void main(){
 const FS_LIT = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vN; in vec3 vW; in vec3 vC; in vec2 vT;
-uniform sampler2D uTx; uniform float uTxOn; uniform vec4 uHL; uniform vec3 uHD, uHS; uniform vec4 uCL; uniform float uClip; uniform vec4 uClipC;
+uniform sampler2D uTx; uniform float uTxOn; uniform float uEm; uniform vec4 uHL; uniform vec3 uHD, uHS; uniform vec4 uCL; uniform float uClip; uniform vec4 uClipC;
 uniform sampler2DShadow uShD; uniform mat4 uLD; uniform vec4 uShB;
 uniform vec3 uSun, uSunC, uAmb, uF, uCol, uEye, uFogC; uniform float uGrid, uLv, uTg; uniform vec4 uFog;
 float gh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -145,6 +144,7 @@ void main(){
   float d = dot(n, uSun); float g = d < -.3333 ? .235 : d < .3333 ? .647 : 1.;
   float sh = shd(uShD, uLD, vW + n * uShB.z, uShB.w);
   vec3 c = base * (uAmb + uSunC * g * sh);
+  c = max(c, base * uEm);   // brújula del tablero: iluminada por dentro de noche
   if (uCL.w > .5) { vec3 L = vW - uCL.xyz; float d = length(L);   // foquito de cabina: luz cálida y débil, solo adentro
     float k = smoothstep(2.3, .2, d) / (1. + d * d * 2.5) * (.45 + .55 * max(dot(n, -L / max(d, .01)), 0.));
     k *= step(vW.y, uCL.y + .02);   // el techo por fuera no se ilumina
@@ -179,7 +179,7 @@ const NZ = (() => {
   gl.activeTexture(gl.TEXTURE0); return t
 })();
 const PLIT = mkProg(VS_COMMON, FS_LIT), PDEP = mkProg(VS_COMMON, FS_DEP);
-gl.useProgram(PLIT.p); gl.uniform1f(PLIT.u.uClip, -99); gl.useProgram(null);
+gl.useProgram(PLIT.p); gl.uniform1f(PLIT.u.uClip, -99); gl.uniform1f(PLIT.u.uEm, 0); gl.useProgram(null);
 gl.vertexAttrib1f(2, 0); gl.vertexAttrib3f(3, 1, 1, 1);
 
 // ---------------------------------------------------------------- sombras (sistema del viejo: mapa dinámico para actores)
@@ -1617,7 +1617,7 @@ function drawCar(pr) {
   const inside = DRV.car && CAM.mode === 1 && !!u.uCol;
   for (const c of CARS) {
     const me = c === DRV.car, base = mmul(mT(c.x, c.y, c.z), mRy(c.yaw)), body = carBody(c);
-    drawCabin(u, c, body);   // carrocería con cabina (suvinterior): sin vidrios adelante, se ve al conductor
+    drawCabin(u, c, body); drawDashCompass(u, c, body);   // carrocería con cabina (suvinterior): sin vidrios adelante, se ve al conductor
     for (const k in SUV.parts) { const P = SUV.parts[k]; let m;
       if (k === 'Body') continue;
       else { const fr = k[0] === 'F'; m = mmul(base, mmul(mT(P.piv[0], P.piv[1], P.piv[2]), mmul(mRy(fr && me ? DRV.steer : 0), mRx(c.spin)))) }
@@ -1629,6 +1629,59 @@ function drawCar(pr) {
 const WAX = (() => { const l = Math.hypot(.436, .9); return [0, -.436 / l, .9 / l] })();   // eje de la columna de dirección (inclinada)
 function mAxis(a, t) { const [x, y, z] = a, c = Math.cos(t), s = Math.sin(t), k = 1 - c;
   return new Float32Array([c + x * x * k, y * x * k + z * s, z * x * k - y * s, 0, x * y * k - z * s, c + y * y * k, z * y * k + x * s, 0, x * z * k + y * s, y * z * k - x * s, c + z * z * k, 0, 0, 0, 0, 1]) }
+// ---- brújula de tablero: tambor de rumbo clásico arriba del tablero, frente al conductor. El tambor es un imán:
+// queda fijo respecto del norte mientras la camioneta gira (se lee el rumbo en la ventanita, con la marca roja),
+// se mece y tarda un poco en asentarse al doblar o frenar, y de noche se ilumina por dentro (con los faros prendidos).
+const DCMP = { pos: [.24, 1.29, .47], r: .072, h: .058, vao: null, n: 0, tex: null, d: 0, v: 0, lastYaw: null, tilt: 0 };
+function dashCompassInit() {
+  // textura de la cinta: fondo oscuro, marcas cada 5°/15°/45°, letras; u = 1 − rumbo/360 (se lee bien de frente)
+  const W = 1024, H = 96, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  x.fillStyle = '#16181b'; x.fillRect(0, 0, W, H);
+  const L = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SO', 270: 'O', 315: 'NO' };
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (let a = 0; a < 360; a += 5) for (const off of [0, -W]) {
+    const px = (1 - a / 360) * W + off; if (px < -40 || px > W + 40) continue;
+    if (L[a]) { x.fillStyle = a === 0 ? '#ff7a5c' : '#efe9d6'; x.font = `900 ${L[a].length === 1 ? 62 : 40}px system-ui, sans-serif`; x.fillText(L[a], px, 42); x.fillRect(px - 3, 78, 6, 18) }
+    else if (a % 15 === 0) { x.fillStyle = '#a9a594'; x.fillRect(px - 2.5, 74, 5, 22) }
+    else if (a % 5 === 0) { x.fillStyle = '#6f6c63'; x.fillRect(px - 1.5, 84, 3, 12) }
+  }
+  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.activeTexture(gl.TEXTURE0); DCMP.tex = t;
+  // tambor: el rumbo φ queda del lado opuesto a su dirección (así, yendo al norte, la cara que mira al conductor dice N)
+  const P = [], N = [], U = [], S = 64, r = DCMP.r, h = DCMP.h;
+  const at = k => { const ph = k / S * 2 * Math.PI; return [-Math.sin(ph), Math.cos(ph), 1 - k / S] };
+  for (let k = 0; k < S; k++) { const a = at(k), b = at(k + 1);
+    for (const [q, y] of [[a, -h / 2], [b, -h / 2], [b, h / 2], [a, -h / 2], [b, h / 2], [a, h / 2]]) { P.push(q[0] * r, y, q[1] * r); N.push(q[0], 0, q[1]); U.push(q[2], y < 0 ? 0 : 1) } }
+  const m = mkVAO(P, N); gl.bindVertexArray(m.vao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(U), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); DCMP.vao = m.vao; DCMP.n = m.n
+}
+function dashCompassStep(c, dt) {   // tambor con inercia: el giro de la camioneta lo arrastra un poco y vuelve oscilando
+  if (DCMP.lastYaw === null) DCMP.lastYaw = c.yaw; const yr = angD(c.yaw, DCMP.lastYaw) / Math.max(dt, 1e-3); DCMP.lastYaw = c.yaw;
+  const h = Math.min(dt, .05); DCMP.v += (-DCMP.d * 28 - DCMP.v * 3.2 + yr * 1.6) * h; DCMP.d += DCMP.v * h; DCMP.d = clamp(DCMP.d, -.6, .6);
+  DCMP.tilt += ((DRV.car === c ? clamp(DRV.pt * 4 + Math.sin(SIMT * 7.3) * Math.min(1, Math.abs(DRV.sp) / 25) * .03, -.3, .3) : 0) - DCMP.tilt) * Math.min(1, dt * 6)
+}
+function drawDashCompass(u, c, body) {
+  if (!DCMP.vao) dashCompassInit();
+  const p = DCMP.pos, col = (r, g, b) => { if (u.uCol) gl.uniform3f(u.uCol, r, g, b) };
+  if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); gl.bindVertexArray(BOX.vao);
+  const box = (x, y, z, sx, sy, sz, cl) => { col(...cl); gl.uniformMatrix4fv(u.uM, false, mmul(body, mmul(mT(p[0] + x, p[1] + y, p[2] + z), mS(sx, sy, sz)))); gl.drawElements(gl.TRIANGLES, BOX.n, gl.UNSIGNED_SHORT, 0) };
+  const dk = [.07, .07, .075], R = DCMP.r, H = DCMP.h;
+  box(0, -H / 2 - .012, .01, R * 2.6, .014, R * 2.4, dk);   // base
+  box(0, H / 2 + .011, .012, R * 2.6, .012, R * 2.5, dk);   // visera
+  box(0, 0, R + .016, R * 2.6, H + .03, .012, dk);           // tapa de atrás (del lado del parabrisas)
+  for (const sg of [-1, 1]) box(sg * (R + .012), 0, .01, .01, H + .03, R * 2.3, dk);   // costados: la ventanita queda adelante
+  if (u.uEm) gl.uniform1f(u.uEm, c.lights || c.dome ? .95 : NIGHT > .4 ? .25 : 0);
+  box(0, 0, -R - .004, .0025, H * .9, .002, [.9, .12, .08]);   // marca roja
+  // tambor: orientación fija respecto del mundo (cancela el giro del auto) + su vaivén
+  gl.bindVertexArray(DCMP.vao); col(1, 1, 1);
+  if (u.uTx) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, DCMP.tex); gl.uniform1i(u.uTx, 4); gl.uniform1f(u.uTxOn, 1); gl.activeTexture(gl.TEXTURE0) }
+  gl.uniformMatrix4fv(u.uM, false, mmul(body, mmul(mT(p[0], p[1], p[2]), mmul(mRy(-c.yaw + DCMP.d), mRx(DCMP.tilt)))));
+  gl.drawArrays(gl.TRIANGLES, 0, DCMP.n);
+  if (u.uEm) gl.uniform1f(u.uEm, 0);
+  if (u.uTx) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, SUV.tex); gl.uniform1i(u.uTx, 3); gl.activeTexture(gl.TEXTURE0) }
+  if (u.uCol) gl.uniform3f(u.uCol, 1, 1, 1)
+}
 function drawCabin(u, c, body) {
   if (!SUV.int) return; const k = keys, gas = DRV.car && (k.KeyW || k.ArrowUp) ? 1 : 0, brk = DRV.car && (k.KeyS || k.ArrowDown) && DRV.sp > .5 ? 1 : 0;
   DRV.wv = (DRV.wv || 0) + (DRV.steer - (DRV.wv || 0)) * .12;   // el volante sigue a la dirección suave, sin tirones
@@ -1838,55 +1891,14 @@ const GROUND_M = () => mmul(mT(CAM.tx, -.5, CAM.tz), mS(1400, 1, 1400));   // el
 const IDM = mT(0, 0, 0);
 function drawWorld(pr) { const u = pr.u; gl.bindVertexArray(WORLD.vao); gl.uniformMatrix4fv(u.uM, false, IDM); gl.uniform1f(u.uSkin, 0); if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0) } gl.drawArrays(gl.TRIANGLES, 0, WORLD.n); gl.vertexAttrib3f(3, 1, 1, 1) }
 
-// ---- brújula: cinta fina dentro de la franja de cine de arriba. Sigue a la cámara con un poco de inercia;
-// marcas cada 5° y 15°, números cada 30°, puntos cardinales en español; se desvanece hacia los costados.
-// Solo se redibuja cuando el rumbo cambia (no cuesta nada en la netbook).
-const CMP = { h: null, v: 0, drawn: null, cv: null, x: null, w: 0, hh: 0 };
-const CMP_L = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SO', 270: 'O', 315: 'NO' };
-function compass(dt) {
-  if (!CMP.cv) { CMP.cv = $('compass'); CMP.x = CMP.cv.getContext('2d') }
-  const F = CAMS.F || [0, 0, -1]; let fx = F[0], fz = F[2];
-  if (Math.hypot(fx, fz) < .15) { fx = -Math.sin(CAM.yaw); fz = -Math.cos(CAM.yaw) }   // mirando al piso: usa el giro de la cámara
-  const tgt = ((Math.atan2(fx, -fz) * 180 / Math.PI) % 360 + 360) % 360;   // norte = −z, este = +x
-  if (CMP.h === null) CMP.h = tgt;
-  { const d = ((tgt - CMP.h + 540) % 360) - 180; CMP.v += (d * 90 - CMP.v * 19) * Math.min(dt, .05); CMP.h = (CMP.h + CMP.v * Math.min(dt, .05) + 360) % 360 }   // resorte suave, sin rebote
-  const cv = CMP.cv, dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); CMP.drawn = null }
-  const hd = Math.round(CMP.h * 10) / 10; if (CMP.drawn === hd) return; CMP.drawn = hd;
-  const x = CMP.x; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-  { const bg = x.createLinearGradient(0, 0, W, 0); bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(.5, 'rgba(0,0,0,.22)'); bg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = bg; x.fillRect(0, 2, W, H - 2) }   // velo oscuro muy tenue detrás
-  x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 3; x.shadowOffsetY = .5;   // sobre la imagen: sombra suave para que se lea con cielo claro
-  const span = 130, ppd = W / span, cx = W / 2, base = 19;
-  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-  for (let a = Math.floor((hd - span / 2) / 5) * 5; a <= hd + span / 2; a += 5) {
-    const px = cx + (a - hd) * ppd, deg = ((a % 360) + 360) % 360, lab = CMP_L[deg];
-    const fade = Math.max(0, 1 - Math.pow(Math.abs(px - cx) / (W / 2), 2.2));   // se apaga hacia los bordes
-    if (fade <= .01) continue;
-    if (lab) {
-      const card = lab.length === 1, al = (card ? .95 : .7) * fade;
-      x.fillStyle = deg === 0 ? `rgba(255,170,140,${al})` : `rgba(255,255,255,${al})`;
-      x.font = `${card ? 600 : 500} ${card ? 12 : 10}px system-ui, sans-serif`; x.fillText(lab, px, 12);
-      x.fillStyle = `rgba(255,255,255,${.6 * fade})`; x.fillRect(Math.round(px) - .5, 15, 1, 6);
-    } else if (deg % 15 === 0) {
-      x.fillStyle = `rgba(255,255,255,${.6 * fade})`; x.fillRect(Math.round(px) - .5, 16, 1, 5);
-      if (deg % 30 === 0) { x.fillStyle = `rgba(255,255,255,${.6 * fade})`; x.font = '400 8.5px system-ui, sans-serif'; x.fillText(deg, px, 11) }
-    } else { x.fillStyle = `rgba(255,255,255,${.38 * fade})`; x.fillRect(Math.round(px) - .5, 18, 1, 3) }
-  }
-  // línea base muy tenue y marcador central
-  const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g; x.fillRect(0, 21, W, 1);
-  x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.moveTo(cx - 3.5, 26); x.lineTo(cx + 3.5, 26); x.lineTo(cx, 22.5); x.closePath(); x.fill();
-  x.font = '500 9px system-ui, sans-serif'; x.fillStyle = 'rgba(255,255,255,.75)'; x.fillText(Math.round(hd) % 360 + '°', cx, 34);
-}
 function frame(dt) {
   dynRes(dt);
   teleFx(dt);
   updBreath(dt);
   tvFrame(dt);
   SIMT += dt; updDayNight(dt);
-  try { compass(dt) } catch (e) { }
   recenter();
-  if (DRV.tr) updTrans(dt); else if (DRV.car) updDrive(dt); else { updPlayer(dt); carPush() } skidStep(CARS[0], dt); engineSound(dt); updCam(dt); if (DRV.car || DRV.tr) { PL.vx = PL.vz = PL.vy = 0 }   // sentado: no corre ni se agita (la cámara usa la velocidad del auto solo para encuadrar)
+  if (DRV.tr) updTrans(dt); else if (DRV.car) updDrive(dt); else { updPlayer(dt); carPush() } skidStep(CARS[0], dt); dashCompassStep(CARS[0], dt); engineSound(dt); updCam(dt); if (DRV.car || DRV.tr) { PL.vx = PL.vz = PL.vy = 0 }   // sentado: no corre ni se agita (la cámara usa la velocidad del auto solo para encuadrar)
   if (updAnim(dt)) boneMats();
   updSound(dt);
   // (a) sombras dinámicas: solo actores (como el viejo)
