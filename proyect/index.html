@@ -1920,6 +1920,7 @@ function drawBox(pr, m, col, grid) {
 }
 const SEAT = { x: .48, y: .27, z: .18 };   // asiento del conductor (desde el centro de la SUV)
 function drawHuman(pr) {
+  if (!GIRL.on) return;   // hasta que carga el personaje no se dibuja nada (antes asomaba el soldado viejo)
   const u = pr.u; gl.bindVertexArray(HUM.vao); const T = DRV.tr, c = DRV.car || (T && T.l ? T.c : null), l = DRV.car ? { x: SEAT.x, y: SEAT.y, z: SEAT.z, yaw: 0 } : T && T.l;
   gl.uniformMatrix4fv(u.uM, false, c ? mmul(carBody(c), mmul(mT(l.x, l.y, l.z), mRy(l.yaw))) : mmul(mT(PL.x, PL.ry, PL.z), mRy(PL.yaw)));   // ry: altura suavizada (escalones)
   if (GIRL.on) { gl.bindVertexArray(GIRL.vao); gl.vertexAttrib3f(3, 1, 1, 1) }
