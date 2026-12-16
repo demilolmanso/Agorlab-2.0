@@ -108,13 +108,21 @@ const FS_LIT = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vN; in vec3 vW; in vec3 vC;
 uniform sampler2DShadow uShD; uniform mat4 uLD; uniform vec4 uShB;
-uniform vec3 uSun, uSunC, uAmb, uF, uCol, uEye, uFogC; uniform float uGrid, uLv; uniform vec4 uFog;
+uniform vec3 uSun, uSunC, uAmb, uF, uCol, uEye, uFogC; uniform float uGrid, uLv, uTg; uniform vec4 uFog;
+float gh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gh1(i), gh1(i + vec2(1, 0)), f.x), mix(gh1(i + vec2(0, 1)), gh1(i + 1.), f.x), f.y); }
 out vec4 o;
 float shd(sampler2DShadow s, mat4 M, vec3 w, float b){ vec4 q = M * vec4(w, 1.); vec3 u = q.xyz * .5 + .5;
   if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. || u.z > 1.) return 1.; return texture(s, vec3(u.xy, u.z - b)); }
 void main(){
   vec3 base = uCol * vC;
-  if (uGrid > .5) {   // rejilla muy suave cada 5 m para tener referencia al moverse
+  if (uGrid > 1.5) {   // alfombra de pasto: mismos colores y manchas que las hojas, grano fino y olas de viento (de lejos reemplaza a las hojas)
+    vec2 bp = vW.xz; float pat = gvn(bp * .045) * .65 + gvn(bp * .17 + 9.) * .35, dry = smoothstep(.42, .74, pat);
+    vec3 green = mix(vec3(.25, .38, .13), vec3(.35, .45, .16), gvn(bp * .3)), gc = mix(green, vec3(.56, .50, .26), dry * .85);
+    float grain = gh1(floor(bp * 9.)) * .5 + gh1(floor(bp * 3.1)) * .5;
+    float g = sin(uTg * 1.3 + dot(bp, vec2(.8, .45)) * .22) * .5 + .5;
+    base = gc * (.8 + grain * .26 + g * g * .1);   // ≈ el brillo medio de las hojas vistas desde arriba (sin escalón de color)
+  } else if (uGrid > .5) {   // rejilla muy suave cada 5 m para tener referencia al moverse
     vec2 g = abs(fract(vW.xz / 5. + .5) - .5) * 5.;
     base *= 1. - .09 * (1. - step(.07, min(g.x, g.y)));
   }
@@ -761,6 +769,7 @@ function go(s, data = {}) { PS = Object.assign({ s, t: 0 }, data); PL.air = s ==
 // aterrizar: si la caída fue alta, voltereta para amortiguar (conserva la velocidad); si no, aterrizaje normal
 function landOn(p, s, I) {
   const drop = (PS.top ?? s) - s, v = Math.hypot(p.vx, p.vz); p.y = s; p.vy = 0; p.crouch = false;
+  if (s < .5 && drop > .5) grassShock(p.x, p.z, clamp(drop / 3, .4, 1.3));   // el golpe sacude el pasto alrededor
   if (drop > ROLL_DROP) go('roll', { dx: v > .5 ? p.vx / v : Math.sin(p.yaw), dz: v > .5 ? p.vz / v : Math.cos(p.yaw), sp: Math.max(6, v) });
   else go(I.l > 0 ? 'ground' : 'land');
 }
@@ -952,7 +961,7 @@ function updSky() {
   const h = CLOCK.h, arc = t => norm([Math.cos(Math.PI * t), Math.sin(Math.PI * t) * .95, -.38 * Math.sin(Math.PI * t) - .05]);
   SKYC.sun = arc((h - SR) / (SS - SR)); const nl = 24 - SS + SR; SKYC.moon = arc((((h - SS) % 24) + 24) % 24 / nl);
   const n = NIGHT, dusk = clamp(1 - Math.abs(SUN[1]) * 4, 0, 1) * (1 - n * .6), L = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-  SKYC.top = L(L([.3, .52, .82], [.34, .34, .6], dusk), [.02, .035, .09], n); SKYC.hor = L(L([.7, .83, .92], [.98, .62, .4], dusk), [.08, .1, .2], n);
+  SKYC.top = L(L([.36, .55, .78], [.34, .34, .6], dusk), [.02, .035, .09], n); SKYC.hor = L(L([.76, .82, .82], [.98, .62, .4], dusk), [.08, .1, .2], n);   // cielo un poco más cálido y brumoso, a juego con el campo
   { const g = [.56, .6, .66].map(v => v * (1 - n * .85) * (1 - WX.st * .45)); SKYC.top = L(SKYC.top, g, WX.cl * .85); SKYC.hor = L(SKYC.hor, g.map(v => v * 1.12), WX.cl * .8); if (WX.fl > 0) { SKYC.top = SKYC.top.map(v => v + WX.fl * .5); SKYC.hor = SKYC.hor.map(v => v + WX.fl * .5) } }
 }
 const VS_SKY = `#version 300 es
@@ -1175,11 +1184,12 @@ function sTone(t, dur, type, f0, f1, vol) {
   o.connect(g); g.connect(SND.pb); o.start(t); o.stop(t + dur + .05);
 }
 // ---- efectos
-function sStep(vol, side, soft) {   // pisada: chasquido de suela + golpe grave; agachado más suave
-  const t = AUDIO_CTX.currentTime, r = Math.random();
-  sNoise(t, .06 + r * .03, 'bandpass', 650 + r * 350, 220, 1.1, vol * (soft ? .32 : .5), side * .18);   // suela: más grave
-  sTone(t, .09, 'sine', 70 + r * 15, 32, vol * (soft ? .3 : .6));   // golpe del talón
-  if (WX.rn > .2) sNoise(t + .01, .12, 'highpass', 2500, 1800, .5, vol * WX.rn * .35, side * .18);   // piso mojado: chapoteo
+function sStep(vol, side, soft) {   // pisada sobre pasto: golpe sordo y grueso de tierra blanda + roce apagado de hojas
+  const t = AUDIO_CTX.currentTime, r = Math.random(), k = soft ? .6 : 1;
+  sNoise(t, .11 + r * .04, 'lowpass', 420 + r * 120, 140, .7, vol * .55 * k, side * .15, .012);    // cuerpo: tierra blanda, apagado
+  sTone(t, .12, 'sine', 58 + r * 12, 30, vol * .55 * k);                                            // peso del talón, grave
+  sNoise(t + .015, .2 + r * .08, 'bandpass', 1100 + r * 400, 600, .7, vol * .16 * k, side * .25, .04);   // hojas: roce sordo, sin siseo
+  if (WX.rn > .2) sNoise(t + .01, .14, 'bandpass', 1400, 800, .6, vol * WX.rn * .25, side * .18);   // mojado: chapoteo apagado
 }
 function sJump() { const t = AUDIO_CTX.currentTime; sNoise(t, .09, 'bandpass', 1200, 400, 1, .35); sNoise(t + .02, .35, 'bandpass', 600, 1800, .8, .12, 0, .1) }
 function sLand(v) {   // v: velocidad de caída (m/s)
@@ -1276,7 +1286,7 @@ function updSound(dt) {
       sBreath(t + (half ? j * per * .1 : 0), per * (half ? .46 : .36) * (.9 + Math.random() * .2), !half, v * (.85 + Math.random() * .3)) } }
   // pasos: dos por ciclo de la animación (fase 0 y 0,5), volumen según la velocidad
   const ph = AS.ph - Math.floor(AS.ph), half = ph >= .5 ? 1 : 0;
-  if (s === 'ground' && sp > .4 && half !== SND.foot) sStep(clamp(.35 + sp / RUN * .65, .2, 1), half ? 1 : -1, PL.crouch);
+  if (s === 'ground' && sp > .4 && half !== SND.foot) sStep(clamp(.35 + sp / RUN * .65, .2, 1) * .65, half ? 1 : -1, PL.crouch);   // pisadas más bajas
   SND.foot = half;
   // viento: crece con la velocidad (sobre todo en el aire) y con el clima
   const a = AUDIO_CTX, vel = Math.hypot(sp, PL.vy), u = clamp((vel - 7) / 9, 0, 1), sv = u * u * (3 - 2 * u);   // por debajo de ~7 m/s no se oye; aparece de a poco
@@ -1285,10 +1295,167 @@ function updSound(dt) {
   SND.wind.gain.setTargetAtTime(SND.wv, a.currentTime, .1); SND.windF.frequency.setTargetAtTime(260 + vel * 30 + WX.st * 120, a.currentTime, .3);
 }
 
+// =====================================================================
+//  CÉSPED (estilo "Grassier Grass"): pasto alto, denso y mullido, de hojas finas que se mecen con el viento,
+//  con manchas verdes y secas/amarillentas. Hojas instanciadas por mosaicos alrededor de la cámara, con menos
+//  densidad a lo lejos; se apartan al pasar el personaje; reciben la sombra del personaje y la luz toon de la escena.
+// =====================================================================
+const GR = { TILE: 8, N: MOBILE ? 4400 : 9000, p: null, vao: null, q: MOBILE ? .58 : 1, ft: 1 / 60, shock: [0, 0, -99, 0], wet: 0 };
+// rastro: grilla de 96×96 celdas de 0,5 m (48 m) pegada al mundo y en bucle; guarda cuánto quedó aplastado el pasto
+const TR = { n: 96, c: .5, a: new Uint8Array(96 * 96), tex: null, acc: 0 };
+function trailStep(dt) {
+  gl.activeTexture(gl.TEXTURE1);   // unidad propia: no pisa el mapa de sombras (eso era el parpadeo)
+  if (!TR.tex) { TR.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, TR.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, TR.n, TR.n, 0, gl.RED, gl.UNSIGNED_BYTE, TR.a);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT) }
+  TR.acc += dt; if (TR.acc < 1 / 30) { gl.activeTexture(gl.TEXTURE0); return } const st = TR.acc; TR.acc = 0;   // 30 veces por segundo alcanza
+  const A = TR.a, n = TR.n, dec = Math.max(1, Math.round(st * 255 / 7));   // se levanta en ~7 s
+  for (let i = 0; i < A.length; i++) A[i] = A[i] > dec ? A[i] - dec : 0;
+  if (PL.y < .5 && PS.s !== 'air') {   // pisa: aplasta un círculo bajo los pies (más ancho al rodar o agachado)
+    const rad = PS.s === 'roll' ? 1.1 : PL.crouch ? .8 : .55, cx = PL.x / TR.c, cz = PL.z / TR.c, rc = rad / TR.c, add = PS.s === 'roll' ? 255 : 120 + Math.hypot(PL.vx, PL.vz) * 12;
+    for (let dz = -Math.ceil(rc); dz <= Math.ceil(rc); dz++) for (let dx = -Math.ceil(rc); dx <= Math.ceil(rc); dx++) {
+      const gx = Math.floor(cx) + dx, gz = Math.floor(cz) + dz, d = Math.hypot(gx + .5 - cx, gz + .5 - cz) / rc; if (d > 1) continue;
+      const k = ((gz % n) + n) % n * n + ((gx % n) + n) % n; A[k] = Math.min(255, Math.max(A[k], add * (1 - d * d)));
+    }
+  }
+  gl.bindTexture(gl.TEXTURE_2D, TR.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, n, gl.RED, gl.UNSIGNED_BYTE, A);
+  gl.activeTexture(gl.TEXTURE0);
+}
+function grassShock(x, z, k) { GR.shock = [x, z, SIMT, k] }   // onda que aplasta el pasto hacia afuera (aterrizajes fuertes)
+const GRASS_VS = () => `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aV;          // x: lado (-1..1), y: altura (0..1)
+layout(location=1) in vec4 aI;          // x,z dentro del mosaico, giro, semilla
+uniform mat4 uVP; uniform vec2 uO; uniform float uT, uTile, uWide, uWet, uTrS; uniform vec3 uPl; uniform vec2 uWind; uniform vec4 uShk; uniform sampler2D uTr; uniform vec3 uRc; uniform float uLod, uPx; uniform vec3 uEyeP;
+out float vH; out vec3 vW; out vec3 vC; out vec3 vN; out float vF;
+float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + 1.), f.x), f.y); }
+void main(){
+  vec2 cell = floor(uO / uTile);
+  float sd = fract(aI.w + h1(cell) * 7.13);
+  vec2 bp = uO + fract(aI.xy / uTile + h1(cell + sd) * vec2(.37, .71)) * uTile;     // varía el patrón en cada mosaico
+  // manchas: zonas más altas/verdes y zonas más secas/bajas (como en el video)
+  float pat = vn(bp * .045) * .65 + vn(bp * .17 + 9.) * .35, dry = smoothstep(.42, .74, pat);
+  float h = (.38 + sd * .32) * mix(1.15, .8, dry) * (.85 + vn(bp * .9) * .3);
+  float fe = smoothstep(uRc.z, uRc.z * .78, length(bp - uRc.xy)); h *= fe * .9 + .1;   // al borde del radio se achica: sin corte visible
+  // las hojas que sobran por distancia no aparecen de golpe: se achican de a poco (sin parpadeo)
+  float idf = (float(gl_InstanceID) + .5) / ${GR.N}.;
+  float fl = smoothstep(uLod, uLod * .8, idf); h *= fl; vF = fe * fl;
+  float w = (.035 + sd * .02) * uWide;
+  w = max(w, length(vec3(bp.x, 0., bp.y) - uEyeP) * uPx * .75);   // nunca más finas que ~1 píxel: no titilan
+  float a = aI.z, ca = cos(a), sa = sin(a);
+  vec2 side = vec2(ca, sa); float t = aV.y;
+  vec3 p = vec3(bp.x + side.x * aV.x * w * (1. - t * .85), t * h, bp.y + side.y * aV.x * w * (1. - t * .85));
+  // viento: ráfagas que recorren el campo + temblor propio de cada hoja
+  float g = sin(uT * 1.3 + dot(bp, uWind) * .22) * .5 + .5, gust = g * g * (.6 + vn(bp * .05 + uT * .15) * .8);
+  float bend = (gust * .55 + sin(uT * 3.1 + sd * 40.) * .06 + .12) * t * t;
+  p.xz += normalize(uWind) * bend * h;
+  p.y -= bend * bend * h * .35;
+  // rastro: donde pasó queda aplastado y se va levantando de a poco
+  float tr = texture(uTr, bp * uTrS).r * step(length(bp - uPl.xz), 22.);
+  p.xz += vec2(cos(sd * 6.283), sin(sd * 6.283)) * tr * .55 * h * t; p.y -= tr * .6 * h * t * t;
+  // onda de un aterrizaje fuerte: anillo que se abre y empuja el pasto hacia afuera
+  { float age = uT - uShk.z; if (age > 0. && age < 1.2) { vec2 v = bp - uShk.xy; float dd = length(v), ring = exp(-pow((dd - age * 9.) * 1.6, 2.)) * (1. - age / 1.2) * uShk.w;
+    p.xz += (dd > .01 ? v / dd : vec2(0.)) * ring * .6 * h * t; p.y -= ring * .3 * h * t * t; } }
+  // mojado: la lluvia lo dobla y lo oscurece
+  p.y *= 1. - uWet * .18; p.xz += vec2(.15, .07) * uWet * h * t * t;
+  // el personaje aparta el pasto
+  vec2 d = bp - uPl.xz; float dl = length(d), pr = clamp(1. - dl / .75, 0., 1.) * step(abs(uPl.y), .6);
+  p.xz += (dl > .001 ? d / dl : vec2(0.)) * pr * .55 * h * t; p.y -= pr * .5 * h * t * t;
+  vH = t; vW = p;
+  vec3 green = mix(vec3(.25, .38, .13), vec3(.35, .45, .16), vn(bp * .3));   // verde oliva, no fluo
+  vec3 yel = vec3(.56, .50, .26);   // pasto seco
+  vC = mix(green, yel, dry * .85) * (.9 + sd * .2) * (1. - uWet * .22);
+  vN = normalize(vec3(side.y * .25, 1., -side.x * .25));
+  gl_Position = uVP * vec4(p, 1.);
+}`;
+const GRASS_FS = `#version 300 es
+precision highp float; precision highp sampler2DShadow;
+in float vH; in vec3 vW; in vec3 vC; in vec3 vN; in float vF;
+uniform sampler2DShadow uShD; uniform mat4 uLD; uniform vec4 uShB;
+uniform vec3 uSun, uSunC, uAmb, uEye, uFogC; uniform float uLv; uniform vec4 uFog;
+out vec4 o;
+void main(){
+  vec4 q = uLD * vec4(vW, 1.); vec3 u = q.xyz * .5 + .5; float sh = 1.;
+  if (!(u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. || u.z > 1.)) sh = texture(uShD, vec3(u.xy, u.z - uShB.w));
+  float d = dot(normalize(vN), uSun), g = d < -.3333 ? .235 : d < .3333 ? .647 : 1.;
+  float ao = mix(mix(.9, .45, vF), 1.08, vH);   // abajo, entre las hojas, más oscuro (las que se achican al irse no oscurecen: sin franja)
+  vec3 c = vC * ao * (uAmb + uSunC * g * sh);
+  if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); f = floor(f * 6. + .5) / 6.; c = mix(c, uFogC, f); }
+  c = floor(clamp(c, 0., 1.) * uLv + .5) / uLv;
+  o = vec4(c, 1.);
+}`;
+function grassInit() {
+  GR.p = mkProg(GRASS_VS(), GRASS_FS);
+  GR.vao = gl.createVertexArray(); gl.bindVertexArray(GR.vao);
+  const V = new Float32Array([-1, 0, 1, 0, -1, .33, 1, .33, -1, .66, 1, .66, 0, 1]);
+  const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  GR.vao2 = gl.createVertexArray(); gl.bindVertexArray(GR.vao2);   // hoja simple (3 triángulos) para lejos
+  const V2 = new Float32Array([-1, 0, 1, 0, -.75, .45, .75, .45, 0, 1]);
+  const vb2 = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb2); gl.bufferData(gl.ARRAY_BUFFER, V2, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(GR.vao);
+  const I = new Float32Array(GR.N * 4); for (let i = 0; i < GR.N; i++) { I[i * 4] = Math.random() * GR.TILE; I[i * 4 + 1] = Math.random() * GR.TILE; I[i * 4 + 2] = Math.random() * Math.PI; I[i * 4 + 3] = Math.random() }
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferData(gl.ARRAY_BUFFER, I, gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1);
+  gl.bindVertexArray(GR.vao2); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1);
+  gl.bindVertexArray(null);
+}
+// ¿el mosaico se ve? (prueba sus 8 esquinas contra la vista)
+function tileVis(x0, z0, T) {
+  let l = 0, r = 0, b = 0, t = 0, n = 0, f = 0;
+  for (const x of [x0, x0 + T]) for (const z of [z0, z0 + T]) for (const y of [0, .9]) {
+    const cx = VP[0] * x + VP[4] * y + VP[8] * z + VP[12], cy = VP[1] * x + VP[5] * y + VP[9] * z + VP[13], cw = VP[3] * x + VP[7] * y + VP[11] * z + VP[15], cz = VP[2] * x + VP[6] * y + VP[10] * z + VP[14];
+    if (cx < -cw) l++; if (cx > cw) r++; if (cy < -cw) b++; if (cy > cw) t++; if (cz < -cw) n++; if (cz > cw) f++;
+  }
+  return !(l === 8 || r === 8 || b === 8 || t === 8 || n === 8 || f === 8)
+}
+function drawGrass() {
+  if (GR.off) return;
+  if (!GR.p) { try { grassInit() } catch (e) { GR.off = true; console.warn('pasto desactivado', e); return } }
+  const T = GR.TILE, R = (.65 + .35 * GR.q) * (CAMS.heli ? Math.min(58, Math.max(CAMS.hw, CAMS.hh) * 1.1 + 4) : CAM.mode === 1 ? 34 : 44);   // con calidad baja, también se acorta el radio
+  const ex = CAMS.heli ? CAM.tx : CAMS.eye[0], ez = CAMS.heli ? CAM.tz : CAMS.eye[2];
+  const p = GR.p, u = p.u; gl.useProgram(p.p); gl.bindVertexArray(GR.vao);
+  gl.uniform1f(u.uPx, 2 * (CAMS.tan ? CAMS.tan[1] : .5) / bufH); gl.uniform3fv(u.uEyeP, CAMS.eye);
+  gl.uniform3f(u.uRc, CAMS.heli ? ex : CAMS.eye[0], CAMS.heli ? ez : CAMS.eye[2], R);
+  gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uLD, false, LD_VP); gl.uniform1f(u.uT, SIMT % 1000); gl.uniform1f(u.uTile, T);
+  gl.uniform3f(u.uPl, PL.x, PL.y, PL.z); gl.uniform2f(u.uWind, .8 + WX.st * .4, .45);
+  gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uSunC, SUNC); gl.uniform3fv(u.uAmb, AMB); gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY);
+  gl.uniform4f(u.uFog, (CAMS.fog || [75, 205])[0], (CAMS.fog || [75, 205])[1], 1, 0); gl.uniform1f(u.uLv, LV);
+  gl.uniform4f(u.uShB, 0, 0, LD_TEX * 1.5, .04 / (LD_F - LD_N)); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t); gl.uniform1i(u.uShD, 0);
+  gl.disable(gl.CULL_FACE);
+  trailStep(lastDt); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t);   // sombras siempre en la unidad 0
+  GR.wet += ((WX.rn > .1 ? WX.rn : 0) - GR.wet) * (1 - Math.exp(-lastDt / 6));
+  gl.uniform1f(u.uWet, GR.wet); gl.uniform4fv(u.uShk, GR.shock); gl.uniform1f(u.uTrS, 1 / (TR.n * TR.c));
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, TR.tex); gl.uniform1i(u.uTr, 1); gl.activeTexture(gl.TEXTURE0);
+  // calidad automática: si el juego baja de ~55 cuadros por segundo, menos hojas; si sobra, vuelve a subir
+  GR.ft += (lastDt - GR.ft) * .05;
+  GR.hold = (GR.hold || 0) - lastDt;   // la calidad cambia en escalones y como mucho cada 3 s (sin "respirar")
+  if (GR.hold <= 0) { const L = [.3, .42, .58, .78, 1], i = L.indexOf(GR.q) < 0 ? 4 : L.indexOf(GR.q);
+    if (GR.ft > 1 / 45 && i > 0) { GR.q = L[i - 1]; GR.hold = 4 } else if (GR.ft < 1 / 59 && i < 4) { GR.q = L[i + 1]; GR.hold = 12 } }
+  const i0 = Math.floor((ex - R) / T), i1 = Math.floor((ex + R) / T), j0 = Math.floor((ez - R) / T), j1 = Math.floor((ez + R) / T), list = [];
+  // en la vista de arriba el pasto se ve desde lejos: menos hojas, más anchas
+  // helicóptero: la densidad sale del tamaño del píxel en el suelo. Abierto, cada píxel cubre varias hojas: se dibujan
+  // pocas y más anchas, y la alfombra del suelo (mismos colores, grano y viento) completa el resto. Así cuesta lo mismo con zoom o sin.
+  const pxm = CAMS.heli ? CAMS.hh * 2 / bufH : 0, far = CAMS.heli ? clamp(.0011 / (pxm * pxm), .04, .6) : 1;
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+    const x0 = i * T, z0 = j * T; if (Math.abs(x0) > HALF || Math.abs(z0) > HALF) continue;
+    const dx = x0 + T / 2 - (CAMS.heli ? ex : CAMS.eye[0]), dz = z0 + T / 2 - (CAMS.heli ? ez : CAMS.eye[2]), d = Math.hypot(dx, dz);
+    if (d > R + T) continue; if (!tileVis(x0, z0, T)) continue;
+    list.push([d, x0, z0]);
+  }
+  list.sort((a, b) => a[0] - b[0]);   // de cerca a lejos: lo tapado no se pinta (menos trabajo para la placa)
+  for (const [d, x0, z0] of list) {
+    // densidad continua según la distancia (sin saltos entre mosaicos); a menos hojas, más anchas
+    const ld = CAMS.heli ? far : clamp(12 / Math.max(d, 1e-3), .12, 1) ** 1.15, lod = ld * GR.q;
+    gl.uniform2f(u.uO, x0, z0); gl.uniform1f(u.uLod, lod); gl.uniform1f(u.uWide, Math.min(3.2, Math.pow(lod, -.4)));
+    const near = d < 16 || CAMS.heli; gl.bindVertexArray(near ? GR.vao : GR.vao2);   // de lejos alcanza con la hoja simple
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, near ? 7 : 5, Math.min(GR.N, Math.ceil(GR.N * lod * 1.02) + 1));
+  }
+  gl.bindVertexArray(null);
+}
+
 // ---------------------------------------------------------------- dibujo
 function drawBox(pr, m, col, grid) {
   const u = pr.u; gl.bindVertexArray(BOX.vao); gl.uniformMatrix4fv(u.uM, false, m); gl.uniform1f(u.uSkin, 0);
-  if (u.uCol) { gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uGrid, grid ? 1 : 0) }
+  if (u.uCol) { gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uGrid, grid === 2 ? 2 : grid ? 1 : 0) }
   gl.drawElements(gl.TRIANGLES, BOX.n, gl.UNSIGNED_SHORT, 0)
 }
 function drawHuman(pr) {
@@ -1328,9 +1495,10 @@ function frame(dt) {
   gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uSunC, SUNC); gl.uniform3fv(u.uAmb, AMB); gl.uniform3fv(u.uF, CAMS.F); gl.uniform4f(u.uFog, (CAMS.fog || [75, 205])[0], (CAMS.fog || [75, 205])[1], CAMS.persp ? 1 : 0, 0); gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY);
   gl.uniform4f(u.uShB, 0, 0, LD_TEX * 1.5, .04 / (LD_F - LD_N)); gl.uniform1f(u.uLv, LV);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t); gl.uniform1i(u.uShD, 0);
-  drawBox(p, GROUND, [.5, .5, .5], true);   // terreno plano gris 500 x 500 m
+  gl.uniform1f(u.uTg, SIMT % 1000); drawBox(p, GROUND, [1, 1, 1], 2);   // alfombra de pasto (debajo de las hojas y, de lejos, en su lugar) 500 x 500 m
   drawWorld(p);   // escenario
   if (CAM.mode !== 1) drawHuman(p);   // en primera persona el cuerpo no se ve (su sombra sí)
+  drawGrass();
   drawRain();
 }
 // ---- letterbox fijo: franjas de cine (9,5 % arriba y abajo), activas por defecto · L las prende y apaga
