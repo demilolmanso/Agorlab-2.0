@@ -17,7 +17,84 @@
   #astat { position: fixed; top: 14px; left: 12px; color: #fff; font-size: 12px; text-shadow: 0 1px 2px #000; pointer-events: none }
   #clk { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4; font: 700 20px/1 ui-monospace, Menlo, monospace; color: #f2c14b; letter-spacing: .08em; text-shadow: 2px 2px 0 #050c10, -1px -1px 0 #050c10; pointer-events: none }
   #wbtn { display: none; position: fixed; top: 10px; right: 10px; z-index: 5; font: 600 13px system-ui, sans-serif; color: #fff; background: rgba(20,30,40,.75); border: 1px solid #ffffff55; border-radius: 8px; padding: 7px 12px; cursor: pointer }
-  #wpanel { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); max-height: 86vh; overflow: auto; width: min(300px, 86vw); z-index: 6; background: rgba(20,30,40,.92); border: 1px solid #ffffff44; border-radius: 10px; padding: 10px; color: #fff; font: 13px system-ui, sans-serif }
+  /* cursor propio (blanco y naranja como el robot; en botones el ojo azul del dron) */
+  html, body, canvas { cursor: url(models/cursor.png) 0 0, auto }
+  button, select, label, input, a, .ph_app { cursor: url(models/cursor_hit.png) 0 0, pointer !important }
+  /* celular: casi todo pantalla, bisel finito, isla arriba; vidrio, azul del dron y acentos naranja del robot */
+  /* celular: pieza pixel art con volumen (canto visible, 3 tonos, sin contornos), blanco y naranja como el robot, lente azul como el dron */
+  /* celular físico: el aparato es 3D (lo dibuja el juego) y esta pantalla HTML se proyecta encima de su pantalla en cada cuadro */
+  /* app Cámara: visor con esquinas, grilla, datos arriba, ayuda de teclas (pixel, blanco y naranja como el robot) */
+  #camui { position: fixed; inset: 0; z-index: 8; pointer-events: none; font: 400 14px 'Pix', ui-monospace, monospace; color: #f4f5f1; -webkit-font-smoothing: none }
+  #camui[hidden], #camui [hidden] { display: none !important }
+  .cam_c { position: absolute; width: 30px; height: 30px; box-shadow: inset 4px 4px 0 #f4f5f1 } .cam_c.tr { box-shadow: inset -4px 4px 0 #f4f5f1 } .cam_c.bl { box-shadow: inset 4px -4px 0 #f4f5f1 } .cam_c.br { box-shadow: inset -4px -4px 0 #f4f5f1 }
+  .cam_c.tl { left: 5%; top: calc(9.5vh + 14px) } .cam_c.tr { right: 5%; top: calc(9.5vh + 14px) } .cam_c.bl { left: 5%; bottom: calc(9.5vh + 14px) } .cam_c.br { right: 5%; bottom: calc(9.5vh + 14px) }
+  #cam_dot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; background: #ff7a14 }
+  #cam_grid { position: absolute; left: 0; right: 0; top: 9.5vh; bottom: 9.5vh } #cam_grid i { position: absolute; background: #f4f5f155 }
+  #cam_grid i:nth-child(1) { left: 33.33%; top: 0; bottom: 0; width: 2px } #cam_grid i:nth-child(2) { left: 66.66%; top: 0; bottom: 0; width: 2px } #cam_grid i:nth-child(3) { top: 33.33%; left: 0; right: 0; height: 2px } #cam_grid i:nth-child(4) { top: 66.66%; left: 0; right: 0; height: 2px }
+  #cam_top { position: absolute; top: calc(9.5vh + 18px); left: 50%; transform: translateX(-50%); display: flex; gap: 16px; text-shadow: 2px 2px 0 #0008 } #cam_top span:first-child { color: #ff9a3c } #cam_rec { color: #ff5a4a }
+  #cam_help { position: absolute; right: calc(5% + 8px); bottom: calc(9.5vh + 52px); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding: 8px 10px; background: #101b2ccc; box-shadow: inset 0 2px 0 #26395a, inset 0 -3px 0 #0e1726; font-size: 13px }
+  #cam_help b { display: inline-block; min-width: 18px; text-align: center; background: #f4f5f1; color: #0c0e12; padding: 0 4px; margin-right: 6px; box-shadow: inset 0 -2px 0 #ff7a14 }
+  #cam_flash { position: absolute; inset: 0; background: #fff; opacity: 0 } #cam_flash.go { animation: camFl .45s ease-out } @keyframes camFl { 0% { opacity: .95 } 100% { opacity: 0 } }
+  .ph_app img.noinv { filter: none !important }
+  #ph_gal { position: absolute; inset: 0; padding: 46px 12px 16px; box-sizing: border-box; overflow: auto; background: #101b2c; scrollbar-width: none } #ph_gal[hidden] { display: none !important }
+  .gal_bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px } .gal_bar b { color: #ff9a3c; font-size: 15px } .gal_back, #gal_view button { background: none !important; box-shadow: none !important; width: auto !important; border: 0; color: #ff9a3c !important; font-size: 14px; cursor: pointer; padding: 0 }
+  #gal_grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px } #gal_grid button { border: 0; padding: 0; background: #1b2a40; aspect-ratio: 1; overflow: hidden; cursor: pointer } #gal_grid img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; display: block }
+  #gal_grid p { grid-column: 1 / -1; color: #8fc6ea; font-size: 13px; text-align: center; margin-top: 30px }
+  #gal_view { position: absolute; inset: 0; padding: 46px 10px 14px; background: #060a12; display: flex; flex-direction: column; gap: 10px } #gal_view[hidden] { display: none !important }
+  #gal_img { width: 100%; flex: 1; object-fit: contain; image-rendering: pixelated; min-height: 0 } .gal_btns { display: flex; justify-content: space-between }
+  #wpanel { position: fixed; left: 0; top: 0; z-index: 6; width: 280px; height: 601px; transform-origin: 0 0; color: #eaf5ff; font: 500 12.5px/1.45 system-ui, sans-serif; backface-visibility: hidden }
+  #ph_scr { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; background: #04080f }
+  #ph_isl { top: 8px !important }
+  @keyframes phSway { 0%, 100% { transform: rotate(-.6deg) translateY(0) } 50% { transform: rotate(.5deg) translateY(-4px) } }
+  #ph_wall { position: absolute; inset: 0; background: radial-gradient(120% 70% at 80% 0%, #ff7a1433, #0000 55%), radial-gradient(90% 60% at 10% 100%, #6ecdff40, #0000 60%), linear-gradient(170deg, #0f2a44, #050a14 70%);
+    }
+  #ph_wall::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#6ecdff10 1px, #0000 1px) 0 0/100% 22px, linear-gradient(90deg, #6ecdff10 1px, #0000 1px) 0 0/22px 100%; mask: linear-gradient(#000, #0000 85%) }
+  #ph_isl { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: 34%; height: 24px; border-radius: 14px; background: #000; z-index: 5; box-shadow: inset 0 0 0 1px #ffffff12 }
+  #ph_isl::after { content: ''; position: absolute; right: 10px; top: 7px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #3a6a90, #0b1622 60%) }
+  #ph_bar { position: absolute; top: 7px; left: 26px; right: 22px; display: flex; justify-content: space-between; align-items: center; font: 600 12px system-ui, sans-serif; z-index: 6; color: #fff; pointer-events: none }
+  #ph_bar i { display: inline-block; vertical-align: middle; margin-left: 5px } .sig { width: 15px; height: 10px; background: linear-gradient(90deg, #fff 0 3px, #0000 3px 4px, #fff 4px 7px, #0000 7px 8px, #fff 8px 11px, #0000 11px 12px, #fff6 12px 15px); clip-path: polygon(0 100%, 100% 0, 100% 100%) }
+  .bat { width: 22px; height: 11px; border-radius: 3px; border: 1px solid #fffa; position: relative } .bat::before { content: ''; position: absolute; inset: 1px; right: 30%; border-radius: 1px; background: #ff7a14 }
+  #ph_home, #ph_app { position: absolute; inset: 0; box-sizing: border-box; overflow: auto; scrollbar-width: none }
+  #ph_home { display: flex; flex-direction: column; align-items: center; padding: 58px 18px 18px }
+  #ph_home[hidden], #ph_app[hidden] { display: none !important }
+  #ph_date { font: 600 13px system-ui; color: #cfe9ff; letter-spacing: .04em; text-transform: capitalize }
+  #ph_time { width: 78%; margin-top: 6px } #ph_time svg { display: block; width: 100%; height: auto; fill: #f6f7f4; filter: drop-shadow(0 0 8px #6ecdff88) drop-shadow(2px 2px 0 #ff7a14aa) }
+  #ph_wid { margin-top: 16px; width: 100%; border-radius: 22px; padding: 12px 14px; box-sizing: border-box; background: #ffffff14; backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px #ffffff1f; display: flex; gap: 10px; align-items: center }
+  #ph_wid b { display: block; font: 700 13px system-ui; color: #fff } #ph_wid span { font-size: 11px; color: #a9cfe8 } #ph_wid .dot { width: 34px; height: 34px; border-radius: 50%; flex: none; background: radial-gradient(circle at 40% 35%, #bfeaff, #3a9fd8 45%, #0d3550 75%); box-shadow: 0 0 14px #6ecdff99 }
+  #ph_grid { margin-top: auto; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px; border-radius: 28px; box-sizing: border-box; background: #ffffff12; backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px #ffffff1a }
+  .ph_app { background: none; border: 0; color: #fff; font: 600 10px system-ui; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px }
+  .ph_app span { width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, #fbfbf8, #cfd2cd); box-shadow: 0 4px 10px #0007, inset 0 -3px 0 #ff7a14, inset 0 1px 0 #fff; transition: transform .12s }
+  .ph_app:hover span { transform: translateY(-2px) scale(1.04) } .ph_app img { width: 30px; height: 30px; image-rendering: pixelated; filter: invert(1) }
+  #ph_hb { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 36%; height: 4px; border-radius: 3px; background: #fffc; z-index: 6; pointer-events: none }
+  #ph_app { padding: 50px 14px 22px; background: linear-gradient(180deg, #0c1a2b, #060a12); color: #e8f4ff }
+  #ph_app h3, #ph_app b { color: #ff9a3c } #ph_app hr { border: 0; border-top: 1px solid #6ecdff22 }
+  #ph_app label { display: block; padding: 8px 10px; margin: 6px 0; border-radius: 12px; background: #ffffff0d }
+  #ph_app button:not(#ph_back) { width: 100%; border: 0; border-radius: 12px; padding: 10px; background: linear-gradient(160deg, #fbfbf8, #d6d8d3); color: #0c0e12; font: 700 12px system-ui; box-shadow: inset 0 -3px 0 #ff7a14 }
+  #ph_app input[type=checkbox] { accent-color: #ff7a14 } #ph_app select { width: 100%; margin-top: 4px; border-radius: 8px; background: #0a1420; color: #e8f4ff; border: 1px solid #6ecdff55; padding: 4px } #ph_app input[type=range] { width: 100%; accent-color: #6ecdff }
+  #ph_back { background: none !important; border: 0; color: #ff9a3c !important; font: 700 13px system-ui; cursor: pointer; padding: 0 0 8px; box-shadow: none !important; width: auto !important }
+  /* pantalla del celular en pixel art: letra pixel, tonos planos con luz arriba y sombra abajo (sin contornos ni degradados) */
+  @font-face { font-family: 'Pix'; src: url(models/pixel.woff2) format('woff2'); font-weight: 400 } @font-face { font-family: 'Pix'; src: url(models/pixel-b.woff2) format('woff2'); font-weight: 600 700 }
+  #ph_scr, #ph_scr * { font-family: 'Pix', ui-monospace, monospace !important; -webkit-font-smoothing: none; letter-spacing: .02em }
+  #ph_wall { background: url(models/phone_wall.png) 0 0 / 100% 100% !important; image-rendering: pixelated } #ph_wall::after { display: none }
+  #ph_bar { font-size: 13px !important } .bat { border: 0 !important; border-radius: 0 !important; background: #f4f5f1; box-shadow: inset 0 -2px 0 #a9adb0 } .bat::before { inset: 2px !important; right: 6px !important; border-radius: 0 !important }
+  #ph_date { color: #ffb070 !important; font-size: 14px !important } #ph_time svg { filter: drop-shadow(2px 2px 0 #c4560a) !important }
+  #ph_wid { border-radius: 0 !important; backdrop-filter: none !important; background: #22344f !important; box-shadow: inset 0 3px 0 #33507a, inset 0 -4px 0 #142035 !important }
+  #ph_wid b { font-size: 14px !important; color: #f4f5f1 !important } #ph_wid span { color: #8fc6ea !important; font-size: 12px !important }
+  #ph_wid .dot { width: 24px !important; height: 24px !important; border-radius: 0 !important; background: #6ecdff !important; box-shadow: inset 4px 4px 0 #c8f0ff, inset -4px -4px 0 #2a7fb8 !important; clip-path: polygon(25% 0, 75% 0, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0 75%, 0 25%) }
+  #ph_grid { border-radius: 0 !important; backdrop-filter: none !important; background: #1b2a40 !important; box-shadow: inset 0 3px 0 #26395a, inset 0 -4px 0 #0e1726 !important }
+  .ph_app { font-size: 12px !important; text-shadow: none !important } .ph_app span { border-radius: 0 !important; background: #f4f5f1 !important; box-shadow: inset 0 4px 0 #fff, inset -4px 0 0 #d9dbd6, inset 0 -6px 0 #ff7a14, 0 4px 0 #0007 !important; clip-path: polygon(8% 0, 92% 0, 100% 8%, 100% 100%, 0 100%, 0 8%) }
+  .ph_app:hover span { transform: translateY(-2px) !important }
+  #ph_hb { border-radius: 0 !important; background: #f4f5f1 !important; height: 4px }
+  #ph_app { background: #101b2c !important } #ph_app h3, #ph_app b { color: #ff9a3c !important; font-weight: 600 } #ph_app hr { border-top: 3px solid #1b2a40 !important }
+  #ph_app label { border-radius: 0 !important; background: #1b2a40 !important; box-shadow: inset 0 2px 0 #26395a, inset 0 -3px 0 #0e1726; font-size: 13px }
+  #ph_app input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin: 0 8px 0 0; vertical-align: -3px; background: #0e1726; box-shadow: inset 0 -3px 0 #26395a; border-radius: 0 }
+  #ph_app input[type=checkbox]:checked { background: #ff7a14; box-shadow: inset 0 3px 0 #ffa050, inset 0 -3px 0 #c4560a }
+  #ph_app input[type=range] { appearance: none; -webkit-appearance: none; height: 8px; margin: 10px 0 4px; background: #0e1726; box-shadow: inset 0 -2px 0 #26395a; border-radius: 0 }
+  #ph_app input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 20px; border-radius: 0; background: #6ecdff; box-shadow: inset 0 4px 0 #c8f0ff, inset 0 -4px 0 #2a7fb8 }
+  #ph_app input[type=range]::-moz-range-thumb { width: 14px; height: 20px; border: 0; border-radius: 0; background: #6ecdff; box-shadow: inset 0 4px 0 #c8f0ff, inset 0 -4px 0 #2a7fb8 }
+  #ph_app select { appearance: none; -webkit-appearance: none; border: 0 !important; border-radius: 0 !important; padding: 7px 26px 8px 8px !important; background: #0e1726 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff7a14' d='M0 0h10v2H8v2H6v2H4V4H2V2H0z'/%3E%3C/svg%3E") no-repeat right 8px center !important; box-shadow: inset 0 -3px 0 #26395a; color: #e8f4ff !important; font-size: 13px }
+  #ph_app button:not(#ph_back) { border-radius: 0 !important; background: #f4f5f1 !important; box-shadow: inset 0 3px 0 #fff, inset 0 -5px 0 #ff7a14, 0 3px 0 #0007 !important; font-size: 13px; font-weight: 600 }
+  #ph_back { font-size: 14px !important }
   #wpanel label { display: block; margin: 0 0 10px } #wpanel input[type=range], #wpanel select { width: 100%; margin-top: 4px; font: 14px system-ui, sans-serif }
   #wpanel .ck { display: flex; gap: 6px; align-items: center }
   #clk { display: none !important }   /* reloj visual oculto por ahora */
@@ -28,7 +105,7 @@
   #xh { position: fixed; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; background: rgba(255,255,255,.42); box-shadow: 0 0 0 1px rgba(0,0,0,.12); pointer-events: none; z-index: 3 }
   body.nohud #hint, body.nohud #astat { display: none !important }
   #dhud { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; display: none }
-  .lbx { position: fixed; left: 0; right: 0; height: 9.5vh; background: #000; pointer-events: none; z-index: 1 } #lbt { top: 0 } #lbb { bottom: 0 }
+  .lbx { position: fixed; left: 0; right: 0; height: 9.5vh; background: #000; pointer-events: none; z-index: 50 } #lbt { top: 0 } #lbb { bottom: 0 }
   body.nolb .lbx { display: none }
   #tv { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; z-index: 2; display: none }
 </style></head>
@@ -41,7 +118,7 @@
 <div id="astat"></div>
 <div id="xh" hidden></div>
 <div id="clk">--:--</div>
-<button id="wbtn">Menú</button>
+<button id="wbtn">Celular</button>
 <div id="wpanel" hidden>
   <h2>Menú</h2>
   <label>Hora del día <span id="shl">--:--</span><input id="shour" type="range" min="0" max="23.98" step="0.05"></label>
@@ -59,7 +136,7 @@
   <button id="sback">Volver al juego</button>
   <p class="sub">Esc abre y cierra este menú · tocá fuera para volver</p>
 </div>
-<div id="hint">WASD / flechas: moverse (corre hasta quedarse sin aire: escuchá la respiración) · R: caminar / correr · E: subir / bajar de la SUV por la puerta del conductor (WASD manejar, Shift turbo, Espacio freno de mano, X faros, Z luz de cabina) · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar entre el dron y tus ojos · C: mostrar / ocultar el identificador del dron · clic derecho (mantener): zoom en primera persona, rueda para ajustar · Esc: menú · M: sonido</div>
+<div id="hint">WASD / flechas: moverse (corre hasta quedarse sin aire: escuchá la respiración) · R: caminar / correr · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar entre el dron y tus ojos · clic derecho (mantener): zoom en primera persona, rueda para ajustar · Esc: menú · C: celular (menú) · M: sonido</div>
 <div id="msg">Tu navegador no soporta WebGL2.</div>
 <script>
 'use strict';
@@ -98,12 +175,13 @@ const LV = 22;                              // niveles de color (cuantización r
 // Mismo shader para el suelo y el humano. El humano se deforma con 20 huesos (uSkin = 1).
 const VS_COMMON = `#version 300 es
 precision highp float;
-in vec3 aP; in vec3 aN; in float aB; in vec3 aC; in vec2 aT;
-uniform mat4 uVP; uniform mat4 uM; uniform float uSkin; uniform mat4 uB[20];
+in vec3 aP; in vec3 aN; in float aB; in vec3 aC; in vec2 aT; in vec4 aJ; in vec4 aW;
+uniform mat4 uVP; uniform mat4 uM; uniform float uSkin; uniform mat4 uB[22];
 out vec3 vN; out vec3 vW; out vec3 vC; out vec2 vT;
 void main(){
   vec3 p = aP, n = aN; vC = aC; vT = aT;
-  if (uSkin > .5) { mat4 B = uB[int(aB + .5)]; p = (B * vec4(p, 1.)).xyz; n = mat3(B) * n; }
+  if (uSkin > 1.5) { mat4 B = uB[int(aJ.x + .5)] * aW.x + uB[int(aJ.y + .5)] * aW.y + uB[int(aJ.z + .5)] * aW.z + uB[int(aJ.w + .5)] * aW.w; p = (B * vec4(p, 1.)).xyz; n = mat3(B) * n; }   // personaje con pesos suaves (4 huesos)
+  else if (uSkin > .5) { mat4 B = uB[int(aB + .5)]; p = (B * vec4(p, 1.)).xyz; n = mat3(B) * n; }
   vec4 w = uM * vec4(p, 1.); vW = w.xyz; vN = mat3(uM) * n; gl_Position = uVP * w;
 }`;
 // iluminación del viejo: 3 tonos duros + sombra dinámica (sampler2DShadow)
@@ -174,7 +252,7 @@ precision highp float; void main(){}`;
 function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s }
 function mkProg(vs, fs) {
   const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
-  gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aB'); gl.bindAttribLocation(p, 3, 'aC'); gl.bindAttribLocation(p, 4, 'aT'); gl.linkProgram(p);
+  gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aB'); gl.bindAttribLocation(p, 3, 'aC'); gl.bindAttribLocation(p, 4, 'aT'); gl.bindAttribLocation(p, 5, 'aJ'); gl.bindAttribLocation(p, 6, 'aW'); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name) }
@@ -264,6 +342,38 @@ const HTEX = { t: null, src: '' };   // textura opcional del personaje (src); si
     gl.bindTexture(gl.TEXTURE_2D, null); gl.bindVertexArray(HUM.vao); gl.disableVertexAttribArray(3); gl.bindVertexArray(null); HTEX.t = t };   // con textura, el color de vértice vuelve a blanco
   if (HTEX.src) im.src = HTEX.src }
 const HCOL = [1, 1, 1];   // el color viene de cada cara (HMESH.c)
+// ---------------------------------------------------------------- personaje: Theresa (models/theresa.json + theresa.png)
+// Modelo VRoid re-posado al esqueleto de las animaciones (mismas 20 articulaciones, con sus medidas) y pesos suaves de 4 huesos.
+// Cara, cuerpo y pelo van en una sola malla con un atlas de texturas (el pelo y las pestañas usan transparencia por recorte).
+// Si el modelo trae cola (tail), los huesos 20 y 21 la mueven por código. Hasta que carga, se ve el personaje anterior.
+const CHR_FILE = 'models/bot';
+const GIRL = { ok: false, on: false, vao: null, ni: 0, tex: null, joints: null, tail: null, htip: null, eye: [.1, .12], T: { s: 0, sv: 0, l: 0, lv: 0, s2: 0, s2v: 0, l2: 0, l2v: 0, yaw: null } };
+fetch(CHR_FILE + '.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(j => {
+  const bin = atob(j.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); const buf = u8.buffer;
+  const hl = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)).trim()), b0 = 4 + hl, o = H.off, nv = H.nv;
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const at = (loc, arr, k, type, normd, stride = 0) => { const bb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bb); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, k, type, normd, stride, 0) };
+  const pos = new Int16Array(buf, b0 + o.pos, nv * 3), pf = new Float32Array(nv * 3); for (let i = 0; i < pf.length; i++) pf[i] = pos[i] / H.ps;
+  at(0, pf, 3, gl.FLOAT, false); at(1, new Int8Array(buf, b0 + o.nor, nv * 4), 3, gl.BYTE, true, 4); at(4, new Uint16Array(buf, b0 + o.uv, nv * 2), 2, gl.UNSIGNED_SHORT, true);   // normales: 4 bytes por vértice (el 4.º es relleno)
+  at(5, new Uint8Array(buf, b0 + o.jn, nv * 4), 4, gl.UNSIGNED_BYTE, false); at(6, new Uint8Array(buf, b0 + o.w, nv * 4), 4, gl.UNSIGNED_BYTE, true);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(buf, b0 + o.idx, H.ni), gl.STATIC_DRAW);
+  gl.bindVertexArray(null); Object.assign(GIRL, { vao, ni: H.ni, joints: H.joints, tail: H.tail, htip: H.htip, eye: H.eye });
+  const im = new Image(); im.onload = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.bindTexture(gl.TEXTURE_2D, null); GIRL.tex = t; GIRL.ok = true; girlTry() };
+  im.src = CHR_FILE + '.png';
+}).catch(e => console.warn('personaje nuevo no disponible:', e.message));
+function girlTry() { if (!GIRL.ok || !AN.ok || GIRL.on) return; AN.H.joints = GIRL.joints; HTIP = GIRL.htip; GIRL.on = true }   // las animaciones pasan a usar sus medidas
+// cola: resorte que se mece solo, se levanta al correr o saltar y queda atrás al girar (la punta va con retraso)
+function tailMats(dt) {
+  if (!GIRL.on || !GIRL.tail) return; const T = GIRL.T, sp = Math.hypot(PL.vx, PL.vz), mv = clamp(sp / RUN, 0, 1), air = PS.s === 'air', t = SIMT;
+  if (T.yaw === null) T.yaw = PL.yaw; const yr = angD(PL.yaw, T.yaw) / Math.max(dt, 1e-3); T.yaw = PL.yaw;
+  const sw = Math.sin(t * (2.1 + mv * 3)) * (.22 + mv * .12) - clamp(yr, -6, 6) * .09, lf = .12 + mv * .55 + (air ? .35 : 0) + (PL.crouch ? -.15 : 0) + Math.sin(t * 1.3) * .04;
+  const spr2 = (k, v, to, K, C) => { T[v] += ((to - T[k]) * K - T[v] * C) * dt; T[k] += T[v] * dt };
+  spr2('s', 'sv', sw, 40, 7); spr2('l', 'lv', lf, 30, 7); spr2('s2', 's2v', T.s * 1.3, 26, 5); spr2('l2', 'l2v', T.l * .6, 22, 5);
+  const [a, b] = GIRL.tail, M0 = BONEM.subarray(0, 16);
+  const M20 = mmul(M0, mmul(mmul(mT(a[0], a[1], a[2]), mmul(mRy(T.s), mRx(T.l))), mT(-a[0], -a[1], -a[2])));
+  const M21 = mmul(M20, mmul(mmul(mT(b[0], b[1], b[2]), mmul(mRy(T.s2 - T.s), mRx(T.l2))), mT(-b[0], -b[1], -b[2])));
+  BONEM.set(M20, 20 * 16); BONEM.set(M21, 21 * 16) }
 
 // ---------------------------------------------------------------- animaciones (models/ual_anim.json, binario en base64)
 // Cabecera JSON: huesos, padres, articulaciones de TU modelo y lista de clips.
@@ -271,14 +381,14 @@ const HCOL = [1, 1, 1];   // el color viene de cada cara (HMESH.c)
 const AN = { ok: false, H: null, D: null, by: {}, nb: 20 };
 const NB = 20, QA = new Float32Array(NB * 4), QB = new Float32Array(NB * 4), QO = new Float32Array(NB * 4), QF = new Float32Array(NB * 4), QT = new Float32Array(NB * 4);
 const PA = new Float32Array(3), PB = new Float32Array(3), PO = new Float32Array(3), PF = new Float32Array(3), PT = new Float32Array(3);
-const BONEM = new Float32Array(NB * 16);
+const BONEM = new Float32Array((NB + 2) * 16);   // + 2 huesos de la cola (procedurales)
 fetch('models/ual_anim.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(j => {
   const bin = atob(j.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); const buf = u8.buffer;
   const hl = new DataView(buf).getUint32(0, true);
   AN.H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)).trim());
   AN.D = new Int16Array(buf, 4 + hl);
   AN.H.clips.forEach((c, i) => { c.i = i; c.dur = (c.f - 1) / c.fps; AN.by[c.n] = c });
-  AN.ok = true;
+  AN.ok = true; girlTry();
 }).catch(e => { $('astat').textContent = 'No se pudieron cargar las animaciones (' + e.message + '). Abrí la página desde el sitio, no como archivo.' });
 
 // muestra un clip en el tiempo t (segundos) → q (20 cuaterniones) y p (pelvis)
@@ -532,8 +642,9 @@ function boneMats() {
     BONEM[m + 8] = r02; BONEM[m + 9] = r12; BONEM[m + 10] = r22; BONEM[m + 11] = 0;
     BONEM[m + 12] = ax - (r00 * j[0] + r01 * j[1] + r02 * j[2]); BONEM[m + 13] = ay - (r10 * j[0] + r11 * j[1] + r12 * j[2]); BONEM[m + 14] = az - (r20 * j[0] + r21 * j[1] + r22 * j[2]); BONEM[m + 15] = 1;
   }
+  tailMats(Math.min(lastDt || 1 / 60, .05));
 }
-function restMats() { for (let b = 0; b < NB; b++) { BONEM.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], b * 16) } }
+function restMats() { for (let b = 0; b < NB + 2; b++) { BONEM.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], b * 16) } }
 restMats();
 
 // ---------------------------------------------------------------- estado
@@ -623,7 +734,7 @@ function camFP(dt) {
   C1.cyaw = undefined;
   const p = PL, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
   let hx = 0, hy = p.crouch ? 1.05 : 1.65, hz = .12;   // si las animaciones no cargaron: altura fija
-  if (AN.ok) { hx = JA[5 * 3]; hy = JA[5 * 3 + 1] + .1; hz = JA[5 * 3 + 2] + .12 }   // articulación de la cabeza + un poco arriba y adelante (ojos)
+  if (AN.ok) { hx = JA[5 * 3]; hy = JA[5 * 3 + 1] + GIRL.eye[0]; hz = JA[5 * 3 + 2] + GIRL.eye[1] }   // articulación de la cabeza + un poco arriba y adelante (ojos)
   const tgt = [p.x + c * hx + s * hz, p.ry + hy, p.z - s * hx + c * hz];
   if (!C1.eye) C1.eye = tgt.slice();
   const qh = 1 - Math.exp(-dt * 30), qv = 1 - Math.exp(-dt * 12);   // la altura se suaviza más (sin mareo al correr)
@@ -677,7 +788,114 @@ function spr(o, k, to, K, C, dt, ang) {
 // se maneja solo con exactamente la misma física (mismos resortes, inercia, ladeo y flotación) y te sigue como un perrito.
 // C3.oy es hacia dónde orbita: en modo dron lo movés vos (CAM.yaw); en primera persona lo decide el propio dron.
 function cam3(dt) { droneSim(dt, false) }
+// ---------------------------------------------------------------- dron vivo (mientras mirás con tus ojos)
+// En primera persona el dron tiene voluntad propia. Su lugar es del mundo, no de tu cámara: girar la vista no lo mueve.
+//  hover   elige un lugar cerca tuyo y hace sus cosas: mira algo, te mira, se cambia de lugar, inspecciona el pasto,
+//          da un giro juguetón o sale a explorar (cada cosa a su ritmo, con tics y saltitos chicos)
+//  al caminar te sigue atrás y de costado, con retraso (como un perro); corriendo se entusiasma
+//  cur     si lo mirás fijo, se acerca desde donde está y ladea la cabeza; si lo mirás demasiado, le da vergüenza y se aleja
+//  worry   si rodás por una caída, se acerca rápido a ver cómo estás
+//  saluda cuando volvés a tus ojos; a veces (no siempre) mira lo mismo que vos si mirás algo fijo
+const DL = { st: 'hover', t: 0, off: null, actT: 1.5, act: 'watch', lookP: null, insp: null, fidT: 1, scoutT: 25, sc: null, arr: 0, gaze: 0, nogaze: 9,
+  yaw: null, yv: 0, pit: 0, spin: 0, air: false, roll_: false, eyeK: .85, blinkT: 4, shareT: 0, shareCd: 0, lastF: null, roll: 0, rv: 0, side: 1, still: 0,
+  shyCd: 0, curDir: null, wasMove: false, excT: 6, mode: -1 };
+function dlChirp(kind) {
+  if (!AUDIO_CTX || !SND.ok || !SND.on || !C3.body) return; const t = AUDIO_CTX.currentTime, e = C3.body.eye, d = Math.hypot(e[0] - PL.x, e[1] - PL.y - 1.6, e[2] - PL.z), v = clamp(1.3 - d / 14, .15, 1) * .022;
+  if (kind === 'cur') { sTone(t, .09, 'sine', 1150, 1750, v); sTone(t + .11, .12, 'sine', 1500, 2300, v * .9) }
+  else if (kind === 'hi') { sTone(t, .07, 'sine', 1300, 1700, v); sTone(t + .09, .07, 'sine', 1300, 1700, v); sTone(t + .18, .14, 'sine', 1700, 2400, v) }
+  else if (kind === 'scout') { sTone(t, .1, 'triangle', 820, 620, v); sTone(t + .12, .14, 'triangle', 700, 940, v * .8) }
+  else if (kind === 'jump') sTone(t, .09, 'sine', 900, 1500, v * .8);
+  else if (kind === 'hm') { sTone(t, .18, 'triangle', 520, 660, v * .8) }
+  else if (kind === 'shy') { sTone(t, .12, 'sine', 1600, 900, v * .7); sTone(t + .14, .16, 'sine', 1000, 600, v * .5) }
+  else if (kind === 'worry') { sTone(t, .2, 'triangle', 600, 420, v); sTone(t + .25, .2, 'triangle', 520, 400, v * .8) }
+  else if (kind === 'bye') { sTone(t, .08, 'sine', 1400, 1100, v * .8); sTone(t + .1, .1, 'sine', 1100, 800, v * .6) } }
+function dlPick(p, head, x, moving, mvN) {   // qué hace ahora (solo cuando está tranquilo cerca tuyo)
+  const r = Math.random(), bored = DL.still > 12, rnd = (a, b) => a + Math.random() * (b - a);
+  if (moving) { if (r < .55) { DL.act = 'watch'; DL.lookP = null; DL.actT = rnd(1.5, 3.5) } else { DL.act = 'ahead'; DL.actT = rnd(1, 2.5) } return }
+  if (r < .28) { const a = rnd(0, 6.283), rr = rnd(8, 25); DL.act = 'look'; DL.lookP = [x[0] + Math.sin(a) * rr, rnd(0, 2.5), x[2] + Math.cos(a) * rr]; DL.actT = rnd(1.4, 3.2) }
+  else if (r < .48) { DL.act = 'watch'; DL.lookP = null; DL.actT = rnd(2, 4.5) }
+  else if (r < (bored ? .74 : .66)) { const a = rnd(0, 6.283), rr = rnd(3.5, 6); DL.off = [Math.sin(a) * rr, rnd(1.7, 3.4), Math.cos(a) * rr]; DL.act = 'move'; DL.lookP = null; DL.actT = rnd(2.5, 4.5) }
+  else if (r < (bored ? .86 : .8)) { const a = rnd(0, 6.283), rr = rnd(3, 7); DL.insp = [p.x + Math.sin(a) * rr, p.y, p.z + Math.cos(a) * rr]; DL.act = 'inspect'; DL.actT = rnd(3, 5); dlChirp('hm') }
+  else if (r < .92 && DL.scoutT <= 0) { const a = rnd(0, 6.283), rr = rnd(14, 24); DL.sc = [p.x + Math.sin(a) * rr, p.y + rnd(4, 6), p.z + Math.cos(a) * rr]; DL.st = 'scout'; DL.t = 0; DL.arr = 0; DL.scoutT = rnd(25, 45); dlChirp('scout') }
+  else { DL.act = 'twirl'; DL.spin = 6.283 * (Math.random() < .5 ? 1 : -1); DL.actT = 1.8; dlChirp('jump') } }
+function droneLife(dt) {
+  const p = PL, T = SIMT, sp = Math.hypot(p.vx, p.vz), mvN = clamp(sp / RUN, 0, 1), air = PS.s === 'air', rolling = PS.s === 'roll', moving = sp > .6;
+  if (!C3.ex) { C3.ex = [p.x - Math.sin(p.yaw) * 4, p.y + 2.6, p.z - Math.cos(p.yaw) * 4]; C3.ev = [0, 0, 0]; C3.ea = [0, 0, 0] }
+  const x = C3.ex, head = [p.x, p.y + (p.crouch ? 1.05 : 1.62), p.z];
+  const toD = [x[0] - head[0], x[1] - head[1], x[2] - head[2]], dist = Math.hypot(...toD) || .01, hd = Math.hypot(toD[0], toD[2]) || .01;
+  if (!DL.off) DL.off = [toD[0] / hd * 4.5, 2.4, toD[2] / hd * 4.5];
+  const F = CAMS.F || [0, 0, -1];
+  // saluda al volver a tus ojos
+  if (DL.mode !== CAM.mode) { if (CAM.mode === 1 && DL.mode !== -1) { C3.ev[1] += 1.6; DL.spin = 0; setTimeout(() => dlChirp('hi'), 350) } DL.mode = CAM.mode }
+  // ¿lo estás mirando? ¿mirás fijo a otra cosa? (eso solo lo usa para decidir; girar la vista no lo mueve)
+  const gz = dot(F, toD.map(v => v / dist)) > (ZM.held ? .996 : .978) && dist < 25;
+  if (gz) { DL.gaze += dt; DL.nogaze = 0 } else { DL.nogaze += dt; if (DL.nogaze > .4) DL.gaze = 0 }
+  if (DL.lastF && dot(DL.lastF, F) > .9985 && !gz) DL.shareT += dt; else DL.shareT = 0; DL.lastF = F.slice();
+  DL.shyCd -= dt; DL.shareCd -= dt; DL.scoutT -= dt; DL.still = moving ? 0 : DL.still + dt;
+  if (air && !DL.air) { C3.ev[1] += 2.2; if (Math.random() < .5) dlChirp('jump') } DL.air = air;   // salta con vos
+  if (rolling && !DL.roll_) { DL.st = 'worry'; DL.t = 0; setTimeout(() => dlChirp('worry'), 500) } DL.roll_ = rolling;
+  if (mvN > .7 && (DL.excT -= dt) <= 0) { DL.excT = 6 + Math.random() * 8; if (Math.random() < .6) { dlChirp('jump'); C3.ev[1] += 1 } }   // corriendo se entusiasma
+  DL.t += dt; let tgt, L = head, K = 14 + mvN * 22, wig = 0;
+  if ((DL.st === 'hover' || DL.st === 'scout') && DL.shyCd <= 0 && DL.gaze > .9) { DL.st = 'cur'; DL.t = 0; DL.curDir = [toD[0] / hd, toD[2] / hd]; dlChirp('cur') }
+  if (DL.st === 'cur') {
+    const c = DL.curDir; tgt = [head[0] + c[0] * 2.7, head[1] + .2 + drift(T, 6) * .08, head[2] + c[1] * 2.7]; K = 11; wig = Math.sin(T * 2.6) * .28 * Math.min(1, DL.t);
+    if (DL.t > 4.5 && DL.gaze > 4) { DL.st = 'shy'; DL.t = 0; DL.shyCd = 14; dlChirp('shy') }   // mirarlo demasiado lo pone tímido
+    else if (DL.nogaze > 1.3 || sp > 4) { DL.st = 'hover'; DL.t = 0; DL.off = [c[0] * 3.8, 2.2, c[1] * 3.8]; DL.actT = 1; dlChirp('bye'); C3.ev[1] += 1 } }
+  else if (DL.st === 'shy') {
+    const c = DL.curDir, a = Math.atan2(c[0], c[1]) + .9; tgt = [head[0] + Math.sin(a) * 7, head[1] + 1.4, head[2] + Math.cos(a) * 7]; L = [head[0] + Math.sin(a) * 25, head[1], head[2] + Math.cos(a) * 25]; K = 20;
+    if (DL.t > 3) { DL.st = 'hover'; DL.off = [Math.sin(a) * 5.5, 2.6, Math.cos(a) * 5.5]; DL.act = 'look'; DL.lookP = L; DL.actT = 1.5 } }
+  else if (DL.st === 'worry') {
+    tgt = [head[0] + toD[0] / hd * 2.2, p.y + 1.3, head[2] + toD[2] / hd * 2.2]; K = 30; wig = Math.sin(T * 5) * .12;
+    if (DL.t > 3) { DL.st = 'hover'; DL.actT = 1.5; DL.act = 'watch' } }
+  else if (DL.st === 'scout') {
+    const sc = DL.sc, dd = Math.hypot(sc[0] - x[0], sc[2] - x[2]); tgt = sc; K = 7;
+    if (dd < 2) { DL.arr += dt; const a = T * .9; L = [sc[0] + Math.sin(a) * 12, .4, sc[2] + Math.cos(a) * 12] } else L = [sc[0] + (sc[0] - x[0]), sc[1] - 1.5, sc[2] + (sc[2] - x[2])];
+    if (DL.arr > 4.5 || sp > 4 || Math.hypot(sc[0] - p.x, sc[2] - p.z) > 32 || DL.t > 16) { DL.st = 'hover'; DL.t = 0; DL.arr = 0; const a = Math.atan2(x[0] - p.x, x[2] - p.z); DL.off = [Math.sin(a) * 4.5, 2.4, Math.cos(a) * 4.5]; DL.actT = 1 } }
+  if (DL.st === 'hover') {
+    // al caminar: se acomoda atrás y de costado de hacia dónde vas (con retraso); quieto: se queda donde eligió
+    if (moving) { if (!DL.wasMove) DL.side = Math.random() < .5 ? -1 : 1;
+      const r0 = Math.hypot(DL.off[0], DL.off[2]) || 1, a0 = Math.atan2(DL.off[0], DL.off[2]), aw = Math.atan2(p.vx, p.vz) + Math.PI - DL.side * (1.05 - mvN * .4), k = 1 - Math.exp(-dt * (.5 + mvN * 1.1));
+      const na = a0 + angD(aw, a0) * k, nr = r0 + ((4.2 + mvN * 1.8) - r0) * k; DL.off = [Math.sin(na) * nr, DL.off[1] + ((2.3 + mvN * .9) - DL.off[1]) * k, Math.cos(na) * nr] }
+    if (moving !== DL.wasMove) DL.actT = Math.min(DL.actT, .6); DL.wasMove = moving;
+    if ((DL.actT -= dt) <= 0) dlPick(p, head, x, moving, mvN);
+    if (DL.st === 'hover') {
+      tgt = [p.x + DL.off[0], p.y + DL.off[1] - (p.crouch ? .8 : 0), p.z + DL.off[2]];
+      if (DL.act === 'look') L = DL.lookP; else if (DL.act === 'ahead') L = [p.x + p.vx * 3, p.y + 1, p.z + p.vz * 3];
+      else if (DL.act === 'inspect') { const q = DL.insp, bx = q[0] - x[0], bz = q[2] - x[2], bl = Math.hypot(bx, bz) || 1; tgt = [q[0] - bx / bl * 1.1, q[1] + .75 + drift(T, 9) * .1, q[2] - bz / bl * 1.1]; L = q; K = 9 }
+      else if (DL.act === 'share') L = DL.lookP;
+      // si mirás algo fijo, a veces le da curiosidad y mira lo mismo (a veces no)
+      if (DL.shareT > 1.3 && DL.shareCd <= 0 && !moving) { DL.shareCd = 6; if (Math.random() < .45) { DL.act = 'share'; DL.lookP = [head[0] + F[0] * 20, head[1] + F[1] * 20, head[2] + F[2] * 20]; DL.actT = 2.4; setTimeout(() => dlChirp('hm'), 400) } }
+      if ((DL.fidT -= dt) <= 0) { DL.fidT = .7 + Math.random() * 1.8; DL.yv += (Math.random() - .5) * 2.4; C3.ev[1] += (Math.random() - .5) * .5 } } }   // tics: no se queda nunca quieto del todo
+  // espacio personal: si estás muy cerca se corre; si venís rápido hacia él, esquiva de costado y para arriba
+  const minR = DL.st === 'cur' ? 2.1 : DL.st === 'worry' ? 1.8 : 2.6; if (Math.hypot(tgt[0] - p.x, tgt[2] - p.z) < minR && DL.act !== 'inspect') { const ux = (tgt[0] - p.x) || toD[0], uz = (tgt[2] - p.z) || toD[2], ul = Math.hypot(ux, uz) || 1; tgt = [p.x + ux / ul * minR, tgt[1], p.z + uz / ul * minR] }
+  const vTow = -(p.vx * toD[0] + p.vz * toD[2]) / hd; if (hd < 5 && vTow > 2.2 && DL.st !== 'worry') { const sx = -toD[2] / hd, sz = toD[0] / hd, sgn = (sx * p.vx + sz * p.vz) > 0 ? -1 : 1; tgt = [x[0] + sx * sgn * 2.5, Math.max(tgt[1], head[1] + 1.2), x[2] + sz * sgn * 2.5]; K = 42 }
+  tgt[1] = Math.max(tgt[1], p.y + .7);
+  // física: resorte poco amortiguado + empuje del aire (flota y deriva; con tormenta lo sacuden las ráfagas)
+  { const CD = 2 * Math.sqrt(K) * .72, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, prev = C3.ev.slice(), calm = 1 - mvN * .5, gust = (WX ? WX.st * 1.2 + WX.cl * .25 : 0);
+    const air_ = [drift(T, 1) * .9 * calm + drift(T * 2.3, 7) * gust * 3, drift(T, 2) * .7 * calm, drift(T, 4) * .9 * calm + drift(T * 2.1, 8) * gust * 3];
+    for (let j = 0; j < n; j++) { let A = [0, 1, 2].map(i => K * (tgt[i] - x[i]) - CD * C3.ev[i] + air_[i]); const al = Math.hypot(...A); if (al > 15) A = A.map(v => v * 15 / al);
+      for (let i = 0; i < 3; i++) C3.ev[i] += A[i] * h; const vl = Math.hypot(...C3.ev); if (vl > 11.5) C3.ev = C3.ev.map(v => v * 11.5 / vl); for (let i = 0; i < 3; i++) x[i] += C3.ev[i] * h }
+    if (x[1] < .6) { x[1] = .6; if (C3.ev[1] < 0) C3.ev[1] = 0 }
+    droneCollide(C3.ex, C3.ev);
+    for (let i = 0; i < 3; i++) C3.ea[i] += ((C3.ev[i] - prev[i]) / Math.max(dt, 1e-3) - C3.ea[i]) * (1 - Math.exp(-dt * 8)) }
+  // orientación: gira hacia lo que mira con inercia (se pasa un poco), cabecea, se inclina hacia donde acelera; los giros juguetones van aparte
+  const want = Math.atan2(L[0] - x[0], L[2] - x[2]); if (DL.yaw === null) DL.yaw = want;
+  if (Math.abs(DL.spin) > .01) { const st = Math.sign(DL.spin) * Math.min(Math.abs(DL.spin), dt * 7.5); DL.yaw += st; DL.spin -= st; DL.yv = st / Math.max(dt, 1e-3) * .3 }
+  else { const d = angD(want, DL.yaw); DL.yv += (d * 22 - DL.yv * 7) * dt; DL.yv = clamp(DL.yv, -4.5, 4.5); DL.yaw += DL.yv * dt }
+  const lp = clamp(Math.atan2(L[1] - x[1], Math.hypot(L[0] - x[0], L[2] - x[2])), -.75, .45); DL.pit += (lp - DL.pit) * (1 - Math.exp(-dt * 4));
+  const fwd = [Math.sin(DL.yaw), 0, Math.cos(DL.yaw)], fA = dot(C3.ea, fwd), pt = DL.pit - clamp(fA * .035, -.32, .32);
+  const f = [Math.sin(DL.yaw) * Math.cos(pt), Math.sin(pt), Math.cos(DL.yaw) * Math.cos(pt)], B = basis([-f[0], -f[1], -f[2]]);
+  const rWant = clamp(-dot(C3.ea, B.R) * .04 - DL.yv * .06, -.45, .45) + wig + drift(T, 3) * .04; DL.rv += ((rWant - DL.roll) * 30 - DL.rv * 8) * dt; DL.roll += DL.rv * dt;
+  const cr = Math.cos(DL.roll), sr = Math.sin(DL.roll);
+  C3.body = { eye: x.slice(), R: B.R.map((v, i) => v * cr + B.U[i] * sr), U: B.U.map((v, i) => v * cr - B.R[i] * sr), F: B.F };
+  C3.ayv = DL.yv * .25; C3.apv = 0; C3.oy = p.yaw + Math.PI;
+  // ojo: parpadea, titila explorando, se enciende cuando lo mirás, baja cuando le da vergüenza
+  if ((DL.blinkT -= dt) <= 0) DL.blinkT = 3.5 + Math.random() * 4;
+  const eyeW = DL.st === 'cur' ? 1.2 + Math.sin(T * 7) * .15 : DL.st === 'shy' ? .3 : DL.st === 'worry' ? .9 + (Math.sin(T * 9) > 0 ? .3 : 0) : DL.st === 'scout' || DL.act === 'inspect' ? .6 + (Math.sin(T * 11) > 0 ? .4 : 0) : DL.blinkT < .13 ? .15 : .85;
+  DL.eyeK += (eyeW - DL.eyeK) * (1 - Math.exp(-dt * 14));
+}
 function droneSim(dt, auto) {
+  if (auto && !DRV.car) return droneLife(dt);
   const dragging_ = auto ? false : dragging;
   if (!auto || C3.oy === undefined) C3.oy = auto ? PL.yaw + Math.PI : CAM.yaw;
   if (auto) C3.dragT = 0;
@@ -746,7 +964,7 @@ function droneSim(dt, auto) {
 // y le frena la velocidad que lo metía adentro (se apoya y resbala, no rebota)
 function droneCollide(e, v) {
   const r = .25;
-  for (const c of CARS) {
+  for (const c of CARV) {
     let [lx, lz] = carL(c, e[0], e[2]); const ax = 1.1 + r, az = 2.3 + r, top = 1.85 + r;
     if (Math.abs(lx) >= ax || Math.abs(lz) >= az || e[1] >= top) continue;
     const px = ax - Math.abs(lx), pz = az - Math.abs(lz), py = top - e[1], cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
@@ -805,7 +1023,7 @@ function drawDrone(pr) {
   gl.bindVertexArray(DRONE.vao); gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1f(u.uSkin, 0);
   if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0) }
   gl.drawArrays(gl.TRIANGLES, 0, DRONE.n);
-  if (DRONE.ln) { gl.bindVertexArray(DRONE.lvao); if (u.uEm) gl.uniform1f(u.uEm, .85); gl.drawArrays(gl.TRIANGLES, 0, DRONE.ln); if (u.uEm) gl.uniform1f(u.uEm, 0) }   // luces azules: brillan solas
+  if (DRONE.ln) { gl.bindVertexArray(DRONE.lvao); if (u.uEm) gl.uniform1f(u.uEm, CAM.mode === 1 ? DL.eyeK : .85); gl.drawArrays(gl.TRIANGLES, 0, DRONE.ln); if (u.uEm) gl.uniform1f(u.uEm, 0) }   // luces azules: brillan solas
   gl.bindVertexArray(null)
 }
 
@@ -1113,7 +1331,7 @@ let MDP = { t: -1e9, h: 10 };   // hora de Mar del Plata (misma zona que Buenos 
 function mdpHour() { const now = Date.now(); if (now - MDP.t > 1000) { MDP.t = now; try { const p = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()); MDP.h = (+p.find(x => x.type === 'hour').value % 24) + (+p.find(x => x.type === 'minute').value) / 60 } catch (e) { } } return MDP.h }
 CLOCK.h0 = mdpHour(); if (!SET.rt && typeof SET.hour === 'number') CLOCK.h0 = SET.hour;   // hora guardada por el jugador, si no usa la real
 let NIGHT = 0, SUNSTEP = -1;
-const DTN = { k: 0, c: [.8, .88, 1.02] };   // tinte frío de la cámara del dron
+const DTN = { on: false, k: 0, c: [.55, .8, 1.35], ov: null };   // filtro azul de la cámara del dron: apagado (on: true lo vuelve a poner)   // tinte frío de la cámara del dron (casi monocromo azul)
 const mix3 = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
 function updDayNight(dt) {
   GTIME += dt * (+SET.spd || 0); updMoon(dt);
@@ -1132,8 +1350,11 @@ function updDayNight(dt) {
     SUN = day ? norm([Math.cos(Math.PI * u) * .85, .22 + Math.sin(Math.PI * u) * .75, -.42]) : norm([-.35, .78, -.52]);
   }
   updSky();
-  { DTN.k += ((CAM.mode === 3 ? 1 : 0) - DTN.k) * Math.min(1, dt * 6); if (DTN.k > .002) { const f = v => v.map((x, i) => x * (1 + (DTN.c[i] - 1) * DTN.k));   // filtro azul de la cámara del dron: se aplica a la luz y al cielo (no cuesta nada)
-    SUNC = f(SUNC); AMB = f(AMB); SKYC.top = f(SKYC.top); SKYC.hor = f(SKYC.hor) } }
+  { DTN.k += ((CAM.mode === 3 && DTN.on ? 1 : 0) - DTN.k) * Math.min(1, dt * 6); if (DTN.k > .002) { const a = .72 * DTN.k, f = v => { const l = v[0] * .3 + v[1] * .59 + v[2] * .11; return v.map((x, i) => x * (1 - a) + l * DTN.c[i] * a) };   // filtro azul de la cámara del dron: se aplica a la luz y al cielo (no cuesta nada)
+    SUNC = f(SUNC); AMB = f(AMB); SKYC.top = f(SKYC.top); SKYC.hor = f(SKYC.hor) }
+    // capa de cámara encima de la imagen: viñeta azulada y líneas de barrido (solo en la vista del dron)
+    if (!DTN.ov) { const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,rgba(40,90,160,0) 45%,rgba(10,30,70,.55) 100%),rgba(40,110,200,.10)'; document.body.appendChild(o); DTN.ov = o }
+    const op = DTN.k.toFixed(3); if (DTN.ov.style.opacity !== op) DTN.ov.style.opacity = op }
   SKY = SKYC.hor;
   const hh = Math.floor(h), mm = Math.floor((h - hh) * 60), t = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
   if ($('clk').textContent !== t) { $('clk').textContent = t; $('shl').textContent = t; if (document.activeElement !== $('shour')) $('shour').value = h }
@@ -1278,8 +1499,19 @@ function drawRain() {
 }
 
 // ---- panel "Hora y clima"
-function toggleWx(open) { const p = $('wpanel'); p.hidden = open === undefined ? !p.hidden : !open; if (!p.hidden) { MENU.at = performance.now(); if (LOCK()) { MENU.selfExit = true; document.exitPointerLock() } wxUI() } }
-function closeMenu(relock) { $('wpanel').hidden = true; if (relock && !MOBILE && !lockFailed) try { const q = cv.requestPointerLock(); if (q && q.catch) q.catch(() => { }) } catch (e) { } }
+function phHide() { PH.tgt = 0 }   // se guarda bajando (el resto lo hace phStep)
+function toggleWx(open) { const p = $('wpanel'), show = open === undefined ? PH.tgt < .5 : open; if (!show) return phHide(); if (CAM.mode !== 1) setCamMode(1);   // el celular solo existe en primera persona
+  PH.tgt = 1; p.hidden = false; phInit(); phTime(); phView('home'); MENU.at = performance.now(); if (LOCK()) { MENU.selfExit = true; document.exitPointerLock() } wxUI() }
+const PXF = { '0': ['.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.'], '1': ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'], '2': ['.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####'], '3': ['#####', '...#.', '..#..', '...#.', '....#', '#...#', '.###.'], '4': ['...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.'], '5': ['#####', '#....', '####.', '....#', '....#', '#...#', '.###.'], '6': ['..##.', '.#...', '#....', '####.', '#...#', '#...#', '.###.'], '7': ['#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...'], '8': ['.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.'], '9': ['.###.', '#...#', '#...#', '.####', '....#', '...#.', '.##..'], ':': ['.', '.', '#', '.', '#', '.', '.'] };
+function pxSVG(str) { let x = 0, r = ''; for (const ch of str) { const g = PXF[ch]; if (!g) continue; const w = g[0].length; g.forEach((row, y) => { for (let i = 0; i < w; i++) if (row[i] === '#') r += `<rect x="${x + i + .1}" y="${y + .1}" width=".8" height=".8"/>` }); x += w + 1 } return `<svg viewBox="0 0 ${Math.max(1, x - 1)} 7" role="img" aria-label="${str}">${r}</svg>` }
+function phTime() { const h = ((CLOCK.h % 24) + 24) % 24, t = String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor(h % 1 * 60)).padStart(2, '0'); if ($('ph_time') && t !== phTime.l) { phTime.l = t; $('ph_time').innerHTML = pxSVG(t); $('ph_clk').textContent = t } }
+function phView(v) { $('ph_home').hidden = v !== 'home'; $('ph_app').hidden = v !== 'app'; if ($('ph_gal')) $('ph_gal').hidden = v !== 'gal'; if (v === 'gal') galRender() }
+function phInit() {   // arma el celular una sola vez alrededor de los ajustes que ya existían
+  if ($('ph_scr')) return; const p = $('wpanel'), kids = [...p.children];
+  p.innerHTML = '<div id="ph_scr"><div id="ph_wall"></div><div id="ph_isl"></div><div id="ph_bar"><span id="ph_clk">--:--</span><span><i class="sig"></i><i class="bat"></i></span></div><div id="ph_home"><div id="ph_date">LIM-04 · día 1</div><div id="ph_time"></div><div id="ph_grid"><button class="ph_app" id="ph_menu"><span><img alt="" src="models/gear.png"></span>Ajustes</button><button class="ph_app" id="ph_camb"><span><img class="noinv" alt="" src="models/ico_cam.png"></span>Cámara</button><button class="ph_app" id="ph_galb"><span><img class="noinv" alt="" src="models/ico_gal.png"></span>Galería</button></div></div><div id="ph_gal" hidden><div class="gal_bar"><button class="gal_back">‹ Inicio</button><b>Galería</b></div><div id="gal_grid"></div><div id="gal_view" hidden><img id="gal_img" alt=""><div class="gal_btns"><button id="gal_x">‹ Volver</button><button id="gal_dl">Bajar</button><button id="gal_del">Borrar</button></div></div></div><div id="ph_app" hidden><button id="ph_back">‹ Inicio</button></div><div id="ph_hb"></div></div>';
+  kids.forEach(n => $('ph_app').appendChild(n)); $('ph_menu').onclick = () => phView('app'); $('ph_back').onclick = () => phView('home'); $('ph_camb').onclick = camOpen; $('ph_galb').onclick = () => phView('gal'); document.querySelector('#ph_gal .gal_back').onclick = () => phView('home');
+  $('gal_x').onclick = () => { $('gal_view').hidden = true }; $('gal_dl').onclick = galDownload; $('gal_del').onclick = galDelete; setInterval(() => { if (!p.hidden) phTime() }, 500) }
+function closeMenu(relock) { phHide(); if (relock && !MOBILE && !lockFailed) try { const q = cv.requestPointerLock(); if (q && q.catch) q.catch(() => { }) } catch (e) { } }
 const MENU = { selfExit: false };
 function setHud(on) { document.body.classList.toggle('nohud', !on); SET.hud = on; saveSet(); if ($('shud')) $('shud').checked = on }
 function setLbx(on) { document.body.classList.toggle('nolb', !on); SET.lbx = on; saveSet(); if ($('slbx')) $('slbx').checked = on }
@@ -1301,7 +1533,7 @@ function wxUI() { $('smrt').checked = SET.mrt !== false; $('swx').value = wxKind
   $('sback').onclick = e => { e.stopPropagation(); closeMenu(true) };
   setHud(!!SET.hud); setLbx(true);   // franjas de cine fijas
   // Esc: con el mouse bloqueado el navegador solo suelta el mouse (no avisa la tecla): eso abre el menú
-  document.addEventListener('pointerlockchange', () => { if (!LOCK()) { if (MENU.selfExit) MENU.selfExit = false; else toggleWx(true) } });
+  document.addEventListener('pointerlockchange', () => { if (!LOCK() && CAMA.on) { if (MENU.selfExit) MENU.selfExit = false; else camClose(); return } if (!LOCK()) { if (MENU.selfExit) MENU.selfExit = false; else toggleWx(true) } });
   $('wpanel').addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Escape' && performance.now() - (MENU.at || 0) > 250) closeMenu(true) });
   $('wpanel').addEventListener('pointerdown', e => e.stopPropagation());
   $('swx').onchange = e => { SET.wx = e.target.value; saveSet() };
@@ -1341,7 +1573,7 @@ function sndInit() {
     // motores de las cámaras: dron (zumbido de hélices) y helicóptero (golpe de rotor + turbina)
     const D = SND.dr = {}; D.o1 = a.createOscillator(); D.o2 = a.createOscillator(); D.o1.type = D.o2.type = 'sawtooth'; D.o1.frequency.value = 170; D.o2.frequency.value = 257;
     D.f = a.createBiquadFilter(); D.f.type = 'bandpass'; D.f.frequency.value = 1100; D.f.Q.value = .9; D.g = a.createGain(); D.g.gain.value = 0;
-    D.o1.connect(D.f); D.o2.connect(D.f); D.f.connect(D.g); D.g.connect(SND.m); D.o1.start(); D.o2.start();
+    D.o1.connect(D.f); D.o2.connect(D.f); D.f.connect(D.g); if (a.createStereoPanner) { D.p = a.createStereoPanner(); D.g.connect(D.p); D.p.connect(SND.m) } else D.g.connect(SND.m); D.o1.start(); D.o2.start();
     const Hh = SND.he = {}; Hh.n = a.createBufferSource(); Hh.n.buffer = b; Hh.n.loop = true; Hh.f = a.createBiquadFilter(); Hh.f.type = 'lowpass'; Hh.f.frequency.value = 260;
     Hh.am = a.createGain(); Hh.am.gain.value = .5; Hh.lfo = a.createOscillator(); Hh.lfo.type = 'square'; Hh.lfo.frequency.value = 11; Hh.ld = a.createGain(); Hh.ld.gain.value = .5; Hh.lfo.connect(Hh.ld); Hh.ld.connect(Hh.am.gain);
     Hh.g = a.createGain(); Hh.g.gain.value = 0; Hh.n.connect(Hh.f); Hh.f.connect(Hh.am); Hh.am.connect(Hh.g); Hh.g.connect(SND.m);
@@ -1453,6 +1685,7 @@ function updSound(dt) {
     SND.cm = SND.cm || 0; SND.cm += (m - SND.cm) * (1 - Math.exp(-dt / (m > SND.cm ? .9 : .5)));
     const dd_ = C3.body ? Math.hypot(C3.body.eye[0] - PL.x, C3.body.eye[1] - PL.y - 1.6, C3.body.eye[2] - PL.z) : 9, dOn = CAM.mode === 3 ? 1 : CAM.mode === 1 ? clamp(2.2 / (1 + dd_ * .6), 0, .8) : 0, hOn = CAM.mode === 0 ? 1 : 0, c = SND.cm;
     SND.dr.g.gain.setTargetAtTime(dOn * (.002 + c * .013), t, .12);
+    if (SND.dr.p) { let pan = 0; if (CAM.mode === 1 && C3.body && CAMS.R) { const e = C3.body.eye, v = norm([e[0] - CAMS.eye[0], e[1] - CAMS.eye[1], e[2] - CAMS.eye[2]]); pan = clamp(dot(v, CAMS.R), -1, 1) * .85 } SND.dr.p.pan.setTargetAtTime(pan, t, .08) }
     SND.dr.o1.frequency.setTargetAtTime(165 + c * 120, t, .15); SND.dr.o2.frequency.setTargetAtTime(251 + c * 175, t, .15); SND.dr.f.frequency.setTargetAtTime(900 + c * 900, t, .2);
     SND.he.g.gain.setTargetAtTime(hOn * (.015 + c * .09), t, .25); SND.he.lfo.frequency.setTargetAtTime(10 + c * 4, t, .4); SND.he.f.frequency.setTargetAtTime(220 + c * 180, t, .3);
     SND.he.wg.gain.setTargetAtTime(hOn * (.002 + c * .008), t, .3); SND.he.w.frequency.setTargetAtTime(780 + c * 160, t, .4); }
@@ -1507,7 +1740,7 @@ function trailStep(dt) {
       const k = ((gz % n) + n) % n * n + ((gx % n) + n) % n; A[k] = Math.min(255, Math.max(A[k], add * (1 - d * d)));
     }
   }
-  for (const c of CARS) { if (Math.hypot(c.x - PL.x, c.z - PL.z) > 22) continue;   // la SUV aplasta el pasto debajo (más lejos la grilla en bucle se repetiría)
+  for (const c of CARV) { if (Math.hypot(c.x - PL.x, c.z - PL.z) > 22) continue;   // la SUV aplasta el pasto debajo (más lejos la grilla en bucle se repetiría)
     const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw), A = c.len / 2 + .2, W = c.wid / 2 + .15, r = Math.ceil(A / TR.c) + 1, cx = c.x / TR.c, cz = c.z / TR.c;
     for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const gx = Math.floor(cx) + dx, gz = Math.floor(cz) + dz, wx = (gx + .5) * TR.c - c.x, wz = (gz + .5) * TR.c - c.z;
       if (Math.abs(wx * hx + wz * hz) > A || Math.abs(wx * hz - wz * hx) > W) continue; TR.a[((gz % n) + n) % n * n + ((gx % n) + n) % n] = 255 } }
@@ -1689,11 +1922,15 @@ const SEAT = { x: .48, y: .27, z: .18 };   // asiento del conductor (desde el ce
 function drawHuman(pr) {
   const u = pr.u; gl.bindVertexArray(HUM.vao); const T = DRV.tr, c = DRV.car || (T && T.l ? T.c : null), l = DRV.car ? { x: SEAT.x, y: SEAT.y, z: SEAT.z, yaw: 0 } : T && T.l;
   gl.uniformMatrix4fv(u.uM, false, c ? mmul(carBody(c), mmul(mT(l.x, l.y, l.z), mRy(l.yaw))) : mmul(mT(PL.x, PL.ry, PL.z), mRy(PL.yaw)));   // ry: altura suavizada (escalones)
-  gl.uniform1f(u.uSkin, 1); gl.uniformMatrix4fv(u.uB, false, BONEM);
+  if (GIRL.on) { gl.bindVertexArray(GIRL.vao); gl.vertexAttrib3f(3, 1, 1, 1) }
+  gl.uniform1f(u.uSkin, GIRL.on ? 2 : 1); gl.uniformMatrix4fv(u.uB, false, BONEM);
   if (u.uCol) { gl.uniform3fv(u.uCol, HCOL); gl.uniform1f(u.uGrid, 0) } if (u.uQN) gl.uniform1f(u.uQN, 1);
-  if (u.uTx && HTEX.t) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, HTEX.t); gl.uniform1i(u.uTx, 5); gl.uniform1f(u.uTxOn, 1); gl.activeTexture(gl.TEXTURE0) }
+  const htx = GIRL.on ? GIRL.tex : HTEX.t; if (u.uTx && htx) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, htx); gl.uniform1i(u.uTx, 5); gl.uniform1f(u.uTxOn, 1); gl.activeTexture(gl.TEXTURE0) }
   if (u.uClip) { gl.uniform1f(u.uClip, c ? c.y + .5 : -99); if (c) gl.uniform4f(u.uClipC, c.x, c.z, Math.cos(c.yaw), Math.sin(c.yaw)) }
-  gl.drawArrays(gl.TRIANGLES, 0, HUM.n);
+  if (GIRL.on && u.uShB) gl.uniform4f(u.uShB, 0, 0, LD_TEX * 4.5, 10.);   // malla suave y curva: no recibe sombras sobre sí misma (el mapa de sombras es grueso y la llenaba de manchas); su sombra en el piso sigue
+  if (GIRL.on) gl.drawElements(gl.TRIANGLES, GIRL.ni, gl.UNSIGNED_SHORT, 0); else gl.drawArrays(gl.TRIANGLES, 0, HUM.n);
+  if (GIRL.on && u.uShB) gl.uniform4f(u.uShB, 0, 0, LD_TEX * 1.5, .04 / (LD_F - LD_N));
+  gl.bindVertexArray(null);
   if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); if (u.uQN) gl.uniform1f(u.uQN, 0);
   if (u.uClip) gl.uniform1f(u.uClip, -99)
 }
@@ -1742,6 +1979,8 @@ function wornTex(im, noRed) {
 const mRx = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]) };
 const mRz = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) };
 const CARS = [{ x: 4, z: 6, y: 0, yaw: 0, len: 4.4, wid: 2.1, v: 0, spin: 0 }];
+// la camioneta queda fuera del juego por ahora: no se dibuja, no choca, no suena y no se puede subir (poné true para volver a tenerla)
+const CAR_ON = false, CARV = CAR_ON ? CARS : [];
 const DRV = { car: null, sp: 0, steer: 0, va: 0, rl: 0, pt: 0, rlv: 0, ptv: 0, slip: 0, lock: false };
 const CARP = { vmax: 30, acc: 5.4, brake: 9, rev: 7, lock: .55, vs: 20, srate: 1.7, mu: .88, align: 7, hbAlign: 1.3, drift: .15, scrub: .8, roll: .5, pitch: .4 };   // perfil "SUV" del viejo
 // ---- mundo infinito con origen flotante: cuando te alejás más de 2 km del centro, TODO se corre 4096 m de golpe.
@@ -1927,7 +2166,7 @@ const HY = Math.atan2(HANDLE.x - P0.x, HANDLE.z - P0.z);   // mirando el picapor
 const carW = (c, lx, lz) => { const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw); return [c.x + cy * lx + sy * lz, c.z - sy * lx + cy * lz] };
 const carL = (c, x, z) => { const dx = x - c.x, dz = z - c.z, cy = Math.cos(c.yaw), sy = Math.sin(c.yaw); return [cy * dx - sy * dz, sy * dx + cy * dz] };
 function nearestCar() {
-  for (const c of CARS) { const [lx, lz] = carL(c, PL.x, PL.z); if (lx > 1.15 && lz > -2.7 && lz < 1.7 && Math.hypot(lx - P0.x, lz - P0.z) < 2.3) return c }
+  for (const c of CARV) { const [lx, lz] = carL(c, PL.x, PL.z); if (lx > 1.15 && lz > -2.7 && lz < 1.7 && Math.hypot(lx - P0.x, lz - P0.z) < 2.3) return c }
   return null
 }
 const sm01 = (a, b, t) => { const u = clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u) };
@@ -2065,10 +2304,10 @@ function frame(dt) {
   tvFrame(dt);
   SIMT += dt; updDayNight(dt);
   recenter();
-  if (DRV.tr) updTrans(dt); else if (DRV.car) updDrive(dt); else { updPlayer(dt); carPush() } skidStep(CARS[0], dt); dashCompassStep(CARS[0], dt); engineSound(dt); updCam(dt); if (DRV.car || DRV.tr) { PL.vx = PL.vz = PL.vy = 0 }   // sentado: no corre ni se agita (la cámara usa la velocidad del auto solo para encuadrar)
+  if (DRV.tr) updTrans(dt); else if (DRV.car) updDrive(dt); else { updPlayer(dt); if (CAR_ON) carPush() } if (CAR_ON) { skidStep(CARS[0], dt); dashCompassStep(CARS[0], dt); engineSound(dt) } updCam(dt); if (CAMA.on) camaCam(dt); if (DRV.car || DRV.tr) { PL.vx = PL.vz = PL.vy = 0 }   // sentado: no corre ni se agita (la cámara usa la velocidad del auto solo para encuadrar)
   if (updAnim(dt)) boneMats();
   updSound(dt);
-  droneHud(dt);
+  // HUD del dron desactivado: solo queda el filtro azul de la cámara (DTN, aplicado a la luz)
   // (a) sombras dinámicas: solo actores (como el viejo)
   const shR = CAMS.heli ? Math.max(CAMS.hw, CAMS.hh) * 1.3 + 8 : CAMS.persp ? 45 : Math.max(CAMS.hw, CAMS.hh / Math.sin(CAM.pitch)) * 1.2 + 8;   // igual que el viejo
   const L = lightVP(CAM.tx, CAM.tz, shR, SHD.size); LD_VP = L.VP; LD_N = L.n; LD_F = L.f; LD_TEX = L.tex;
@@ -2076,7 +2315,7 @@ function frame(dt) {
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
   gl.useProgram(PDEP.p); gl.uniformMatrix4fv(PDEP.u.uVP, false, LD_VP);
   drawWorld(PDEP);
-  drawHuman(PDEP); drawCar(PDEP); drawDrone(PDEP);
+  drawHuman(PDEP); if (CAR_ON) drawCar(PDEP); drawDrone(PDEP);
   gl.disable(gl.POLYGON_OFFSET_FILL);
   // (b) escena con luz toon + sombras
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, bufW, bufH);
@@ -2089,12 +2328,13 @@ function frame(dt) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t); gl.uniform1i(u.uShD, 0);
   setHeadlights(p); setDome(u); gl.uniform1f(u.uTg, SIMT % 1000); gl.uniform1i(u.uNz, 2); drawBox(p, GROUND_M(), [1, 1, 1], 2);   // alfombra de pasto (debajo de las hojas y, de lejos, en su lugar) 500 x 500 m
   drawWorld(p);   // escenario
-  if (CAM.mode !== 1) drawHuman(p);
-  drawCar(p); drawSkids(p); drawDrone(p);
+  if (CAM.mode !== 1 || (CAMA.on && CAMA.selfie)) drawHuman(p);
+  if (CAR_ON) { drawCar(p); drawSkids(p) } drawDrone(p);
   // en primera persona el cuerpo no se ve (su sombra sí)
   drawGrass();
-  drawAura();   // luz oscura que emana de la SUV
+  if (CAR_ON) drawAura();   // luz oscura que emana de la SUV
   drawRain();
+  phStep(lastDt || 1 / 60); drawPhone(); camAfterRender();
 }
 // ---------------------------------------------------------------- aura de luz oscura de la SUV
 // Tres cáscaras que laten alrededor de la carrocería (se deforman como fuego negro que sube, con un borde violeta
@@ -2154,7 +2394,7 @@ void main(){
   if (a < bay(gl_FragCoord.xy)) discard;
   o = vec4(mix(mix(vec3(.01, .004, .018), vec3(.12, .03, .2), (1. - vL) * .35 * vS), uFogC, uFogK), 1.);
 }`;
-const AURA = { p: null, w: null, on: true };
+const AURA = { p: null, w: null, on: CAR_ON };
 function drawAura() {
   if (!AURA.on || !SUV.ok || !SUV.int || !SUV.int.Static) return;
   if (!AURA.p) { AURA.p = mkProg(AURA_VS, AURA_FS); AURA.w = mkProg(WISP_VS, WISP_FS); AURA.vao = gl.createVertexArray() }
@@ -2214,11 +2454,12 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyV' && !e.repeat) {   // V: dron ↔ primera persona (helicóptero desactivado por ahora)
     setCamMode(CAM.mode === 3 ? 1 : 3);   // puntero solo en primera persona
   }
-  if (e.code === 'Escape' && !e.repeat && performance.now() - (MENU.at || 0) > 250) { if ($('wpanel').hidden) toggleWx(true); else closeMenu(true) }
-  if ((e.code === 'KeyE' || e.code === 'KeyF') && !e.repeat && !DRV.tr) { if (DRV.car) exitCar(); else enterCar() }   // E / F: subir y bajar del auto
+  if (e.code === 'KeyC' && !e.repeat && !(e.target && (e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'INPUT' && /^(text|number|search|email|password)$/.test(e.target.type))))) { if (PH.tgt < .5) toggleWx(true); else closeMenu(true); return }   // C: saca y guarda el celular (y suelta / vuelve a tomar el ratón)
+  if (e.code === 'Escape' && !e.repeat && performance.now() - (MENU.at || 0) > 250) { if (PH.tgt < .5) toggleWx(true); else closeMenu(true) }
+  if ((e.code === 'KeyE' || e.code === 'KeyF') && !e.repeat && !DRV.tr && CAR_ON) { if (DRV.car) exitCar(); else enterCar() }   // E / F: subir y bajar del auto
   if (e.code === 'KeyZ' && !e.repeat && DRV.car) DRV.car.dome = !DRV.car.dome;   // Z (adentro): foquito de la cabina
-  if (e.code === 'KeyC' && !e.repeat) { SET.dhud = SET.dhud === false; saveSet(); if (SET.dhud) DH.gl = .5 }   // C: muestra / oculta el identificador del dron (marco y ficha)
-  if (e.code === 'KeyX' && !e.repeat) { const c = DRV.car || nearestCar(); if (c) c.lights = !c.lights }   // X: faros
+  if (e.code === 'KeyC' && !e.repeat && false) { SET.dhud = SET.dhud === false; saveSet(); if (SET.dhud) DH.gl = .5 }   // C: muestra / oculta el identificador del dron (marco y ficha)
+  if (e.code === 'KeyX' && !e.repeat && CAR_ON) { const c = DRV.car || nearestCar(); if (c) c.lights = !c.lights }   // X: faros
   if (e.code === 'KeyR' && !e.repeat) PL.walkMode = !PL.walkMode;   // R: caminar / correr
   if (e.code === 'KeyM' && !e.repeat) sndToggle();   // M: sonido on/off
   if (e.code === 'Space' && !e.repeat && !DRV.car) JQ = true;
@@ -2287,7 +2528,7 @@ function hudProj(x, y, z) { const m = VP, w = m[3] * x + m[7] * y + m[11] * z + 
 function hudLOS(a, b, skip) {   // ¿hay algo entre el dron y Greg? (bloques del mapa y la SUV)
   for (let i = 1; i < 24; i++) { const t = i / 24, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t;
     for (const o of OB) if (x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && y > o.y0 && y < o.y1) return false;
-    for (const c of CARS) { if (DRV.car === c || skip === c) continue; const dx = x - c.x, dz = z - c.z, co = Math.cos(c.yaw), si = Math.sin(c.yaw), lx = dx * co - dz * si, lz = dx * si + dz * co;
+    for (const c of CARV) { if (DRV.car === c || skip === c) continue; const dx = x - c.x, dz = z - c.z, co = Math.cos(c.yaw), si = Math.sin(c.yaw), lx = dx * co - dz * si, lz = dx * si + dz * co;
       if (Math.abs(lx) < 1 && Math.abs(lz) < 2.2 && y - c.y > .3 && y - c.y < 1.9) return false } }
   return true }
 function droneHud(dt) {
@@ -2387,6 +2628,111 @@ function droneHud(dt) {
   x.fillStyle = DH.scan; x.fillRect(0, top - 14, W, bot - top + 28);   // líneas de barrido: un solo relleno con patrón
 }
 
+// ---------------------------------------------------------------- celular físico (primera persona)
+// La mano del robot lo sube desde abajo; se balancea con los pasos, queda atrás al girar la cabeza y respira con vos.
+// El aparato se dibuja en 3D (tonos planos, pixelado como todo); la pantalla HTML se le pega encima con una matriz 3D
+// calculada de las 4 esquinas proyectadas, así los botones se tocan donde se ven.
+const PH = { k: 0, tgt: 0, sx: 0, sy: 0, vx: 0, vy: 0, ly: null, lp: null, W: 280, H: 601 };
+const PH_W = .076, PH_H = .158, PH_D = .0095, PH_SW = .0688, PH_SH = PH_SW * 601 / 280;
+const PHC = { body: [.93, .94, .91], body2: [.78, .8, .79], scr: [.02, .03, .05], or: [1, .48, .08], hand: [.9, .91, .89], hand2: [.62, .65, .66] };
+function phStep(dt) {
+  if (PH.tgt > 0 && CAM.mode !== 1) { PH.tgt = 0 }
+  const up = PH.tgt > PH.k; PH.k += (PH.tgt - PH.k) * (1 - Math.exp(-dt * (up ? 9 : 12))); if (Math.abs(PH.tgt - PH.k) < .002) PH.k = PH.tgt;
+  const p = $('wpanel'); if (PH.k < .02 && PH.tgt === 0 && !p.hidden) p.hidden = true;
+  // inercia: la cabeza gira y el celular queda un poco atrás (resorte)
+  const yw = CAM.yaw, pt = C1.p; if (PH.ly === null) { PH.ly = yw; PH.lp = pt }
+  const dy = angD(yw, PH.ly) / Math.max(dt, 1e-3), dp = (pt - PH.lp) / Math.max(dt, 1e-3); PH.ly = yw; PH.lp = pt;
+  PH.vx += ((clamp(dy * .012, -.06, .06) - PH.sx) * 90 - PH.vx * 14) * dt; PH.sx += PH.vx * dt;
+  PH.vy += ((clamp(-dp * .01, -.05, .05) - PH.sy) * 90 - PH.vy * 14) * dt; PH.sy += PH.vy * dt }
+function phMat() {   // matriz del celular en el mundo (de la cámara + posición en la mano)
+  const e = CAMS.eye, R = CAMS.R, U = CAMS.U, F = CAMS.F, k = PH.k, ek = 1 - Math.pow(1 - k, 3), sp = Math.hypot(PL.vx, PL.vz), w = clamp(sp / RUN, 0, 1), ph = (AS.ph || 0) * 2 * Math.PI, t = SIMT;
+  const B = new Float32Array([R[0], R[1], R[2], 0, U[0], U[1], U[2], 0, -F[0], -F[1], -F[2], 0, e[0], e[1], e[2], 1]);
+  const ox = .036 + PH.sx + Math.sin(ph) * .005 * w, oy = -.004 - (1 - ek) * .16 + PH.sy + Math.abs(Math.cos(ph)) * -.007 * w + Math.sin(t * 1.6) * .0018, oz = -.138;
+  const rx = -.07 - (1 - ek) * 1.1 + PH.sy * 2, ry = -.07 - PH.sx * 3, rz = .02 + (1 - ek) * .5 + Math.sin(ph) * .02 * w;
+  return mmul(mmul(B, mT(ox, oy, oz)), mmul(mRy(ry), mmul(mRx(rx), mRz(rz)))) }
+function drawPhone() {
+  if (PH.k < .01 || CAM.mode !== 1) return; const pr = PLIT, u = pr.u; gl.useProgram(pr.p);
+  gl.clear(gl.DEPTH_BUFFER_BIT);   // va siempre adelante (no se mete en las paredes)
+  if (u.uShB) gl.uniform4f(u.uShB, 0, 0, 0, 10.); if (u.uFog) gl.uniform4f(u.uFog, 999, 1000, 0, 0); gl.uniform1f(u.uSkin, 0); if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); if (u.uEm) gl.uniform1f(u.uEm, 0); if (u.uVB) gl.uniform1f(u.uVB, 0); if (u.uDk) gl.uniform4f(u.uDk, 0, 0, 1, 0);
+  const M = phMat(), bx = (x, y, z, sx, sy, sz, c, rx = 0) => drawBox(pr, mmul(M, mmul(mT(x, y, z), mmul(mRx(rx), mS(sx, sy, sz)))), c, 0);
+  // aparato: cuerpo blanco con canto naranja, botones, pantalla oscura (la cubre la interfaz)
+  bx(0, 0, 0, PH_W, PH_H, PH_D, PHC.body); bx(0, 0, -PH_D * .35, PH_W * .97, PH_H * .97, PH_D * .4, PHC.body2);
+  bx(PH_W / 2 + .0004, 0, 0, .0016, PH_H * .86, PH_D * .55, PHC.or); bx(-PH_W / 2 - .0004, 0, 0, .0016, PH_H * .86, PH_D * .55, PHC.or);
+  bx(PH_W / 2 + .0016, .035, 0, .002, .022, .004, PHC.or); bx(PH_W / 2 + .0016, .01, 0, .002, .013, .004, PHC.or);
+  bx(0, 0, PH_D / 2 + .0003, PH_SW, PH_SH, .0006, PHC.scr);
+  // mano del robot: palma atrás, dedos que abrazan el borde izquierdo, pulgar a la derecha, antebrazo que sale de cuadro
+  bx(.006, -.045, -.022, .07, .07, .03, PHC.hand); bx(.006, -.045, -.0375, .066, .066, .002, PHC.or);
+  for (let i = 0; i < 3; i++) { const y = -.028 + i * .019; bx(-PH_W / 2 - .006, y, -.002, .013, .015, .02, PHC.hand); bx(-PH_W / 2 - .0005, y, .008, .008, .013, .007, PHC.hand2) }
+  bx(PH_W / 2 + .007, -.03, -.004, .013, .034, .018, PHC.hand); bx(PH_W / 2 + .002, -.016, .007, .009, .014, .007, PHC.hand2);
+  bx(.025, -.13, -.05, .05, .13, .045, PHC.hand, .35); bx(.025, -.1, -.05, .052, .012, .047, PHC.or, .35);
+  phScreen(M) }
+function phScreen(M) {   // pega la pantalla HTML sobre las 4 esquinas proyectadas (homografía → matrix3d)
+  const p = $('wpanel'), z = PH_D / 2 + .0008, hw = PH_SW / 2, hh = PH_SH / 2, C = [[-hw, hh], [hw, hh], [hw, -hh], [-hw, -hh]], P = [];
+  for (const [x, y] of C) { const wx = M[0] * x + M[4] * y + M[8] * z + M[12], wy = M[1] * x + M[5] * y + M[9] * z + M[13], wz = M[2] * x + M[6] * y + M[10] * z + M[14];
+    const m = VP, w = m[3] * wx + m[7] * wy + m[11] * wz + m[15]; if (w < .01) { p.style.visibility = 'hidden'; return }
+    P.push([((m[0] * wx + m[4] * wy + m[8] * wz + m[12]) / w * .5 + .5) * innerWidth, (1 - ((m[1] * wx + m[5] * wy + m[9] * wz + m[13]) / w * .5 + .5)) * innerHeight]) }
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = P, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3; let a, b, c, d, e, f, g, h;
+  if (Math.abs(sx) < 1e-6 && Math.abs(sy) < 1e-6) { a = x1 - x0; b = x2 - x1; c = x0; d = y1 - y0; e = y2 - y1; f = y0; g = h = 0 }
+  else { const dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, den = dx1 * dy2 - dx2 * dy1; g = (sx * dy2 - dx2 * sy) / den; h = (dx1 * sy - sx * dy1) / den;
+    a = x1 - x0 + g * x1; b = x3 - x0 + h * x3; c = x0; d = y1 - y0 + g * y1; e = y3 - y0 + h * y3; f = y0 }
+  const W = PH.W, H = PH.H; p.style.visibility = ''; p.style.transform = `matrix3d(${a / W},${d / W},0,${g / W},${b / H},${e / H},0,${h / H},0,0,1,0,${c},${f},0,1)` }
+// ---------------------------------------------------------------- app Cámara (portada del index viejo): POV o selfie, zoom, inclinación, grilla, filtros
+// Fotos pixeladas como el juego, guardadas en este navegador (IndexedDB) y visibles en la app Galería.
+const CAMA = { on: false, selfie: false, roll: 0, fov: 62, grid: true, fx: 0, shot: 0 };
+const CAM_FX = [['Normal', 'none'], ['Blanco y negro', 'grayscale(1) contrast(1.1)'], ['Sepia', 'sepia(.85) contrast(1.05)'], ['Vívido', 'saturate(1.55) contrast(1.08)'], ['Frío', 'hue-rotate(-18deg) saturate(1.15) brightness(1.03)'], ['Noir', 'grayscale(1) contrast(1.6) brightness(.9)'], ['Retro', 'sepia(.35) saturate(1.4) hue-rotate(-12deg) contrast(.95)']];
+function camUI() {
+  if ($('camui')) return; const u = document.createElement('div'); u.id = 'camui'; u.hidden = true;
+  u.innerHTML = '<div id="cam_grid"><i></i><i></i><i></i><i></i></div><div class="cam_c tl"></div><div class="cam_c tr"></div><div class="cam_c bl"></div><div class="cam_c br"></div><div id="cam_dot"></div>' +
+    '<div id="cam_top"><span id="cam_mode">POV</span><span id="cam_fx">Normal</span><span id="cam_zoom">1.0×</span><span id="cam_rec">● REC</span></div>' +
+    '<div id="cam_help"><span><b>Clic / Espacio</b>Sacar foto</span><span><b>F</b>Selfie / POV</span><span><b>Rueda</b>Zoom</span><span><b>Q / E</b>Inclinar</span><span><b>Z</b>Enderezar</span><span><b>X</b>Filtro</span><span><b>G</b>Grilla</span><span><b>C / Esc</b>Salir</span></div><div id="cam_flash"></div>';
+  document.body.appendChild(u) }
+function camHud() { $('cam_mode').textContent = CAMA.selfie ? 'SELFIE' : 'POV'; $('cam_fx').textContent = CAM_FX[CAMA.fx][0]; $('cam_zoom').textContent = (62 / CAMA.fov).toFixed(1) + '×'; $('cam_grid').hidden = !CAMA.grid; cv.style.filter = CAM_FX[CAMA.fx][1] === 'none' ? '' : CAM_FX[CAMA.fx][1] }
+function camOpen() {
+  camUI(); PH.tgt = 0; PH.k = 0; $('wpanel').hidden = true; if (CAM.mode !== 1) setCamMode(1);
+  Object.assign(CAMA, { on: true, selfie: false, roll: 0, fov: 62 }); $('camui').hidden = false; camHud(); reqLock() }
+function camClose() { if (!CAMA.on) return; CAMA.on = false; $('camui').hidden = true; cv.style.filter = '' }
+function camaCam(dt) {   // reemplaza la vista de primera persona: zoom, inclinación y selfie
+  const k = keys; if (k.KeyQ) CAMA.roll = clamp(CAMA.roll + dt * 1.2, -.8, .8); if (k.KeyE) CAMA.roll = clamp(CAMA.roll - dt * 1.2, -.8, .8); if (k.KeyZ) CAMA.roll *= Math.exp(-dt * 6);
+  let eye = CAMS.eye, F = CAMS.F;
+  if (CAMA.selfie) {   // selfie: el brazo del robot extendido adelante, mirándose
+    const fw = [Math.sin(PL.yaw), 0, Math.cos(PL.yaw)], pt = C1.p, head = [PL.x, PL.ry + (AN.ok ? JA[16] + .05 : 1.55), PL.z];
+    eye = [head[0] + fw[0] * 1.35 * Math.cos(pt), head[1] + .05 - Math.sin(pt) * .8, head[2] + fw[2] * 1.35 * Math.cos(pt)]; F = norm([head[0] - eye[0], head[1] - .05 - eye[1], head[2] - eye[2]]) }
+  const B = basis([-F[0], -F[1], -F[2]]), c = Math.cos(CAMA.roll), s = Math.sin(CAMA.roll);
+  const R = B.R.map((v, i) => v * c + B.U[i] * s), U = B.U.map((v, i) => v * c - B.R[i] * s), asp = bufW / bufH, ty = Math.tan(CAMA.fov * Math.PI / 360);
+  VP = mmul(perspM(ty, asp, .06, 215), viewM(eye, R, U, B.F)); CAMS.R = R; CAMS.U = U; CAMS.F = B.F; CAMS.eye = eye; CAMS.tan = [ty * asp, ty] }
+function camAfterRender() {
+  if (!CAMA.shot) return; CAMA.shot = 0; const S = Math.max(1, Math.round(1600 / cv.width));
+  const c = document.createElement('canvas'); c.width = cv.width * S; c.height = cv.height * S; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  const f = CAM_FX[CAMA.fx][1]; if (f !== 'none') g.filter = f; g.drawImage(cv, 0, 0, c.width, c.height); g.filter = 'none';
+  g.font = Math.max(14, Math.round(c.height * .025)) + "px 'Pix', monospace"; g.fillStyle = '#f4f5f1'; g.textAlign = 'right'; g.fillText('ZASCANDEALER', c.width - 16, c.height - 16);
+  const fl = $('cam_flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+  if (AUDIO_CTX && SND.ok && SND.on) { const t = AUDIO_CTX.currentTime; sNoise(t, .05, 'highpass', 3000, 2000, 1, .3, 0, .001); sNoise(t + .07, .06, 'bandpass', 1800, 1200, 2, .22, 0, .001) }
+  c.toBlob(b => galSave(b, c.width, c.height), 'image/png') }
+function camKey(e) {
+  if (!CAMA.on) return; const k = e.code, stop = () => { e.preventDefault(); e.stopImmediatePropagation() };
+  if (e.type === 'keyup') { if (['Space', 'KeyF', 'KeyG', 'KeyX', 'KeyC', 'Escape', 'KeyV', 'KeyE'].includes(k)) { stop(); keys[k] = false } return }
+  if (k === 'Space') { stop(); if (!e.repeat) CAMA.shot = 1 }
+  else if (k === 'KeyF') { stop(); if (!e.repeat) { CAMA.selfie = !CAMA.selfie; CAMA.roll = 0; camHud() } }
+  else if (k === 'KeyG') { stop(); CAMA.grid = !CAMA.grid; camHud() }
+  else if (k === 'KeyX') { stop(); CAMA.fx = (CAMA.fx + 1) % CAM_FX.length; camHud() }
+  else if (k === 'KeyC' || k === 'Escape') { stop(); MENU.selfExit = true; if (LOCK()) document.exitPointerLock(); camClose() }
+  else if (k === 'KeyE') { stop(); keys.KeyE = true }
+  else if (k === 'KeyV') stop() }
+addEventListener('keydown', camKey, true); addEventListener('keyup', camKey, true);
+addEventListener('wheel', e => { if (!CAMA.on) return; e.preventDefault(); e.stopImmediatePropagation(); CAMA.fov = clamp(CAMA.fov * Math.exp(e.deltaY * .0012), 12, 90); camHud() }, { capture: true, passive: false });
+addEventListener('pointerdown', e => { if (!CAMA.on || e.target !== cv || e.button !== 0) return; e.stopImmediatePropagation(); if (LOCK()) CAMA.shot = 1; else reqLock() }, true);
+// ---- galería (IndexedDB de este navegador)
+function galDb() { return new Promise((res, rej) => { const r = indexedDB.open('zascan_fotos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) }) }
+async function galOp(op, v) { const db = await galDb(); return new Promise((res, rej) => { const t = db.transaction('p', op === 'all' ? 'readonly' : 'readwrite'), st = t.objectStore('p'), q = op === 'all' ? st.getAll() : op === 'put' ? st.put(v) : st.delete(v); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error) }) }
+const GAL = { cur: null, urls: new Map() };
+async function galSave(blob, w, h) { try { await galOp('put', { id: 'f' + Date.now().toString(36), blob, w, h, at: Date.now() }) } catch (e) { console.warn('no se pudo guardar la foto', e) } }
+async function galRender() {
+  const g = $('gal_grid'); if (!g) return; let L = []; try { L = (await galOp('all')).sort((a, b) => b.at - a.at) } catch (e) { }
+  g.textContent = ''; if (!L.length) { g.innerHTML = '<p>Sin fotos todavía. Abrí la Cámara y apretá Espacio.</p>'; return }
+  for (const p of L) { if (!GAL.urls.has(p.id)) GAL.urls.set(p.id, URL.createObjectURL(p.blob)); const b = document.createElement('button'); b.innerHTML = '<img alt="" loading="lazy">'; b.firstChild.src = GAL.urls.get(p.id);
+    b.onclick = () => { GAL.cur = p; $('gal_img').src = GAL.urls.get(p.id); $('gal_view').hidden = false }; g.appendChild(b) } }
+function galDownload() { const p = GAL.cur; if (!p) return; const a = document.createElement('a'); a.href = GAL.urls.get(p.id); a.download = 'Zascandealer_' + p.id + '.png'; document.body.appendChild(a); a.click(); a.remove() }
+async function galDelete() { const p = GAL.cur; if (!p) return; try { await galOp('del', p.id) } catch (e) { } $('gal_view').hidden = true; GAL.cur = null; galRender() }
 // ---------------------------------------------------------------- bucle
 let last = 0, lastDt = 1 / 60, NEXTF = 0;
 function loop(t) {
