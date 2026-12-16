@@ -992,7 +992,7 @@ function droneCollide(e, v) {
 }
 // el dron visto desde afuera (models/drone.json: el robot esférico, reducido y con los colores de sus texturas
 // horneados en los vértices), inclinado igual que vuela y mirando hacia donde apunta su cámara
-const DRONE = { vao: null, n: 0, lvao: null, ln: 0 };
+const DRONE = { vao: null, n: 0, lvao: null, ln: 0 }, DRONE_K = 3;   // tamaño del dron visto desde afuera (1 = el original)
 // pintura por pieza: carcasa gris, detalles en otros grises; el ojo y las lucecitas en azul (dibujadas aparte, con brillo propio)
 const DRONE_PAINT = { 'Base': .5, 'Side': .4, 'Side Iron': .3, 'Top Bar': .34, 'Turret': .27, 'Turret Base': .33, 'Turretbase 2': .22, 'botton parafuso': .6, 'parafuso': .68, 'wire': .16, 'Inside': .14 };
 const DRONE_LIGHTS = new Set(['Screen', 'Detalhe']), DRONE_PUPIL = .024;   // radio de la luz del ojo (m)
@@ -1025,8 +1025,8 @@ fetch('models/drone.json').then(r => r.json()).then(j => {
 }).catch(e => console.warn('dron', e));
 function drawDrone(pr) {
   const b = C3.body; if (CAM.mode === 3 || !b) return; const e = b.eye, u = pr.u;
-  const M = new Float32Array([b.R[0], b.R[1], b.R[2], 0, b.U[0], b.U[1], b.U[2], 0, b.F[0], b.F[1], b.F[2], 0, e[0], e[1], e[2], 1]);
-  if (!DRONE.vao) { const k = .26; drawBox(pr, mmul(M, mS(k, k, k)), [.15, .16, .18], 0); return }   // mientras carga: el cubo
+  const M = mmul(new Float32Array([b.R[0], b.R[1], b.R[2], 0, b.U[0], b.U[1], b.U[2], 0, b.F[0], b.F[1], b.F[2], 0, e[0], e[1], e[2], 1]), mS(DRONE_K, DRONE_K, DRONE_K));
+  if (!DRONE.vao) { const k = .26 / DRONE_K; drawBox(pr, mmul(M, mS(k, k, k)), [.15, .16, .18], 0); return }   // mientras carga: el cubo
   gl.bindVertexArray(DRONE.vao); gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1f(u.uSkin, 0);
   if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0) }
   gl.drawArrays(gl.TRIANGLES, 0, DRONE.n);
