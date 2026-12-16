@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#3d5a35">
 <title>Zascandealer</title>
-<meta name="claude:search" content="Prototipo de juego en pixel art 3D: un humano low poly blanco corre, salta y se agacha sobre un terreno gris con rejilla, con cámara inclinada que se gira y hace zoom. Tiene ciclo de día y noche con reloj, cielo con sol, luna, estrellas y nubes, clima con lluvia y tormentas, sombras duras y un panel de animaciones. Parecido a un GTA clásico visto desde arriba.">
+<meta name="claude:search" content="Prototipo de juego en pixel art 3D: un humano low poly blanco corre, salta y se agacha sobre un terreno gris con rejilla, con cámaras de dron, helicóptero y primera persona. Tiene día y noche, cielo con sol, luna, estrellas y nubes, clima con lluvia y tormentas, sonido ambiente y stamina que se escucha en la respiración. Parecido a un GTA clásico visto desde arriba.">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #aecbe6; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, sans-serif }
   #cv { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block }
@@ -14,12 +14,6 @@
   #jump { position: fixed; right: 22px; bottom: 36px; width: 78px; height: 78px; border-radius: 50%; background: rgba(255,255,255,.22); border: 2px solid rgba(255,255,255,.5); color: #fff; font-size: 13px; display: none; align-items: center; justify-content: center }
   body.touch #jump { display: flex }
   body.touch #hint { display: none }
-  #apanel { position: fixed; top: 48px; right: 10px; bottom: 40px; width: min(270px, 80vw); z-index: 5; overflow: auto; background: rgba(20,30,40,.88); border: 1px solid #ffffff44; border-radius: 10px; padding: 8px; color: #fff; font: 13px system-ui, sans-serif }
-  #apanel input { width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 6px 8px; border-radius: 6px; border: 0; font: 13px system-ui, sans-serif }
-  #apanel button { display: block; width: 100%; text-align: left; margin: 2px 0; padding: 5px 8px; border: 0; border-radius: 5px; background: #ffffff14; color: #fff; font: 12px system-ui, sans-serif; cursor: pointer }
-  #apanel button:hover { background: #ffffff30 }
-  #apanel button.on { background: #3fa7ff; color: #000 }
-  #apanel .loop { opacity: .6; font-size: 10px; float: right }
   #astat { position: fixed; top: 14px; left: 12px; color: #fff; font-size: 12px; text-shadow: 0 1px 2px #000; pointer-events: none }
   #clk { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4; font: 700 20px/1 ui-monospace, Menlo, monospace; color: #f2c14b; letter-spacing: .08em; text-shadow: 2px 2px 0 #050c10, -1px -1px 0 #050c10; pointer-events: none }
   #wbtn { display: none; position: fixed; top: 10px; right: 10px; z-index: 5; font: 600 13px system-ui, sans-serif; color: #fff; background: rgba(20,30,40,.75); border: 1px solid #ffffff55; border-radius: 8px; padding: 7px 12px; cursor: pointer }
@@ -43,7 +37,6 @@
 <div class="lbx" id="lbt"></div><div class="lbx" id="lbb"></div>
 <div id="jb" hidden><div id="jk"></div></div>
 <div id="jump">Saltar</div>
-<div id="apanel" hidden><input id="afind" placeholder="Buscar animación…"><div id="alist"></div></div>
 <div id="astat"></div>
 <div id="xh" hidden></div>
 <div id="clk">--:--</div>
@@ -60,11 +53,10 @@
   <label>Cámara<select id="scam"><option value="3">Tercera persona (dron)</option><option value="1">Primera persona</option><option value="0">Vista de arriba (helicóptero)</option></select></label>
   <label class="ck"><input id="shud" type="checkbox"> Mostrar HUD (ayuda en pantalla)</label>
   <label class="ck"><input id="slbx" type="checkbox"> Franjas de cine</label>
-  <button id="sanim">Animaciones…</button>
   <button id="sback">Volver al juego</button>
   <p class="sub">Esc abre y cierra este menú · tocá fuera para volver</p>
 </div>
-<div id="hint">WASD / flechas: moverse (corre hasta quedarse sin aire: escuchá la respiración) · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · T: animaciones · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar vista (tercera persona / primera persona / arriba) · Esc: menú · X: HUD · L: franjas de cine · M: sonido</div>
+<div id="hint">WASD / flechas: moverse (corre hasta quedarse sin aire: escuchá la respiración) · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar vista (tercera persona / primera persona / arriba) · Esc: menú · X: HUD · L: franjas de cine · M: sonido</div>
 <div id="msg">Tu navegador no soporta WebGL2.</div>
 <script>
 'use strict';
@@ -224,7 +216,7 @@ fetch('models/ual_anim.json').then(r => { if (!r.ok) throw new Error(r.status); 
   AN.H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)).trim());
   AN.D = new Int16Array(buf, 4 + hl);
   AN.H.clips.forEach((c, i) => { c.i = i; c.dur = (c.f - 1) / c.fps; AN.by[c.n] = c });
-  AN.ok = true; buildPanel();
+  AN.ok = true;
 }).catch(e => { $('astat').textContent = 'No se pudieron cargar las animaciones (' + e.message + '). Abrí la página desde el sitio, no como archivo.' });
 
 // muestra un clip en el tiempo t (segundos) → q (20 cuaterniones) y p (pelvis)
@@ -337,7 +329,7 @@ function breathPose() {
 }
 function playAction(name) {   // panel: solo desde el suelo
   if (!AN.ok || PS.s !== 'ground' || !AN.by[name]) return;
-  go('action', { clip: name }); markPanel();
+  go('action', { clip: name });
 }
 // matrices de huesos: articulación animada · rotación · (−articulación en tu pose)
 const JA = new Float32Array(NB * 3);
@@ -465,22 +457,6 @@ function boneMats() {
 }
 function restMats() { for (let b = 0; b < NB; b++) { BONEM.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], b * 16) } }
 restMats();
-
-// ---------------------------------------------------------------- panel de animaciones
-function pretty(n) { return n.replace(/_Loop$/, '').replace(/_/g, ' ') }
-function buildPanel() {
-  const L = $('alist'); L.innerHTML = '';
-  const names = AN.H.clips.map(c => c.n).sort((a, b) => a.localeCompare(b));
-  for (const n of names) {
-    const b = document.createElement('button'); b.dataset.n = n;
-    b.innerHTML = pretty(n) + (AN.by[n].loop ? '<span class="loop">bucle</span>' : '');
-    b.onclick = e => { e.stopPropagation(); playAction(n) }; L.appendChild(b);
-  }
-  $('afind').oninput = e => { const q = e.target.value.toLowerCase(); for (const b of L.children) b.hidden = !b.dataset.n.toLowerCase().replace(/_/g, ' ').includes(q) };
-  $('afind').onkeydown = e => e.stopPropagation();
-}
-function markPanel() { for (const b of $('alist').children) b.classList.toggle('on', PS.s === 'action' && b.dataset.n === PS.clip) }
-function togglePanel() { const p = $('apanel'); p.hidden = !p.hidden; if (!p.hidden && LOCK()) { MENU.selfExit = true; document.exitPointerLock() } }
 
 // ---------------------------------------------------------------- estado
 const keys = {};
@@ -823,7 +799,7 @@ function updPlayerCore(dt) {
   }
   if (PS.s === 'action') {   // animación del panel: cualquier tecla la corta
     const c = AN.by[PS.clip];
-    if (I.l > 0 || I.jump || I.crouch || (!c.loop && PS.t >= c.dur)) { go('ground'); markPanel() } else return;
+    if (I.l > 0 || I.jump || I.crouch || (!c.loop && PS.t >= c.dur)) { go('ground') } else return;
   }
   if (PS.s !== 'air') {
     // agacharse mientras se mantiene Shift (si hay un techo bajo, sigue agachado)
@@ -1045,7 +1021,7 @@ function drawRain() {
 }
 
 // ---- panel "Hora y clima"
-function toggleWx(open) { const p = $('wpanel'); p.hidden = open === undefined ? !p.hidden : !open; if (!p.hidden) { MENU.at = performance.now(); $('apanel').hidden = true; if (LOCK()) { MENU.selfExit = true; document.exitPointerLock() } wxUI() } }
+function toggleWx(open) { const p = $('wpanel'); p.hidden = open === undefined ? !p.hidden : !open; if (!p.hidden) { MENU.at = performance.now(); if (LOCK()) { MENU.selfExit = true; document.exitPointerLock() } wxUI() } }
 function closeMenu(relock) { $('wpanel').hidden = true; if (relock && !MOBILE && !lockFailed) try { const q = cv.requestPointerLock(); if (q && q.catch) q.catch(() => { }) } catch (e) { } }
 const MENU = { selfExit: false };
 function setHud(on) { document.body.classList.toggle('nohud', !on); SET.hud = on; saveSet(); if ($('shud')) $('shud').checked = on }
@@ -1065,7 +1041,6 @@ function wxUI() { $('swx').value = wxKind(); $('srt').checked = !!SET.rt; $('sho
   $('shud').onchange = e => setHud(e.target.checked);
   $('slbx').onchange = e => setLbx(e.target.checked);
   $('scam').onchange = e => setCamMode(+e.target.value);
-  $('sanim').onclick = e => { e.stopPropagation(); closeMenu(false); togglePanel() };
   $('sback').onclick = e => { e.stopPropagation(); closeMenu(true) };
   setHud(!!SET.hud); setLbx(SET.lbx !== false);
   // Esc: con el mouse bloqueado el navegador solo suelta el mouse (no avisa la tecla): eso abre el menú
@@ -1330,7 +1305,6 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyV' && !e.repeat) {   // V: tercera persona → primera persona → arriba → tercera persona
     setCamMode(CAM.mode === 3 ? 1 : CAM.mode === 1 ? 0 : 3);   // puntero solo en primera persona
   }
-  if (e.code === 'KeyT' && !e.repeat) togglePanel();
   if (e.code === 'Escape' && !e.repeat && performance.now() - (MENU.at || 0) > 250) { if ($('wpanel').hidden) toggleWx(true); else closeMenu(true) }
   if (e.code === 'KeyL' && !e.repeat) setLbx(document.body.classList.contains('nolb'));   // L: franjas de cine on/off
   if (e.code === 'KeyM' && !e.repeat) sndToggle();   // M: sonido on/off
@@ -1357,7 +1331,6 @@ document.addEventListener('mousedown', e => { if (e.button === 2 && (e.target ==
 document.addEventListener('mouseup', e => { if (e.button === 2) MJ.on = false }, true);
 cv.addEventListener('pointerdown', e => {
   if (LOCK()) return;
-  if (!$('apanel').hidden) { $('apanel').hidden = true; return }
   if (!$('wpanel').hidden) { closeMenu(e.pointerType === 'mouse'); return }   // clic fuera del menú: vuelve al juego
   if (e.pointerType === 'mouse' && e.button === 2) return;   // clic derecho: salto
   if (e.pointerType === 'mouse' && !lockFailed) { reqLock(); return }
