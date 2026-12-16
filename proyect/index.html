@@ -27,14 +27,13 @@
   #wpanel button:hover { background: #ffffff33 } #wpanel .sub { opacity: .6; font-size: 11px; margin: 0 }
   #xh { position: fixed; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; background: rgba(255,255,255,.42); box-shadow: 0 0 0 1px rgba(0,0,0,.12); pointer-events: none; z-index: 3 }
   body.nohud #hint, body.nohud #astat { display: none !important }
-  #dtint { position: fixed; inset: 0; pointer-events: none; z-index: 2; display: none; background: #cfe0ff; mix-blend-mode: multiply }   /* filtro azul sutil de la cámara del dron */
   #dhud { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; display: none }
   .lbx { position: fixed; left: 0; right: 0; height: 9.5vh; background: #000; pointer-events: none; z-index: 1 } #lbt { top: 0 } #lbb { bottom: 0 }
   body.nolb .lbx { display: none }
   #tv { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; z-index: 2; display: none }
 </style></head>
 <body class="nohud">
-<canvas id="cv"></canvas><div id="dtint"></div><canvas id="dhud"></canvas>
+<canvas id="cv"></canvas><canvas id="dhud"></canvas>
 <canvas id="tv" width="120" height="68"></canvas>
 <div class="lbx" id="lbt"></div><div class="lbx" id="lbb"></div>
 <div id="jb" hidden><div id="jk"></div></div>
@@ -56,6 +55,7 @@
   <hr>
   <label>Cámara<select id="scam"><option value="3">Dron</option><option value="1">Primera persona</option></select></label>
   <label class="ck"><input id="shud" type="checkbox"> Mostrar HUD (ayuda en pantalla)</label>
+  <label class="ck"><input id="srec" type="checkbox"> Modo grabación (30 cuadros estables, más liviano para grabar)</label>
   <button id="sback">Volver al juego</button>
   <p class="sub">Esc abre y cierra este menú · tocá fuera para volver</p>
 </div>
@@ -559,7 +559,7 @@ const LOWGPU = (() => { try { const e = gl.getExtension('WEBGL_debug_renderer_in
 // resolución dinámica: si con el pasto al mínimo sigue lento, el juego dibuja con píxeles apenas más grandes; cuando sobra, vuelve
 const DR = { t: 0 };
 function dynRes(dt) {
-  if (typeof GR === 'undefined') return; const slow = GR.q <= .3 && GR.ft > 1 / 40, fast = GR.ft < 1 / 57;
+  if (typeof GR === 'undefined') return; const slow = GR.q <= .3 && GR.ft > 1.5 / FCAP, fast = GR.ft < 1.05 / FCAP;
   DR.t = slow ? DR.t + dt : fast ? DR.t - dt : DR.t * .98;
   if (DR.t > 3 && PXSET < 3.2) { PXSET = Math.min(3.2, PXSET + .2); DR.t = 0; fit() }
   else if (DR.t < -8 && PXSET > 2.2) { PXSET = Math.max(2.2, PXSET - .2); DR.t = 0; fit() }
@@ -1105,12 +1105,15 @@ function updMoon(dt) {
   if (document.activeElement !== $('smoon')) $('smoon').value = MOON.ph.toFixed(3)
 }
 const SET = { wx: 'sol', rt: false, wrt: false, spd: 1 };
+let FCAP = 60;   // tope de cuadros por segundo (30 en modo grabación)
 try { Object.assign(SET, JSON.parse(localStorage.getItem('zd_set') || '{}')) } catch (e) { }
+if (SET.rec) FCAP = 30;
 function saveSet() { try { localStorage.setItem('zd_set', JSON.stringify(SET)) } catch (e) { } }
 let MDP = { t: -1e9, h: 10 };   // hora de Mar del Plata (misma zona que Buenos Aires), cacheada 1 s
 function mdpHour() { const now = Date.now(); if (now - MDP.t > 1000) { MDP.t = now; try { const p = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()); MDP.h = (+p.find(x => x.type === 'hour').value % 24) + (+p.find(x => x.type === 'minute').value) / 60 } catch (e) { } } return MDP.h }
 CLOCK.h0 = mdpHour(); if (!SET.rt && typeof SET.hour === 'number') CLOCK.h0 = SET.hour;   // hora guardada por el jugador, si no usa la real
 let NIGHT = 0, SUNSTEP = -1;
+const DTN = { k: 0, c: [.8, .88, 1.02] };   // tinte frío de la cámara del dron
 const mix3 = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
 function updDayNight(dt) {
   GTIME += dt * (+SET.spd || 0); updMoon(dt);
@@ -1128,7 +1131,10 @@ function updDayNight(dt) {
     SUNSTEP = step; const hs = step / 3, u = clamp((hs - SR) / (SS - SR), 0, 1), day = hs > SR - .3 && hs < SS + .3;
     SUN = day ? norm([Math.cos(Math.PI * u) * .85, .22 + Math.sin(Math.PI * u) * .75, -.42]) : norm([-.35, .78, -.52]);
   }
-  updSky(); SKY = SKYC.hor;
+  updSky();
+  { DTN.k += ((CAM.mode === 3 ? 1 : 0) - DTN.k) * Math.min(1, dt * 6); if (DTN.k > .002) { const f = v => v.map((x, i) => x * (1 + (DTN.c[i] - 1) * DTN.k));   // filtro azul de la cámara del dron: se aplica a la luz y al cielo (no cuesta nada)
+    SUNC = f(SUNC); AMB = f(AMB); SKYC.top = f(SKYC.top); SKYC.hor = f(SKYC.hor) } }
+  SKY = SKYC.hor;
   const hh = Math.floor(h), mm = Math.floor((h - hh) * 60), t = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
   if ($('clk').textContent !== t) { $('clk').textContent = t; $('shl').textContent = t; if (document.activeElement !== $('shour')) $('shour').value = h }
 }
@@ -1304,6 +1310,7 @@ function wxUI() { $('smrt').checked = SET.mrt !== false; $('swx').value = wxKind
   $('smoon').oninput = e => { SET.mrt = false; SET.moonPh = +e.target.value; MOON.adv = 0; saveSet(); wxUI() };
   $('smrt').onchange = e => { SET.mrt = e.target.checked; if (!SET.mrt) { SET.moonPh = MOON.ph; MOON.adv = 0 } saveSet(); wxUI() };
   $('sspd').onchange = e => { CLOCK.h0 = CLOCK.h; GTIME = 0; SET.spd = +e.target.value; saveSet() };
+  $('srec').checked = !!SET.rec; $('srec').onchange = e => { SET.rec = e.target.checked; FCAP = SET.rec ? 30 : 60; GR.ft = 1 / FCAP; saveSet() };
   $('swsnd').onchange = e => { if (e.target.checked !== SND.on) sndToggle(); if (SND.on) wxAudioInit() };
   $('swrt').onchange = e => { SET.wrt = e.target.checked; saveSet(); if (SET.wrt) wxFetch(true); wxUI() };
   setInterval(() => wxFetch(), 60000); if (SET.wrt) setTimeout(() => wxFetch(true), 0);
@@ -1647,7 +1654,7 @@ function drawGrass() {
   GR.ft += (lastDt - GR.ft) * .05;
   GR.hold = (GR.hold || 0) - lastDt;   // la calidad cambia en escalones y como mucho cada 3 s (sin "respirar")
   if (GR.hold <= 0) { const L = [.3, .42, .58, .78, 1], i = L.indexOf(GR.q) < 0 ? 4 : L.indexOf(GR.q);
-    if (GR.ft > 1 / 45 && i > 0) { GR.q = L[i - 1]; GR.hold = 4 } else if (GR.ft < 1 / 59 && i < 4) { GR.q = L[i + 1]; GR.hold = 12 } }
+    if (GR.ft > 1.33 / FCAP && i > 0) { GR.q = L[i - 1]; GR.hold = 4 } else if (GR.ft < 1.017 / FCAP && i < 4) { GR.q = L[i + 1]; GR.hold = 12 } }
   const i0 = Math.floor((ex - R) / T), i1 = Math.floor((ex + R) / T), j0 = Math.floor((ez - R) / T), j1 = Math.floor((ez + R) / T), list = [];
   // en la vista de arriba el pasto se ve desde lejos: menos hojas, más anchas
   // helicóptero: la densidad sale del tamaño del píxel en el suelo. Abierto, cada píxel cubre varias hojas: se dibujan
@@ -2160,7 +2167,8 @@ function drawAura() {
       gl.uniform1f(u.uT, T); gl.uniform3fv(u.uFogC, SKY); gl.uniform1f(u.uFogK, fogK);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, SUV.tex); gl.uniform1i(u.uTx, 3); gl.activeTexture(gl.TEXTURE0);
       const body = carBody(c), puls = .5 + .5 * Math.sin(T * 1.7);
-      for (const [k, a] of [[.05 + puls * .02, .9], [.15 + puls * .05, .55], [.3 + puls * .09, .28]]) {
+      const SH = [[.05 + puls * .02, .9], [.15 + puls * .05, .55], [.3 + puls * .09, .28]]; if (LOWGPU || GR.q <= .3) SH.splice(1, 1);   // en equipos chicos: dos capas
+      for (const [k, a] of SH) {
         gl.uniform1f(u.uK, k); gl.uniform1f(u.uA, a);
         for (const n of ['Static', 'LDoor', 'RDoor']) { const S = SUV.int[n]; if (!S) continue;
           const m = n === 'Static' ? body : mmul(body, mmul(mT(S.piv[0], S.piv[1], S.piv[2]), n === 'LDoor' ? mRy(-(c.door || 0) * 1.35) : mRy(0)));
@@ -2168,7 +2176,7 @@ function drawAura() {
     }
     const W = AURA.w, v = W.u; gl.useProgram(W.p); gl.uniformMatrix4fv(v.uVP, false, VP); gl.uniform1f(v.uT, T);
     gl.uniform1f(v.uPx, bufH / Math.tan((C3.fov || 1) / 2) * .5); gl.uniform3fv(v.uFogC, SKY); gl.uniform1f(v.uFogK, fogK);
-    gl.uniformMatrix4fv(v.uM, false, mmul(mT(c.x, c.y, c.z), mRy(c.yaw))); gl.bindVertexArray(AURA.vao); gl.drawArrays(gl.POINTS, 0, MOBILE ? 60 : 110);
+    gl.uniformMatrix4fv(v.uM, false, mmul(mT(c.x, c.y, c.z), mRy(c.yaw))); gl.bindVertexArray(AURA.vao); gl.drawArrays(gl.POINTS, 0, MOBILE || LOWGPU ? 60 : 110);
   }
   gl.depthMask(true); gl.bindVertexArray(null);
 }
@@ -2283,30 +2291,31 @@ function hudLOS(a, b, skip) {   // ¿hay algo entre el dron y Greg? (bloques del
       if (Math.abs(lx) < 1 && Math.abs(lz) < 2.2 && y - c.y > .3 && y - c.y < 1.9) return false } }
   return true }
 function droneHud(dt) {
-  if (!DH.cv) { DH.cv = $('dhud'); DH.x = DH.cv.getContext('2d'); DH.tint = $('dtint') }
-  { const t = CAM.mode === 3; if (DH.tOn !== t) { DH.tOn = t; DH.tint.style.display = t ? 'block' : 'none' } }   // filtro azul solo en la cámara del dron
+  if (!DH.cv) { DH.cv = $('dhud'); DH.x = DH.cv.getContext('2d') }
   const cv = DH.cv, on = CAM.mode === 3 && $('wpanel').hidden;
   DH.bat = clamp(DH.bat + (CAM.mode === 3 ? -dt / 50 : dt / 14), 4, 100);   // en tus ojos el dron descansa y recarga
   if (!on) { if (DH.on) { cv.style.display = 'none'; DH.on = false } return }
   if (!DH.on) { cv.style.display = 'block'; DH.on = true; DH.gl = .5 }
   const W = innerWidth, H = innerHeight; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H }
-  const x = DH.x; x.clearRect(0, 0, W, H); DH.t += dt; DH.gl = Math.max(0, DH.gl - dt);
+  DH.t += dt; DH.acc = (DH.acc || 0) + dt; if (FCAP > 30 && DH.acc < 1 / 31) return; const hdt = DH.acc; DH.acc = 0;   // el HUD se redibuja a 30 Hz: mitad de trabajo, igual de fluido
+  const x = DH.x; x.clearRect(0, 0, W, H); DH.gl = Math.max(0, DH.gl - hdt);
   const s = clamp(Math.min(W, H) / 720, .75, 1.5), F = n => `600 ${Math.round(n * s)}px ui-monospace, Menlo, Consolas, monospace`;
   const top = H * .095 + 12 * s, bot = H * .905 - 12 * s, L = 16 * s, R = W - 16 * s;
   const fl = .86 + Math.random() * .08 - DH.gl * .5;   // parpadeo de holograma
   const C = a => `rgba(120,205,255,${a * fl})`, CW = a => `rgba(255,120,110,${a * fl})`;
-  x.save(); x.shadowColor = 'rgba(80,170,255,.9)'; x.shadowBlur = 6 * s; x.lineWidth = Math.max(1, 1.4 * s); x.textBaseline = 'top';
+  x.save(); x.lineWidth = Math.max(1, 1.4 * s); x.textBaseline = 'top';
   if (DH.gl > 0 && Math.random() < .5) x.translate((Math.random() - .5) * 8 * s, 0);   // al encender, se acomoda la señal
   const txt = (t, px, py, a = 1, f = 12, al = 'left', col) => { x.font = F(f); x.textAlign = al; x.fillStyle = col || C(a); x.fillText(t, px, py) };
   const lh = 15 * s;
-  const pane = (px, py, pw, ph) => { x.save(); x.shadowBlur = 0; x.fillStyle = `rgba(6,22,40,${.55 * fl})`; x.fillRect(px, py, pw, ph); x.strokeStyle = C(.45); x.strokeRect(px, py, pw, ph); x.restore() };   // fondo del panel: se lee sobre el cielo claro
+  const pane = (px, py, pw, ph) => { x.fillStyle = `rgba(6,22,40,${.55 * fl})`; x.fillRect(px, py, pw, ph); x.strokeStyle = C(.45); x.strokeRect(px, py, pw, ph) };   // fondo del panel: se lee sobre el cielo claro
   // ---- datos de Greg (signos vitales a partir del esfuerzo y la respiración reales)
   const car = DRV.car || (DRV.tr && DRV.tr.l && Math.abs(DRV.tr.l.x) < .85 ? DRV.tr.c : null), sp = car ? Math.abs(DRV.car ? DRV.sp || 0 : 0) : Math.hypot(PL.vx, PL.vz);   // ya sentado (o recién sentándose) cuenta como adentro
   const bpm = Math.round(74 + BR.ex * 92 + (car ? 0 : Math.min(sp, 2) * 7) + Math.sin(DH.t * .7) * 2);
   const rpm = Math.round(BR.rate * 60 + 2), spo = Math.round(clamp(97 - BR.ex * 7 - (BR.tired ? 2 : 0), 86, 98));
-  DH.ph += bpm / 60 * dt; const ph = DH.ph % 1;
+  DH.ph += bpm / 60 * hdt; const ph = DH.ph % 1;
   const beat = ph < .04 ? Math.sin(ph / .04 * Math.PI) * -1 : ph < .07 ? Math.sin((ph - .04) / .03 * Math.PI) * .35 : ph > .25 && ph < .38 ? -Math.sin((ph - .25) / .13 * Math.PI) * .2 : 0;
-  DH.ecg.push(car ? (Math.random() - .5) * .25 * (Math.random() < .3) : beat + (Math.random() - .5) * .04);   // en el auto: solo ruido, no hay lectura if (DH.ecg.length > 160) DH.ecg.shift();
+  for (let k = Math.max(1, Math.round(hdt * 60)); k > 0; k--) DH.ecg.push(car ? (Math.random() - .5) * .25 * (Math.random() < .3) : beat + (Math.random() - .5) * .04);   // en el auto: solo ruido, no hay lectura
+  if (DH.ecg.length > 160) DH.ecg.splice(0, DH.ecg.length - 160);
   // ---- encuadre del objetivo
   let pts = [];
   if (car) { const M = carBody(car); for (const px of [-1.05, 1.05]) for (const py of [.25, 1.95]) for (const pz of [-2.25, 2.25]) {   // adentro de la SUV el dron no ve a Greg: ve el vehículo
@@ -2314,7 +2323,7 @@ function droneHud(dt) {
   else { const y0 = PL.ry !== undefined ? PL.ry : PL.y; for (const ox of [-.32, .32]) for (const oy of [0, 1.86]) for (const oz of [-.32, .32]) pts.push([PL.x + ox, y0 + oy, PL.z + oz]) }
   const eye = CAMS.eye, ctr = pts.reduce((a, p) => [a[0] + p[0] / 8, a[1] + p[1] / 8, a[2] + p[2] / 8], [0, 0, 0]);
   const vis = car ? hudLOS(eye, [ctr[0], ctr[1] + .5, ctr[2]], car) || hudLOS(eye, [ctr[0], ctr[1] - .3, ctr[2]], car) : hudLOS(eye, [ctr[0], ctr[1] + .3, ctr[2]]) || hudLOS(eye, [ctr[0], ctr[1] + .75, ctr[2]]);
-  DH.seen += ((vis ? 1 : 0) - DH.seen) * (1 - Math.exp(-dt * 8)); if (vis) DH.lost = 0; else DH.lost += dt;
+  DH.seen += ((vis ? 1 : 0) - DH.seen) * (1 - Math.exp(-hdt * 8)); if (vis) DH.lost = 0; else DH.lost += dt;
   const dist = Math.hypot(eye[0] - ctr[0], eye[1] - ctr[1], eye[2] - ctr[2]);
   let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9, ok = true;
   for (const p of pts) { const q = hudProj(...p); if (!q) { ok = false; break } bx0 = Math.min(bx0, q[0]); by0 = Math.min(by0, q[1]); bx1 = Math.max(bx1, q[0]); by1 = Math.max(by1, q[1]) }
@@ -2374,14 +2383,15 @@ function droneHud(dt) {
   txt('REC  ·  REGISTRO ' + String(47 + Math.floor(DH.t / 60)).padStart(4, '0') + (car ? '  ·  VEHÍCULO EN SEGUIMIENTO' : '  ·  SUJETO EN SEGUIMIENTO'), R - 16 * s, bot - 12 * s, .85, 11, 'right');
   x.restore();
   // líneas de barrido del holograma
-  x.fillStyle = 'rgba(0,10,20,.16)'; for (let y = Math.floor(top) - 14; y < bot + 14; y += 3) x.fillRect(0, y, W, 1);
+  if (!DH.scan) { const c = document.createElement('canvas'); c.width = 1; c.height = 3; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,10,20,.16)'; g.fillRect(0, 0, 1, 1); DH.scan = x.createPattern(c, 'repeat') }
+  x.fillStyle = DH.scan; x.fillRect(0, top - 14, W, bot - top + 28);   // líneas de barrido: un solo relleno con patrón
 }
 
 // ---------------------------------------------------------------- bucle
 let last = 0, lastDt = 1 / 60, NEXTF = 0;
 function loop(t) {
   requestAnimationFrame(loop);
-  if (t < NEXTF - 1.5) return; NEXTF = Math.max(NEXTF + 1000 / 60, t - 1000 / 60);   // tope de ~60 cuadros: en pantallas de 120/144 Hz no se dibuja el doble (fluido y estable para grabar)
+  if (t < NEXTF - 1.5) return; NEXTF = Math.max(NEXTF + 1000 / FCAP, t - 1000 / FCAP);   // tope de cuadros: 60, o 30 en modo grabación   // tope de ~60 cuadros: en pantallas de 120/144 Hz no se dibuja el doble (fluido y estable para grabar)
   const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; if (!dt) return; lastDt = dt;
   frame(dt);
 }
