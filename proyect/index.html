@@ -38,6 +38,14 @@
   #cam_top { position: absolute; top: calc(9.5vh + 16px); left: 50%; transform: translateX(-50%); display: flex; gap: 14px; font-size: 12px; color: #fff; opacity: .72; text-shadow: 0 1px 0 #000a, 0 0 4px #0009 } #cam_top span:first-child { opacity: .8 }
   #cam_help { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(9.5vh + 14px); max-width: 78%; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; font-size: 12px; color: #fff; opacity: .78; text-shadow: 0 1px 0 #000a, 0 0 4px #0009; white-space: nowrap }   /* como un subtítulo: sin fondo */
   #cam_help b { font-weight: normal; opacity: .62; margin-right: 5px }
+  #pause { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: #05090fd9; color: #f4f5f1; font: 14px 'Pix', ui-monospace, monospace; -webkit-font-smoothing: none; user-select: none }
+  #pause[hidden] { display: none }
+  #pause .box { width: min(860px, 92vw); max-height: 88vh; overflow: auto; padding: 4px 6px }
+  #pause h1 { font: 400 28px 'Pix', ui-monospace, monospace; letter-spacing: 3px; margin: 0 0 4px; color: #fff } #pause .sub { opacity: .5; margin-bottom: 22px }
+  #pause .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px 36px }
+  #pause h2 { font: 400 14px 'Pix', ui-monospace, monospace; color: #ff9a3c; margin: 0 0 8px; letter-spacing: 1px }
+  #pause p { margin: 0 0 5px; display: flex; gap: 10px; line-height: 1.35 } #pause p b { font-weight: normal; min-width: 92px; color: #fff; opacity: .95 } #pause p span { opacity: .62 }
+  #pause .cred { margin-top: 26px; opacity: .8 } #pause button { margin-top: 22px; font: inherit; color: #fff; background: none; border: 1px solid #ffffff55; padding: 8px 18px; cursor: pointer } #pause button:hover { border-color: #ff9a3c; color: #ff9a3c }
   #dflash { position: fixed; inset: 0; z-index: 8; background: #fff; opacity: 0; pointer-events: none } #dflash.go { animation: camFl .45s ease-out }
   #cam_flash { position: absolute; inset: 0; background: #fff; opacity: 0 } #cam_flash.go { animation: camFl .45s ease-out } @keyframes camFl { 0% { opacity: .95 } 100% { opacity: 0 } }
   .ph_app img.noinv { filter: none !important }
@@ -147,7 +155,14 @@
   <button id="sback">Volver al juego</button>
   <p class="sub">Esc abre y cierra este menú · tocá fuera para volver</p>
 </div>
-<div id="hint">WASD / flechas: moverse (corre hasta quedarse sin aire: escuchá la respiración) · R: caminar / correr · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar entre el dron y tus ojos · clic derecho (mantener): zoom en primera persona, rueda para ajustar · Esc: menú · C: celular (menú) · E: acariciar al dron (mirándolo de cerca) · T: silbar · G: que se quede o te siga · M: sonido</div>
+<div id="pause" hidden><div class="box"><h1>PAUSA</h1><div class="sub">Esc para continuar</div><div class="cols">
+<div><h2>MOVIMIENTO</h2><p><b>WASD / flechas</b><span>moverse</span></p><p><b>R</b><span>caminar / correr</span></p><p><b>Espacio · clic der.</b><span>saltar</span></p><p><b>Shift (mantener)</b><span>agacharse</span></p></div>
+<div><h2>VISTA</h2><p><b>Ratón</b><span>mirar (un clic en la pantalla bloquea el ratón)</span></p><p><b>Rueda</b><span>zoom</span></p><p><b>Clic der. (mantener)</b><span>zoom en primera persona</span></p><p><b>V</b><span>dron ↔ tus ojos</span></p><p><b>Q / Z</b><span>girar</span></p></div>
+<div><h2>DRON</h2><p><b>E</b><span>acariciar (mirándolo de cerca)</span></p><p><b>T</b><span>silbar</span></p><p><b>G</b><span>que se quede o te siga</span></p><p><b>C (vista del dron)</b><span>sacar una foto</span></p></div>
+<div><h2>CELULAR</h2><p><b>C</b><span>sacar / guardar el celular</span></p><p><b>Cámara</b><span>Espacio o clic: foto · F: selfie · X: filtro · G: grilla · Q/E: inclinar · Z: enderezar · C: salir</span></p></div>
+<div><h2>OTROS</h2><p><b>M</b><span>sonido</span></p><p><b>Esc</b><span>pausa</span></p></div></div>
+<div class="cred">Un juego de Demián Cepeda</div><button id="pause_go">Continuar</button></div></div>
+<div id="hint">Esc: pausa y controles</div>
 <div id="msg">Tu navegador no soporta WebGL2.</div>
 <script>
 'use strict';
@@ -1541,6 +1556,16 @@ function phInit() {   // arma el celular una sola vez alrededor de los ajustes q
   $('gal_x').onclick = () => { $('gal_view').hidden = true }; $('gal_dl').onclick = galDownload; $('gal_del').onclick = galDelete; setInterval(() => { if (!p.hidden) phTime() }, 500) }
 function closeMenu(relock) { phHide(); if (relock && !MOBILE && !lockFailed) try { const q = cv.requestPointerLock(); if (q && q.catch) q.catch(() => { }) } catch (e) { } }
 const MENU = { selfExit: false };
+// ---- pausa: Esc, esté donde esté, congela todo (simulación, tiempo, sonido) y abre un menú normal con controles y créditos
+const PAUSE = { on: false, wasAudio: false };
+function pauseOpen() { if (PAUSE.on) return; PAUSE.on = true; $('pause').hidden = false; if (LOCK()) { MENU.selfExit = true; document.exitPointerLock() }
+  PAUSE.wasAudio = !!(AUDIO_CTX && AUDIO_CTX.state === 'running'); if (PAUSE.wasAudio) AUDIO_CTX.suspend() }
+function pauseClose() { if (!PAUSE.on) return; PAUSE.on = false; $('pause').hidden = true; for (const k in keys) keys[k] = false; if (PAUSE.wasAudio && AUDIO_CTX) AUDIO_CTX.resume();
+  if (!MOBILE && PH.tgt < .5) reqLock() }
+addEventListener('keydown', e => { if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) PAUSE.on ? pauseClose() : pauseOpen(); return } if (PAUSE.on) { e.preventDefault(); e.stopImmediatePropagation() } }, true);
+addEventListener('keyup', e => { if (PAUSE.on) { e.stopImmediatePropagation() } }, true);
+$('pause_go').onclick = pauseClose;
+$('pause').addEventListener('pointerdown', e => { if (e.target === $('pause')) { pauseClose(); if (PH.tgt >= .5) closeMenu(true) } });   // clic en cualquier parte vacía: despausa y bloquea el ratón
 function setHud(on) { document.body.classList.toggle('nohud', !on); SET.hud = on; saveSet(); if ($('shud')) $('shud').checked = on }
 function setLbx(on) { document.body.classList.toggle('nolb', !on); SET.lbx = on; saveSet(); if ($('slbx')) $('slbx').checked = on }
 function setCamMode(next) {   // misma lógica que la tecla V
@@ -1561,7 +1586,7 @@ function wxUI() { $('smrt').checked = SET.mrt !== false; $('swx').value = wxKind
   $('sback').onclick = e => { e.stopPropagation(); closeMenu(true) };
   setHud(!!SET.hud); setLbx(true);   // franjas de cine fijas
   // Esc: con el mouse bloqueado el navegador solo suelta el mouse (no avisa la tecla): eso abre el menú
-  document.addEventListener('pointerlockchange', () => { if (!LOCK() && CAMA.on) { if (MENU.selfExit) MENU.selfExit = false; else camClose(); return } if (!LOCK()) { if (MENU.selfExit) MENU.selfExit = false; else toggleWx(true) } });
+  document.addEventListener('pointerlockchange', () => { if (!LOCK()) { if (MENU.selfExit) MENU.selfExit = false; else pauseOpen() } });
   $('wpanel').addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Escape' && performance.now() - (MENU.at || 0) > 250) closeMenu(true) });
   $('wpanel').addEventListener('pointerdown', e => e.stopPropagation());
   $('swx').onchange = e => { SET.wx = e.target.value; saveSet() };
@@ -2478,7 +2503,7 @@ function tvFrame(dt) {
 
 // ---------------------------------------------------------------- entrada: teclado
 addEventListener('keydown', e => {
-  if (e.key === 'Alt') { e.preventDefault(); if (!e.repeat) toggleLock(); return }
+  if (e.key === 'Alt') { e.preventDefault(); return }   // Alt ya no hace nada
   keys[e.code] = true;
   if (e.code === 'KeyV' && !e.repeat) {   // V: dron ↔ primera persona (helicóptero desactivado por ahora)
     setCamMode(CAM.mode === 3 ? 1 : 3);   // puntero solo en primera persona
@@ -2503,7 +2528,6 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false });
 // ---------------------------------------------------------------- entrada: ratón bloqueado (clic o Alt) y arrastre
 const LOCK = () => document.pointerLockElement === cv;
 function reqLock() { try { const r = cv.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(() => { try { const r2 = cv.requestPointerLock(); if (r2 && r2.catch) r2.catch(() => lockFailed = true) } catch (_) { lockFailed = true } }) } catch (_) { try { cv.requestPointerLock() } catch (__) { lockFailed = true } } }
-function toggleLock() { if (LOCK()) { MENU.selfExit = true; document.exitPointerLock() } else reqLock() }
 document.addEventListener('mousemove', e => {
   if (!LOCK()) return;
   const zs = CAM.mode === 1 ? 1 / ZM.cur : 1, mx = clamp(e.movementX, -200, 200) * zs, my = clamp(e.movementY, -200, 200) * zs;   // con zoom, el mouse se mueve más fino
@@ -2727,6 +2751,7 @@ function loop(t) {
   requestAnimationFrame(loop);
   if (t < NEXTF - 1.5) return; NEXTF = Math.max(NEXTF + 1000 / FCAP, t - 1000 / FCAP);   // tope de cuadros: 60, o 30 en modo grabación   // tope de ~60 cuadros: en pantallas de 120/144 Hz no se dibuja el doble (fluido y estable para grabar)
   const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; if (!dt) return; lastDt = dt;
+  if (PAUSE.on) return;   // en pausa no avanza nada
   frame(dt); heartsStep(dt); droneHud(dt);
 }
 requestAnimationFrame(t => { last = t; loop(t) });
