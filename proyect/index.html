@@ -35,14 +35,13 @@
   #cam_dot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; background: #ff7a14 }
   #cam_grid { position: absolute; left: 0; right: 0; top: 9.5vh; bottom: 9.5vh } #cam_grid i { position: absolute; background: #f4f5f155 }
   #cam_grid i:nth-child(1) { left: 33.33%; top: 0; bottom: 0; width: 2px } #cam_grid i:nth-child(2) { left: 66.66%; top: 0; bottom: 0; width: 2px } #cam_grid i:nth-child(3) { top: 33.33%; left: 0; right: 0; height: 2px } #cam_grid i:nth-child(4) { top: 66.66%; left: 0; right: 0; height: 2px }
-  #cam_top { position: absolute; top: calc(9.5vh + 18px); left: 50%; transform: translateX(-50%); display: flex; gap: 16px; text-shadow: 2px 2px 0 #0008 } #cam_top span:first-child { color: #ff9a3c } #cam_rec { color: #ff5a4a }
-  #cam_help { position: absolute; right: calc(5% + 8px); bottom: calc(9.5vh + 52px); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding: 8px 10px; background: #101b2ccc; box-shadow: inset 0 2px 0 #26395a, inset 0 -3px 0 #0e1726; font-size: 13px }
-  #cam_help b { display: inline-block; min-width: 18px; text-align: center; background: #f4f5f1; color: #0c0e12; padding: 0 4px; margin-right: 6px; box-shadow: inset 0 -2px 0 #ff7a14 }
+  #cam_top { position: absolute; top: calc(9.5vh + 16px); left: 50%; transform: translateX(-50%); display: flex; gap: 14px; font-size: 12px; color: #fff; opacity: .72; text-shadow: 0 1px 0 #000a, 0 0 4px #0009 } #cam_top span:first-child { opacity: .8 }
+  #cam_help { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(9.5vh + 14px); max-width: 78%; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; font-size: 12px; color: #fff; opacity: .78; text-shadow: 0 1px 0 #000a, 0 0 4px #0009; white-space: nowrap }   /* como un subtítulo: sin fondo */
+  #cam_help b { font-weight: normal; opacity: .62; margin-right: 5px }
+  #dflash { position: fixed; inset: 0; z-index: 8; background: #fff; opacity: 0; pointer-events: none } #dflash.go { animation: camFl .45s ease-out }
   #cam_flash { position: absolute; inset: 0; background: #fff; opacity: 0 } #cam_flash.go { animation: camFl .45s ease-out } @keyframes camFl { 0% { opacity: .95 } 100% { opacity: 0 } }
   .ph_app img.noinv { filter: none !important }
-  #ph_grid { grid-template-columns: repeat(3, 1fr) !important } #ph_shopb { font-size: 10px !important; white-space: nowrap }
-  #ph_shop { position: absolute; inset: 0; padding: 46px 0 0; box-sizing: border-box; overflow: hidden; background: #101b2c; display: flex; flex-direction: column } #ph_shop[hidden] { display: none !important }
-  #ph_shop .gal_bar { padding: 0 12px; margin-bottom: 6px; flex: none } #shop_fr { flex: 1; width: 100%; min-height: 0; border: 0; background: #fcf7f2 }
+  #ph_cheats[hidden] { display: none !important }
   #ph_gal { position: absolute; inset: 0; padding: 46px 12px 16px; box-sizing: border-box; overflow: auto; background: #101b2c; scrollbar-width: none } #ph_gal[hidden] { display: none !important }
   .gal_bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px } .gal_bar b { color: #ff9a3c; font-size: 15px } .gal_back, #gal_view button { background: none !important; box-shadow: none !important; width: auto !important; border: 0; color: #ff9a3c !important; font-size: 14px; cursor: pointer; padding: 0 }
   #gal_grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px } #gal_grid button { border: 0; padding: 0; background: #1b2a40; aspect-ratio: 1; overflow: hidden; cursor: pointer } #gal_grid img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; display: block }
@@ -109,7 +108,12 @@
   #wpanel h2 { margin: 0 0 10px; font: 700 16px system-ui, sans-serif } #wpanel hr { border: 0; border-top: 1px solid #ffffff2a; margin: 4px 0 10px }
   #wpanel button { width: 100%; padding: 8px; border: 0; border-radius: 6px; background: #ffffff1c; color: #fff; font: 600 13px system-ui, sans-serif; cursor: pointer; margin-bottom: 8px }
   #wpanel button:hover { background: #ffffff33 } #wpanel .sub { opacity: .6; font-size: 11px; margin: 0 }
-  #xh { position: fixed; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; background: rgba(255,255,255,.42); box-shadow: 0 0 0 1px rgba(0,0,0,.12); pointer-events: none; z-index: 3 }
+  #dlpr { position: fixed; left: 50%; transform: translateX(-50%); z-index: 4; pointer-events: none; font: 14px 'Pix', ui-monospace, monospace; color: #fff; opacity: .82; text-shadow: 0 1px 0 #000a, 0 0 4px #0009; white-space: nowrap; letter-spacing: .5px; background: none; padding: 0; border: 0 }   /* como un subtítulo de película */
+  #dlpr { bottom: calc(9.5vh + 14px) } #dlpr[hidden] { display: none }
+  #xh { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; background: #f4f5f1; pointer-events: none; z-index: 3; opacity: .92;
+    filter: drop-shadow(1px 0 0 #000a) drop-shadow(-1px 0 0 #000a) drop-shadow(0 1px 0 #000a) drop-shadow(0 -1px 0 #000a) }
+  body.camon #xh { display: none }
+  #xh.on { background: #ff8a1f; opacity: 1 }
   body.nohud #hint, body.nohud #astat { display: none !important }
   #dhud { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; display: none }
   .lbx { position: fixed; left: 0; right: 0; height: 9.5vh; background: #000; pointer-events: none; z-index: 50 } #lbt { top: 0 } #lbb { bottom: 0 }
@@ -123,7 +127,7 @@
 <div id="jb" hidden><div id="jk"></div></div>
 <div id="jump">Saltar</div>
 <div id="astat"></div>
-<div id="xh" hidden></div>
+<div id="xh" hidden></div><div id="dlpr" hidden></div>
 <div id="clk">--:--</div>
 <button id="wbtn">Celular</button>
 <div id="wpanel" hidden>
@@ -143,7 +147,7 @@
   <button id="sback">Volver al juego</button>
   <p class="sub">Esc abre y cierra este menú · tocá fuera para volver</p>
 </div>
-<div id="hint">WASD / flechas: moverse (corre hasta quedarse sin aire: escuchá la respiración) · R: caminar / correr · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar entre el dron y tus ojos · clic derecho (mantener): zoom en primera persona, rueda para ajustar · Esc: menú · C: celular (menú) · M: sonido</div>
+<div id="hint">WASD / flechas: moverse (corre hasta quedarse sin aire: escuchá la respiración) · R: caminar / correr · Espacio o clic derecho: saltar · Mantener Shift: agacharse (no te caés de los bordes) · Caer de más de 3 m: voltereta · Rueda: zoom · Clic o Alt: bloquear ratón y mirar · Q / Z: girar · V: cambiar entre el dron y tus ojos · clic derecho (mantener): zoom en primera persona, rueda para ajustar · Esc: menú · C: celular (menú) · E: acariciar al dron (mirándolo de cerca) · T: silbar · G: que se quede o te siga · M: sonido</div>
 <div id="msg">Tu navegador no soporta WebGL2.</div>
 <script>
 'use strict';
@@ -805,7 +809,7 @@ function cam3(dt) { droneSim(dt, false) }
 //  saluda cuando volvés a tus ojos; a veces (no siempre) mira lo mismo que vos si mirás algo fijo
 const DL = { st: 'hover', t: 0, off: null, actT: 1.5, act: 'watch', lookP: null, insp: null, fidT: 1, scoutT: 25, sc: null, arr: 0, gaze: 0, nogaze: 9,
   yaw: null, yv: 0, pit: 0, spin: 0, air: false, roll_: false, eyeK: .85, blinkT: 4, shareT: 0, shareCd: 0, lastF: null, roll: 0, rv: 0, side: 1, still: 0,
-  shyCd: 0, curDir: null, wasMove: false, excT: 6, mode: -1 };
+  shyCd: 0, curDir: null, wasMove: false, excT: 6, mode: -1, stay: null, near: false, pr: '' };
 function dlChirp(kind) {
   if (!AUDIO_CTX || !SND.ok || !SND.on || !C3.body) return; const t = AUDIO_CTX.currentTime, e = C3.body.eye, d = Math.hypot(e[0] - PL.x, e[1] - PL.y - 1.6, e[2] - PL.z), v = clamp(1.3 - d / 14, .15, 1) * .022;
   if (kind === 'cur') { sTone(t, .09, 'sine', 1150, 1750, v); sTone(t + .11, .12, 'sine', 1500, 2300, v * .9) }
@@ -815,6 +819,7 @@ function dlChirp(kind) {
   else if (kind === 'hm') { sTone(t, .18, 'triangle', 520, 660, v * .8) }
   else if (kind === 'shy') { sTone(t, .12, 'sine', 1600, 900, v * .7); sTone(t + .14, .16, 'sine', 1000, 600, v * .5) }
   else if (kind === 'worry') { sTone(t, .2, 'triangle', 600, 420, v); sTone(t + .25, .2, 'triangle', 520, 400, v * .8) }
+  else if (kind === 'whistle') { sTone(t, .26, 'sine', 1500, 2400, .03); sTone(t + .3, .22, 'sine', 2400, 1800, .026) }
   else if (kind === 'bye') { sTone(t, .08, 'sine', 1400, 1100, v * .8); sTone(t + .1, .1, 'sine', 1100, 800, v * .6) } }
 function dlPick(p, head, x, moving, mvN) {   // qué hace ahora (solo cuando está tranquilo cerca tuyo)
   const r = Math.random(), bored = DL.still > 12, rnd = (a, b) => a + Math.random() * (b - a);
@@ -825,6 +830,9 @@ function dlPick(p, head, x, moving, mvN) {   // qué hace ahora (solo cuando est
   else if (r < (bored ? .86 : .8)) { const a = rnd(0, 6.283), rr = rnd(3, 7); DL.insp = [p.x + Math.sin(a) * rr, p.y, p.z + Math.cos(a) * rr]; DL.act = 'inspect'; DL.actT = rnd(3, 5); dlChirp('hm') }
   else if (r < .92 && DL.scoutT <= 0) { const a = rnd(0, 6.283), rr = rnd(14, 24); DL.sc = [p.x + Math.sin(a) * rr, p.y + rnd(4, 6), p.z + Math.cos(a) * rr]; DL.st = 'scout'; DL.t = 0; DL.arr = 0; DL.scoutT = rnd(25, 45); dlChirp('scout') }
   else { DL.act = 'twirl'; DL.spin = 6.283 * (Math.random() < .5 ? 1 : -1); DL.actT = 1.8; dlChirp('jump') } }
+function dlPet() { if (DL.st === 'pet') return; DL.st = 'pet'; DL.t = 0; DL.hDone = false; dlChirp('cur'); setTimeout(() => dlChirp('hi'), 260) }   // E mirándolo
+function dlCall() { if (DL.st === 'call') return; DL.stay = null; DL.st = 'call'; DL.t = 0; dlChirp('whistle') }   // T
+function dlStay() { if (DL.stay) { DL.stay = null; DL.scoutT = 25; dlChirp('hi') } else if (C3.ex) { DL.stay = C3.ex.slice(); dlChirp('hm') } }   // G
 function droneLife(dt) {
   const p = PL, T = SIMT, sp = Math.hypot(p.vx, p.vz), mvN = clamp(sp / RUN, 0, 1), air = PS.s === 'air', rolling = PS.s === 'roll', moving = sp > .6;
   if (!C3.ex) { C3.ex = [p.x - Math.sin(p.yaw) * 4, p.y + 2.6, p.z - Math.cos(p.yaw) * 4]; C3.ev = [0, 0, 0]; C3.ea = [0, 0, 0] }
@@ -837,6 +845,7 @@ function droneLife(dt) {
   // ¿lo estás mirando? ¿mirás fijo a otra cosa? (eso solo lo usa para decidir; girar la vista no lo mueve)
   const gz = dot(F, toD.map(v => v / dist)) > (ZM.held ? .996 : .978) && dist < 25;
   if (gz) { DL.gaze += dt; DL.nogaze = 0 } else { DL.nogaze += dt; if (DL.nogaze > .4) DL.gaze = 0 }
+  DL.near = gz && dist < 6; $('xh').classList.toggle('on', !!DL.near); { const want = DL.near && DL.st !== 'pet' && PH.tgt < .5 && !CAMA.on && !DRV.car ? 'E para acariciar al dron' : ''; if (want !== DL.pr) { DL.pr = want; const q = $('dlpr'); q.textContent = want; q.hidden = !want } }
   if (DL.lastF && dot(DL.lastF, F) > .9985 && !gz) DL.shareT += dt; else DL.shareT = 0; DL.lastF = F.slice();
   DL.shyCd -= dt; DL.shareCd -= dt; DL.scoutT -= dt; DL.still = moving ? 0 : DL.still + dt;
   if (air && !DL.air) { C3.ev[1] += 2.2; if (Math.random() < .5) dlChirp('jump') } DL.air = air;   // salta con vos
@@ -854,6 +863,13 @@ function droneLife(dt) {
   else if (DL.st === 'worry') {
     tgt = [head[0] + toD[0] / hd * 2.2, p.y + 1.3, head[2] + toD[2] / hd * 2.2]; K = 30; wig = Math.sin(T * 5) * .12;
     if (DL.t > 3) { DL.st = 'hover'; DL.actT = 1.5; DL.act = 'watch' } }
+  else if (DL.st === 'pet') {   // lo acariciás: viene a la altura de tu cara, te mira y se menea contento
+    const fh = Math.hypot(F[0], F[2]) || 1, fx = F[0] / fh, fz = F[2] / fh; tgt = [head[0] + fx * 2.6, head[1] + .15 + drift(T, 6) * .05, head[2] + fz * 2.6]; L = head; K = 26; wig = Math.sin(T * 10) * .3;
+    if (!DL.hDone && DL.t > .6) { DL.hDone = true; heartBurst(1) }   // un solo corazón, cuando ya llegó y se menea
+    if (DL.t > 2.8) { DL.st = 'hover'; DL.t = 0; DL.act = 'twirl'; DL.spin = 6.283; DL.actT = 1.8; DL.off = [fx * 3.5, 2.3, fz * 3.5]; dlChirp('hi'); C3.ev[1] += 1.4 } }
+  else if (DL.st === 'call') {   // silbido: cruza volando hasta vos
+    const fh = Math.hypot(F[0], F[2]) || 1; tgt = [head[0] + F[0] / fh * 3.2, head[1] + .4, head[2] + F[2] / fh * 3.2]; L = head; K = 34; wig = Math.sin(T * 6) * .12;
+    if (Math.hypot(tgt[0] - x[0], tgt[1] - x[1], tgt[2] - x[2]) < 1.3 || DL.t > 7) { DL.st = 'pet'; DL.t = .9; DL.hDone = true; dlChirp('cur') } }
   else if (DL.st === 'scout') {
     const sc = DL.sc, dd = Math.hypot(sc[0] - x[0], sc[2] - x[2]); tgt = sc; K = 7;
     if (dd < 2) { DL.arr += dt; const a = T * .9; L = [sc[0] + Math.sin(a) * 12, .4, sc[2] + Math.cos(a) * 12] } else L = [sc[0] + (sc[0] - x[0]), sc[1] - 1.5, sc[2] + (sc[2] - x[2])];
@@ -870,12 +886,13 @@ function droneLife(dt) {
       if (DL.act === 'look') L = DL.lookP; else if (DL.act === 'ahead') L = [p.x + p.vx * 3, p.y + 1, p.z + p.vz * 3];
       else if (DL.act === 'inspect') { const q = DL.insp, bx = q[0] - x[0], bz = q[2] - x[2], bl = Math.hypot(bx, bz) || 1; tgt = [q[0] - bx / bl * 1.1, q[1] + .75 + drift(T, 9) * .1, q[2] - bz / bl * 1.1]; L = q; K = 9 }
       else if (DL.act === 'share') L = DL.lookP;
+      if (DL.stay) { tgt = [DL.stay[0], DL.stay[1] + drift(T, 5) * .12, DL.stay[2]]; if (DL.act !== 'look' && DL.act !== 'share') L = head; DL.scoutT = 99 }   // G: se queda en su lugar mirándote
       // si mirás algo fijo, a veces le da curiosidad y mira lo mismo (a veces no)
       if (DL.shareT > 1.3 && DL.shareCd <= 0 && !moving) { DL.shareCd = 6; if (Math.random() < .45) { DL.act = 'share'; DL.lookP = [head[0] + F[0] * 20, head[1] + F[1] * 20, head[2] + F[2] * 20]; DL.actT = 2.4; setTimeout(() => dlChirp('hm'), 400) } }
       if ((DL.fidT -= dt) <= 0) { DL.fidT = .7 + Math.random() * 1.8; DL.yv += (Math.random() - .5) * 2.4; C3.ev[1] += (Math.random() - .5) * .5 } } }   // tics: no se queda nunca quieto del todo
   // espacio personal: si estás muy cerca se corre; si venís rápido hacia él, esquiva de costado y para arriba
-  const minR = DL.st === 'cur' ? 2.1 : DL.st === 'worry' ? 1.8 : 2.6; if (Math.hypot(tgt[0] - p.x, tgt[2] - p.z) < minR && DL.act !== 'inspect') { const ux = (tgt[0] - p.x) || toD[0], uz = (tgt[2] - p.z) || toD[2], ul = Math.hypot(ux, uz) || 1; tgt = [p.x + ux / ul * minR, tgt[1], p.z + uz / ul * minR] }
-  const vTow = -(p.vx * toD[0] + p.vz * toD[2]) / hd; if (hd < 5 && vTow > 2.2 && DL.st !== 'worry') { const sx = -toD[2] / hd, sz = toD[0] / hd, sgn = (sx * p.vx + sz * p.vz) > 0 ? -1 : 1; tgt = [x[0] + sx * sgn * 2.5, Math.max(tgt[1], head[1] + 1.2), x[2] + sz * sgn * 2.5]; K = 42 }
+  const minR = DL.st === 'pet' ? 2 : DL.st === 'call' ? 2.4 : DL.st === 'cur' ? 2.1 : DL.st === 'worry' ? 1.8 : 2.6; if (Math.hypot(tgt[0] - p.x, tgt[2] - p.z) < minR && DL.act !== 'inspect') { const ux = (tgt[0] - p.x) || toD[0], uz = (tgt[2] - p.z) || toD[2], ul = Math.hypot(ux, uz) || 1; tgt = [p.x + ux / ul * minR, tgt[1], p.z + uz / ul * minR] }
+  const vTow = -(p.vx * toD[0] + p.vz * toD[2]) / hd; if (hd < 5 && vTow > 2.2 && DL.st !== 'worry' && DL.st !== 'pet' && DL.st !== 'call') { const sx = -toD[2] / hd, sz = toD[0] / hd, sgn = (sx * p.vx + sz * p.vz) > 0 ? -1 : 1; tgt = [x[0] + sx * sgn * 2.5, Math.max(tgt[1], head[1] + 1.2), x[2] + sz * sgn * 2.5]; K = 42 }
   tgt[1] = Math.max(tgt[1], p.y + .7);
   // física: resorte poco amortiguado + empuje del aire (flota y deriva; con tormenta lo sacuden las ráfagas)
   { const CD = 2 * Math.sqrt(K) * .72, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, prev = C3.ev.slice(), calm = 1 - mvN * .5, gust = (WX ? WX.st * 1.2 + WX.cl * .25 : 0);
@@ -898,7 +915,7 @@ function droneLife(dt) {
   C3.ayv = DL.yv * .25; C3.apv = 0; C3.oy = p.yaw + Math.PI;
   // ojo: parpadea, titila explorando, se enciende cuando lo mirás, baja cuando le da vergüenza
   if ((DL.blinkT -= dt) <= 0) DL.blinkT = 3.5 + Math.random() * 4;
-  const eyeW = DL.st === 'cur' ? 1.2 + Math.sin(T * 7) * .15 : DL.st === 'shy' ? .3 : DL.st === 'worry' ? .9 + (Math.sin(T * 9) > 0 ? .3 : 0) : DL.st === 'scout' || DL.act === 'inspect' ? .6 + (Math.sin(T * 11) > 0 ? .4 : 0) : DL.blinkT < .13 ? .15 : .85;
+  const eyeW = DL.st === 'pet' ? 1.35 + Math.sin(T * 9) * .2 : DL.st === 'call' ? 1.1 : DL.st === 'cur' ? 1.2 + Math.sin(T * 7) * .15 : DL.st === 'shy' ? .3 : DL.st === 'worry' ? .9 + (Math.sin(T * 9) > 0 ? .3 : 0) : DL.st === 'scout' || DL.act === 'inspect' ? .6 + (Math.sin(T * 11) > 0 ? .4 : 0) : DL.blinkT < .13 ? .15 : .85;
   DL.eyeK += (eyeW - DL.eyeK) * (1 - Math.exp(-dt * 14));
 }
 function droneSim(dt, auto) {
@@ -1507,16 +1524,20 @@ function drawRain() {
 
 // ---- panel "Hora y clima"
 function phHide() { PH.tgt = 0 }   // se guarda bajando (el resto lo hace phStep)
-function toggleWx(open) { const p = $('wpanel'), show = open === undefined ? PH.tgt < .5 : open; if (!show) return phHide(); if (CAM.mode !== 1) setCamMode(1);   // el celular solo existe en primera persona
+function toggleWx(open) { const p = $('wpanel'), show = open === undefined ? PH.tgt < .5 : open; if (!show) return phHide(); if (CAMA.on) camClose();   // el celular y la cámara nunca conviven if (CAM.mode !== 1) setCamMode(1);   // el celular solo existe en primera persona
   PH.tgt = 1; p.hidden = false; phInit(); phTime(); phView('home'); MENU.at = performance.now(); if (LOCK()) { MENU.selfExit = true; document.exitPointerLock() } wxUI() }
 const PXF = { '0': ['.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.'], '1': ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'], '2': ['.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####'], '3': ['#####', '...#.', '..#..', '...#.', '....#', '#...#', '.###.'], '4': ['...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.'], '5': ['#####', '#....', '####.', '....#', '....#', '#...#', '.###.'], '6': ['..##.', '.#...', '#....', '####.', '#...#', '#...#', '.###.'], '7': ['#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...'], '8': ['.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.'], '9': ['.###.', '#...#', '#...#', '.####', '....#', '...#.', '.##..'], ':': ['.', '.', '#', '.', '#', '.', '.'] };
 function pxSVG(str) { let x = 0, r = ''; for (const ch of str) { const g = PXF[ch]; if (!g) continue; const w = g[0].length; g.forEach((row, y) => { for (let i = 0; i < w; i++) if (row[i] === '#') r += `<rect x="${x + i + .1}" y="${y + .1}" width=".8" height=".8"/>` }); x += w + 1 } return `<svg viewBox="0 0 ${Math.max(1, x - 1)} 7" role="img" aria-label="${str}">${r}</svg>` }
-function phTime() { const h = ((CLOCK.h % 24) + 24) % 24, t = String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor(h % 1 * 60)).padStart(2, '0'); if ($('ph_time') && t !== phTime.l) { phTime.l = t; $('ph_time').innerHTML = pxSVG(t); $('ph_clk').textContent = t } }
-function phView(v) { $('ph_home').hidden = v !== 'home'; $('ph_app').hidden = v !== 'app'; if ($('ph_gal')) $('ph_gal').hidden = v !== 'gal'; if ($('ph_shop')) { $('ph_shop').hidden = v !== 'shop'; if (v === 'shop' && !$('shop_fr').src) $('shop_fr').src = 'models/agorshopping.html' }; if (v === 'gal') galRender() }
+function phTime() { const h = ((CLOCK.h % 24) + 24) % 24, t = String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor(h % 1 * 60)).padStart(2, '0'); if ($('ph_time') && t !== phTime.l) { phTime.l = t; $('ph_time').innerHTML = pxSVG(t); $('ph_clk').textContent = t }
+  const wk = wxKind(), wn = { sol: NIGHT > .5 ? 'Despejado' : 'Soleado', nub: 'Nublado', llu: 'Lluvia', tor: 'Tormenta' }[wk] || '', temp = WX.real && SET.wrt ? WX.real.t : Math.round(15 + 6 * Math.sin((h - 9) / 24 * 2 * Math.PI) - WX.rn * 4 - WX.cl * 2), w = $('ph_date');
+  if (w) { const ww = wn + ' · ' + temp + '°'; if (ww !== phTime.w) { phTime.w = ww; w.textContent = ww } } }
+function phView(v) { $('ph_home').hidden = v !== 'home'; $('ph_app').hidden = v !== 'app'; if ($('ph_gal')) $('ph_gal').hidden = v !== 'gal'; if (v === 'gal') galRender() }
 function phInit() {   // arma el celular una sola vez alrededor de los ajustes que ya existían
   if ($('ph_scr')) return; const p = $('wpanel'), kids = [...p.children];
-  p.innerHTML = '<div id="ph_scr"><div id="ph_wall"></div><div id="ph_isl"></div><div id="ph_bar"><span id="ph_clk">--:--</span><span><i class="sig"></i><i class="bat"></i></span></div><div id="ph_home"><div id="ph_date">LIM-04 · día 1</div><div id="ph_time"></div><div id="ph_grid"><button class="ph_app" id="ph_menu"><span><img alt="" src="models/gear.png"></span>Ajustes</button><button class="ph_app" id="ph_camb"><span><img class="noinv" alt="" src="models/ico_cam.png"></span>Cámara</button><button class="ph_app" id="ph_galb"><span><img class="noinv" alt="" src="models/ico_gal.png"></span>Galería</button><button class="ph_app" id="ph_shopb"><span><img class="noinv" alt="" src="models/ico_shop.png"></span>AgorShopping</button></div></div><div id="ph_shop" hidden><div class="gal_bar"><button class="gal_back" id="shop_back">‹ Inicio</button><b>AgorShopping</b></div><iframe id="shop_fr" title="AgorShopping" allow="clipboard-write" referrerpolicy="origin"></iframe></div><div id="ph_gal" hidden><div class="gal_bar"><button class="gal_back">‹ Inicio</button><b>Galería</b></div><div id="gal_grid"></div><div id="gal_view" hidden><img id="gal_img" alt=""><div class="gal_btns"><button id="gal_x">‹ Volver</button><button id="gal_dl">Bajar</button><button id="gal_del">Borrar</button></div></div></div><div id="ph_app" hidden><button id="ph_back">‹ Inicio</button></div><div id="ph_hb"></div></div>';
-  kids.forEach(n => $('ph_app').appendChild(n)); $('ph_menu').onclick = () => phView('app'); $('ph_back').onclick = () => phView('home'); $('ph_camb').onclick = camOpen; $('ph_galb').onclick = () => phView('gal'); $('ph_shopb').onclick = () => phView('shop'); $('shop_back').onclick = () => phView('home'); document.querySelector('#ph_gal .gal_back').onclick = () => phView('home');
+  p.innerHTML = '<div id="ph_scr"><div id="ph_wall"></div><div id="ph_isl"></div><div id="ph_bar"><span id="ph_clk">--:--</span><span><i class="sig"></i><i class="bat"></i></span></div><div id="ph_home"><div id="ph_date"></div><div id="ph_time"></div><div id="ph_grid"><button class="ph_app" id="ph_menu"><span><img alt="" src="models/gear.png"></span>Ajustes</button><button class="ph_app" id="ph_camb"><span><img class="noinv" alt="" src="models/ico_cam.png"></span>Cámara</button><button class="ph_app" id="ph_galb"><span><img class="noinv" alt="" src="models/ico_gal.png"></span>Galería</button></div></div><div id="ph_gal" hidden><div class="gal_bar"><button class="gal_back">‹ Inicio</button><b>Galería</b></div><div id="gal_grid"></div><div id="gal_view" hidden><img id="gal_img" alt=""><div class="gal_btns"><button id="gal_x">‹ Volver</button><button id="gal_dl">Bajar</button><button id="gal_del">Borrar</button></div></div></div><div id="ph_app" hidden><button id="ph_back">‹ Inicio</button></div><div id="ph_hb"></div></div>';
+  const ch = document.createElement('div'); ch.id = 'ph_cheats'; kids.forEach(n => { if (n.tagName === 'H2') $('ph_app').appendChild(n); else ch.appendChild(n) });
+  const lk = document.createElement('label'); lk.className = 'ck'; lk.innerHTML = '<input id="ph_chk" type="checkbox"> Activar cheats'; $('ph_app').appendChild(lk); $('ph_app').appendChild(ch);
+  const cheat = () => { ch.hidden = !SET.cheats; $('ph_chk').checked = !!SET.cheats }; cheat(); $('ph_chk').onchange = e => { SET.cheats = e.target.checked; saveSet(); cheat() }; $('ph_menu').onclick = () => phView('app'); $('ph_back').onclick = () => phView('home'); $('ph_camb').onclick = camOpen; $('ph_galb').onclick = () => phView('gal'); document.querySelector('#ph_gal .gal_back').onclick = () => phView('home');
   $('gal_x').onclick = () => { $('gal_view').hidden = true }; $('gal_dl').onclick = galDownload; $('gal_del').onclick = galDelete; setInterval(() => { if (!p.hidden) phTime() }, 500) }
 function closeMenu(relock) { phHide(); if (relock && !MOBILE && !lockFailed) try { const q = cv.requestPointerLock(); if (q && q.catch) q.catch(() => { }) } catch (e) { } }
 const MENU = { selfExit: false };
@@ -1528,7 +1549,7 @@ function setCamMode(next) {   // misma lógica que la tecla V
   if (next === 3) { CAM.yaw = C3.oy !== undefined ? C3.oy : PL.yaw + Math.PI }   // la vista arranca desde donde está el dron
   if (next === 1) { CAM.yaw = PL.yaw + Math.PI; C1.p = 0; C1.eye = null }
   if (next === 0) { CAM.pitch = DEFCAM.pitch; CAM.vh = DEFCAM.vh; for (const k in HELI) delete HELI[k] }
-  tvSwitch(); CAM.mode = next; $('xh').hidden = next !== 1; if ($('scam')) $('scam').value = String(next)
+  { const q = $('dlpr'); if (q) { q.hidden = true; DL.pr = '' } } tvSwitch(); CAM.mode = next; $('xh').hidden = next !== 1; if ($('scam')) $('scam').value = String(next)
 }
 function wxUI() { $('smrt').checked = SET.mrt !== false; $('swx').value = wxKind(); $('srt').checked = !!SET.rt; $('shour').disabled = !!SET.rt; $('sspd').disabled = !!SET.rt; $('sspd').value = String(SET.spd); $('swsnd').checked = SND.on;
   const on = !!SET.wrt; $('swrt').checked = on; $('swx').disabled = on;
@@ -2337,7 +2358,7 @@ function frame(dt) {
   setHeadlights(p); setDome(u); gl.uniform1f(u.uTg, SIMT % 1000); gl.uniform1i(u.uNz, 2); drawBox(p, GROUND_M(), [1, 1, 1], 2);   // alfombra de pasto (debajo de las hojas y, de lejos, en su lugar) 500 x 500 m
   drawWorld(p);   // escenario
   if (CAM.mode !== 1 || (CAMA.on && CAMA.selfie)) drawHuman(p);
-  if (CAR_ON) { drawCar(p); drawSkids(p) } drawDrone(p);
+  if (CAR_ON) { drawCar(p); drawSkids(p) } drawDrone(p); drawHearts(p);
   // en primera persona el cuerpo no se ve (su sombra sí)
   drawGrass();
   if (CAR_ON) drawAura();   // luz oscura que emana de la SUV
@@ -2462,8 +2483,11 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyV' && !e.repeat) {   // V: dron ↔ primera persona (helicóptero desactivado por ahora)
     setCamMode(CAM.mode === 3 ? 1 : 3);   // puntero solo en primera persona
   }
-  if (e.code === 'KeyC' && !e.repeat && !(e.target && (e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'INPUT' && /^(text|number|search|email|password)$/.test(e.target.type))))) { if (PH.tgt < .5) toggleWx(true); else closeMenu(true); return }   // C: saca y guarda el celular (y suelta / vuelve a tomar el ratón)
+  if (e.code === 'KeyC' && !e.repeat && !(e.target && (e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'INPUT' && /^(text|number|search|email|password)$/.test(e.target.type))))) { if (CAM.mode === 3 && PH.tgt < .5 && !CAMA.on) { CAMA.shot = 2; return }   /* vista del dron: C saca una foto desde el dron (sin soltar el ratón); va a la galería */
+    if (PH.tgt < .5) toggleWx(true); else closeMenu(true); return }   // C: saca y guarda el celular (y suelta / vuelve a tomar el ratón)
   if (e.code === 'Escape' && !e.repeat && performance.now() - (MENU.at || 0) > 250) { if (PH.tgt < .5) toggleWx(true); else closeMenu(true) }
+  if (!e.repeat && CAM.mode === 1 && PH.tgt < .5 && !CAMA.on && !DRV.car && !(e.target && /^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName))) {   // dron: E acariciar (mirándolo de cerca) · T silbar · G que se quede / te siga
+    if (e.code === 'KeyE' && DL.near) dlPet(); else if (e.code === 'KeyT') dlCall(); else if (e.code === 'KeyG') dlStay() }
   if ((e.code === 'KeyE' || e.code === 'KeyF') && !e.repeat && !DRV.tr && CAR_ON) { if (DRV.car) exitCar(); else enterCar() }   // E / F: subir y bajar del auto
   if (e.code === 'KeyZ' && !e.repeat && DRV.car) DRV.car.dome = !DRV.car.dome;   // Z (adentro): foquito de la cabina
   if (e.code === 'KeyC' && !e.repeat && false) { SET.dhud = SET.dhud === false; saveSet(); if (SET.dhud) DH.gl = .5 }   // C: muestra / oculta el identificador del dron (marco y ficha)
@@ -2529,111 +2553,45 @@ jb.addEventListener('pointerup', () => TJ.on = false); jb.addEventListener('poin
 // vivo (pulso, respiración, oxígeno) que salen del cansancio real del personaje. Arriba: hora, clima, viento, luna,
 // batería, altura, rumbo. Abajo: electrocardiograma. Si algo lo tapa (la SUV), pierde la línea de visión.
 const DH = { cv: null, x: null, bat: 87, ph: 0, ecg: [], seen: 1, lost: 0, last: null, t: 0, gl: 0 };
-const GREG = { nombre: 'GREG', especie: 'HUMANO (H. sapiens)', edad: '~31 AÑOS', alt: '1,83 m', peso: '52 kg', imc: '15,5' };
 function hudCard(dx, dz) { const a = ((Math.atan2(dx, -dz) * 180 / Math.PI) % 360 + 360) % 360; return [a, ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(a / 45) % 8]] }
 function hudProj(x, y, z) { const m = VP, w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w < .05) return null;
   return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * innerWidth, (1 - ((m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5 + .5)) * innerHeight] }
-function hudLOS(a, b, skip) {   // ¿hay algo entre el dron y Greg? (bloques del mapa y la SUV)
-  for (let i = 1; i < 24; i++) { const t = i / 24, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t;
-    for (const o of OB) if (x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && y > o.y0 && y < o.y1) return false;
-    for (const c of CARV) { if (DRV.car === c || skip === c) continue; const dx = x - c.x, dz = z - c.z, co = Math.cos(c.yaw), si = Math.sin(c.yaw), lx = dx * co - dz * si, lz = dx * si + dz * co;
-      if (Math.abs(lx) < 1 && Math.abs(lz) < 2.2 && y - c.y > .3 && y - c.y < 1.9) return false } }
-  return true }
+// HUD de la cámara del dron: apenas una señal de que está grabando (REC + tiempo), marcos en las esquinas, batería, rumbo y altura,
+// más un velo muy sutil (viñeta + líneas finas). Todo chico, en pixel art y en blanco apagado.
 function droneHud(dt) {
   if (!DH.cv) { DH.cv = $('dhud'); DH.x = DH.cv.getContext('2d') }
   const cv = DH.cv, on = CAM.mode === 3 && $('wpanel').hidden;
   DH.bat = clamp(DH.bat + (CAM.mode === 3 ? -dt / 50 : dt / 14), 4, 100);   // en tus ojos el dron descansa y recarga
   if (!on) { if (DH.on) { cv.style.display = 'none'; DH.on = false } return }
-  if (!DH.on) { cv.style.display = 'block'; DH.on = true; DH.gl = .5 }
-  const W = innerWidth, H = innerHeight; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H }
-  DH.t += dt; DH.acc = (DH.acc || 0) + dt; if (FCAP > 30 && DH.acc < 1 / 31) return; const hdt = DH.acc; DH.acc = 0;   // el HUD se redibuja a 30 Hz: mitad de trabajo, igual de fluido
-  const x = DH.x; x.clearRect(0, 0, W, H); DH.gl = Math.max(0, DH.gl - hdt);
-  const s = clamp(Math.min(W, H) / 720, .75, 1.5), F = n => `600 ${Math.round(n * s)}px ui-monospace, Menlo, Consolas, monospace`;
-  const top = H * .095 + 12 * s, bot = H * .905 - 12 * s, L = 16 * s, R = W - 16 * s;
-  const fl = .86 + Math.random() * .08 - DH.gl * .5;   // parpadeo de holograma
-  const C = a => `rgba(120,205,255,${a * fl})`, CW = a => `rgba(255,120,110,${a * fl})`;
-  x.save(); x.lineWidth = Math.max(1, 1.4 * s); x.textBaseline = 'top';
-  if (DH.gl > 0 && Math.random() < .5) x.translate((Math.random() - .5) * 8 * s, 0);   // al encender, se acomoda la señal
-  const txt = (t, px, py, a = 1, f = 12, al = 'left', col) => { x.font = F(f); x.textAlign = al; x.fillStyle = col || C(a); x.fillText(t, px, py) };
-  const lh = 15 * s;
-  const pane = (px, py, pw, ph) => { x.fillStyle = `rgba(6,22,40,${.55 * fl})`; x.fillRect(px, py, pw, ph); x.strokeStyle = C(.45); x.strokeRect(px, py, pw, ph) };   // fondo del panel: se lee sobre el cielo claro
-  // ---- datos de Greg (signos vitales a partir del esfuerzo y la respiración reales)
-  const car = DRV.car || (DRV.tr && DRV.tr.l && Math.abs(DRV.tr.l.x) < .85 ? DRV.tr.c : null), sp = car ? Math.abs(DRV.car ? DRV.sp || 0 : 0) : Math.hypot(PL.vx, PL.vz);   // ya sentado (o recién sentándose) cuenta como adentro
-  const bpm = Math.round(74 + BR.ex * 92 + (car ? 0 : Math.min(sp, 2) * 7) + Math.sin(DH.t * .7) * 2);
-  const rpm = Math.round(BR.rate * 60 + 2), spo = Math.round(clamp(97 - BR.ex * 7 - (BR.tired ? 2 : 0), 86, 98));
-  DH.ph += bpm / 60 * hdt; const ph = DH.ph % 1;
-  const beat = ph < .04 ? Math.sin(ph / .04 * Math.PI) * -1 : ph < .07 ? Math.sin((ph - .04) / .03 * Math.PI) * .35 : ph > .25 && ph < .38 ? -Math.sin((ph - .25) / .13 * Math.PI) * .2 : 0;
-  for (let k = Math.max(1, Math.round(hdt * 60)); k > 0; k--) DH.ecg.push(car ? (Math.random() - .5) * .25 * (Math.random() < .3) : beat + (Math.random() - .5) * .04);   // en el auto: solo ruido, no hay lectura
-  if (DH.ecg.length > 160) DH.ecg.splice(0, DH.ecg.length - 160);
-  // ---- encuadre del objetivo
-  let pts = [];
-  if (car) { const M = carBody(car); for (const px of [-1.05, 1.05]) for (const py of [.25, 1.95]) for (const pz of [-2.25, 2.25]) {   // adentro de la SUV el dron no ve a Greg: ve el vehículo
-      const w = [M[0] * px + M[4] * py + M[8] * pz + M[12], M[1] * px + M[5] * py + M[9] * pz + M[13], M[2] * px + M[6] * py + M[10] * pz + M[14]]; pts.push(w) } }
-  else { const y0 = PL.ry !== undefined ? PL.ry : PL.y; for (const ox of [-.32, .32]) for (const oy of [0, 1.86]) for (const oz of [-.32, .32]) pts.push([PL.x + ox, y0 + oy, PL.z + oz]) }
-  const eye = CAMS.eye, ctr = pts.reduce((a, p) => [a[0] + p[0] / 8, a[1] + p[1] / 8, a[2] + p[2] / 8], [0, 0, 0]);
-  const vis = car ? hudLOS(eye, [ctr[0], ctr[1] + .5, ctr[2]], car) || hudLOS(eye, [ctr[0], ctr[1] - .3, ctr[2]], car) : hudLOS(eye, [ctr[0], ctr[1] + .3, ctr[2]]) || hudLOS(eye, [ctr[0], ctr[1] + .75, ctr[2]]);
-  DH.seen += ((vis ? 1 : 0) - DH.seen) * (1 - Math.exp(-hdt * 8)); if (vis) DH.lost = 0; else DH.lost += dt;
-  const dist = Math.hypot(eye[0] - ctr[0], eye[1] - ctr[1], eye[2] - ctr[2]);
-  let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9, ok = true;
-  for (const p of pts) { const q = hudProj(...p); if (!q) { ok = false; break } bx0 = Math.min(bx0, q[0]); by0 = Math.min(by0, q[1]); bx1 = Math.max(bx1, q[0]); by1 = Math.max(by1, q[1]) }
-  if (SET.dhud === false) { }   // C: identificador oculto (el resto del HUD sigue)
-  else if (ok && bx1 > 0 && bx0 < W && by1 > top && by0 < bot) {
-    const pad = 6 * s; bx0 -= pad; by0 -= pad; bx1 += pad; by1 += pad;
-    const k = Math.min(16 * s, (bx1 - bx0) * .3), a = vis ? .95 : .45 + .3 * (Math.sin(DH.t * 9) > 0);
-    x.strokeStyle = C(a); x.setLineDash(vis ? [] : [4 * s, 4 * s]); x.beginPath();
-    for (const [cx, cy, sx, sy] of [[bx0, by0, 1, 1], [bx1, by0, -1, 1], [bx0, by1, 1, -1], [bx1, by1, -1, -1]]) { x.moveTo(cx, cy + sy * k); x.lineTo(cx, cy); x.lineTo(cx + sx * k, cy) }
-    x.stroke(); x.setLineDash([]);
-    { const mx = (bx0 + bx1) / 2, my = (by0 + by1) / 2; x.fillStyle = C(a * .8); x.fillRect(mx - 1.5 * s, my - 1.5 * s, 3 * s, 3 * s) }   // centro
-    // ficha al costado (cambia de lado si no entra)
-    const pw = (car ? 352 : 236) * s, right = bx1 + 14 * s + pw < R, px = clamp(right ? bx1 + 14 * s : bx0 - 14 * s - pw, L, R - pw);
-    const ch = car ? hudCard(Math.sin(car.yaw), Math.cos(car.yaw)) : null;
-    const lines = car ? [
-      ['ID', 'VEH-02  ·  SUV 4x4'], ['CARROCERÍA', 'COMPROMETIDA CON SUSTANCIAS ANÓMALAS'], ['ANOMALÍA', 'EMISIÓN DE LUZ OSCURA'],
-      ['OCUPANTES', '1 · NO IDENTIFICABLE'], ['BIOMETRÍA', 'BLOQUEADA'], ['FAROS', car.lights ? 'ENCENDIDOS' : 'APAGADOS'],
-      ['VELOCIDAD', Math.round(sp * 3.6) + ' km/h'], ['RUMBO', String(Math.round(ch[0])).padStart(3, '0') + '° ' + ch[1]], ['DIST.', dist.toFixed(1) + ' m']] : [
-      ['ID', GREG.nombre + '  ·  OBJ-01'], ['ESPECIE', GREG.especie], ['EDAD EST.', GREG.edad + ' · ' + GREG.alt],
-      ['PESO', GREG.peso + ' · IMC ' + GREG.imc], ['ESTADO', 'DESNUTRICIÓN'], ['', 'ASMA CRÓNICA'], ['INHALADOR', 'NO DETECTADO'],
-      ['PULSO', bpm + ' LPM'], ['RESP.', rpm + ' RPM'], ['SpO₂', spo + ' %'],
-      ['DIST.', dist.toFixed(1) + ' m']];
-    const ph_ = lines.length * lh + 30 * s, py = clamp(by0, top, bot - ph_);
-    x.strokeStyle = C(.5); x.beginPath(); x.moveTo(right ? bx1 : bx0, by0 + 10 * s); x.lineTo(right ? px - 4 * s : px + pw + 4 * s, py + 10 * s); x.stroke();
-    pane(px, py, pw, ph_);
-    txt(vis ? (car ? '▣ VEHÍCULO IDENTIFICADO' : '▣ SUJETO IDENTIFICADO') : '▢ SIN LÍNEA DE VISIÓN', px + 8 * s, py + 7 * s, 1, 11);
-    lines.forEach(([k_, v], i) => { const yy = py + 24 * s + i * lh, warn = /DESNUTRI|ASMA|NO DETECT|NO IDENTIF|BLOQUEADA|LUZ OSCURA|COMPROMETIDA/.test(v) || (k_ === 'SpO₂' && spo < 93) || (k_ === 'PULSO' && bpm > 140);
-      txt(k_, px + 8 * s, yy, .7, 11); txt(v, px + (car ? 96 : 86) * s, yy, 1, 11, 'left', warn ? CW(1) : null) });
-    if (car) { if (Math.sin(DH.t * 6) > -.3) txt('⚠ GREG FUERA DE REGISTRO · ÚLT. POSICIÓN: VEH-02', px + 8 * s, py + ph_ + 6 * s, 1, 11, 'left', CW(1)) }
-    else if (BR.tired || BR.ex > .7) { const blink = Math.sin(DH.t * 8) > -.2; if (blink) txt(BR.tired ? '⚠ CRISIS RESPIRATORIA: DISNEA' : '⚠ ESFUERZO ALTO · RIESGO DE CRISIS', px + 8 * s, py + ph_ + 6 * s, 1, 11, 'left', CW(1)) }
-    txt(car ? 'VEH-02' : 'GREG', bx0, by0 - 15 * s, 1, 12);
-  } else txt(car ? '◄ VEHÍCULO FUERA DE CUADRO ►' : '◄ SUJETO FUERA DE CUADRO ►', W / 2, top + 4 * s, .9, 12, 'center');
-  // ---- arriba a la izquierda: enlace, hora, clima
-  const hh = ((CLOCK.h % 24) + 24) % 24, hs = String(Math.floor(hh)).padStart(2, '0') + ':' + String(Math.floor(hh % 1 * 60)).padStart(2, '0');
-  const wk = wxKind(), wn = { sol: NIGHT > .5 ? 'DESPEJADO' : 'SOLEADO', nub: 'NUBLADO FRÍO', llu: 'LLUVIA', tor: 'TORMENTA ELÉCTRICA' }[wk] || 'DESCONOCIDO';
-  const temp = WX.real && SET.wrt ? WX.real.t : Math.round(15 + 6 * Math.sin((hh - 9) / 24 * 2 * Math.PI) - WX.rn * 4 - WX.cl * 2);
-  const wind = Math.round(9 + WX.st * 46 + WX.cl * 6 + Math.sin(DH.t * .3) * 2), wdir = hudCard(.8, .45)[1];
-  const mp = MOON.ph, mn = mp < .03 || mp > .97 ? 'NUEVA' : Math.abs(mp - .5) < .03 ? 'LLENA' : mp < .25 ? 'CRECIENTE' : mp < .5 ? 'GIBOSA CREC.' : mp < .75 ? 'GIBOSA MENG.' : 'MENGUANTE', ilum = Math.round((1 - Math.cos(mp * 2 * Math.PI)) * 50);
-  const day = hh >= 6.5 && hh < 19.5, nxt = day ? 19.5 - hh : (hh < 6.5 ? 6.5 - hh : 30.5 - hh), nh = Math.floor(nxt), nm = Math.floor(nxt % 1 * 60);
-  pane(L - 8 * s, top - 6 * s, 300 * s, 26 * s + 6 * lh); txt(car ? '◢ DRN-7  ·  ENLACE BIOMÉTRICO PERDIDO' : '◢ DRN-7  ·  ENLACE BIOMÉTRICO ACTIVO', L, top, 1, 12, 'left', car && Math.sin(DH.t * 4) > 0 ? CW(1) : null);
-  [['HORA', hs + (day ? '  ·  DÍA' : '  ·  NOCHE')], [day ? 'OCASO EN' : 'AMANECE EN', nh + ' h ' + String(nm).padStart(2, '0') + ' min'], ['CLIMA', wn + '  ·  ' + temp + ' °C'],
-   ['VIENTO', wind + ' km/h hacia ' + wdir], ['HUMEDAD', Math.round(58 + WX.cl * 22 + WX.rn * 18) + ' %'], ['LUNA', mn + ' · ' + ilum + ' %']]
-    .forEach(([k_, v], i) => { txt(k_, L, top + 20 * s + i * lh, .65, 11); txt(v, L + 92 * s, top + 20 * s + i * lh, 1, 11) });
-  // ---- arriba a la derecha: estado del dron
-  const F_ = CAMS.F, [hdg, hc] = hudCard(F_[0], F_[2]), alt = Math.max(0, eye[1] - (PL.ry !== undefined ? PL.ry : 0));
-  pane(R - 158 * s, top - 6 * s, 166 * s, 26 * s + 5 * lh); txt('UNIDAD DRN-7', R, top, 1, 12, 'right');
-  const bars = Math.round(DH.bat / 20), bs = '▮'.repeat(bars) + '▯'.repeat(5 - bars);
-  [['BATERÍA', bs + ' ' + Math.round(DH.bat) + ' %'], ['ALTURA', alt.toFixed(1) + ' m'], ['RUMBO', String(Math.round(hdg)).padStart(3, '0') + '° ' + hc], ['VEL.', (Math.hypot(...(C3.ev || [0, 0, 0])) * 3.6).toFixed(0) + ' km/h'], ['SEÑAL', vis ? '████ ESTABLE' : '█▒░░ OBSTRUIDA']]
-    .forEach(([k_, v], i) => { txt(v, R, top + 20 * s + i * lh, 1, 11, 'right', k_ === 'BATERÍA' && DH.bat < 20 ? CW(1) : null); txt(k_, R - 150 * s, top + 20 * s + i * lh, .65, 11, 'left') });
-  // ---- abajo a la izquierda: electrocardiograma
-  const ew = 170 * s, eh = 38 * s, ex = L, ey = bot - eh;
-  pane(ex - 8 * s, ey - 22 * s, ew + 16 * s, eh + 28 * s); x.strokeStyle = C(.95); x.beginPath();
-  DH.ecg.forEach((v, i) => { const xx = ex + i / 159 * ew, yy = ey + eh * .6 + v * eh * .45; i ? x.lineTo(xx, yy) : x.moveTo(xx, yy) }); x.stroke();
-  if (car) txt('♥ SIN LECTURA BIOMÉTRICA', ex, ey - 16 * s, 1, 11, 'left', CW(1)); else txt('♥ ' + bpm + ' LPM  ·  SpO₂ ' + spo + ' %', ex, ey - 16 * s, 1, 11, 'left', bpm > 140 || spo < 93 ? CW(1) : null);
-  // ---- abajo a la derecha: registro
-  if (Math.sin(DH.t * 3) > 0) { x.fillStyle = CW(1); x.beginPath(); x.arc(R - 6 * s, bot - 6 * s, 4 * s, 0, 7); x.fill() }
-  txt('REC  ·  REGISTRO ' + String(47 + Math.floor(DH.t / 60)).padStart(4, '0') + (car ? '  ·  VEHÍCULO EN SEGUIMIENTO' : '  ·  SUJETO EN SEGUIMIENTO'), R - 16 * s, bot - 12 * s, .85, 11, 'right');
-  x.restore();
-  // líneas de barrido del holograma
-  if (!DH.scan) { const c = document.createElement('canvas'); c.width = 1; c.height = 3; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,10,20,.16)'; g.fillRect(0, 0, 1, 1); DH.scan = x.createPattern(c, 'repeat') }
-  x.fillStyle = DH.scan; x.fillRect(0, top - 14, W, bot - top + 28);   // líneas de barrido: un solo relleno con patrón
+  if (!DH.on) { cv.style.display = 'block'; DH.on = true; DH.t = 0; DH.acc = 1 }
+  DH.t += dt; DH.acc = (DH.acc || 0) + dt; if (DH.acc < 1 / 20) return; DH.acc = 0;   // se redibuja a 20 Hz: alcanza para un reloj y un punto que parpadea
+  const W = innerWidth, H = innerHeight; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; DH.vg = null; DH.scan = null }
+  const x = DH.x; x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = false;
+  const s = clamp(Math.min(W, H) / 720, .8, 1.6), px = Math.max(2, Math.round(2 * s));
+  // velo: viñeta suave + líneas finas casi invisibles
+  if (!DH.vg) { const g = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .42, W / 2, H / 2, Math.hypot(W, H) * .6); g.addColorStop(0, 'rgba(0,8,16,0)'); g.addColorStop(1, 'rgba(0,8,16,.34)'); DH.vg = g }
+  x.fillStyle = DH.vg; x.fillRect(0, 0, W, H);
+  if (!DH.scan) { const c = document.createElement('canvas'); c.width = 1; c.height = px * 2; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,.05)'; g.fillRect(0, 0, 1, px); DH.scan = x.createPattern(c, 'repeat') }
+  x.fillStyle = DH.scan; x.fillRect(0, 0, W, H);
+  const m = Math.round(Math.min(W, H) * .045), my = Math.round(H * .095 + m * .5), a = Math.round(14 * s), ink = 'rgba(236,242,246,.62)', dim = 'rgba(236,242,246,.4)';
+  // marcos de esquina
+  x.fillStyle = ink; for (const [cx, cy, dx, dy] of [[m, my, 1, 1], [W - m, my, -1, 1], [m, H - my, 1, -1], [W - m, H - my, -1, -1]]) { x.fillRect(Math.min(cx, cx + dx * a), cy - (dy < 0 ? px : 0), a, px); x.fillRect(cx - (dx < 0 ? px : 0), Math.min(cy, cy + dy * a), px, a) }
+  x.font = `${Math.round(12 * s)}px Pix, ui-monospace, monospace`; x.textBaseline = 'top';
+  const tx = m + a * .9, ty = my + a * .9 - 2;
+  // REC + hora del juego y clima
+  const hh = ((CLOCK.h % 24) + 24) % 24, tc = String(Math.floor(hh)).padStart(2, '0') + ':' + String(Math.floor(hh % 1 * 60)).padStart(2, '0');
+  const wk = wxKind(), wn = { sol: NIGHT > .5 ? 'DESPEJADO' : 'SOLEADO', nub: 'NUBLADO', llu: 'LLUVIA', tor: 'TORMENTA' }[wk] || '',
+    temp = WX.real && SET.wrt ? WX.real.t : Math.round(15 + 6 * Math.sin((hh - 9) / 24 * 2 * Math.PI) - WX.rn * 4 - WX.cl * 2);
+  x.fillStyle = dim; x.textAlign = 'left'; x.fillText(tc + '  ·  ' + wn + '  ' + temp + '°', tx, ty);
+  // batería (arriba a la derecha)
+  const bw = 20 * s, bx = W - m - a * .9 - bw - 3 * s, by = ty + 1 * s, bh = 9 * s, lvl = DH.bat / 100;
+  x.fillStyle = dim; x.fillRect(bx, by, bw, px); x.fillRect(bx, by + bh - px, bw, px); x.fillRect(bx, by, px, bh); x.fillRect(bx + bw - px, by, px, bh); x.fillRect(bx + bw, by + 2 * s, 2 * s, bh - 4 * s);
+  x.fillStyle = DH.bat < 20 ? 'rgba(255,92,92,.9)' : ink; x.fillRect(bx + px * 2, by + px * 2, Math.max(0, Math.round((bw - px * 4) * lvl)), bh - px * 4);
+  // rumbo y altura (abajo a la izquierda), discretos
+  const [hdg, hc] = hudCard(CAMS.F[0], CAMS.F[2]), alt = Math.max(0, (CAMS.eye ? CAMS.eye[1] : 0) - (PL.ry !== undefined ? PL.ry : 0));
+  x.fillStyle = dim; x.fillText(hc + ' ' + String(Math.round(hdg)).padStart(3, '0') + '°   ' + alt.toFixed(1) + ' m', tx, H - my - a * .9 - 12 * s);
+  // cruz central apenas visible
+  x.fillStyle = 'rgba(236,242,246,.3)'; const c = Math.round(5 * s); x.fillRect(W / 2 - c, H / 2, c * 2, 1); x.fillRect(W / 2, H / 2 - c, 1, c * 2);
 }
 
 // ---------------------------------------------------------------- celular físico (primera persona)
@@ -2644,7 +2602,7 @@ const PH = { k: 0, tgt: 0, sx: 0, sy: 0, vx: 0, vy: 0, ly: null, lp: null, W: 28
 const PH_W = .076, PH_H = .158, PH_D = .0095, PH_SW = .0688, PH_SH = PH_SW * 601 / 280;
 const PHC = { body: [.93, .94, .91], body2: [.78, .8, .79], scr: [.02, .03, .05], or: [1, .48, .08], hand: [.9, .91, .89], hand2: [.62, .65, .66] };
 function phStep(dt) {
-  if (PH.tgt > 0 && CAM.mode !== 1) { PH.tgt = 0 }
+  if (PH.tgt > 0 && (CAM.mode !== 1 || CAMA.on)) { PH.tgt = 0 }   // sin primera persona (o con la cámara abierta) el celular se guarda
   const up = PH.tgt > PH.k; PH.k += (PH.tgt - PH.k) * (1 - Math.exp(-dt * (up ? 9 : 12))); if (Math.abs(PH.tgt - PH.k) < .002) PH.k = PH.tgt;
   const p = $('wpanel'); if (PH.k < .02 && PH.tgt === 0 && !p.hidden) p.hidden = true;
   // inercia: la cabeza gira y el celular queda un poco atrás (resorte)
@@ -2659,7 +2617,8 @@ function phMat() {   // matriz del celular en el mundo (de la cámara + posició
   const rx = -.07 - (1 - ek) * 1.1 + PH.sy * 2, ry = -.07 - PH.sx * 3, rz = .02 + (1 - ek) * .5 + Math.sin(ph) * .02 * w;
   return mmul(mmul(B, mT(ox, oy, oz)), mmul(mRy(ry), mmul(mRx(rx), mRz(rz)))) }
 function drawPhone() {
-  if (PH.k < .01 || CAM.mode !== 1) return; const pr = PLIT, u = pr.u; gl.useProgram(pr.p);
+  if (PH.k < .01 || CAM.mode !== 1 || CAMA.on) { const w = $('wpanel'); if (!w.hidden && (CAM.mode !== 1 || CAMA.on || PH.k < .01)) w.style.visibility = 'hidden'; return }   // la pantalla HTML nunca queda flotando sin el aparato 3D
+  const pr = PLIT, u = pr.u; gl.useProgram(pr.p);
   gl.clear(gl.DEPTH_BUFFER_BIT);   // va siempre adelante (no se mete en las paredes)
   if (u.uShB) gl.uniform4f(u.uShB, 0, 0, 0, 10.); if (u.uFog) gl.uniform4f(u.uFog, 999, 1000, 0, 0); gl.uniform1f(u.uSkin, 0); if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); if (u.uEm) gl.uniform1f(u.uEm, 0); if (u.uVB) gl.uniform1f(u.uVB, 0); if (u.uDk) gl.uniform4f(u.uDk, 0, 0, 1, 0);
   const M = phMat(), bx = (x, y, z, sx, sy, sz, c, rx = 0) => drawBox(pr, mmul(M, mmul(mT(x, y, z), mmul(mRx(rx), mS(sx, sy, sz)))), c, 0);
@@ -2691,14 +2650,14 @@ const CAM_FX = [['Normal', 'none'], ['Blanco y negro', 'grayscale(1) contrast(1.
 function camUI() {
   if ($('camui')) return; const u = document.createElement('div'); u.id = 'camui'; u.hidden = true;
   u.innerHTML = '<div id="cam_grid"><i></i><i></i><i></i><i></i></div><div class="cam_c tl"></div><div class="cam_c tr"></div><div class="cam_c bl"></div><div class="cam_c br"></div><div id="cam_dot"></div>' +
-    '<div id="cam_top"><span id="cam_mode">POV</span><span id="cam_fx">Normal</span><span id="cam_zoom">1.0×</span><span id="cam_rec">● REC</span></div>' +
+    '<div id="cam_top"><span id="cam_mode">POV</span><span id="cam_fx">Normal</span><span id="cam_zoom">1.0×</span></div>' +
     '<div id="cam_help"><span><b>Clic / Espacio</b>Sacar foto</span><span><b>F</b>Selfie / POV</span><span><b>Rueda</b>Zoom</span><span><b>Q / E</b>Inclinar</span><span><b>Z</b>Enderezar</span><span><b>X</b>Filtro</span><span><b>G</b>Grilla</span><span><b>C / Esc</b>Salir</span></div><div id="cam_flash"></div>';
   document.body.appendChild(u) }
 function camHud() { $('cam_mode').textContent = CAMA.selfie ? 'SELFIE' : 'POV'; $('cam_fx').textContent = CAM_FX[CAMA.fx][0]; $('cam_zoom').textContent = (62 / CAMA.fov).toFixed(1) + '×'; $('cam_grid').hidden = !CAMA.grid; cv.style.filter = CAM_FX[CAMA.fx][1] === 'none' ? '' : CAM_FX[CAMA.fx][1] }
 function camOpen() {
   camUI(); PH.tgt = 0; PH.k = 0; $('wpanel').hidden = true; if (CAM.mode !== 1) setCamMode(1);
-  Object.assign(CAMA, { on: true, selfie: false, roll: 0, fov: 62 }); $('camui').hidden = false; camHud(); reqLock() }
-function camClose() { if (!CAMA.on) return; CAMA.on = false; $('camui').hidden = true; cv.style.filter = '' }
+  Object.assign(CAMA, { on: true, selfie: false, roll: 0, fov: 62 }); $('camui').hidden = false; document.body.classList.add('camon'); camHud(); reqLock() }
+function camClose() { if (!CAMA.on) return; CAMA.on = false; CAMA.selfie = false; $('camui').hidden = true; document.body.classList.remove('camon'); cv.style.filter = '' }
 function camaCam(dt) {   // reemplaza la vista de primera persona: zoom, inclinación y selfie
   const k = keys; if (k.KeyQ) CAMA.roll = clamp(CAMA.roll + dt * 1.2, -.8, .8); if (k.KeyE) CAMA.roll = clamp(CAMA.roll - dt * 1.2, -.8, .8); if (k.KeyZ) CAMA.roll *= Math.exp(-dt * 6);
   let eye = CAMS.eye, F = CAMS.F;
@@ -2709,11 +2668,11 @@ function camaCam(dt) {   // reemplaza la vista de primera persona: zoom, inclina
   const R = B.R.map((v, i) => v * c + B.U[i] * s), U = B.U.map((v, i) => v * c - B.R[i] * s), asp = bufW / bufH, ty = Math.tan(CAMA.fov * Math.PI / 360);
   VP = mmul(perspM(ty, asp, .06, 215), viewM(eye, R, U, B.F)); CAMS.R = R; CAMS.U = U; CAMS.F = B.F; CAMS.eye = eye; CAMS.tan = [ty * asp, ty] }
 function camAfterRender() {
-  if (!CAMA.shot) return; CAMA.shot = 0; const S = Math.max(1, Math.round(1600 / cv.width));
+  if (!CAMA.shot) return; const drnShot = CAMA.shot === 2; CAMA.shot = 0; const S = Math.max(1, Math.round(1600 / cv.width));
   const c = document.createElement('canvas'); c.width = cv.width * S; c.height = cv.height * S; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-  const f = CAM_FX[CAMA.fx][1]; if (f !== 'none') g.filter = f; g.drawImage(cv, 0, 0, c.width, c.height); g.filter = 'none';
+  const f = drnShot ? 'none' : CAM_FX[CAMA.fx][1]; if (f !== 'none') g.filter = f; g.drawImage(cv, 0, 0, c.width, c.height); g.filter = 'none';
   g.font = Math.max(14, Math.round(c.height * .025)) + "px 'Pix', monospace"; g.fillStyle = '#f4f5f1'; g.textAlign = 'right'; g.fillText('PROYECT', c.width - 16, c.height - 16);
-  const fl = $('cam_flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+  let fl = $('cam_flash'); if (drnShot) { fl = $('dflash'); if (!fl) { fl = document.createElement('div'); fl.id = 'dflash'; document.body.appendChild(fl) } } fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
   if (AUDIO_CTX && SND.ok && SND.on) { const t = AUDIO_CTX.currentTime; sNoise(t, .05, 'highpass', 3000, 2000, 1, .3, 0, .001); sNoise(t + .07, .06, 'bandpass', 1800, 1200, 2, .22, 0, .001) }
   c.toBlob(b => galSave(b, c.width, c.height), 'image/png') }
 function camKey(e) {
@@ -2741,13 +2700,34 @@ async function galRender() {
     b.onclick = () => { GAL.cur = p; $('gal_img').src = GAL.urls.get(p.id); $('gal_view').hidden = false }; g.appendChild(b) } }
 function galDownload() { const p = GAL.cur; if (!p) return; const a = document.createElement('a'); a.href = GAL.urls.get(p.id); a.download = 'Proyect_' + p.id + '.png'; document.body.appendChild(a); a.click(); a.remove() }
 async function galDelete() { const p = GAL.cur; if (!p) return; try { await galOp('del', p.id) } catch (e) { } $('gal_view').hidden = true; GAL.cur = null; galRender() }
+// corazoncitos del dron cuando lo acariciás: viven en el mundo (cubitos planos que miran a la cámara), de un solo color rosa
+// apagado y sin contorno; suben un poco, se achican y desaparecen enseguida
+const HRT = { list: [], cells: null };
+function heartBurst(n) { if (!C3.ex) return; for (let i = 0; i < n; i++) HRT.list.push({ x: C3.ex[0] + (Math.random() - .5) * .3, y: C3.ex[1] + .4, z: C3.ex[2] + (Math.random() - .5) * .3, vy: .5, ph: Math.random() * 6.28, t: 0, life: 1.5, k: 1.15 }) }
+function heartsStep(dt) {
+  for (let i = HRT.list.length - 1; i >= 0; i--) { const h = HRT.list[i]; h.t += dt; if (h.t > h.life) { HRT.list.splice(i, 1); continue } h.y += h.vy * dt; h.vy *= Math.exp(-dt * 1.2) }
+}
+function drawHearts(p) {
+  if (!HRT.list.length || CAM.mode === 3) return;
+  if (!HRT.cells) { const g = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...']; HRT.cells = []; for (let j = 0; j < 6; j++) for (let i = 0; i < 7; i++) if (g[j][i] === 'X') HRT.cells.push([i - 3, 2.5 - j]) }
+  const u = p.u, R = CAMS.R, U = CAMS.U, F = CAMS.F;
+  if (u.uEm) gl.uniform1f(u.uEm, .85);
+  for (const h of HRT.list) {
+    const a = h.t / h.life, sc = (a < .12 ? a / .12 : a > .6 ? Math.max(0, 1 - (a - .6) / .4) : 1) * h.k, c = .038 * sc, sw = Math.sin(h.t * 5 + h.ph) * .06;
+    if (c < .004) continue;
+    for (const [ci, cj] of HRT.cells) {
+      const px = h.x + sw + R[0] * ci * c + U[0] * cj * c, py = h.y + R[1] * ci * c + U[1] * cj * c, pz = h.z + R[2] * ci * c + U[2] * cj * c;
+      const M = new Float32Array([R[0] * c, R[1] * c, R[2] * c, 0, U[0] * c, U[1] * c, U[2] * c, 0, F[0] * c * .5, F[1] * c * .5, F[2] * c * .5, 0, px, py, pz, 1]);
+      drawBox(p, M, ci === -2 && cj === 1.5 ? [1, .78, .86] : [.93, .42, .6], 0) } }
+  if (u.uEm) gl.uniform1f(u.uEm, 0)
+}
 // ---------------------------------------------------------------- bucle
 let last = 0, lastDt = 1 / 60, NEXTF = 0;
 function loop(t) {
   requestAnimationFrame(loop);
   if (t < NEXTF - 1.5) return; NEXTF = Math.max(NEXTF + 1000 / FCAP, t - 1000 / FCAP);   // tope de cuadros: 60, o 30 en modo grabación   // tope de ~60 cuadros: en pantallas de 120/144 Hz no se dibuja el doble (fluido y estable para grabar)
   const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; if (!dt) return; lastDt = dt;
-  frame(dt);
+  frame(dt); heartsStep(dt); droneHud(dt);
 }
 requestAnimationFrame(t => { last = t; loop(t) });
 </script>
