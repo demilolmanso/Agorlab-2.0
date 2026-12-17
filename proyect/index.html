@@ -1045,7 +1045,7 @@ const DRONE_PAINT = { 'Base': .5, 'Side': .4, 'Side Iron': .3, 'Top Bar': .34, '
 const DRONE_LIGHTS = new Set(['Detalhe']), DRONE_PUPIL = .024;
 fetch('models/drone.json').then(r => r.json()).then(j => {
   const raw = Uint8Array.from(atob(j.b64), c => c.charCodeAt(0)), n = j.n, dv = new DataView(raw.buffer);
-  const A = { P: [], N: [], C: [] }, Lg = { P: [], N: [], C: [] }; let zb = 0, rb = 0;
+  const A = { P: [], N: [], C: [] }, Lg = { P: [], N: [], C: [] }, Wr = { P: [], N: [], C: [] }; let zb = 0, rb = 0;
   for (let v = 0; v < n; v += 3) {
     const mat = j.mats[raw[n * 15 + v]]; if (mat === 'invisible' || mat === 'Turret') continue;
     if (mat === 'Base') for (let t = v; t < v + 3; t++) { const z = dv.getInt16(t * 6 + 4, true); if (z < zb) zb = z; rb = Math.max(rb, Math.hypot(dv.getInt16(t * 6, true), dv.getInt16(t * 6 + 2, true))) }
@@ -1058,7 +1058,7 @@ fetch('models/drone.json').then(r => r.json()).then(j => {
         let x = 0, y = 0, z = 0; for (let t = v; t < v + 3; t++) { x += dv.getInt16(t * 6, true); y += dv.getInt16(t * 6 + 2, true); z += dv.getInt16(t * 6 + 4, true) }
         x *= j.scale / 3; y *= j.scale / 3; z *= j.scale / 3;
         if (z > 0 && Math.hypot(x, y) < DRONE_PUPIL) light = true; else ring = true } }
-    const dst = light ? Lg : A;
+    const dst = light ? Lg : mat === 'wire' ? Wr : A;
     for (let t = v; t < v + 3; t++) {
       for (let k = 0; k < 3; k++) { dst.P.push(dv.getInt16((t * 3 + k) * 2, true) * j.scale); dst.N.push(dv.getInt16(n * 6 + (t * 3 + k) * 2, true) / 32767) }
       const r = raw[n * 12 + t * 3] / 255, g = raw[n * 12 + t * 3 + 1] / 255, b = raw[n * 12 + t * 3 + 2] / 255, l = r * .3 + g * .59 + b * .11;
@@ -1070,6 +1070,11 @@ fetch('models/drone.json').then(r => r.json()).then(j => {
   const up = (D) => { const m = mkVAO(D.P, D.N); gl.bindVertexArray(m.vao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(D.C), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); return m };
   const a = up(A), l = up(Lg); DRONE.vao = a.vao; DRONE.n = a.n; DRONE.lvao = l.vao; DRONE.ln = l.n;
+  if (Wr.P.length) { const w = up(Wr), nv = Wr.P.length / 3, G = [{ x: 0, z: 0, y0: 9, y1: -9, c: 0 }, { x: 0, z: 0, y0: 9, y1: -9, c: 0 }], gi = new Uint8Array(nv);
+    for (let i = 0; i < nv; i++) { const x = Wr.P[i * 3], y = Wr.P[i * 3 + 1], z = Wr.P[i * 3 + 2], g = G[gi[i] = x < 0 ? 0 : 1]; g.x += x; g.z += z; g.c++; g.y0 = Math.min(g.y0, y); g.y1 = Math.max(g.y1, y) }
+    for (const g of G) { g.x /= g.c || 1; g.z /= g.c || 1; g.a = [0, 0]; g.v = [0, 0] } G[1].k = 52; G[0].k = 44;
+    gl.bindVertexArray(w.vao); const pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(Wr.P), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
+    DRONE.wire = { vao: w.vao, n: w.n, pb, base: new Float32Array(Wr.P), out: new Float32Array(Wr.P), gi, G } }
   DRONE.zb = zb * j.scale * DRONE_K; DRONE.rb = rb * j.scale * DRONE_K * .75
 }).catch(e => console.warn('dron', e));
 function drawDrone(pr) {
@@ -1079,6 +1084,14 @@ function drawDrone(pr) {
   gl.bindVertexArray(DRONE.vao); gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1f(u.uSkin, 0);
   if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0) }
   gl.drawArrays(gl.TRIANGLES, 0, DRONE.n);
+  if (DRONE.wire) { const W = DRONE.wire, dt = Math.min(lastDt || .016, .033), ea = C3.ea || [0, 0, 0], ge = [-ea[0] * .35, -9.8 - ea[1] * .35, -ea[2] * .35], R = b.R, U = b.U, F = b.F;
+    const gl3 = [ge[0] * R[0] + ge[1] * R[1] + ge[2] * R[2], ge[0] * U[0] + ge[1] * U[1] + ge[2] * U[2], ge[0] * F[0] + ge[1] * F[1] + ge[2] * F[2]], down = Math.max(.5, -gl3[1]), sw = DL.land > .5 ? .15 : 1;
+    const tg = [clamp(Math.atan2(gl3[0], down), -.8, .8) * sw, clamp(Math.atan2(gl3[2], down), -.8, .8) * sw];
+    if (pr === PLIT) for (const g of W.G) for (let k = 0; k < 2; k++) { g.v[k] += ((tg[k] - g.a[k]) * g.k - g.v[k] * 2.2) * dt; g.a[k] += g.v[k] * dt }
+    const B = W.base, O = W.out;
+    for (let i = 0; i < W.gi.length; i++) { const g = W.G[W.gi[i]], x = B[i * 3], y = B[i * 3 + 1], z = B[i * 3 + 2], d = g.y1 - y, t = .45 + .55 * d / Math.max(g.y1 - g.y0, 1e-3), ax = g.a[0] * t, az = g.a[1] * t;
+      O[i * 3] = x + Math.sin(ax) * d; O[i * 3 + 1] = g.y1 - d * Math.cos(ax) * Math.cos(az); O[i * 3 + 2] = z + Math.sin(az) * d }
+    gl.bindBuffer(gl.ARRAY_BUFFER, W.pb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, O); gl.bindVertexArray(W.vao); gl.drawArrays(gl.TRIANGLES, 0, W.n) }
   if (DRONE.ln) { gl.bindVertexArray(DRONE.lvao); if (u.uEm) gl.uniform1f(u.uEm, CAM.mode === 1 ? DL.eyeK : .85); gl.drawArrays(gl.TRIANGLES, 0, DRONE.ln); if (u.uEm) gl.uniform1f(u.uEm, 0) }
   gl.bindVertexArray(null)
 }
@@ -1221,7 +1234,7 @@ function updPlayer(dt) {
 }
 function updPlayerCore(dt) {
   const p = PL, I = readInput();
-  if (I.l > 0 || I.jump || I.crouch) { if (p.idle > 3) p.wake = 1; p.idle = 0; AS.sxD = 0 } else p.idle = (p.idle || 0) + dt;
+  if (I.l > 0 || I.jump) { if (p.idle > 3) p.wake = 1; p.idle = 0; AS.sxD = 0 } else p.idle = (p.idle || 0) + dt;
   p.fwd = Math.max(0, -I.mz); PS.t += dt;
   if (PS.s === 'climb') {
     const C = PS, u = Math.min(1, C.t / CLIMB_T);
@@ -1245,7 +1258,7 @@ function updPlayerCore(dt) {
   if (PS.s === 'action') {
     const c = AN.by[PS.clip]; p.vx = p.vz = 0; p.walk = 0;
     if (PS.up) { if (PS.t * .9 >= c.dur) go('ground'); else return }
-    else if (PS.rev) { if (I.l > 0 || I.jump || I.crouch || CAM.mode !== 3) go('action', { clip: PS.clip, up: true }); return }
+    else if (PS.rev) { if (I.l > 0 || I.jump || CAM.mode !== 3) go('action', { clip: PS.clip, up: true }); return }
     else if (I.l > 0 || I.jump || I.crouch || (!c.loop && PS.t >= c.dur)) { go('ground') } else return;
   }
   if (PS.s !== 'air') {
