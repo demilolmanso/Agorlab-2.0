@@ -722,6 +722,7 @@ function camFP(dt) {
   const qh = 1 - Math.exp(-dt * 30), qv = 1 - Math.exp(-dt * 12);
   C1.eye[0] += (tgt[0] - C1.eye[0]) * qh; C1.eye[2] += (tgt[2] - C1.eye[2]) * qh; C1.eye[1] += (tgt[1] - C1.eye[1]) * qv;
   C1.p = clamp(C1.p, -1.45, 1.45);
+  if (DL.blow > .01) { const k = DL.blow; C1.dv = (C1.dv || 0) + (Math.random() - .5) * k * 1.4; C1.eye[0] += (Math.random() - .5) * .014 * k; C1.eye[2] += (Math.random() - .5) * .014 * k }
 
   const sp = Math.hypot(p.vx, p.vz), onG = PS.s === 'ground';
   C1.bob = (C1.bob || 0) + ((onG ? clamp(sp / RUN, 0, 1) * (p.crouch ? .5 : 1) : 0) - (C1.bob || 0)) * (1 - Math.exp(-dt * 6));
@@ -906,6 +907,10 @@ function droneEnv(dt) {
     if (CAM.mode === 1) { if (DL.st !== 'pet' && DL.st !== 'call' && DL.st !== 'pose') { DL.st = 'worry'; DL.t = 0; DL.stay = null } C3.ev[1] += 2.2; DL.jolt = .5; dlChirp('worry') }
     else { C3.shk = 1; C3.ev[1] += 1.4 } }
   if (WX.rn > .25 && (DL.wetT -= dt) <= 0) { DL.wetT = (2.5 + Math.random() * 5) / WX.rn; if (landF < .5) { DL.shk = 1; if (CAM.mode === 3) C3.shk = Math.max(C3.shk, .3) } }
+  DL.blow = 0; DL.blT = (DL.blT || 0) - dt;
+  if (CAM.mode === 1 && C3.body && DL.land < .5) { const b = C3.body, F = b.F, o = [b.eye[0] - F[0] * DRONE.zb, b.eye[1] - F[1] * DRONE.zb, b.eye[2] - F[2] * DRONE.zb], v = [PL.x - o[0], PL.y + (PL.crouch ? 1.05 : 1.6) - o[1], PL.z - o[2]], al = -(v[0] * F[0] + v[1] * F[1] + v[2] * F[2]);
+    if (al > 0 && al < 2.2) { const lat = Math.hypot(v[0] + F[0] * al, v[1] + F[1] * al, v[2] + F[2] * al); if (lat < .4 + al * .3) DL.blow = (1 - al / 2.2) * (1 - lat / (.4 + al * .3)) }
+    if (DL.blow > .15 && DL.blT <= 0 && AUDIO_CTX && SND.ok && SND.on) { DL.blT = .9; sNoiseTo(SND.m, AUDIO_CTX.currentTime, .7, 'bandpass', 1100, 380, .7, .06 * DL.blow + .02) } }
   if (PL.wake) { PL.wake = 0;
     if (CAM.mode === 1 && DL.st === 'rest') { DL.st = 'hover'; DL.t = 0; DL.act = 'watch'; DL.actT = 1.5; C3.ev[1] += 3.4; DL.jolt = .8; dlChirp('worry') }
     else if (CAM.mode === 1 && DL.st === 'perch') { DL.st = 'hover'; DL.t = 0; DL.act = 'watch'; DL.actT = 1.5; C3.ev[1] += 1.4; dlChirp('hi') }
@@ -1010,15 +1015,39 @@ function droneCollide(e, v) {
   }
 }
 
-const DRONE = { vao: null, n: 0, lvao: null, ln: 0 }, DRONE_K = 3;
+const DRONE = { vao: null, n: 0, lvao: null, ln: 0, zb: .45, rb: .12 }, DRONE_K = 3;
+const PPL = mkProg(`#version 300 es
+layout(location=0) in vec3 aP; uniform mat4 uVP, uM; uniform float uR, uLen; out vec3 vQ;
+void main() { vec3 p; if (aP.z < -.5) p = vec3(aP.x * cos(aP.y), aP.x * sin(aP.y), 0.) * uR; else { float r = mix(.95, 1.5, aP.z) * uR; p = vec3(aP.x * cos(aP.y) * r, aP.x * sin(aP.y) * r, -aP.z * uLen); }
+  vQ = aP; gl_Position = uVP * uM * vec4(p, 1.); }`, `#version 300 es
+precision highp float; in vec3 vQ; uniform float uI, uT; out vec4 oC;
+void main() { float a; vec3 c;
+  if (vQ.z < -.5) { float r = vQ.x; a = exp(-pow((r - .8) / .13, 2.)) * 1.3 + (1. - smoothstep(.0, .75, r)) * .45; c = mix(vec3(.15, .45, 1.), vec3(.7, 1., 1.), smoothstep(.5, .8, r)); }
+  else { float z = vQ.z, u = abs(vQ.x); a = pow(1. - u, 1.6) * pow(1. - z, 2.2) * (.85 + .15 * sin(uT * 47. + z * 30.)); c = mix(vec3(.55, 1., 1.), vec3(.04, .22, 1.), smoothstep(0., .4, z)); }
+  a = floor(a * uI * 7. + .5) / 7.; oC = vec4(c * a, 1.); }`);
+const PLUME = (() => { const P = [], q = (u, g, z) => P.push(u, g, z);
+  for (let k = 0; k < 3; k++) { const g = k * Math.PI / 3; for (let i = 0; i < 6; i++) { const z0 = i / 6, z1 = (i + 1) / 6; q(-1, g, z0); q(1, g, z0); q(1, g, z1); q(-1, g, z0); q(1, g, z1); q(-1, g, z1) } }
+  for (let i = 0; i < 20; i++) { const g0 = i / 20 * 6.2832, g1 = (i + 1) / 20 * 6.2832; for (const [r0, r1] of [[0, .6], [.6, 1]]) { q(r0, g0, -1); q(r1, g0, -1); q(r1, g1, -1); q(r0, g0, -1); q(r1, g1, -1); q(r0, g1, -1) } }
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(P), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); return { vao, n: P.length / 3 } })();
+function drawPlume() {
+  const b = C3.body; if (CAM.mode === 3 || !b || !DRONE.vao) return; const e = b.eye, F = b.F, z = DRONE.zb - .02, u = PPL.u;
+  const th = clamp(.45 + (SND.eff || 0) * .9 + Math.hypot(...C3.ev) * .04, 0, 1.3) * (1 - DL.land); if (th < .02) return;
+  const M = new Float32Array([b.R[0], b.R[1], b.R[2], 0, b.U[0], b.U[1], b.U[2], 0, F[0], F[1], F[2], 0, e[0] - F[0] * z, e[1] - F[1] * z, e[2] - F[2] * z, 1]);
+  gl.useProgram(PPL.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1f(u.uR, DRONE.rb); gl.uniform1f(u.uLen, .6 + th * .9);
+  gl.uniform1f(u.uI, th * (.75 + NIGHT * .5)); gl.uniform1f(u.uT, SIMT % 100);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+  gl.bindVertexArray(PLUME.vao); gl.drawArrays(gl.TRIANGLES, 0, PLUME.n); gl.bindVertexArray(null);
+  gl.depthMask(true); gl.disable(gl.BLEND) }
 
 const DRONE_PAINT = { 'Base': .5, 'Side': .4, 'Side Iron': .3, 'Top Bar': .34, 'Turret': .27, 'Turret Base': .33, 'Turretbase 2': .22, 'botton parafuso': .6, 'parafuso': .68, 'wire': .16, 'Inside': .14 };
 const DRONE_LIGHTS = new Set(['Screen', 'Detalhe']), DRONE_PUPIL = .024;
 fetch('models/drone.json').then(r => r.json()).then(j => {
   const raw = Uint8Array.from(atob(j.b64), c => c.charCodeAt(0)), n = j.n, dv = new DataView(raw.buffer);
-  const A = { P: [], N: [], C: [] }, Lg = { P: [], N: [], C: [] };
+  const A = { P: [], N: [], C: [] }, Lg = { P: [], N: [], C: [] }; let zb = 0, rb = 0;
   for (let v = 0; v < n; v += 3) {
     const mat = j.mats[raw[n * 15 + v]]; if (mat === 'invisible') continue;
+    if (mat === 'Base') for (let t = v; t < v + 3; t++) { const z = dv.getInt16(t * 6 + 4, true); if (z > zb) zb = z; rb = Math.max(rb, Math.hypot(dv.getInt16(t * 6, true), dv.getInt16(t * 6 + 2, true))) }
     let light = DRONE_LIGHTS.has(mat);
     let ring = false;
     if (mat === 'Base') {
@@ -1039,11 +1068,12 @@ fetch('models/drone.json').then(r => r.json()).then(j => {
   }
   const up = (D) => { const m = mkVAO(D.P, D.N); gl.bindVertexArray(m.vao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(D.C), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); return m };
-  const a = up(A), l = up(Lg); DRONE.vao = a.vao; DRONE.n = a.n; DRONE.lvao = l.vao; DRONE.ln = l.n
+  const a = up(A), l = up(Lg); DRONE.vao = a.vao; DRONE.n = a.n; DRONE.lvao = l.vao; DRONE.ln = l.n;
+  DRONE.zb = zb * j.scale * DRONE_K; DRONE.rb = rb * j.scale * DRONE_K * .75
 }).catch(e => console.warn('dron', e));
 function drawDrone(pr) {
   const b = C3.body; if (CAM.mode === 3 || !b) return; const e = b.eye, u = pr.u;
-  const M = mmul(new Float32Array([b.R[0], b.R[1], b.R[2], 0, b.U[0], b.U[1], b.U[2], 0, b.F[0], b.F[1], b.F[2], 0, e[0], e[1], e[2], 1]), mS(DRONE_K, DRONE_K, DRONE_K));
+  const M = mmul(new Float32Array([-b.R[0], -b.R[1], -b.R[2], 0, b.U[0], b.U[1], b.U[2], 0, -b.F[0], -b.F[1], -b.F[2], 0, e[0], e[1], e[2], 1]), mS(DRONE_K, DRONE_K, DRONE_K));
   if (!DRONE.vao) { const k = .26 / DRONE_K; drawBox(pr, mmul(M, mS(k, k, k)), [.15, .16, .18], 0); return }
   gl.bindVertexArray(DRONE.vao); gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1f(u.uSkin, 0);
   if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0) }
@@ -1913,8 +1943,8 @@ function setHeadlights(pr) {
   if (!u.uHL) return; const c = CARS.find(c => c.lights);
   if (c) { const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw); gl.uniform4f(u.uHL, c.x + hx * LAMP.z, LAMP.y, c.z + hz * LAMP.z, 2); gl.uniform3f(u.uHS, hz * LAMP.x, 0, -hx * LAMP.x); gl.uniform3f(u.uHD, hx * .9988, -.045, hz * .9988); gl.uniform4f(u.uHQ, .03, .003, .3, .04); gl.uniform1f(u.uHC, 1); return }
   const b = C3.body; if (!b || LANT < .01) { gl.uniform4f(u.uHL, 0, 0, 0, 0); return }
-  const e = b.eye, k = CAM.mode === 1 ? -1 : 1, F = b.F.map(v => v * k), d = norm([F[0], F[1] - .3, F[2]]);
-  gl.uniform4f(u.uHL, e[0] + F[0] * .22, e[1] + F[1] * .22, e[2] + F[2] * .22, LANT * 1.7); gl.uniform3f(u.uHS, 0, 0, 0); gl.uniform3f(u.uHD, d[0], d[1], d[2]); gl.uniform4f(u.uHQ, .05, .05, .3, .3); gl.uniform1f(u.uHC, 0)
+  const e = b.eye, F = b.F, d = norm([F[0], F[1] - .3, F[2]]);
+  gl.uniform4f(u.uHL, e[0] + F[0] * .45, e[1] + F[1] * .45, e[2] + F[2] * .45, LANT * 1.7); gl.uniform3f(u.uHS, 0, 0, 0); gl.uniform3f(u.uHD, d[0], d[1], d[2]); gl.uniform4f(u.uHQ, .05, .05, .3, .3); gl.uniform1f(u.uHC, 0)
 }
 
 const SKID = { segs: [], vao: null, buf: null, n: 0, last: null, t: 0 };
@@ -2135,6 +2165,7 @@ function frame(dt) {
 
   drawGrass();
   drawRain();
+  drawPlume();
   phStep(lastDt || 1 / 60); drawPhone(); camAfterRender();
 }
 
