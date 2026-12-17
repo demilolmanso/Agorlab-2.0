@@ -1042,7 +1042,7 @@ function drawPlume() {
   gl.depthMask(true); gl.disable(gl.BLEND) }
 
 const DRONE_PAINT = { 'Base': .5, 'Side': .4, 'Side Iron': .3, 'Top Bar': .34, 'Turret': .27, 'Turret Base': .33, 'Turretbase 2': .22, 'botton parafuso': .6, 'parafuso': .68, 'wire': .16, 'Inside': .14 };
-const DRONE_LIGHTS = new Set(['Screen', 'Detalhe']), DRONE_PUPIL = .024;
+const DRONE_LIGHTS = new Set(['Detalhe']), DRONE_PUPIL = .024;
 fetch('models/drone.json').then(r => r.json()).then(j => {
   const raw = Uint8Array.from(atob(j.b64), c => c.charCodeAt(0)), n = j.n, dv = new DataView(raw.buffer);
   const A = { P: [], N: [], C: [] }, Lg = { P: [], N: [], C: [] }; let zb = 0, rb = 0;
