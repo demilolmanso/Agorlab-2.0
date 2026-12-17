@@ -942,7 +942,8 @@ function droneSim(dt, auto) {
   for (let i = 0; i < 30 && dd > 1.2; i++) { let hit = false; for (let k = 1; k <= 6; k++) { const f = dd * k / 6; if (inside(C3.t[0] + e[0] * f, C3.t[1] + e[1] * f, C3.t[2] + e[2] * f)) { hit = true; break } } if (!hit) break; dd -= .3 }
   C3.dd = C3.dd === undefined ? dd : dd < C3.dd ? dd : C3.dd + (dd - C3.dd) * (1 - Math.exp(-dt * 3));
   const want3 = [C3.t[0] + e[0] * C3.dd, C3.t[1] + e[1] * C3.dd, C3.t[2] + e[2] * C3.dd];
-  { const rT = !auto && !car && PL.idle > 22 && WX.rn < .4 && !CAMA.on ? 1 : 0; C3.rest = (C3.rest || 0) + (rT - (C3.rest || 0)) * (1 - Math.exp(-dt * (rT ? .35 : 2.5)));
+  { const ui = CAM.yaw + C3.tp * 3 + C3.d; if (Math.abs(ui - (C3.ui || 0)) > .002) C3.uT = 0; else C3.uT = (C3.uT || 0) + dt; C3.ui = ui }
+  { const rT = !auto && !car && PL.idle > 22 && C3.uT > 10 && WX.rn < .4 && !CAMA.on ? 1 : 0; C3.rest = (C3.rest || 0) + (rT - (C3.rest || 0)) * (1 - Math.exp(-dt * (rT ? .35 : 2.5)));
     want3[1] += (DRH + .14 - want3[1]) * C3.rest * C3.rest; C3.lyo = (C3.lyo || 0) + ((PS.rev ? .85 : 0) - (C3.lyo || 0)) * (1 - Math.exp(-dt * 1.2)) }
 
   if (!C3.ex) { C3.ex = want3.slice(); C3.ev = [0, 0, 0]; C3.ea = [0, 0, 0] }
@@ -963,11 +964,10 @@ function droneSim(dt, auto) {
   let f = norm([look[0] - eye[0], look[1] - nose * C3.dd - eye[1], look[2] - eye[2]]);
   if (C3.hold) { const H = C3.hold; H.t += dt;
     if (Math.abs(angD(C3.oy, H.oy)) > .12 || (sp > .5 && H.t > 1.5)) H.t = Math.max(H.t, H.dur);
-    const ty = Math.atan2(f[0], f[2]), tp = Math.asin(clamp(f[1], -1, 1)), rel = H.t >= H.dur;
-    if (rel && !H.noticed) { H.noticed = true; dlChirp('cur') }
-    const gy = spr(C3, 'gy', rel ? ty : H.y, 3.2, 3.6, dt, true), gp = spr(C3, 'gp', rel ? tp : H.p, 3.2, 3.6, dt), cg = Math.cos(gp);
-    f = [Math.sin(gy) * cg, Math.sin(gp), Math.cos(gy) * cg];
-    if (rel && Math.abs(angD(ty, gy)) < .02 && Math.abs(tp - gp) < .02) C3.hold = null }
+    if (H.t >= H.dur && !H.noticed) { H.noticed = true; dlChirp('cur') }
+    const a = clamp((H.t - H.dur) / 1.1, 0, 1), k = a * a * (3 - 2 * a), cp = Math.cos(H.p), g = [Math.sin(H.y) * cp, Math.sin(H.p), Math.cos(H.y) * cp];
+    f = norm([g[0] + (f[0] - g[0]) * k, g[1] + (f[1] - g[1]) * k, g[2] + (f[2] - g[2]) * k]);
+    if (a >= 1) C3.hold = null }
   const B = basis([-f[0], -f[1], -f[2]]);
   const roll = drift(T, 3) * .045 * (1 - C3.rest) + bank + Math.sin(T * 37) * .1 * C3.shk, cr = Math.cos(roll), sr = Math.sin(roll);
   const DR = B.R.map((v, i) => v * cr + B.U[i] * sr), DU = B.U.map((v, i) => v * cr - B.R[i] * sr);
@@ -1479,7 +1479,7 @@ function setCamMode(next) {
     if (C3.ex) { const t = [PL.x, PL.y + 1.6, PL.z], v = [C3.ex[0] - t[0], C3.ex[1] - t[1], C3.ex[2] - t[2]], d = Math.hypot(v[0], v[1], v[2]) || 1;
       C3.t = t; C3.lx = C3.lz = 0; C3.oy = Math.atan2(v[0], v[2]); C3.tp = clamp(Math.asin(clamp(v[1] / d, -1, 1)), -.12, 1.15); C3.d = clamp(d, 1.2, 14); C3.dd = C3.d;
       C3.ay = C3.oy; C3.ap = C3.tp; C3.ayv = 0; C3.av = 0; C3.apv = 0; C3.fresh = C3.t;
-      if (DL.yaw !== null) { C3.hold = { y: DL.yaw, p: DL.pit, t: 0, dur: 3 + Math.random() * 1.5, oy: C3.oy, noticed: false }; C3.gy = DL.yaw; C3.gp = DL.pit; C3.gyv = C3.gpv = 0 } }
+      if (DL.yaw !== null) { C3.hold = { y: DL.yaw, p: DL.pit, t: 0, dur: 3 + Math.random() * 1.5, oy: C3.oy, noticed: false }; } }
     CAM.yaw = C3.oy !== undefined ? C3.oy : PL.yaw + Math.PI }
   if (next === 1) { CAM.yaw = PL.yaw + Math.PI; C1.p = 0; C1.eye = null; C3.hold = null; C3.rest = 0 }
   { const q = $('dlpr'); if (q) { q.hidden = true; DL.pr = '' } } tvSwitch(); CAM.mode = next; $('xh').hidden = next !== 1; if ($('scam')) $('scam').value = String(next)
