@@ -3,199 +3,249 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>P2P Archivos</title>
+<title>P2P File Hole</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#22272b);--ink:light-dark(#111,#eee);--acc:#e8251a;--mut:light-dark(#555,#9aa)}
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#22272b);--ink:light-dark(#111,#eee);--acc:#e8251a;--mut:light-dark(#555,#9aa);--line:light-dark(#e6e9ec,#333)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:640px;margin:0 auto;padding:24px 16px}
+main{max-width:760px;margin:0 auto;padding:24px 16px}
 h1{font-size:36px;line-height:1.05;margin:0 0 4px}
+h2{font-size:18px;margin:0 0 10px}
 p.sub{color:var(--mut);margin:0 0 24px}
 .card{background:var(--panel);border-radius:14px;padding:20px;margin-bottom:16px}
-button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 18px;min-height:44px;background:var(--acc);color:#fff;cursor:pointer}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--acc);color:#fff;cursor:pointer}
 button.alt{background:transparent;color:var(--ink);outline:2px solid var(--mut)}
 button:disabled{opacity:.4;cursor:default}
-input[type=text]{font:inherit;font-size:28px;letter-spacing:.3em;width:7em;text-align:center;padding:8px;border-radius:10px;border:2px solid var(--mut);background:transparent;color:var(--ink)}
+input[type=text]{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px solid var(--mut);background:transparent;color:var(--ink)}
+#joinCode{font-size:26px;letter-spacing:.3em;width:6.5em;text-align:center}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.code{font-size:56px;font-weight:800;letter-spacing:.15em}
+.code{font-size:56px;font-weight:800;letter-spacing:.15em;line-height:1.1}
 .hide{display:none!important}
-#drop{border:3px dashed var(--mut);border-radius:14px;padding:32px;text-align:center;cursor:pointer}
+#drop{border:3px dashed var(--mut);border-radius:14px;padding:28px;text-align:center;cursor:pointer}
 #drop.over{border-color:var(--acc)}
-.item{margin-top:12px}
-.bar{height:10px;background:light-dark(#e6e9ec,#333);border-radius:5px;overflow:hidden}
+.item{padding:10px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;width:0;background:var(--acc)}
-small{color:var(--mut)}
+small,.mut{color:var(--mut)}
+.nick{font-weight:700}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2a2;margin-right:6px}
+.dot.off{background:var(--mut)}
 #status{font-weight:600}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 </head>
 <body>
 <main>
-<h1>P2P Archivos</h1>
-<p class="sub">Transferencia directa entre navegadores. Sin límite de tamaño, sin servidores en el medio.</p>
+<h1>P2P File Hole</h1>
+<p class="sub">Compartí archivos directo desde tu navegador a muchas personas. Sin límite de tamaño, sin servidores en el medio.</p>
 
 <section id="start" class="card">
-  <div class="row"><button id="create">Crear sala</button><span><small>o unite con un código:</small></span></div>
-  <div class="row" style="margin-top:14px"><input id="joinCode" type="text" maxlength="4" inputmode="numeric" placeholder="0000"><button id="join" class="alt">Unirme</button></div>
-</section>
-
-<section id="waiting" class="card hide">
-  <small>Tu código</small>
-  <div class="code" id="myCode">----</div>
-  <div class="row"><button id="copyLink" class="alt">Copiar link</button><small id="linkTxt"></small></div>
+  <h2>Compartir</h2>
+  <button id="create">Crear sala como host</button>
+  <h2 style="margin-top:22px">Descargar</h2>
+  <div class="row"><input id="nick" type="text" maxlength="24" placeholder="Tu apodo"><input id="joinCode" type="text" maxlength="4" inputmode="numeric" placeholder="0000"><button id="join" class="alt">Unirme</button></div>
 </section>
 
 <section class="card"><span id="status">Desconectado</span></section>
 
-<section id="xfer" class="hide">
+<!-- HOST -->
+<section id="host" class="hide">
+  <div class="card">
+    <small>Código de la sala</small>
+    <div class="code" id="myCode">----</div>
+    <div class="row"><button id="copyLink" class="alt">Copiar link</button><small id="linkTxt" style="overflow-wrap:anywhere"></small></div>
+    <p class="mut" style="margin:10px 0 0">Dejá esta pestaña abierta: si la cerrás, se corta para todos.</p>
+  </div>
   <div id="drop" class="card">Arrastrá archivos acá o tocá para elegir<input id="file" type="file" multiple hidden></div>
-  <div id="list" class="card"><small>Transferencias</small></div>
+  <div class="card"><h2>Archivos compartidos</h2><div id="hFiles"><small>Todavía no agregaste archivos.</small></div></div>
+  <div class="card"><h2>Personas <span id="hCount" class="mut"></span></h2><div id="hGuests"><small>Nadie conectado todavía.</small></div></div>
+</section>
+
+<!-- INVITADO -->
+<section id="guest" class="hide">
+  <div class="card"><h2>Archivos disponibles</h2><div id="gFiles"><small>Esperando la lista del host…</small></div>
+    <p id="memWarn" class="mut hide" style="margin:10px 0 0">Este navegador arma el archivo en memoria, así que en archivos enormes depende de tu RAM. Para guardar directo al disco sin límite, usá Chrome o Edge.</p>
+  </div>
 </section>
 </main>
 
 <script>
 {
-const PREFIX='p2parch-v1-', CHUNK=256*1024, HIGH=16*1024*1024;
+const PREFIX='p2parch-v1-',CHUNK=256*1024,HIGH=8*1024*1024;
 const $=id=>document.getElementById(id);
-let peer,conn,sendQueue=[],sending=false,incoming=null,nextId=1;
-const offers={};
-
 const status=t=>$('status').textContent=t;
 const fmt=b=>{const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1024&&i<4){b/=1024;i++}return b.toFixed(i?1:0)+' '+u[i]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]};
+try{$('nick').value=localStorage.getItem('p2pnick')||''}catch(e){}
 
-function addItem(id,name,size,dir){
-  const d=document.createElement('div');d.className='item';d.id='it'+dir+id;
-  d.innerHTML=`<div class="row" style="justify-content:space-between"><span>${dir==='out'?'↑':'↓'} ${esc(name)}</span><small class="st">${fmt(size)}</small></div><div class="bar"><i></i></div><div class="act row" style="margin-top:6px"></div>`;
-  $('list').appendChild(d);return d;
-}
-function prog(el,done,total,t0){
-  el.querySelector('i').style.width=(total?done/total*100:100)+'%';
-  const s=(performance.now()-t0)/1000||1;
-  el.querySelector('.st').textContent=`${fmt(done)} / ${fmt(total)} · ${fmt(done/s)}/s`;
-}
-
-function setupConn(c){
-  conn=c;
-  c.on('open',()=>{status('Conectado P2P ✔');$('xfer').classList.remove('hide');$('start').classList.add('hide')});
-  c.on('data',onData);
-  c.on('close',()=>{status('Conexión cerrada');$('xfer').classList.add('hide')});
-  c.on('error',e=>status('Error: '+e));
-}
-
-function newPeer(id){
-  peer=new Peer(id,{debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}});
-  peer.on('error',e=>{
-    if(e.type==='unavailable-id'&&!id.endsWith('join')){peer.destroy();createRoom();return}
-    status(e.type==='peer-unavailable'?'Código no encontrado':'Error: '+e.type);
-  });
-  return peer;
-}
+/* =================== HOST =================== */
+const files=[];          // {id,file}
+const guests=new Map();  // peerId -> {conn,nick,online,queue,busy,cur,done,total}
+let fid=1,peer;
 
 function createRoom(){
   const code=String(Math.floor(1000+Math.random()*9000));
-  newPeer(PREFIX+code).on('open',()=>{
+  peer=new Peer(PREFIX+code,{debug:0,config:ICE});
+  peer.on('open',()=>{
+    $('start').classList.add('hide');$('host').classList.remove('hide');
     $('myCode').textContent=code;
     const link=location.href.split('#')[0]+'#'+code;
-    $('linkTxt').textContent=link;$('copyLink').onclick=()=>navigator.clipboard.writeText(link).then(()=>status('Link copiado'));
-    $('waiting').classList.remove('hide');status('Esperando al otro dispositivo…');
+    $('linkTxt').textContent=link;
+    $('copyLink').onclick=()=>navigator.clipboard.writeText(link).then(()=>status('Link copiado'),()=>{});
+    status('Sala abierta, esperando personas…');
   });
-  peer.on('connection',c=>{if(conn&&conn.open){c.close();return}setupConn(c);$('waiting').classList.add('hide');peer.disconnect()});
+  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();createRoom()}else status('Error: '+e.type)});
+  peer.on('disconnected',()=>{if(!peer.destroyed)peer.reconnect()}); // seguir aceptando gente
+  peer.on('connection',onGuest);
 }
 
-function joinRoom(code){
-  if(!/^\d{4}$/.test(code)){status('El código tiene 4 dígitos');return}
-  status('Conectando…');
-  newPeer(undefined).on('open',()=>{
-    setupConn(peer.connect(PREFIX+code,{reliable:true,serialization:'raw'}));
-    conn.on('open',()=>peer.disconnect());
+function onGuest(conn){
+  const g={conn,nick:'(sin apodo)',online:false,queue:[],busy:false,cur:null,done:0,total:0};
+  guests.set(conn.peer+conn.connectionId,g);
+  conn.on('open',()=>{g.online=true;renderGuests()});
+  conn.on('data',d=>{
+    if(typeof d!=='string')return;
+    const m=JSON.parse(d);
+    if(m.t==='hello'){g.nick=String(m.nick||'').slice(0,24)||'Anónimo';sendList(g);renderGuests();status(`${g.nick} se conectó`)}
+    else if(m.t==='get'){const f=files.find(x=>x.id===m.id);if(f){g.queue.push(f);pump(g)}}
   });
+  conn.on('close',()=>{g.online=false;g.cur=null;g.queue=[];renderGuests()});
+  conn.on('error',()=>{g.online=false;renderGuests()});
 }
 
-$('create').onclick=createRoom;
-$('join').onclick=()=>joinRoom($('joinCode').value.trim());
-const h=location.hash.slice(1);if(/^\d{4}$/.test(h)){$('joinCode').value=h;joinRoom(h)}
+const listMsg=()=>JSON.stringify({t:'list',files:files.map(f=>({id:f.id,name:f.file.name,size:f.file.size}))});
+function sendList(g){if(g.online)try{g.conn.send(listMsg())}catch(e){}}
 
-// ---------- envío ----------
+async function pump(g){
+  if(g.busy||!g.queue.length||!g.online)return;
+  g.busy=true;
+  const f=g.queue.shift(),dc=g.conn.dataChannel,size=f.file.size;
+  g.cur={name:f.file.name,size,sent:0,t0:performance.now()};
+  g.conn.send(JSON.stringify({t:'start',id:f.id,name:f.file.name,size}));
+  dc.bufferedAmountLowThreshold=HIGH/4;
+  let off=0,last=0;
+  try{
+    while(off<size){
+      if(!g.online)throw 0;
+      if(dc.bufferedAmount>HIGH)await new Promise(r=>dc.addEventListener('bufferedamountlow',r,{once:true}));
+      const buf=await f.file.slice(off,off+CHUNK).arrayBuffer();
+      g.conn.send(buf);off+=buf.byteLength;g.cur.sent=off;g.total+=buf.byteLength;
+      if(performance.now()-last>250){last=performance.now();renderGuests()}
+    }
+    g.conn.send(JSON.stringify({t:'end'}));g.done++;
+  }catch(e){}
+  g.cur=null;g.busy=false;renderGuests();pump(g);
+}
+
+function renderFiles(){
+  $('hFiles').innerHTML=files.length?files.map(f=>`<div class="item row" style="justify-content:space-between"><span>${esc(f.file.name)}</span><small>${fmt(f.file.size)}</small></div>`).join(''):'<small>Todavía no agregaste archivos.</small>';
+  guests.forEach(sendList);
+}
+
+function renderGuests(){
+  const all=[...guests.values()].filter(g=>g.nick!=='(sin apodo)'||g.online);
+  const on=all.filter(g=>g.online).length;
+  $('hCount').textContent=all.length?`· ${on} conectada${on===1?'':'s'}`:'';
+  if(!all.length){$('hGuests').innerHTML='<small>Nadie conectado todavía.</small>';return}
+  $('hGuests').innerHTML=all.map(g=>{
+    let line;
+    if(g.cur){
+      const p=g.cur.size?g.cur.sent/g.cur.size*100:100,s=(performance.now()-g.cur.t0)/1000||1;
+      line=`<div>Descargando <b>${esc(g.cur.name)}</b></div><small>${fmt(g.cur.sent)} / ${fmt(g.cur.size)} · ${p.toFixed(0)}% · ${fmt(g.cur.sent/s)}/s${g.queue.length?` · ${g.queue.length} en cola`:''}</small><div class="bar"><i style="width:${p}%"></i></div>`;
+    }else line=`<small>${g.online?'Mirando la lista':'Desconectado'}</small>`;
+    return `<div class="item"><div class="row" style="justify-content:space-between"><span><span class="dot ${g.online?'':'off'}"></span><span class="nick">${esc(g.nick)}</span></span><small>${g.done} completado${g.done===1?'':'s'} · ${fmt(g.total)} total</small></div>${line}</div>`;
+  }).join('');
+}
+
 const pick=$('file'),drop=$('drop');
+const addFiles=list=>{for(const file of list)files.push({id:fid++,file});renderFiles()};
 drop.onclick=()=>pick.click();
-pick.onchange=()=>{[...pick.files].forEach(offer);pick.value=''};
+pick.onchange=()=>{addFiles(pick.files);pick.value=''};
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
 drop.ondragleave=()=>drop.classList.remove('over');
-drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');[...e.dataTransfer.files].forEach(offer)};
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');addFiles(e.dataTransfer.files)};
+addEventListener('beforeunload',e=>{if(peer&&!peer.destroyed&&[...guests.values()].some(g=>g.cur)){e.preventDefault();e.returnValue=''}});
 
-function offer(file){
-  const id=nextId++;offers[id]={file,el:addItem(id,file.name,file.size,'out')};
-  offers[id].el.querySelector('.st').textContent=fmt(file.size)+' · esperando que acepten';
-  conn.send(JSON.stringify({t:'offer',id,name:file.name,size:file.size,type:file.type}));
+/* =================== INVITADO =================== */
+const DISK='showSaveFilePicker' in window;
+let gconn,gfiles=[],targets=[],incoming=null;
+
+function joinRoom(code){
+  const nick=$('nick').value.trim();
+  if(!nick){status('Poné un apodo para entrar');$('nick').focus();return}
+  if(!/^\d{4}$/.test(code)){status('El código tiene 4 dígitos');return}
+  try{localStorage.setItem('p2pnick',nick)}catch(e){}
+  status('Conectando…');
+  const p=new Peer(undefined,{debug:0,config:ICE});
+  p.on('error',e=>status(e.type==='peer-unavailable'?'Código no encontrado o el host se fue':'Error: '+e.type));
+  p.on('open',()=>{
+    gconn=p.connect(PREFIX+code,{reliable:true,serialization:'raw'});
+    gconn.on('open',()=>{
+      p.disconnect();gconn.send(JSON.stringify({t:'hello',nick}));
+      status(`Conectado como ${nick}`);$('start').classList.add('hide');$('guest').classList.remove('hide');
+      if(!DISK)$('memWarn').classList.remove('hide');
+    });
+    gconn.on('data',onGuestData);
+    gconn.on('close',()=>status('El host cerró la sala'));
+  });
 }
 
-async function pump(){
-  if(sending||!sendQueue.length)return;sending=true;
-  const {file,el}=sendQueue.shift(),dc=conn.dataChannel,t0=performance.now();
-  dc.bufferedAmountLowThreshold=HIGH/4;
-  let off=0;
-  while(off<file.size){
-    if(dc.bufferedAmount>HIGH)await new Promise(r=>dc.addEventListener('bufferedamountlow',r,{once:true}));
-    const buf=await file.slice(off,off+CHUNK).arrayBuffer();
-    conn.send(buf);off+=buf.byteLength;
-    prog(el,off,file.size,t0);
-  }
-  conn.send(JSON.stringify({t:'end'}));
-  el.querySelector('.st').textContent+=' · enviado ✔';
-  sending=false;pump();
+function renderGFiles(){
+  $('gFiles').innerHTML=gfiles.length?gfiles.map(f=>`<div class="item" id="gf${f.id}"><div class="row" style="justify-content:space-between"><span>${esc(f.name)}</span><span class="row"><small class="st">${fmt(f.size)}</small><button data-id="${f.id}">Descargar</button></span></div><div class="bar hide"><i></i></div><div class="act"></div></div>`).join(''):'<small>El host todavía no compartió archivos.</small>';
+  $('gFiles').querySelectorAll('button').forEach(b=>b.onclick=()=>request(+b.dataset.id,b));
 }
 
-// ---------- recepción ----------
-async function onData(d){
+async function request(id,btn){
+  const f=gfiles.find(x=>x.id===id);let writer=null;
+  if(DISK){try{writer=await(await showSaveFilePicker({suggestedName:f.name})).createWritable()}catch(e){return}}
+  btn.disabled=true;btn.textContent='En cola';
+  targets.push({id,writer});
+  gconn.send(JSON.stringify({t:'get',id}));
+}
+
+async function onGuestData(d){
   if(typeof d==='string'){
     const m=JSON.parse(d);
-    if(m.t==='offer')showOffer(m);
-    else if(m.t==='accept'){const o=offers[m.id];if(o){sendQueue.push(o);pump()}}
-    else if(m.t==='reject'){const o=offers[m.id];if(o)o.el.querySelector('.st').textContent='Rechazado'}
-    else if(m.t==='end')await finish();
+    if(m.t==='list'){
+      gfiles=m.files;
+      const busy=new Set(targets.map(t=>t.id));if(incoming)busy.add(incoming.id);
+      renderGFiles();
+      busy.forEach(id=>{const b=document.querySelector(`#gf${id} button`);if(b){b.disabled=true;b.textContent='En curso'}});
+    }else if(m.t==='start'){
+      const t=targets.shift()||{writer:null},el=$('gf'+m.id);
+      incoming={...m,writer:t.writer,wq:Promise.resolve(),parts:[],got:0,t0:performance.now(),el};
+      if(el){el.querySelector('.bar').classList.remove('hide');el.querySelector('button').textContent='Bajando'}
+    }else if(m.t==='end')await finish();
     return;
   }
-  if(!incoming)return;
-  const chunk=d instanceof ArrayBuffer?d:d.buffer||d;
-  incoming.got+=chunk.byteLength;
-  if(incoming.writer)incoming.wq=incoming.wq.then(()=>incoming.writer.write(chunk));
-  else incoming.parts.push(chunk);
-  prog(incoming.el,incoming.got,incoming.size,incoming.t0);
-}
-
-let acceptQueue=Promise.resolve();
-function showOffer(m){
-  const el=addItem(m.id,m.name,m.size,'in'),act=el.querySelector('.act');
-  const disk='showSaveFilePicker' in window;
-  act.innerHTML=`<button>Aceptar${disk?' y guardar':''}</button><button class="alt">Rechazar</button>`+(disk?'':'<small>Este navegador guarda en memoria: archivos enormes dependen de tu RAM. Usá Chrome/Edge para guardar directo a disco.</small>');
-  const [ok,no]=act.querySelectorAll('button');
-  no.onclick=()=>{conn.send(JSON.stringify({t:'reject',id:m.id}));act.innerHTML='';el.querySelector('.st').textContent='Rechazado'};
-  ok.onclick=async()=>{
-    let writer=null;
-    if(disk){
-      try{const fh=await showSaveFilePicker({suggestedName:m.name});writer=await fh.createWritable()}
-      catch(e){return}
-    }
-    act.innerHTML='<small>En cola…</small>';
-    acceptQueue=acceptQueue.then(()=>new Promise(res=>{
-      incoming={...m,el,writer,wq:Promise.resolve(),parts:[],got:0,t0:performance.now(),done:res};
-      act.innerHTML='';conn.send(JSON.stringify({t:'accept',id:m.id}));
-    }));
-  };
+  const f=incoming;if(!f)return;
+  const chunk=d instanceof ArrayBuffer?d:d.buffer;
+  f.got+=chunk.byteLength;
+  if(f.writer)f.wq=f.wq.then(()=>f.writer.write(chunk));else f.parts.push(chunk);
+  if(f.el){const s=(performance.now()-f.t0)/1000||1;
+    f.el.querySelector('i').style.width=(f.got/f.size*100)+'%';
+    f.el.querySelector('.st').textContent=`${fmt(f.got)} / ${fmt(f.size)} · ${fmt(f.got/s)}/s`}
 }
 
 async function finish(){
-  const f=incoming;if(!f)return;
-  if(f.writer){await f.wq;await f.writer.close();f.el.querySelector('.st').textContent+=' · guardado ✔'}
+  const f=incoming;incoming=null;if(!f)return;
+  const b=f.el&&f.el.querySelector('button');
+  if(f.writer){await f.wq;await f.writer.close();if(b)b.textContent='Guardado ✔'}
   else{
-    const url=URL.createObjectURL(new Blob(f.parts,{type:f.type||'application/octet-stream'}));
-    const a=document.createElement('a');a.href=url;a.download=f.name;a.textContent='Descargar';
-    a.style.cssText='color:inherit;font-weight:600';f.el.querySelector('.act').appendChild(a);a.click();
-    f.el.querySelector('.st').textContent+=' · listo ✔';
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(f.parts));a.download=f.name;a.textContent='Guardar archivo';
+    a.style.cssText='color:inherit;font-weight:700';if(f.el)f.el.querySelector('.act').appendChild(a);a.click();
+    if(b)b.textContent='Listo ✔';
   }
-  incoming=null;f.done();
 }
+
+/* =================== INICIO =================== */
+$('create').onclick=createRoom;
+$('join').onclick=()=>joinRoom($('joinCode').value.trim());
+$('nick').onkeydown=$('joinCode').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
+const h=location.hash.slice(1);
+if(/^\d{4}$/.test(h)){$('joinCode').value=h;status('Poné tu apodo y tocá Unirme');$('nick').focus()}
 }
 </script>
 </body>
