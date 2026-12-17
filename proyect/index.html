@@ -207,6 +207,12 @@ float gh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 uniform sampler2D uNz; float gvn(vec2 p){ return texture(uNz, p / 64.).r; }
 out vec4 o;
 
+float hlFog(vec3 e, vec3 w) {
+  vec3 rd = w - e; float tm = min(length(rd), 16.), v = 0., j = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); rd = normalize(rd);
+  for (int i = 0; i < 12; i++) { vec3 q = e + rd * tm * (float(i) + j) / 12., L = q - uHL.xyz; float d = length(L), f = dot(L, uHD) / max(d, .001);
+    if (f > 0.) { vec3 sd = cross(uHD, L / d); v += exp(-dot(sd, sd) / (f * f * .07)) / (1. + d * d * .12) * smoothstep(.05, .35, d); } }
+  return v * tm / 12.;
+}
 float hlBeam(vec3 L, float d){
   vec3 R = normalize(cross(uHD, vec3(0., 1., 0.))), U = cross(R, uHD);
   float f = dot(L, uHD); if (f <= 0.) return 0.;
@@ -253,6 +259,7 @@ void main(){
     float k = hlBeam(L, d) * (.3 + .7 * max(dot(n, -L), 0.)) * uHL.w * .5;
     c += base * vec3(1., .9, .72) * k * step(.25, d) * (1. - uVB);
     c = mix(c, vec3(1., .96, .85), smoothstep(.22, .11, d) * min(uHL.w, 1.)); }
+  if (uHL.w > .01 && uHC < .5) c += vec3(1., .9, .7) * hlFog(uEye, vW) * .07 * uHL.w;
   if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); f = floor(f * 6. + .5) / 6.; c = mix(c, uFogC, f); }
   if (uQN > .5) { c = clamp(c, 0., 1.); float Y = dot(c, vec3(.299, .587, .114)); c = clamp(vec3(floor(Y * uLv + .5) / uLv) + floor((c - Y) * uLv + .5) / uLv, 0., 1.); }
   else c = floor(clamp(c, 0., 1.) * uLv + .5) / uLv;
@@ -675,7 +682,7 @@ const BR = { ex: 0, rate: .24, ph: 0, tired: false, val: 0, deep: -1, dT: 4 };
 function updBreath(dt) {
   const sp = Math.hypot(PL.vx, PL.vz), run = PS.s === 'ground' && sp > 4 ? sp / RUN : 0;
 
-  BR.ex = clamp(BR.ex + (run > 0 ? run * dt / 14 : -dt / (sp > .5 ? 32 : 20)), 0, 1);
+  BR.ex = clamp(BR.ex + (run > 0 ? run * dt / 28 : -dt / (sp > .5 ? 32 : 20)), 0, 1);
   if (!BR.tired && BR.ex >= 1) BR.tired = true; else if (BR.tired && BR.ex < .4) BR.tired = false;
   BR.rate += ((.24 + BR.ex * .5) - BR.rate) * (1 - Math.exp(-dt * .8));
 
@@ -1746,6 +1753,12 @@ uniform vec3 uSun, uSunC, uAmb, uEye, uFogC, uPlF; uniform float uLv, uShR; unif
 uniform vec4 uHL, uHQ, uDs; uniform vec3 uHD, uHS; uniform float uHC; uniform float uT;
 out vec4 o;
 
+float hlFog(vec3 e, vec3 w) {
+  vec3 rd = w - e; float tm = min(length(rd), 16.), v = 0., j = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); rd = normalize(rd);
+  for (int i = 0; i < 12; i++) { vec3 q = e + rd * tm * (float(i) + j) / 12., L = q - uHL.xyz; float d = length(L), f = dot(L, uHD) / max(d, .001);
+    if (f > 0.) { vec3 sd = cross(uHD, L / d); v += exp(-dot(sd, sd) / (f * f * .07)) / (1. + d * d * .12) * smoothstep(.05, .35, d); } }
+  return v * tm / 12.;
+}
 float hlBeam(vec3 L, float d){
   vec3 R = normalize(cross(uHD, vec3(0., 1., 0.))), U = cross(R, uHD);
   float f = dot(L, uHD); if (f <= 0.) return 0.;
@@ -1766,6 +1779,7 @@ void main(){
   if (uHL.w > .01) for (int i = 0; i < 2; i++) { vec3 L = vW - (uHL.xyz + uHS * (i == 0 ? 1. : -1.)); float dl = length(L); L /= dl;
     float k = hlBeam(L, dl) * (.55 + .45 * vH) * uHL.w * .5;
     c += vC * ao * vec3(1., .9, .72) * k; }
+  if (uHL.w > .01 && uHC < .5) c += vec3(1., .9, .7) * hlFog(uEye, vW) * .07 * uHL.w;
   if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); f = floor(f * 6. + .5) / 6.; c = mix(c, uFogC, f); }
   c = floor(clamp(c, 0., 1.) * uLv + .5) / uLv;
   o = vec4(c, 1.);
@@ -1899,7 +1913,7 @@ function setHeadlights(pr) {
   if (!u.uHL) return; const c = CARS.find(c => c.lights);
   if (c) { const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw); gl.uniform4f(u.uHL, c.x + hx * LAMP.z, LAMP.y, c.z + hz * LAMP.z, 2); gl.uniform3f(u.uHS, hz * LAMP.x, 0, -hx * LAMP.x); gl.uniform3f(u.uHD, hx * .9988, -.045, hz * .9988); gl.uniform4f(u.uHQ, .03, .003, .3, .04); gl.uniform1f(u.uHC, 1); return }
   const b = C3.body; if (!b || LANT < .01) { gl.uniform4f(u.uHL, 0, 0, 0, 0); return }
-  const e = b.eye, F = b.F, d = norm([F[0], F[1] - .3, F[2]]);
+  const e = b.eye, k = CAM.mode === 1 ? -1 : 1, F = b.F.map(v => v * k), d = norm([F[0], F[1] - .3, F[2]]);
   gl.uniform4f(u.uHL, e[0] + F[0] * .22, e[1] + F[1] * .22, e[2] + F[2] * .22, LANT * 1.7); gl.uniform3f(u.uHS, 0, 0, 0); gl.uniform3f(u.uHD, d[0], d[1], d[2]); gl.uniform4f(u.uHQ, .05, .05, .3, .3); gl.uniform1f(u.uHC, 0)
 }
 
