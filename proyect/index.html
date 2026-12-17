@@ -169,7 +169,7 @@
 
 const $ = id => document.getElementById(id);
 const cv = $('cv');
-const gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false, stencil: true, powerPreference: 'high-performance' });
 if (!gl) { $('msg').style.display = 'flex'; throw new Error('sin WebGL2') }
 const MOBILE = matchMedia('(pointer:coarse)').matches;
 
@@ -186,15 +186,15 @@ let SKY = [.68, .8, .9];
 const LV = 22;
 
 const VS_COMMON = `#version 300 es
-precision highp float;
+precision highp float; precision highp sampler2D;
 in vec3 aP; in vec3 aN; in float aB; in vec3 aC; in vec2 aT; in vec4 aJ; in vec4 aW;
-uniform mat4 uVP; uniform mat4 uM; uniform float uSkin; uniform mat4 uB[22];
+uniform mat4 uVP; uniform mat4 uM; uniform float uSkin; uniform mat4 uB[22]; uniform sampler2D uHT; uniform float uTer;
 out vec3 vN; out vec3 vW; out vec3 vC; out vec2 vT;
 void main(){
   vec3 p = aP, n = aN; vC = aC; vT = aT;
   if (uSkin > 1.5) { mat4 B = uB[int(aJ.x + .5)] * aW.x + uB[int(aJ.y + .5)] * aW.y + uB[int(aJ.z + .5)] * aW.z + uB[int(aJ.w + .5)] * aW.w; p = (B * vec4(p, 1.)).xyz; n = mat3(B) * n; }
   else if (uSkin > .5) { mat4 B = uB[int(aB + .5)]; p = (B * vec4(p, 1.)).xyz; n = mat3(B) * n; }
-  vec4 w = uM * vec4(p, 1.); vW = w.xyz; vN = mat3(uM) * n; gl_Position = uVP * w;
+  vec4 w = uM * vec4(p, 1.); if (uTer > .5) { ivec2 ic = ivec2(floor(w.xz + .5)); w.y += texelFetch(uHT, ic & 511, 0).r; float hl = texelFetch(uHT, (ic - ivec2(1, 0)) & 511, 0).r, hr = texelFetch(uHT, (ic + ivec2(1, 0)) & 511, 0).r, hd = texelFetch(uHT, (ic - ivec2(0, 1)) & 511, 0).r, hu = texelFetch(uHT, (ic + ivec2(0, 1)) & 511, 0).r; n = normalize(vec3(hl - hr, 2., hd - hu)); vC = vec3(1., 1. - texelFetch(uHT, ic & 511, 0).g, 1.); } vW = w.xyz; vN = uTer > .5 ? n : mat3(uM) * n; gl_Position = uVP * w;
 }`;
 
 const FS_LIT = `#version 300 es
@@ -202,7 +202,7 @@ precision highp float; precision highp sampler2DShadow;
 in vec3 vN; in vec3 vW; in vec3 vC; in vec2 vT;
 uniform sampler2D uTx; uniform float uTxOn; uniform float uEm; uniform float uFS; uniform float uIn; uniform vec4 uHL, uHQ, uDs; uniform vec3 uHD, uHS; uniform float uHC; uniform vec4 uCL; uniform float uClip; uniform vec4 uClipC; uniform float uVB, uQN;
 uniform sampler2DShadow uShD; uniform mat4 uLD; uniform vec4 uShB;
-uniform vec3 uSun, uSunC, uAmb, uF, uCol, uEye, uFogC; uniform float uGrid, uLv, uTg; uniform vec4 uFog;
+uniform vec3 uSun, uSunC, uAmb, uF, uCol, uEye, uFogC; uniform float uGrid, uLv, uTg, uSeaY; uniform vec4 uFog;
 float gh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 uniform sampler2D uNz; float gvn(vec2 p){ return texture(uNz, p / 64.).r; }
 out vec4 o;
@@ -236,6 +236,8 @@ void main(){
     float grain = gh1(floor(bp * 9.)) * .5 + gh1(floor(bp * 3.125)) * .5;
     float g = sin(uTg * 1.3 + dot(bp, vec2(.8, .45)) * .22) * .5 + .5;
     base = gc * (.92 + grain * .16 + g * g * .06);
+    { float fg = 1. - vC.y; vec3 fl = mix(vec3(.17, .23, .09), vec3(.27, .22, .12), smoothstep(.35, .7, gvn(bp * .11 + 3.))) * (.9 + grain * .2); base = mix(base, fl, fg * .85); }
+    { float sk = smoothstep(uSeaY + 1.7, uSeaY + 1.05, vW.y); vec3 dry = vec3(.86, .78, .56), wet = vec3(.62, .55, .4); float rip = gvn(bp * .5 + vec2(uTg * .02, 0.)); vec3 sc = mix(dry, wet, smoothstep(uSeaY + .35, uSeaY + .15, vW.y)) * (.94 + grain * .1 + floor(rip * 3.) * .025); base = mix(base, sc, sk); }
     base *= 1. - uDs.w * (1. - smoothstep(uDs.z * .35, uDs.z, length(vW.xz - uDs.xy)));
   } else if (uGrid > .5) {
     vec2 g = abs(fract(vW.xz / 5. + .5) - .5) * 5.;
@@ -274,6 +276,7 @@ function mkProg(vs, fs) {
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name) }
+  if (u.uHT) { gl.useProgram(p); gl.uniform1i(u.uHT, 6) }
   return { p, u }
 }
 
@@ -290,7 +293,9 @@ function shadowMap(size) {
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); return { t, f, size }
 }
-const SHD = shadowMap(MOBILE ? 1024 : 1536);
+const SHD = shadowMap(MOBILE ? 1024 : 1536), SHD2 = shadowMap(MOBILE ? 1024 : 1536);
+const useSh = m => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.t) };
+const humVis = () => CAM.mode !== 1 || (CAMA.on && CAMA.selfie);
 let LD_VP = new Float32Array(16), LD_N = 1, LD_F = 2, LD_TEX = .1;
 
 function mmul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s } return o }
@@ -468,6 +473,7 @@ function poseSpec() {
   switch (PS.s) {
     case 'air': return PS.jumped && t * 1.6 < C.Jump_Start.dur * .55 ? ['jumpS', C.Jump_Start, t * 1.6, false] : ['jumpL', C.Jump_Loop, t, true];
     case 'land': return ['land', C.Jump_Land, t * 1.4, false];
+    case 'swim': return Math.hypot(PL.vx, PL.vz) > .35 ? ['swimF', C.Swim_Fwd_Loop, t * clamp(Math.hypot(PL.vx, PL.vz) / 1.8, .6, 1.3), true] : ['swimI', C.Swim_Idle_Loop, t, true];
     case 'climb': return ['climb', C.ClimbUp_1m, t * C.ClimbUp_1m.dur / CLIMB_T, false];
     case 'roll': return ['roll', C.Roll, t * C.Roll.dur / ROLL_T, false];
     case 'drive': return ['drive', C.Driving_Loop, t, true];
@@ -789,7 +795,7 @@ function dlStay() { if (DL.stay) { DL.stay = null; DL.scoutT = 25; dlChirp('hi')
 function droneLife(dt) {
   const p = PL, T = SIMT, sp = Math.hypot(p.vx, p.vz), mvN = clamp(sp / RUN, 0, 1), air = PS.s === 'air', rolling = PS.s === 'roll', moving = sp > .6;
   if (!C3.ex) { C3.ex = [p.x - Math.sin(p.yaw) * 4, p.y + 2.6, p.z - Math.cos(p.yaw) * 4]; C3.ev = [0, 0, 0]; C3.ea = [0, 0, 0] }
-  const x = C3.ex, head = [p.x, p.y + (p.crouch ? 1.05 : 1.62), p.z];
+  const x = C3.ex, head = [p.x, p.y + (PS.s === 'swim' ? .45 : p.crouch ? 1.05 : 1.62), p.z];
   const toD = [x[0] - head[0], x[1] - head[1], x[2] - head[2]], dist = Math.hypot(...toD) || .01, hd = Math.hypot(toD[0], toD[2]) || .01;
   if (!DL.off) DL.off = [toD[0] / hd * 4.5, 2.4, toD[2] / hd * 4.5];
   const F = CAMS.F || [0, 0, -1];
@@ -798,7 +804,7 @@ function droneLife(dt) {
 
   const gz = dot(F, toD.map(v => v / dist)) > (ZM.held ? .996 : .978) && dist < 25;
   if (gz) { DL.gaze += dt; DL.nogaze = 0 } else { DL.nogaze += dt; if (DL.nogaze > .4) DL.gaze = 0 }
-  DL.near = gz && dist < 6; $('xh').classList.toggle('on', !!DL.near); { const want = DL.near && DL.st !== 'pet' && PH.tgt < .5 && !CAMA.on && !DRV.car ? 'E para acariciar al dron' : ''; if (want !== DL.pr) { DL.pr = want; const q = $('dlpr'); q.textContent = want; q.hidden = !want } }
+  DL.near = gz && dist < 6 && DIN.on === ROOM.on; $('xh').classList.toggle('on', !!DL.near); { const want = DL.near && DL.st !== 'pet' && PH.tgt < .5 && !CAMA.on && !DRV.car ? 'E para acariciar al dron' : ''; if (want !== DL.pr) { DL.pr = want; const q = $('dlpr'); q.textContent = want; q.hidden = !want } }
   if (DL.lastF && dot(DL.lastF, F) > .9985 && !gz) DL.shareT += dt; else DL.shareT = 0; DL.lastF = F.slice();
   DL.shyCd -= dt; DL.shareCd -= dt; DL.scoutT -= dt; DL.still = moving ? 0 : DL.still + dt;
   if (air && !DL.air) { C3.ev[1] += 2.2; if (Math.random() < .5) dlChirp('jump') } DL.air = air;
@@ -871,6 +877,8 @@ function droneLife(dt) {
   const minR = DL.st === 'perch' ? 0 : DL.st === 'pose' ? .5 : DL.st === 'peek' ? .9 : DL.st === 'rest' ? 1.2 : DL.st === 'pet' ? 2 : DL.st === 'call' ? 2.4 : DL.st === 'cur' ? 2.1 : DL.st === 'worry' ? 1.1 : 2.6; if (Math.hypot(tgt[0] - p.x, tgt[2] - p.z) < minR && DL.act !== 'inspect') { const ux = (tgt[0] - p.x) || toD[0], uz = (tgt[2] - p.z) || toD[2], ul = Math.hypot(ux, uz) || 1; tgt = [p.x + ux / ul * minR, tgt[1], p.z + uz / ul * minR] }
   const vTow = -(p.vx * toD[0] + p.vz * toD[2]) / hd; if (hd < 5 && vTow > 2.2 && DL.st !== 'worry' && DL.st !== 'pet' && DL.st !== 'call' && DL.st !== 'perch' && DL.st !== 'rest') { const sx = -toD[2] / hd, sz = toD[0] / hd, sgn = (sx * p.vx + sz * p.vz) > 0 ? -1 : 1; tgt = [x[0] + sx * sgn * 2.5, Math.max(tgt[1], head[1] + 1.2), x[2] + sz * sgn * 2.5]; K = 42 }
   if (DL.st !== 'rest') tgt[1] = Math.max(tgt[1], p.y + .7);
+  { const r = droneDoorTarget(x); if (r) { tgt = r; L = [r[0], r[1], r[2] + (ROOM.on ? 4 : -4)] } }
+  if (DL.stay && DL.st !== 'call') { tgt = [DL.stay[0], DL.stay[1] + drift(T, 5) * .12, DL.stay[2]]; K = Math.max(K, 8) }
   wig += Math.sin(T * 38) * .3 * DL.shk;
   { const dT = Math.hypot(tgt[0] - x[0], tgt[1] - x[1], tgt[2] - x[2]), lw = (DL.st === 'rest' && DL.t > 1.5 && dT < .15) || (DL.st === 'perch' && DL.t > 1.5 && dT < .2) ? .6 : 0; DL.land += (lw - DL.land) * (1 - Math.exp(-dt * (lw ? 2.5 : 6))) }
 
@@ -878,7 +886,7 @@ function droneLife(dt) {
     const air_ = [drift(T, 1) * .9 * calm + drift(T * 2.3, 7) * gust * 3, drift(T, 2) * .7 * calm, drift(T, 4) * .9 * calm + drift(T * 2.1, 8) * gust * 3].map(v => v * (1 - DL.land));
     for (let j = 0; j < n; j++) { let A = [0, 1, 2].map(i => K * (tgt[i] - x[i]) - CD * C3.ev[i] + air_[i]); const al = Math.hypot(...A); if (al > 15) A = A.map(v => v * 15 / al);
       for (let i = 0; i < 3; i++) C3.ev[i] += A[i] * h; const vl = Math.hypot(...C3.ev); if (vl > 11.5) C3.ev = C3.ev.map(v => v * 11.5 / vl); for (let i = 0; i < 3; i++) x[i] += C3.ev[i] * h }
-    { const fl = DL.st === 'rest' ? DRH : .6; if (x[1] < fl) { x[1] = fl; if (C3.ev[1] < 0) C3.ev[1] = 0 } }
+    { const fl = gH(x[0], x[2]) + (DL.st === 'rest' ? DRH : .6); if (x[1] < fl) { x[1] = fl; if (C3.ev[1] < 0) C3.ev[1] = 0 } }
     droneCollide(C3.ex, C3.ev);
     for (let i = 0; i < 3; i++) C3.ea[i] += ((C3.ev[i] - prev[i]) / Math.max(dt, 1e-3) - C3.ea[i]) * (1 - Math.exp(-dt * 8)) }
 
@@ -900,11 +908,11 @@ function droneLife(dt) {
 let LANT = 0; const DSH = new Float32Array(4), DRW = new Float32Array(4), DRH = .2;
 function droneEnv(dt) {
   const landF = CAM.mode === 3 ? C3.rest || 0 : DL.land, de = C3.body ? C3.body.eye : C3.ex;
-  if (de) { const hh = Math.max(0, de[1]); DSH.set([de[0], de[2], .36 + hh * .07, clamp(1 - hh / 7, 0, 1) * .45 * (1 - NIGHT * .6)]); DRW.set([de[0], hh, de[2], 1 - landF]) }
+  if (de) { const hh = Math.max(0, de[1] - gH(de[0], de[2])); DSH.set([de[0], de[2], .36 + hh * .07, clamp(1 - hh / 7, 0, 1) * .45 * (1 - NIGHT * .6)]); DRW.set([de[0], hh, de[2], 1 - landF]) }
   LANT += (clamp((NIGHT - .45) / .2, 0, 1) - LANT) * (1 - Math.exp(-dt * 1.5));
   C3.shk = (C3.shk || 0) * Math.exp(-dt * 2.4); DL.shk *= Math.exp(-dt * 3.5); DL.flash -= dt; DL.jolt -= dt;
   if (DL.thT > 0 && (DL.thT -= dt) <= 0) {
-    if (CAM.mode === 1) { if (DL.st !== 'pet' && DL.st !== 'call' && DL.st !== 'pose') { DL.st = 'worry'; DL.t = 0; DL.stay = null } C3.ev[1] += 2.2; DL.jolt = .5; dlChirp('worry') }
+    if (CAM.mode === 1) { if (DL.st !== 'pet' && DL.st !== 'call' && DL.st !== 'pose') { DL.st = 'worry'; DL.t = 0 } C3.ev[1] += 2.2; DL.jolt = .5; dlChirp('worry') }
     else { C3.shk = 1; C3.ev[1] += 1.4 } }
   if (WX.rn > .25 && (DL.wetT -= dt) <= 0) { DL.wetT = (2.5 + Math.random() * 5) / WX.rn; if (landF < .5) { DL.shk = 1; if (CAM.mode === 3) C3.shk = Math.max(C3.shk, .3) } }
   DL.blow = 0; DL.blT = (DL.blT || 0) - dt;
@@ -931,7 +939,7 @@ function droneSim(dt, auto) {
 
   const mvN = clamp(sp / RUN, 0, 1);
   C3.lx = (C3.lx || 0) + (p.vx * .3 - (C3.lx || 0)) * (1 - Math.exp(-dt * 2)); C3.lz = (C3.lz || 0) + (p.vz * .3 - (C3.lz || 0)) * (1 - Math.exp(-dt * 2));
-  const tg = [p.x + C3.lx, p.y + 1.6, p.z + C3.lz];
+  const tg = [p.x + C3.lx, p.y + (PS.s === 'swim' ? .7 : 1.6), p.z + C3.lz];
   if (!C3.t) C3.t = tg.slice();
   const q = 1 - Math.exp(-dt * 10); C3.t[0] += (tg[0] - C3.t[0]) * q; C3.t[2] += (tg[2] - C3.t[2]) * q;
   C3.t[1] += (tg[1] - C3.t[1]) * (1 - Math.exp(-dt * (p.air ? 3 : 8)));
@@ -951,8 +959,8 @@ function droneSim(dt, auto) {
   const cp = Math.cos(ap), e = [Math.sin(ay) * cp, Math.sin(ap), Math.cos(ay) * cp];
 
   let dd = C3.d;
-  const inside = (x, y, z) => { for (const o of OB) if (x > o.x0 - .2 && x < o.x1 + .2 && z > o.z0 - .2 && z < o.z1 + .2 && y > o.y0 - .2 && y < o.y1 + .2) return true; return false };
-  for (let i = 0; i < 30 && dd > 1.2; i++) { let hit = false; for (let k = 1; k <= 6; k++) { const f = dd * k / 6; if (inside(C3.t[0] + e[0] * f, C3.t[1] + e[1] * f, C3.t[2] + e[2] * f)) { hit = true; break } } if (!hit) break; dd -= .3 }
+  const inside = (x, y, z) => { if (y < Math.max(TERR.on ? SEA_Y + .2 : -1e9, gH(x, z), gH(x + .5, z), gH(x - .5, z), gH(x, z + .5), gH(x, z - .5)) + .3) return true; for (const o of OB) if (!(o.room && !RV.in) && x > o.x0 - .2 && x < o.x1 + .2 && z > o.z0 - .2 && z < o.z1 + .2 && y > o.y0 - .2 && y < o.y1 + .2) return true; return false };
+  for (let i = 0; i < 30 && dd > .7; i++) { let hit = false; for (let k = 1; k <= 6; k++) { const f = dd * k / 6; if (inside(C3.t[0] + e[0] * f, C3.t[1] + e[1] * f, C3.t[2] + e[2] * f)) { hit = true; break } } if (!hit) break; dd -= .3 }
   C3.dd = C3.dd === undefined ? dd : dd < C3.dd ? dd : C3.dd + (dd - C3.dd) * (1 - Math.exp(-dt * 3));
   const want3 = [C3.t[0] + e[0] * C3.dd, C3.t[1] + e[1] * C3.dd, C3.t[2] + e[2] * C3.dd];
   { const ui = CAM.yaw + C3.tp * 3 + C3.d; if (Math.abs(ui - (C3.ui || 0)) > .002) C3.uT = 0; else C3.uT = (C3.uT || 0) + dt; C3.ui = ui }
@@ -960,9 +968,10 @@ function droneSim(dt, auto) {
     want3[1] += (DRH + .14 - want3[1]) * C3.rest * C3.rest; C3.lyo = (C3.lyo || 0) + ((PS.rev ? .85 : 0) - (C3.lyo || 0)) * (1 - Math.exp(-dt * 1.2)) }
 
   if (!C3.ex) { C3.ex = want3.slice(); C3.ev = [0, 0, 0]; C3.ea = [0, 0, 0] }
-  { const KD = 26 + mvN * 30, CD = 2 * Math.sqrt(KD) * (.83 + mvN * .17), n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, prev = C3.ev.slice();
+  const route = !auto && !car ? droneDoorTarget(C3.ex) : null; if (route) { want3[0] = route[0]; want3[1] = route[1]; want3[2] = route[2] }
+  { const KD = (route ? 14 : 26) + mvN * 30, CD = 2 * Math.sqrt(KD) * (.83 + mvN * .17), n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, prev = C3.ev.slice();
     for (let j = 0; j < n; j++) for (let i = 0; i < 3; i++) { C3.ev[i] += (KD * (want3[i] - C3.ex[i]) - CD * C3.ev[i]) * h; C3.ex[i] += C3.ev[i] * h }
-    for (let i = 0; i < 3; i++) { const d = C3.ex[i] - want3[i]; if (Math.abs(d) > 1.6) C3.ex[i] = want3[i] + Math.sign(d) * 1.6 }
+    if (!route) for (let i = 0; i < 3; i++) { const d = C3.ex[i] - want3[i]; if (Math.abs(d) > 1.6) C3.ex[i] = want3[i] + Math.sign(d) * 1.6 }
     droneCollide(C3.ex, C3.ev)
     for (let i = 0; i < 3; i++) C3.ea[i] += ((C3.ev[i] - prev[i]) / Math.max(dt, 1e-3) - C3.ea[i]) * (1 - Math.exp(-dt * 6)) }
   const eye = C3.ex.slice(); if (eye[1] < .5) eye[1] = .5;
@@ -994,8 +1003,47 @@ function droneSim(dt, auto) {
   CAM.tx = p.x; CAM.tz = p.z;
 }
 
+function droneTerr(e, v) {
+  const R = .8, c = .6;
+  for (let it = 0; it < 6; it++) {
+    let px = 0, pz = 0;
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, ox = Math.cos(a) * R, oz = Math.sin(a) * R; if (gH(e[0] + ox, e[2] + oz) + c > e[1] + .9) { px -= ox; pz -= oz } }
+    const l = Math.hypot(px, pz); if (l < 1e-3) break;
+    const nx = px / l, nz = pz / l; e[0] += nx * .3; e[2] += nz * .3;
+    if (v) { const dv = v[0] * nx + v[2] * nz; if (dv < 0) { v[0] -= dv * nx; v[2] -= dv * nz } }
+  }
+  let hm = gH(e[0], e[2]); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; hm = Math.max(hm, gH(e[0] + Math.cos(a) * R, e[2] + Math.sin(a) * R)) }
+  hm = Math.max(hm, SEA_Y + .3); if (e[1] < hm + c) { e[1] = hm + c; if (v && v[1] < 0) v[1] = 0 }
+}
+const DIN = { on: false, pe: null };
+function droneDoorTarget(x) {
+  if (ROOM.on === DIN.on || DL.stay) return null;
+  const dx = ROOM.D[0] - ORIGIN.x, wz = ROOM.D[1] - ORIGIN.z - ROOM.t, out = [dx, 1.3, wz - 1.6], inn = [dx, 1.3, wz + 1.8];
+  if (ROOM.on) return Math.hypot(x[0] - dx, x[2] - out[2]) < .5 && Math.abs(x[1] - 1.3) < .5 || (Math.abs(x[0] - dx) < ROOM.W && x[2] > wz - 2 && x[2] < wz + 2) ? inn : out;
+  return Math.hypot(x[0] - dx, x[2] - inn[2]) < .5 && Math.abs(x[1] - 1.3) < .5 || (Math.abs(x[0] - dx) < ROOM.W && x[2] > wz - 2 && x[2] < wz + 2) ? out : inn;
+}
+function droneRoom(e, v) {
+  const dx = ROOM.D[0] - ORIGIN.x, dz = ROOM.D[1] - ORIGIN.z, wz = dz - ROOM.t, q = DIN.pe, R = .35;
+  const inDoor = (x, y) => Math.abs(x - dx) < ROOM.W - R && y < ROOM.H - R && y > R;
+  if (q && DIN.on !== ROOM.on && inDoor(e[0], e[1]) && inDoor(q[0], q[1])) { if (q[2] <= wz && e[2] > wz) DIN.on = true; else if (q[2] > wz && e[2] <= wz) DIN.on = false }
+  const X0 = dx + ROOM.x0, X1 = dx + ROOM.x1, Z1 = dz + ROOM.z1;
+  if (DIN.on) {
+    if (ROOM.on || !(inDoor(e[0], e[1]) && e[2] < dz + .5)) { const lo = [X0 + R, R, dz + R], hi = [X1 - R, ROOM.h - R, Z1 - R];
+      for (let i = 0; i < 3; i++) { if (e[i] < lo[i]) { e[i] = lo[i]; if (v && v[i] < 0) v[i] = 0 } if (e[i] > hi[i]) { e[i] = hi[i]; if (v && v[i] > 0) v[i] = 0 } } }
+    else { const cx = clamp(e[0], dx - ROOM.W + R, dx + ROOM.W - R), cy = clamp(e[1], R, ROOM.H - R); e[0] = cx; e[1] = cy }
+    if (ROOM.on) for (const o of ROOM.ob) { const cx = clamp(e[0], o.x0, o.x1), cy = clamp(e[1], o.y0, o.y1), cz = clamp(e[2], o.z0, o.z1), qx = e[0] - cx, qy = e[1] - cy, qz = e[2] - cz, d = Math.hypot(qx, qy, qz);
+      if (d < R && d > 1e-5) { const k = (R - d) / d; e[0] += qx * k; e[1] += qy * k; e[2] += qz * k; if (v) { const nn = [qx / d, qy / d, qz / d], dv = v[0] * nn[0] + v[1] * nn[1] + v[2] * nn[2]; if (dv < 0) for (let i = 0; i < 3; i++) v[i] -= dv * nn[i] } } }
+  } else if (ROOM.on) {
+    const inside = e[0] > X0 - R && e[0] < X1 + R && e[2] > wz - R && e[2] < Z1 + R && e[1] < ROOM.h + R;
+    if (inside && !(inDoor(e[0], e[1]) && e[2] < wz + .6)) {
+      const pens = [[e[0] - (X0 - R), 0, -1], [(X1 + R) - e[0], 0, 1], [e[2] - (wz - R), 2, -1], [(Z1 + R) - e[2], 2, 1], [(ROOM.h + R) - e[1], 1, 1]].sort((a, b) => a[0] - b[0]);
+      const [d, ax, sg] = pens[0]; e[ax] += sg * d; if (v && v[ax] * sg < 0) v[ax] = 0 }
+  }
+  DIN.pe = [e[0], e[1], e[2]];
+}
 function droneCollide(e, v) {
-  const r = .25;
+  const r = .25; if (TERR.on && !ROOM.on) { droneTerr(e, v); natPushDrone(e, v) }
+  if (e === C3.ex) droneRoom(e, v);
   for (const c of CARV) {
     let [lx, lz] = carL(c, e[0], e[2]); const ax = 1.1 + r, az = 2.3 + r, top = 1.85 + r;
     if (Math.abs(lx) >= ax || Math.abs(lz) >= az || e[1] >= top) continue;
@@ -1160,8 +1208,321 @@ function landOn(p, s, I) {
   else go(I.l > 0 ? 'ground' : 'land');
 }
 
-function floorAt(x, z, feet) { let s = 0; for (const o of OB) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && o.y1 <= feet + (o.walk ? WALK_STEP : STEP) && o.y1 > s) s = o.y1; return s }
-function topAt(x, z, from) { let s = 0; for (const o of OB) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && o.y1 <= from && o.y1 > s) s = o.y1; return s }
+const TERR = { on: true, L: .4, H: 2.4, seed: 7, r0: 12, r1: 40, A: 6 };
+function tHash(ix, iz, s) { let h = (Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(s, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967295 }
+function tNoise(x, z, s) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+  const a = tHash(ix, iz, s), b = tHash(ix + 1, iz, s), c = tHash(ix, iz + 1, s), d = tHash(ix + 1, iz + 1, s);
+  return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1;
+}
+const tSm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) };
+const COAST_ON = false, SEA_Y = COAST_ON ? -4.5 : -1e4;
+function landH(x, z) {
+  const T = TERR, wx = x + tNoise(x / 300, z / 300, T.seed + 5) * 60, wz = z + tNoise(x / 300 + 7, z / 300 - 3, T.seed + 6) * 60;
+  const big = tNoise(wx / 260, wz / 260, T.seed), mid = tNoise(wx / 110 + 11, wz / 110 - 5, T.seed + 1), sm = tNoise(wx / 45 + 3, wz / 45 + 8, T.seed + 3);
+  return (big * 9 + mid * 3.5 + sm * .8 + Math.max(0, big) ** 2 * 6) * .55;
+}
+const coastK = (x, z) => tNoise(x / 900 + 40, z / 900 - 13, TERR.seed + 60) * .8 + tNoise(x / 190, z / 190, TERR.seed + 61) * .2 + .17 + .2 * (1 - tSm(150, 450, Math.hypot(x, z)));
+function terrH(x, z) {
+  const T = TERR; if (!T.on) return 0; const w = tSm(T.r0, T.r1, Math.hypot(x, z));
+  if (!COAST_ON) return landH(x, z) * w;
+  const c = coastK(x, z), e = (c + .12) / .06, shore = SEA_Y + clamp(e * 1.1, -6, 2.2) + Math.sin(x * .043 + z * .031) * .1;
+  const inl = tSm(-.06, .25, c), land = (landH(x, z) * .85 + 2) * w;
+  return shore + (land - shore) * inl;
+}
+const TH = { N: 512, buf: new Float32Array(512 * 512 * 2), wx: 0, wz: 0, ok: false, dirty: false, ox: 0, oz: 0, tex: null };
+function thFill(i0, i1, j0, j1) {
+  const b = TH.buf, X = ORIGIN.x, Z = ORIGIN.z;
+  for (let j = j0; j < j1; j++) { const row = (j & 511) * 512; for (let i = i0; i < i1; i++) { const q = (row + (i & 511)) * 2; b[q] = terrH(i + X, j + Z); b[q + 1] = natDens(i + X, j + Z) * tSm(SEA_Y + 1.6, SEA_Y + 3.2, b[q]) } }
+  TH.dirty = true;
+}
+function terrWindow(x, z) {
+  if (!TERR.on) return;
+  const N = 512, H = 256, cx = Math.floor(x), cz = Math.floor(z);
+  if (TH.ox !== ORIGIN.x || TH.oz !== ORIGIN.z) { TH.wx -= ORIGIN.x - TH.ox; TH.wz -= ORIGIN.z - TH.oz; TH.ox = ORIGIN.x; TH.oz = ORIGIN.z }
+  if (!TH.ok || Math.abs(cx - (TH.wx + H)) >= H || Math.abs(cz - (TH.wz + H)) >= H) { TH.wx = cx - H; TH.wz = cz - H; thFill(TH.wx, TH.wx + N, TH.wz, TH.wz + N); TH.ok = true; return }
+  const dx = cx - (TH.wx + H), dz = cz - (TH.wz + H);
+  if (Math.abs(dx) > 6) { const nw = cx - H; if (dx > 0) thFill(TH.wx + N, nw + N, TH.wz, TH.wz + N); else thFill(nw, TH.wx, TH.wz, TH.wz + N); TH.wx = nw }
+  if (Math.abs(dz) > 6) { const nw = cz - H; if (dz > 0) thFill(TH.wx, TH.wx + N, TH.wz + N, nw + N); else thFill(TH.wx, TH.wx + N, nw, TH.wz); TH.wz = nw }
+}
+function thAt(i, j) { return i >= TH.wx && i < TH.wx + 512 && j >= TH.wz && j < TH.wz + 512 ? TH.buf[((j & 511) * 512 + (i & 511)) * 2] : terrH(i + ORIGIN.x, j + ORIGIN.z) }
+function gH(x, z) {
+  if (ROOM.on) return -1e9;
+  if (!TERR.on) return 0;
+  const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, a = thAt(i, j), b = thAt(i + 1, j), c = thAt(i, j + 1);
+  if (u + v <= 1) return a + u * (b - a) + v * (c - a);
+  const d = thAt(i + 1, j + 1); return d + (1 - u) * (c - d) + (1 - v) * (b - d);
+}
+const TM = {};
+function mkGrid(G) {
+  const r = G + 1, V = new Float32Array(r * r * 3), I = new Uint32Array(G * G * 6); let k = 0;
+  for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) { V[k++] = i; V[k++] = 0; V[k++] = j }
+  k = 0; for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const a = j * r + i, b = a + 1, c = a + r, d = c + 1; I[k++] = a; I[k++] = c; I[k++] = b; I[k++] = b; I[k++] = c; I[k++] = d }
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW);
+  gl.bindVertexArray(null); return { vao, n: I.length, G }
+}
+function thGL() {
+  if (!TM.tex) {
+    TM.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, TM.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, 512, 512, 0, gl.RG, gl.FLOAT, TH.buf);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    TM.big = mkGrid(448); TM.sm = mkGrid(112); TH.dirty = false; gl.activeTexture(gl.TEXTURE0);
+  } else if (TH.dirty) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, TM.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 512, 512, gl.RG, gl.FLOAT, TH.buf); TH.dirty = false; gl.activeTexture(gl.TEXTURE0) }
+}
+const SEA = {};
+const SEA_VS = `#version 300 es
+precision highp float; layout(location=0) in vec2 aV; uniform mat4 uVP; uniform vec2 uC; uniform float uY; out vec3 vW;
+void main(){ vec3 p = vec3(uC.x + aV.x * 1400., uY, uC.y + aV.y * 1400.); vW = p; gl_Position = uVP * vec4(p, 1.); }`;
+const SEA_FS = `#version 300 es
+precision highp float; precision highp sampler2D; precision highp sampler2DShadow;
+in vec3 vW; out vec4 o;
+uniform sampler2D uHT; uniform vec4 uWin; uniform float uT, uY; uniform vec3 uS0, uS1, uS2, uEye, uFogC; uniform vec4 uFog, uShB; uniform sampler2DShadow uShD; uniform mat4 uLD;
+float hAt(vec2 w){ vec2 q = w - uWin.zw; if (q.x < uWin.x || q.y < uWin.y || q.x > uWin.x + 510. || q.y > uWin.y + 510.) return uY - 8.; ivec2 c = ivec2(floor(q)); vec2 f = q - vec2(c);
+  float a = texelFetch(uHT, c & 511, 0).r, b = texelFetch(uHT, (c + ivec2(1, 0)) & 511, 0).r, d = texelFetch(uHT, (c + ivec2(0, 1)) & 511, 0).r, e = texelFetch(uHT, (c + ivec2(1, 1)) & 511, 0).r;
+  return mix(mix(a, b, f.x), mix(d, e, f.x), f.y); }
+void main(){
+  vec2 wp = vW.xz + uWin.zw; float dep = uY - hAt(vW.xz);
+  if (dep < -.05) discard;
+  vec3 sh = uS0, dp = uS1, fo = uS2;
+  vec3 wc = dep < .16 ? sh : dep < .55 ? mix(sh, dp, .5) : dp;
+  float f1 = step(dep, .035 + .03 * sin(uT * 1.15 + wp.y * .19 + sin(wp.x * .05) * 3.));
+  float f2 = step(abs(dep - .15 - .025 * sin(uT * 1.1 + wp.y * .17 + wp.x * .13)), .012) * step(.3, sin(wp.y * .6 + wp.x * .4 + uT * .7));
+  float br = step(.985, sin(dep * 2.2 - uT * 1.5 + sin(wp.y * .035 + wp.x * .03) * 2.5)) * step(dep, 1.6) * step(.2, dep) * step(.55, sin(wp.y * .13 + wp.x * .05 + uT * .3));
+  float sw = sin(wp.x * .7 + uT * 1.1 + sin(wp.y * .4 + uT * .6) * 2.) * sin(wp.y * 1.1 - uT * .8 + sin(wp.x * .3) * 1.6);
+  float hi = max(max(f1, f2), max(br, step(.992, sw) * .85));
+  vec4 q = uLD * vec4(vW, 1.); vec3 u = q.xyz * .5 + .5; float s2 = (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. || u.z > 1.) ? 1. : texture(uShD, vec3(u.xy, u.z - uShB.w));
+  vec3 c = mix(wc, fo, hi) * (.74 + .26 * s2);
+  if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); f = floor(f * 6. + .5) / 6.; c = mix(c, uFogC, f); }
+  o = vec4(c, 1.);
+}`;
+function drawSea() {
+  if (!COAST_ON || !TERR.on || !TH.ok || !TM.tex) return;
+  if (!SEA.p) { SEA.p = mkProg(SEA_VS, SEA_FS); SEA.vao = gl.createVertexArray(); gl.bindVertexArray(SEA.vao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null) }
+  const u = SEA.p.u; gl.useProgram(SEA.p.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform2f(u.uC, Math.floor(CAMS.eye[0]), Math.floor(CAMS.eye[2])); gl.uniform1f(u.uY, SEA_Y);
+  gl.uniform4f(u.uWin, TH.wx, TH.wz, 0, 0); gl.uniform1f(u.uT, SIMT % 1000); gl.uniform3fv(u.uS0, SEAC[0]); gl.uniform3fv(u.uS1, SEAC[1]); gl.uniform3fv(u.uS2, SEAC[2]);
+  gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY); gl.uniform4f(u.uFog, (CAMS.fog || [75, 205])[0], (CAMS.fog || [75, 205])[1], CAMS.persp ? 1 : 0, 0);
+  gl.uniform4f(u.uShB, 0, 0, 0, .04 / (LD_F - LD_N)); gl.uniformMatrix4fv(u.uLD, false, LD_VP); gl.uniform1i(u.uShD, 0);
+  gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, TM.tex); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t);
+  gl.bindVertexArray(SEA.vao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindVertexArray(null);
+}
+function drawTerrain(pr, shadow) {
+  if (!TERR.on || !TH.ok) return;
+  thGL(); const u = pr.u, g = shadow ? TM.sm : TM.big, cx = shadow ? CAM.tx : CAMS.eye[0], cz = shadow ? CAM.tz : CAMS.eye[2];
+  gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, TM.tex); gl.activeTexture(gl.TEXTURE0);
+  gl.bindVertexArray(g.vao); gl.uniformMatrix4fv(u.uM, false, mT(Math.floor(cx) - g.G / 2, 0, Math.floor(cz) - g.G / 2)); gl.uniform1f(u.uSkin, 0); gl.uniform1f(u.uTer, 1);
+  if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 2) }
+  gl.vertexAttrib3f(1, 0, 1, 0); gl.vertexAttrib3f(3, 1, 1, 1);
+  gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); gl.uniform1f(u.uTer, 0); gl.bindVertexArray(null)
+}
+const NAT = { ok: false, M: {}, G: {}, ch: new Map(), CS: 32, R: 165, NEAR: 40 };
+function natProxy(m, name) {
+  const g = [], t = []; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < m.n; i++) { const r = m.C[i * 3], gg = m.C[i * 3 + 1], b = m.C[i * 3 + 2], x = m.P[i * 3], y = m.P[i * 3 + 1], z = m.P[i * 3 + 2];
+    if (gg > r + 8 && gg > b) { g.push(r, gg, b); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); y0 = Math.min(y0, y); y1 = Math.max(y1, y) } else t.push(r, gg, b) }
+  const avg = a => { const c = [0, 0, 0]; for (let i = 0; i < a.length; i++) c[i % 3] += a[i]; const n = a.length / 3 || 1; return c.map(v => v / n) };
+  const cc = avg(g), tc = avg(t), P = [], C = [], H = m.h;
+  const tri = (a, b, c, col) => { P.push(...a, ...b, ...c); for (let k = 0; k < 3; k++) C.push(...col) };
+  const top = g.length ? y0 + (y1 - y0) * .3 : H * .85, tr = H * .035;
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, b = a + Math.PI / 2, A = [Math.cos(a) * tr, 0, Math.sin(a) * tr], B = [Math.cos(b) * tr, 0, Math.sin(b) * tr];
+    tri(A, B, [B[0], top, B[2]], tc); tri(A, [B[0], top, B[2]], [A[0], top, A[2]], tc) }
+  if (g.length) { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, rx = (x1 - x0) / 2, rz = (z1 - z0) / 2, S = 6, pine = /Pine/.test(name);
+    const rings = pine ? [[y0, 1], [y0 + (y1 - y0) * .45, .55], [y1, 0]] : [[y0, .35], [y0 + (y1 - y0) * .3, 1], [y0 + (y1 - y0) * .75, .8], [y1, 0]];
+    const pt = (ri, k) => { const [y, r] = rings[ri], a = k * 2 * Math.PI / S; return [cx + Math.cos(a) * rx * r, y, cz + Math.sin(a) * rz * r] };
+    for (let k = 0; k < S; k++) { tri([cx, y0, cz], pt(0, k + 1), pt(0, k), cc.map(v => v * .8));
+      for (let ri = 0; ri < rings.length - 1; ri++) { const sh = ri === 0 ? .85 : 1; tri(pt(ri, k), pt(ri + 1, k + 1), pt(ri + 1, k), cc.map(v => v * sh)); tri(pt(ri, k), pt(ri, k + 1), pt(ri + 1, k + 1), cc.map(v => v * sh)) } } }
+  const n = P.length / 3, N = new Int8Array(n * 3);
+  for (let i = 0; i < n; i += 3) { const a = i * 3, u = [P[a + 3] - P[a], P[a + 4] - P[a + 1], P[a + 5] - P[a + 2]], v = [P[a + 6] - P[a], P[a + 7] - P[a + 1], P[a + 8] - P[a + 2]];
+    let nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0]; const l = Math.hypot(nx, ny, nz) || 1; if (ny < 0 && Math.abs(ny / l) > .9) { nx = -nx; ny = -ny; nz = -nz }
+    for (let k = 0; k < 3; k++) { N[a + k * 3] = nx / l * 127; N[a + k * 3 + 1] = ny / l * 127; N[a + k * 3 + 2] = nz / l * 127 } }
+  return { P: new Float32Array(P), N, C: new Uint8Array(C), n, h: m.h }
+}
+const NAT_ON = false;
+if (NAT_ON) fetch('models/nature.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(j => { const bs = atob(j.b64), buf = new Uint8Array(bs.length); for (let i = 0; i < bs.length; i++) buf[i] = bs.charCodeAt(i); return buf.buffer }).then(buf => {
+  const hl = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), b0 = 4 + hl + ((4 - hl % 4) % 4), dv = new DataView(buf, b0);
+  for (const k in h.m) { const m = h.m[k], P = new Float32Array(m.n * 3), N = new Int8Array(m.n * 3), C = new Uint8Array(m.n * 3);
+    for (let i = 0; i < m.n; i++) { const o = m.o + i * 13; for (let a = 0; a < 3; a++) { P[i * 3 + a] = dv.getInt16(o + a * 2, true) / 1024; N[i * 3 + a] = dv.getInt8(o + 6 + a); C[i * 3 + a] = dv.getUint8(o + 9 + a) } }
+    NAT.M[k] = { P, N, C, n: m.n, h: m.h, r: m.r } }
+  for (const g of ['tree', 'birch', 'pine', 'dead']) for (const k of h.g[g]) NAT.M[k].far = natProxy(NAT.M[k], k);
+  for (const g of ['rock', 'mossrock']) for (const k of h.g[g]) NAT.M[k].far = NAT.M[k];
+  NAT.G = h.g; NAT.ok = true;
+}).catch(e => console.warn('naturaleza no cargada', e));
+const NKIND = {
+  tree: { s: [2.6, 3.6], col: .13 }, birch: { s: [2.4, 3.2], col: .1 }, pine: { s: [2.8, 4], col: .13 }, dead: { s: [2.4, 3.4], col: .11 },
+  rock: { s: [1.2, 3.8], col: .34 }, mossrock: { s: [1.4, 3.2], col: .34 }, bush: { s: [.9, 1.4] }, plant: { s: [1.2, 1.7] },
+  flowers: { s: [1.3, 1.8] }, stump: { s: [1, 1.4], col: .4 }, log: { s: [1, 1.3] }, grass: { s: [1, 1.6] }
+};
+const natForest = (wx, wz) => { const T = TERR.seed; return tNoise(wx / 170, wz / 170, T + 20) * .7 + tNoise(wx / 60, wz / 60, T + 21) * .3 };
+const natDens = (wx, wz) => NAT_ON ? tSm(.02, .4, natForest(wx, wz)) : 0;
+function natBuild(ci, cj, near) {
+  const CS = NAT.CS, x0 = ci * CS, z0 = cj * CS, T = TERR.seed, items = [], cols = [];
+  const H = (a, b, k) => tHash(Math.floor(a * 13.7), Math.floor(b * 13.7), T + k);
+  const add = (kind, wx, wz, sc = 1, tree = false) => {
+    if (Math.hypot(wx, wz) < 14) return;
+    { const g0 = terrH(wx, wz); if (g0 < SEA_Y + (kind === 'rock' ? -.8 : 1.9)) return }
+    const list = NAT.G[kind], m = NAT.M[list[Math.floor(H(wx, wz, 43) * list.length) % list.length]], K = NKIND[kind];
+    const s = (K.s[0] + (K.s[1] - K.s[0]) * H(wx, wz, 44)) * sc, a = H(wx, wz, 45) * 6.283, r0 = .5 * s * Math.min(m.r, 1.2);
+    const y = Math.min(terrH(wx, wz), terrH(wx + r0, wz), terrH(wx - r0, wz), terrH(wx, wz + r0), terrH(wx, wz - r0)) - .1 * s;
+    const tl = tree && H(wx, wz, 46) < .55 ? .035 + H(wx, wz, 47) * .1 : 0, ta = H(wx, wz, 48) * 6.283;
+    const tint = [.86 + H(wx, wz, 49) * .28, H(wx, wz, 50) * .14 - .03];
+    items.push({ m, lx: wx - x0, y, lz: wz - z0, s, ca: Math.cos(a), sa: Math.sin(a), tx: Math.cos(ta) * Math.sin(tl), tz: Math.sin(ta) * Math.sin(tl), tint });
+    if (K.col) cols.push({ x: wx, z: wz, r: K.col * s, y0: y, y1: y + m.h * s });
+  };
+  for (let gj = 0; gj < 8; gj++) for (let gi = 0; gi < 8; gi++) {
+    const wx = x0 + (gi + .1 + tHash(ci * 8 + gi, cj * 8 + gj, T + 30) * .8) * 4, wz = z0 + (gj + .1 + tHash(ci * 8 + gi, cj * 8 + gj, T + 31) * .8) * 4;
+    const d = natDens(wx, wz), clump = tSm(-.25, .35, tNoise(wx / 16, wz / 16, T + 24)), r = H(wx, wz, 40);
+    const slope = Math.abs(terrH(wx + 2, wz) - terrH(wx - 2, wz)) + Math.abs(terrH(wx, wz + 2) - terrH(wx, wz - 2));
+    const grove = tSm(.5, .7, tNoise(wx / 55, wz / 55, T + 73)), rockF = tSm(.5, .72, tNoise(wx / 38, wz / 38, T + 71)), shrubF = tSm(.45, .65, tNoise(wx / 26, wz / 26, T + 72)), flowF = tSm(.4, .6, tNoise(wx / 20, wz / 20, T + 70));
+    const pT = d * .62 * (.35 + clump * .9) + grove * .3 * (1 - d), pD = pT * .08, pR = rockF * .38 + slope * .02 * rockF, pL = d * .02, pB = d * .1 + shrubF * .38 * (1 - d), pF = flowF * .55 * (1 - d);
+    let c = pT;
+    if (r < c) { const wet = tNoise(wx / 240 + 9, wz / 240, T + 22), young = d < .35 || H(wx, wz, 51) < .22;
+      const kind = H(wx, wz, 52) < pD / pT ? 'dead' : wet > .25 ? 'birch' : tNoise(wx / 300, wz / 300, T + 23) > .15 ? 'pine' : 'tree';
+      add(kind, wx, wz, young ? .5 + H(wx, wz, 53) * .3 : 1, true);
+      if (near) { const nU = 1 + Math.floor(H(wx, wz, 54) * 3);
+        for (let u = 0; u < nU; u++) { const a = H(wx + u, wz, 55) * 6.283, rr = 1.1 + H(wx, wz + u, 56) * 1.8, q = H(wx - u, wz, 57);
+          add(q < .4 ? 'plant' : q < .65 ? 'grass' : q < .85 ? 'bush' : 'rock', wx + Math.cos(a) * rr, wz + Math.sin(a) * rr, q >= .85 ? .45 : 1) } }
+      continue }
+    if (r < (c += pR)) { add(tSm(.2, .5, d) > .5 ? 'mossrock' : 'rock', wx, wz); continue }
+    if (!near) continue;
+    if (r < (c += pL)) { add(H(wx, wz, 58) < .6 ? 'log' : 'stump', wx, wz); continue }
+    if (r < (c += pB)) { add('bush', wx, wz); continue }
+    if (r < (c += pF)) add(H(wx, wz, 42) < .6 ? 'flowers' : 'plant', wx, wz);
+  }
+  let nv = 0; for (const it of items) { const m = near ? it.m : it.m.far; if (m) nv += m.n }
+  const P = new Float32Array(nv * 3), N = new Int8Array(nv * 3), C = new Uint8Array(nv * 3); let o = 0;
+  for (const it of items) { const m = near ? it.m : it.m.far; if (!m) continue; const { lx, y, lz, s, ca, sa, tx, tz, tint } = it;
+    for (let i = 0; i < m.n; i++, o += 3) {
+      const px = m.P[i * 3] * s, py = m.P[i * 3 + 1] * s, pz = m.P[i * 3 + 2] * s, nx = m.N[i * 3], nz = m.N[i * 3 + 2];
+      P[o] = lx + ca * px + sa * pz + tx * py; P[o + 1] = y + py; P[o + 2] = lz - sa * px + ca * pz + tz * py;
+      N[o] = Math.round(ca * nx + sa * nz); N[o + 1] = m.N[i * 3 + 1]; N[o + 2] = Math.round(-sa * nx + ca * nz);
+      let r = m.C[i * 3], g = m.C[i * 3 + 1], b = m.C[i * 3 + 2]; const ao = .55 + .45 * Math.min(1, Math.max(0, py / 1.6));
+      if (g > r + 8 && g > b) { r = r * tint[0] + tint[1] * 255; g *= tint[0] } C[o] = Math.min(255, r * ao); C[o + 1] = Math.min(255, g * ao); C[o + 2] = Math.min(255, b * ao) } }
+  let vao = null, bufs = [];
+  if (nv) { vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const bf = (d, loc, sz, ty, nm) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, sz, ty, nm, 0, 0); return b };
+    bufs = [bf(P, 0, 3, gl.FLOAT, false), bf(N, 1, 3, gl.BYTE, true), bf(C, 3, 3, gl.UNSIGNED_BYTE, true)]; gl.bindVertexArray(null) }
+  return { vao, bufs, n: nv, cols }
+}
+const natFree = m => { if (m && m.vao) { gl.deleteVertexArray(m.vao); m.bufs.forEach(b => gl.deleteBuffer(b)) } };
+function natStep() {
+  if (!NAT.ok || !TERR.on) return;
+  const CS = NAT.CS, ex = CAMS.eye ? CAMS.eye[0] : PL.x, ez = CAMS.eye ? CAMS.eye[2] : PL.z, wx = ex + ORIGIN.x, wz = ez + ORIGIN.z, R = NAT.R;
+  const px = PL.x + ORIGIN.x, pz = PL.z + ORIGIN.z;
+  for (const [k, c] of NAT.ch) { const d = Math.hypot(c.x0 + CS / 2 - wx, c.z0 + CS / 2 - wz);
+    if (d > R + CS * 1.5) { natFree(c.far); natFree(c.near); NAT.ch.delete(k) } else if (c.near && d > NAT.NEAR + CS * 1.6) { natFree(c.near); c.near = null } }
+  const want = []; let budget = NAT.ch.size < 4 ? 200 : 3;
+  for (let j = Math.floor((wz - R) / CS); j <= Math.floor((wz + R) / CS); j++) for (let i = Math.floor((wx - R) / CS); i <= Math.floor((wx + R) / CS); i++) {
+    const d = Math.min(Math.hypot(i * CS + CS / 2 - wx, j * CS + CS / 2 - wz), Math.hypot(i * CS + CS / 2 - px, j * CS + CS / 2 - pz)); if (d > R + CS * .71) continue;
+    const c = NAT.ch.get(i + ',' + j); if (!c || (!c.near && d < NAT.NEAR + CS)) want.push([d, i, j]) }
+  want.sort((a, b) => a[0] - b[0]);
+  for (const [d, i, j] of want) { if (budget <= 0) break; const k = i + ',' + j; let c = NAT.ch.get(k);
+    if (!c) { c = { x0: i * CS, z0: j * CS, far: natBuild(i, j, false), near: null }; NAT.ch.set(k, c); budget-- }
+    if (!c.near && d < NAT.NEAR + CS && budget > 0) { c.near = natBuild(i, j, true); c.cols = c.near.cols; budget -= 2 } }
+}
+function chunkVis(x0, z0, T, y0, y1) {
+  let l = 0, r = 0, b = 0, t = 0, n = 0, f = 0;
+  for (const x of [x0, x0 + T]) for (const z of [z0, z0 + T]) for (const y of [y0, y1]) {
+    const cx = VP[0] * x + VP[4] * y + VP[8] * z + VP[12], cy = VP[1] * x + VP[5] * y + VP[9] * z + VP[13], cw = VP[3] * x + VP[7] * y + VP[11] * z + VP[15], cz = VP[2] * x + VP[6] * y + VP[10] * z + VP[14];
+    if (cx < -cw) l++; if (cx > cw) r++; if (cy < -cw) b++; if (cy > cw) t++; if (cz < -cw) n++; if (cz > cw) f++;
+  }
+  return !(l === 8 || r === 8 || b === 8 || t === 8 || n === 8 || f === 8)
+}
+function drawNature(pr, shadow) {
+  if (!NAT.ok || !TERR.on) return;
+  const u = pr.u, CS = NAT.CS, cx = (shadow ? CAM.tx : CAMS.eye[0]), cz = (shadow ? CAM.tz : CAMS.eye[2]);
+  gl.uniform1f(u.uSkin, 0); if (u.uTer) gl.uniform1f(u.uTer, 0); if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0) }
+  for (const c of NAT.ch.values()) { const lx = c.x0 - ORIGIN.x, lz = c.z0 - ORIGIN.z, d = Math.hypot(lx + CS / 2 - cx, lz + CS / 2 - cz);
+    if (shadow ? d > 75 : !chunkVis(lx, lz, CS, -20, 45)) continue;
+    const m = c.near && d < NAT.NEAR + CS * .5 ? c.near : shadow && c.near ? c.near : c.far; if (!m || !m.vao) continue;
+    gl.bindVertexArray(m.vao); gl.uniformMatrix4fv(u.uM, false, mT(lx, 0, lz)); gl.drawArrays(gl.TRIANGLES, 0, m.n) }
+  gl.bindVertexArray(null); gl.vertexAttrib3f(3, 1, 1, 1)
+}
+function natPush(p, h) {
+  if (!NAT.ok || !TERR.on) return false; let hit = false; const wx = p.x + ORIGIN.x, wz = p.z + ORIGIN.z, ci = Math.floor(wx / NAT.CS), cj = Math.floor(wz / NAT.CS);
+  for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const c = NAT.ch.get(i + ',' + j); if (!c || !c.cols) continue;
+    for (const o of c.cols) { if (p.y + h < o.y0 || p.y > o.y1 - .3) continue; const dx = p.x + ORIGIN.x - o.x, dz = p.z + ORIGIN.z - o.z, d = Math.hypot(dx, dz), R = o.r + PR;
+      if (d < R) { const k = d > 1e-4 ? (R - d) / d : 0; p.x += dx * k; p.z += (d > 1e-4 ? dz * k : R); hit = true } } }
+  return hit
+}
+function natPushDrone(e, v) {
+  if (!NAT.ok || !TERR.on) return; const wx = e[0] + ORIGIN.x, wz = e[2] + ORIGIN.z, ci = Math.floor(wx / NAT.CS), cj = Math.floor(wz / NAT.CS);
+  for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const c = NAT.ch.get(i + ',' + j); if (!c || !c.cols) continue;
+    for (const o of c.cols) { if (e[1] > o.y1 + .5 || e[1] < o.y0) continue; const R = (o.y1 - o.y0 > 4 && e[1] > o.y0 + 2.5 ? o.r * 3.2 : o.r) + .5, dx = e[0] + ORIGIN.x - o.x, dz = e[2] + ORIGIN.z - o.z, d = Math.hypot(dx, dz);
+      if (d < R && d > 1e-4) { const nx = dx / d, nz = dz / d; e[0] += nx * (R - d); e[2] += nz * (R - d); if (v) { const dv = v[0] * nx + v[2] * nz; if (dv < 0) { v[0] -= dv * nx; v[2] -= dv * nz } } } } }
+}
+const ROOM = { on: false, D: [3, 11], W: 1, H: 2.8, x0: -34.6, x1: 37.6, z1: 48.2, h: 6.5, t: .1, ob: [] };
+const INT = { ok: false, vao: null, n: 0, ne: 0, o: [0, 0, 0], box: [] };
+fetch('models/interior.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(j => {
+  const dec = (b, T) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new T(u.buffer) };
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const bf = (d, loc, sz, ty, nm) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, sz, ty, nm, 0, 0) };
+  bf(dec(j.b, Int16Array), 0, 3, gl.SHORT, false); bf(dec(j.n, Int8Array), 1, 3, gl.BYTE, true); bf(dec(j.c, Uint8Array), 3, 3, gl.UNSIGNED_BYTE, true);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, dec(j.i, Uint32Array), gl.STATIC_DRAW);
+  gl.bindVertexArray(null); INT.vao = vao; INT.n = j.ni; INT.ne = j.ne; INT.o = j.o; INT.box = j.box; INT.ok = true; if (ROOM.on) { roomSet(false); roomSet(true) }
+}).catch(e => console.warn('interior no cargado', e));
+function roomBoxes() {
+  const R = ROOM, [dx, dz] = R.D, z0 = dz - R.t, out = [];
+  out.push([dx - 1.5, 0, z0, dx - R.W, 3, dz + .1, 'wall'], [dx + R.W, 0, z0, dx + 1.5, 3, dz + .1, 'wall'], [dx - R.W, R.H, z0, dx + R.W, 3, dz + .1, 'wall']);
+  for (const b of INT.box) out.push([b[0], b[1], b[2], b[3], b[4], b[5], 'int']);
+  return out
+}
+const INDIR = (() => { const v = [.3, 1, .4], l = Math.hypot(...v); return v.map(x => x / l) })(), INSUNC = [1, .95, .86].map(v => v * 1.05 / Math.PI * EXPO), INAMB = [.74, .77, .84].map(v => v * 1.2 / Math.PI * EXPO), INFOG = [.72, .72, .7];
+let LD2 = new Float32Array(16);
+function indoor(p, on) {
+  const u = p.u; gl.uniform3fv(u.uSun, on ? INDIR : SUN); gl.uniform3fv(u.uSunC, on ? INSUNC : SUNC); gl.uniform3fv(u.uAmb, on ? INAMB : AMB);
+  gl.uniformMatrix4fv(u.uLD, false, on ? LD2 : LD_VP); if (u.uFogC) gl.uniform3fv(u.uFogC, on ? INFOG : SKY); useSh(on ? SHD2 : SHD); setHeadlights(p, on);
+}
+function roomSet(on) {
+  ROOM.on = on;
+  if (on) { ROOM.ob = roomBoxes().map(b => ({ x0: b[0] - ORIGIN.x, x1: b[3] - ORIGIN.x, z0: b[2] - ORIGIN.z, z1: b[5] - ORIGIN.z, y0: b[1], y1: b[4], walk: false, room: true })); OB.push(...ROOM.ob) }
+  else { for (let i = OB.length - 1; i >= 0; i--) if (OB[i].room) OB.splice(i, 1); ROOM.ob = [] }
+}
+function doorStep(px, pz) {
+  const wx = ROOM.D[0] - ORIGIN.x, wz = ROOM.D[1] - ORIGIN.z;
+  if (Math.abs(PL.x - wx) > ROOM.W - .05 || Math.abs(px - wx) > ROOM.W - .05 || PL.y > ROOM.H - .3 || PL.y < -.6) return;
+  if (!ROOM.on && pz < wz && PL.z >= wz) roomSet(true);
+  else if (ROOM.on && pz >= wz && PL.z < wz) roomSet(false);
+}
+const boxM = b => mmul(mT((b[0] + b[3]) / 2 - ORIGIN.x, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2 - ORIGIN.z), mS(b[3] - b[0], b[4] - b[1], b[5] - b[2]));
+const doorHole = () => { const [dx, dz] = ROOM.D, z = dz - ROOM.t, e = CAMS.eye, close = Math.abs(e[2] + ORIGIN.z - z) < .4; const zz = close ? z + (RV.in ? -.4 : .4) : z; return [dx - ROOM.W, 0, zz - .001, dx + ROOM.W, ROOM.H, zz + .001] };
+function drawRoomGeo(pr) {
+  const u = pr.u; if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); if (u.uTer) gl.uniform1f(u.uTer, 0);
+  for (const b of roomBoxes()) if (b[6] === 'wall') drawBox(pr, boxM(b), [.62, .61, .58], 0);
+  if (INT.ok) { gl.bindVertexArray(INT.vao); gl.uniformMatrix4fv(u.uM, false, mT(-ORIGIN.x, 0, -ORIGIN.z)); gl.uniform1f(u.uSkin, 0); if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0) }
+    gl.uniformMatrix4fv(u.uM, false, mmul(mT(INT.o[0] - ORIGIN.x, INT.o[1], INT.o[2] - ORIGIN.z), mS(1 / 256, 1 / 256, 1 / 256)));
+    gl.drawElements(gl.TRIANGLES, INT.ne, gl.UNSIGNED_INT, 0);
+    if (u.uEm) gl.uniform1f(u.uEm, 1); gl.drawElements(gl.TRIANGLES, INT.n - INT.ne, gl.UNSIGNED_INT, INT.ne * 4); if (u.uEm) gl.uniform1f(u.uEm, 0);
+    gl.bindVertexArray(null); gl.vertexAttrib3f(3, 1, 1, 1) }
+}
+function doorMask(pr) {
+  gl.enable(gl.STENCIL_TEST); gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT);
+  gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.colorMask(false, false, false, false); gl.depthMask(false);
+  gl.disable(gl.CULL_FACE); drawBox(pr, boxM(doorHole()), [1, 1, 1], 0);
+  gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.depthRange(1, 1);
+  drawBox(pr, boxM(doorHole()), [1, 1, 1], 0);
+  gl.depthRange(0, 1); gl.depthFunc(gl.LEQUAL); gl.colorMask(true, true, true, true);
+}
+const RV = { in: false, pe: null };
+function roomView() {
+  const e = CAMS.eye, dx = ROOM.D[0] - ORIGIN.x, dz = ROOM.D[1] - ORIGIN.z, wz = dz - ROOM.t, q = RV.pe;
+  const inBox = e[0] > dx + ROOM.x0 && e[0] < dx + ROOM.x1 && e[2] > wz && e[2] < dz + ROOM.z1 && e[1] < ROOM.h && e[1] > -.5;
+  const door = q && Math.abs(e[0] - dx) < ROOM.W + .05 && e[1] < ROOM.H + .1;
+  if (door && q[2] <= wz && e[2] > wz) RV.in = true;
+  else if (door && q[2] > wz && e[2] <= wz) RV.in = false;
+  else if (!inBox) RV.in = false;
+  else if (ROOM.on && !RV.in && Math.abs(e[2] - wz) > .6) RV.in = true;
+  if (!ROOM.on && !(Math.abs(PL.x - dx) < ROOM.W && Math.abs(PL.z - wz) < .8)) RV.in = false;
+  RV.pe = [e[0], e[1], e[2]];
+}
+function roomThroughDoor() {
+  if (RV.in) return;
+  { const e = CAMS.eye, wz = ROOM.D[1] - ORIGIN.z - ROOM.t, dx = ROOM.D[0] - ORIGIN.x; if (e[2] > wz - .02 && !(Math.abs(e[0] - dx) < ROOM.W - .02 && e[2] < wz + .45)) return }
+  const p = PLIT; gl.useProgram(p.p); doorMask(p); indoor(p, true); drawRoomGeo(p); if (DIN.on) drawDrone(p); if (ROOM.on && humVis()) drawHuman(p); indoor(p, false); gl.disable(gl.STENCIL_TEST);
+}
+function floorAt(x, z, feet) { const g = gH(x, z); let s = g <= feet + STEP + .001 ? g : feet; for (const o of OB) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && o.y1 <= feet + (o.walk ? WALK_STEP : STEP) && o.y1 > s) s = o.y1; return s }
+function topAt(x, z, from) { const g = gH(x, z); let s = g <= from ? g : -1e9; for (const o of OB) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && o.y1 <= from && o.y1 > s) s = o.y1; return s }
 
 const wall = (o, feet, h, d = 0, step = STEP) => o.y1 > feet + (o.walk && step === STEP ? WALK_STEP : step) + d && o.y0 < feet + h;
 const dist = (o, x, z) => Math.hypot(Math.max(o.x0 - x, 0, x - o.x1), Math.max(o.z0 - z, 0, z - o.z1));
@@ -1184,9 +1545,17 @@ function push(p, h, step = STEP) {
   }
 }
 let HIT = null;
+const TW = { terr: true };
+function terrBlocked(x, z, y, step, dx, dz) { if (!TERR.on) return false; const P = dx ? [[0, 0], [Math.sign(dx) * PR, 0], [0, PR], [0, -PR]] : [[0, 0], [0, Math.sign(dz) * PR], [PR, 0], [-PR, 0]]; for (const [a, b] of P) { const g = gH(x + a, z + b); if (g > y + step + .001) return true } return false }
+const steepAt = (x, z) => TERR.on && Math.hypot(gH(x + .5, z) - gH(x - .5, z), gH(x, z + .5) - gH(x, z - .5)) > 1.3;
 function move(p, mx, mz, h, step = STEP) {
   const n = Math.max(1, Math.ceil(Math.hypot(mx, mz) / .1)); HIT = null;
-  for (let i = 0; i < n; i++) { p.x += mx / n; p.z += mz / n; push(p, h, step) }
+  const sx = mx / n, sz = mz / n;
+  for (let i = 0; i < n; i++) {
+    if (sx && terrBlocked(p.x + sx, p.z, p.y, step, sx, 0)) HIT = TW; else p.x += sx;
+    if (sz && terrBlocked(p.x, p.z + sz, p.y, step, 0, sz)) HIT = TW; else p.z += sz;
+    push(p, h, step); if (natPush(p, h)) HIT = TW
+  }
   return HIT
 }
 
@@ -1205,19 +1574,19 @@ function canClimb(p, ux, uz) {
 }
 
 function supportUnder(x, z, y) {
-  let s = y - STEP <= 0 ? 0 : -1;
+  const g = gH(x, z); let s = g >= y - STEP && g <= y + STEP ? g : -1e9;
   for (const o of OB) if (o.y1 <= y + STEP && o.y1 >= y - STEP && o.y1 > s && dist(o, x, z) < PR * .95) s = o.y1; return s
 }
 function sneakMove(p, mx, mz, h) {
   const n = Math.max(1, Math.ceil(Math.hypot(mx, mz) / .05)), sx = mx / n, sz = mz / n;
   for (let i = 0; i < n; i++) {
-    if (supportUnder(p.x + sx, p.z, p.y) >= 0) p.x += sx;
-    if (supportUnder(p.x, p.z + sz, p.y) >= 0) p.z += sz;
+    if (supportUnder(p.x + sx, p.z, p.y) > -1e8) p.x += sx;
+    if (supportUnder(p.x, p.z + sz, p.y) > -1e8) p.z += sz;
     push(p, h);
   }
 }
 
-function onEdge(x, z, y) { if (y < .01) return null; let ox = 0, oz = 0, n = 0; for (const [a, b] of [[.12, 0], [-.12, 0], [0, .12], [0, -.12], [.085, .085], [-.085, .085], [.085, -.085], [-.085, -.085]]) if (floorAt(x + a, z + b, y) < y - STEP) { ox += a; oz += b; n++ } if (!n) return null; const l = Math.hypot(ox, oz) || 1; return [ox / l, oz / l] }
+function onEdge(x, z, y) { if (y < gH(x, z) + .01) return null; let ox = 0, oz = 0, n = 0; for (const [a, b] of [[.12, 0], [-.12, 0], [0, .12], [0, -.12], [.085, .085], [-.085, .085], [.085, -.085], [-.085, -.085]]) if (floorAt(x + a, z + b, y) < y - STEP) { ox += a; oz += b; n++ } if (!n) return null; const l = Math.hypot(ox, oz) || 1; return [ox / l, oz / l] }
 let mvYaw = 0;
 function readInput() {
   const k = keys; let mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), mz = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
@@ -1228,12 +1597,27 @@ function readInput() {
   const l = Math.hypot(dx, dz), held = k.Space || TJ.on || MJ.on, jump = (held && !jumpHeld) || JQ; jumpHeld = held; JQ = false;
   return { dx: l ? dx / l : 0, dz: l ? dz / l : 0, l: Math.min(1, l), mz, jump, crouch: !!(k.ShiftLeft || k.ShiftRight), joy: JOY.id !== null && jm > .15 ? clamp(jm * 1.4, .45, 1) : 1 };
 }
+const SWIM = { in: 1.35, d: .12, out: 1.15 };
+function swimSplash(p) { if (typeof grassShock === 'function') grassShock(p.x, p.z, .6) }
+function swimStep(p, I, dt) {
+  const tgt = (I.crouch ? 1.1 : keys.ShiftLeft || keys.ShiftRight ? 1.1 : 2.1) * I.joy * I.l;
+  p.spd = (p.spd ?? 0) + (tgt - (p.spd ?? 0)) * (1 - Math.exp(-dt * (I.l ? 2.2 : 1.6)));
+  if (I.l > 0) { p.yaw += angD(Math.atan2(I.dx, I.dz), p.yaw) * Math.min(1, dt * 4); p.dx = I.dx; p.dz = I.dz }
+  const dx = p.dx || 0, dz = p.dz || 0; p.vx = dx * p.spd; p.vz = dz * p.spd; p.vy = 0; p.walk = 0; p.run = 0;
+  move(p, p.vx * dt, p.vz * dt, H_STAND, 3);
+  const want = SEA_Y - SWIM.d + Math.sin(PS.t * 2.2) * .05; p.y += (want - p.y) * (1 - Math.exp(-dt * 4)); p.ry = p.y;
+  const g = gH(p.x, p.z);
+  if (SEA_Y - g < SWIM.out) { p.y = p.ry = Math.max(g, p.y); go('ground') }
+}
 function updPlayer(dt) {
   updPlayerCore(dt);
   if (CAM.mode === 1 && PS.s !== 'climb' && PS.s !== 'roll') PL.yaw = CAM.yaw + Math.PI;
 }
 function updPlayerCore(dt) {
   const p = PL, I = readInput();
+  if (TERR.on && PS.s !== 'climb') { const g = gH(p.x, p.z); if (p.y < g - STEP - .05 && PS.s !== 'swim') { p.y = p.ry = g; p.vy = 0 } }
+  if (TERR.on && PS.s !== 'swim' && PS.s !== 'climb' && SEA_Y - gH(p.x, p.z) > SWIM.in && p.y < SEA_Y - SWIM.d + .25) { p.vy = 0; p.crouch = false; go('swim'); swimSplash(p) }
+  if (PS.s === 'swim') { swimStep(p, I, dt); return }
   if (I.l > 0 || I.jump) { if (p.idle > 3) p.wake = 1; p.idle = 0; AS.sxD = 0 } else p.idle = (p.idle || 0) + dt;
   p.fwd = Math.max(0, -I.mz); PS.t += dt;
   if (PS.s === 'climb') {
@@ -1278,7 +1662,7 @@ function updPlayerCore(dt) {
     if (hit && I.l > 0 && !p.crouch) { const c = canClimb(p, I.dx, I.dz); if (c) { go('climb', c); return } }
     let s = floorAt(p.x, p.z, p.y); if (p.crouch && p.y - s > STEP) s = Math.max(s, supportUnder(p.x, p.z, p.y));
     const edge = p.crouch ? null : onEdge(p.x, p.z, s);
-    if (p.y - s > STEP || edge) {
+    if (p.y - s > STEP || edge || (p.y - s > .08 && steepAt(p.x, p.z))) {
       if (edge) { p.vx += edge[0] * 2.5; p.vz += edge[1] * 2.5 }
       p.vy = 0; go('air'); return
     }
@@ -1307,9 +1691,10 @@ function updPlayerCore(dt) {
 let SIMT = 0;
 const H2 = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 const PALS = [
-  { sun: H2('#fff1c4'), sunI: 1.75, amb: H2('#bcd6e6'), ambI: 1.85, n: 0 },
-  { sun: H2('#ffb36b'), sunI: 1.6, amb: H2('#b38fac'), ambI: 1.6, n: .35 },
-  { sun: H2('#cfdcff'), sunI: .7, amb: H2('#3b5583'), ambI: 1.4, n: 1 }];
+  { sun: H2('#fff1c4'), sunI: 1.75, amb: H2('#bcd6e6'), ambI: 1.85, n: 0, sea: ['#5fc4bd', '#1f7590', '#f2fbf8'].map(H2) },
+  { sun: H2('#ffb36b'), sunI: 1.6, amb: H2('#b38fac'), ambI: 1.6, n: .35, sea: ['#d1907e', '#3d4c7c', '#ffe0c0'].map(H2) },
+  { sun: H2('#cfdcff'), sunI: .7, amb: H2('#3b5583'), ambI: 1.4, n: 1, sea: ['#2b5a78', '#0c1e38', '#9cb6d6'].map(H2) }];
+let SEAC = PALS[0].sea;
 const SR = 5.9, SS = 20.3;
 const CLOCK = { h0: 0, h: 12 }; let GTIME = 0;
 
@@ -1342,7 +1727,7 @@ function updDayNight(dt) {
   else if (h < SS - 1) a = b = 0;
   else { const u = (h - SS + 1) / 1.7; if (u < .6) { a = 0; b = 1; f = u / .6 } else { a = 1; b = 2; f = (u - .6) / .4 } }
   f = f * f * (3 - 2 * f); const A = PALS[a], B = PALS[b], L = (k) => A[k] + (B[k] - A[k]) * f;
-  NIGHT = L('n'); SUNC = mix3(A.sun, B.sun, f).map(v => v * L('sunI') / Math.PI * EXPO); AMB = mix3(A.amb, B.amb, f).map(v => v * L('ambI') / Math.PI * EXPO);
+  NIGHT = L('n'); SEAC = [0, 1, 2].map(i => mix3(A.sea[i], B.sea[i], f)); SUNC = mix3(A.sun, B.sun, f).map(v => v * L('sunI') / Math.PI * EXPO); AMB = mix3(A.amb, B.amb, f).map(v => v * L('ambI') / Math.PI * EXPO);
   wxStep(dt); wxLight();
 
   const step = Math.floor(h * 3); if (step !== SUNSTEP) {
@@ -1730,22 +2115,27 @@ function trailStep(dt) {
 }
 function grassShock(x, z, k) { GR.shock = [x, z, SIMT, k] }
 const GRASS_VS = () => `#version 300 es
-precision highp float;
+precision highp float; precision highp sampler2D;
 layout(location=0) in vec2 aV;
 layout(location=1) in vec4 aI;
-uniform mat4 uVP; uniform vec2 uO; uniform float uT, uTile, uWide, uWet, uTrS; uniform vec3 uPl; uniform vec2 uWind; uniform vec4 uShk; uniform sampler2D uTr; uniform vec3 uRc; uniform vec2 uPv; uniform float uLodQ, uFar, uHeli; uniform float uLod, uPx; uniform vec3 uEyeP; uniform vec4 uDr;
+uniform mat4 uVP; uniform vec2 uO; uniform float uT, uTile, uWide, uWet, uTrS; uniform vec3 uPl; uniform vec2 uWind; uniform vec4 uShk; uniform sampler2D uTr; uniform vec3 uRc; uniform vec2 uPv; uniform float uLodQ, uFar, uHeli; uniform sampler2D uHT; uniform float uTer, uSeaY; uniform float uLod, uPx; uniform vec3 uEyeP; uniform vec4 uDr;
 out float vH; out vec3 vW; out vec3 vC; out vec3 vN; out float vF; out vec3 vB;
 float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 uniform sampler2D uNz; float vn(vec2 p){ return textureLod(uNz, p / 64., 0.).r; }
+float thA(ivec2 c){ return texelFetch(uHT, c & 511, 0).r; }
+float slT(vec2 q){ ivec2 c = ivec2(floor(q)); float a = thA(c), b = thA(c + ivec2(1, 0)), e = thA(c + ivec2(0, 1)), d = thA(c + ivec2(1, 1)); return max(max(abs(b - a), abs(e - a)), max(abs(d - b), abs(d - e))); }
+float ghT(vec2 q){ ivec2 c = ivec2(floor(q)); vec2 f = q - vec2(c); float a = thA(c), b = thA(c + ivec2(1, 0)), e = thA(c + ivec2(0, 1)); if (f.x + f.y <= 1.) return a + f.x * (b - a) + f.y * (e - a); float d = thA(c + ivec2(1, 1)); return d + (1. - f.x) * (e - d) + (1. - f.y) * (b - d); }
 void main(){
   vec2 cell = mod(floor(uO / uTile), 4096. / uTile);
   float sd = fract(aI.w + h1(cell) * 7.13);
   vec2 bp = uO + fract(aI.xy / uTile + h1(cell + sd) * vec2(.37, .71)) * uTile;
-  vec2 bq = mod(bp, 4096.);
+  vec2 bq = mod(bp, 4096.); float gy = uTer > .5 ? ghT(bp) : 0.;
 
   float pat = vn(bq * .046875) * .65 + vn(bq * .171875 + 9.) * .35, dry = smoothstep(.42, .74, pat);
   float h = (.38 + sd * .32) * mix(1.15, .8, dry) * (.85 + vn(bq * .90625) * .3);
   float fe = smoothstep(uRc.z, uRc.z * .78, length(bp - uRc.xy)); h *= fe * .9 + .1;
+  float fgD = uTer > .5 ? texelFetch(uHT, ivec2(floor(bp)) & 511, 0).g : 0.;
+  if (uTer > .5) h *= (1. - smoothstep(.55, 1.1, slT(bp))) * (1. - fgD * .6) * smoothstep(uSeaY + 1.25, uSeaY + 1.9, gy);
 
   float idf = (float(gl_InstanceID) + .5) / ${GR.N}.;
 
@@ -1755,7 +2145,7 @@ void main(){
   w = max(w, length(vec3(bp.x, 0., bp.y) - uEyeP) * uPx * .75);
   float a = aI.z, ca = cos(a), sa = sin(a);
   vec2 side = vec2(ca, sa); float t = aV.y;
-  vec3 p = vec3(bp.x + side.x * aV.x * w * (1. - t * .85), t * h, bp.y + side.y * aV.x * w * (1. - t * .85));
+  vec3 p = vec3(bp.x + side.x * aV.x * w * (1. - t * .85), t * h + gy, bp.y + side.y * aV.x * w * (1. - t * .85));
 
   float g = sin(uT * 1.3 + dot(bq, uWind) * .22) * .5 + .5, gust = g * g * (.6 + vn(bq * .046875 + uT * .15) * .8);
   float bend = (gust * .55 + sin(uT * 3.1 + sd * 40.) * .06 + .12) * t * t;
@@ -1770,7 +2160,7 @@ void main(){
 
   p.y *= 1. - uWet * .18; p.xz += vec2(.15, .07) * uWet * h * t * t;
 
-  vec2 d = bp - uPl.xz; float dl = length(d), near = step(abs(uPl.y), 1.2);
+  vec2 d = bp - uPl.xz; float dl = length(d), near = step(abs(uPl.y - gy), 1.2);
   float pr = clamp(1. - dl / 1.15, 0., 1.); pr = pr * pr * (3. - 2. * pr) * near;
   p.xz += (dl > .001 ? d / dl : vec2(0.)) * pr * .75 * h * t; p.y -= pr * .55 * h * t * t;
 
@@ -1779,13 +2169,13 @@ void main(){
     vec2 sideDir = normalize(rel - vd * ahead + vec2(1e-4));
     p.xz += (vd * (ahead < 0. ? .45 : .1) + sideDir * (ahead > 0. ? .5 : .2)) * zone * h * t; p.y -= zone * .3 * h * t * t; }
 
-  p.xz += vec2(sin(uT * 9. + sd * 30.), cos(uT * 8. + sd * 21.)) * .05 * h * t * clamp(1. - dl / 1.6, 0., 1.) * step(.2, uPl.y) * step(uPl.y, 1.6);
-  { vec2 v = bp - uDr.xz; float dd = length(v), s = uDr.w * clamp(1. - uDr.y / 2.4, 0., 1.) * smoothstep(1.6, .2, dd);
+  p.xz += vec2(sin(uT * 9. + sd * 30.), cos(uT * 8. + sd * 21.)) * .05 * h * t * clamp(1. - dl / 1.6, 0., 1.) * step(.2, uPl.y - gy) * step(uPl.y - gy, 1.6);
+  { vec2 v = bp - uDr.xz; float dd = length(v), s = uDr.w * clamp(1. - (uDr.y - gy) / 2.4, 0., 1.) * smoothstep(1.6, .2, dd);
     p.xz += (dd > .01 ? v / dd : vec2(0.)) * s * .55 * h * t + vec2(sin(uT * 31. + sd * 40.), cos(uT * 27. + sd * 33.)) * .1 * s * h * t; p.y -= s * .3 * h * t * t; }
-  vH = t; vW = p; vB = vec3(bp.x, .05, bp.y);
+  vH = t; vW = p; vB = vec3(bp.x, .05 + gy, bp.y);
   vec3 green = mix(vec3(.25, .38, .13), vec3(.35, .45, .16), vn(bq * .296875));
   vec3 yel = vec3(.56, .50, .26);
-  vC = mix(green, yel, dry * .85) * (.9 + sd * .2) * (1. - uWet * .22);
+  vC = mix(green, yel, dry * .85) * (.9 + sd * .2) * (1. - uWet * .22) * (1. - fgD * .3);
   vN = normalize(vec3(side.y * .08, 1., -side.x * .08));
   gl_Position = uVP * vec4(p, 1.);
 }`;
@@ -1845,7 +2235,7 @@ function grassInit() {
 
 function tileVis(x0, z0, T) {
   let l = 0, r = 0, b = 0, t = 0, n = 0, f = 0;
-  for (const x of [x0, x0 + T]) for (const z of [z0, z0 + T]) for (const y of [0, .9]) {
+  for (const x of [x0, x0 + T]) for (const z of [z0, z0 + T]) for (const y of TERR.on ? [-16, 16.9] : [0, .9]) {
     const cx = VP[0] * x + VP[4] * y + VP[8] * z + VP[12], cy = VP[1] * x + VP[5] * y + VP[9] * z + VP[13], cw = VP[3] * x + VP[7] * y + VP[11] * z + VP[15], cz = VP[2] * x + VP[6] * y + VP[10] * z + VP[14];
     if (cx < -cw) l++; if (cx > cw) r++; if (cy < -cw) b++; if (cy > cw) t++; if (cz < -cw) n++; if (cz > cw) f++;
   }
@@ -1856,10 +2246,11 @@ function drawGrass() {
   if (!GR.p) { try { grassInit() } catch (e) { GR.off = true; console.warn('pasto desactivado', e); return } }
   const T = GR.TILE, R = (.65 + .35 * GR.q) * (CAM.mode === 1 ? 30 : 40);
   const ex = CAMS.eye[0], ez = CAMS.eye[2];
-  const p = GR.p, u = p.u; gl.useProgram(p.p); gl.bindVertexArray(GR.vao); setHeadlights(p);
+  const p = GR.p, u = p.u; gl.useProgram(p.p); gl.bindVertexArray(GR.vao); setHeadlights(p, false);
   gl.uniform1f(u.uLodQ, GR.q); gl.uniform1f(u.uHeli, 0); gl.uniform1f(u.uFar, 1);
   gl.uniform3f(u.uPlF, PL.x, PL.y, PL.z); gl.uniform1f(u.uShR, clamp(2.5 + 2.1 / Math.max(SUN[1], .08), 5, 30));
-  gl.uniform1i(u.uNz, 2); gl.uniform2f(u.uPv, PL.vx, PL.vz);
+  gl.uniform1i(u.uNz, 2); gl.uniform2f(u.uPv, PL.vx, PL.vz); if (TERR.on) thGL(); gl.uniform1f(u.uTer, TERR.on ? 1 : 0); gl.uniform1f(u.uSeaY, TERR.on ? SEA_Y : -1e6);
+  gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, TM.tex || null); gl.activeTexture(gl.TEXTURE0);
   gl.uniform1f(u.uPx, 2 * (CAMS.tan ? CAMS.tan[1] : .5) / bufH); gl.uniform3fv(u.uEyeP, CAMS.eye);
   gl.uniform3f(u.uRc, CAMS.eye[0], CAMS.eye[2], R);
   gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uLD, false, LD_VP); gl.uniform1f(u.uT, SIMT % 1000); gl.uniform1f(u.uTile, T);
@@ -1951,12 +2342,12 @@ function setDome(u) {
   const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw); gl.uniform4f(u.uCL, c.x + cy * DOME.x + sy * DOME.z, DOME.y, c.z - sy * DOME.x + cy * DOME.z, 1)
 }
 const LAMP = { x: .74, y: .98, z: 2.17 };
-function setHeadlights(pr) {
-  const u = pr.u;
-  if (u.uDs) gl.uniform4fv(u.uDs, DSH); if (u.uDr) gl.uniform4fv(u.uDr, DRW);
+function setHeadlights(pr, dim = RV.in) {
+  const u = pr.u, mine = dim === DIN.on;
+  if (u.uDs) gl.uniform4fv(u.uDs, mine ? DSH : [0, 0, 1, 0]); if (u.uDr) gl.uniform4fv(u.uDr, DRW);
   if (!u.uHL) return; const c = CARS.find(c => c.lights);
   if (c) { const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw); gl.uniform4f(u.uHL, c.x + hx * LAMP.z, LAMP.y, c.z + hz * LAMP.z, 2); gl.uniform3f(u.uHS, hz * LAMP.x, 0, -hx * LAMP.x); gl.uniform3f(u.uHD, hx * .9988, -.045, hz * .9988); gl.uniform4f(u.uHQ, .03, .003, .3, .04); gl.uniform1f(u.uHC, 1); return }
-  const b = C3.body; if (!b || LANT < .01) { gl.uniform4f(u.uHL, 0, 0, 0, 0); return }
+  const b = C3.body; if (!b || LANT < .01 || !mine || dim) { gl.uniform4f(u.uHL, 0, 0, 0, 0); return }
   const e = b.eye, F = b.F, d = norm([F[0], F[1] - .3, F[2]]);
   gl.uniform4f(u.uHL, e[0] + F[0] * .5, e[1] + F[1] * .5, e[2] + F[2] * .5, LANT * 1.7); gl.uniform3f(u.uHS, 0, 0, 0); gl.uniform3f(u.uHD, d[0], d[1], d[2]); gl.uniform4f(u.uHQ, .05, .05, .3, .3); gl.uniform1f(u.uHC, 0)
 }
@@ -2150,36 +2541,44 @@ function frame(dt) {
   updBreath(dt);
   tvFrame(dt);
   SIMT += dt; updDayNight(dt);
-  recenter();
-  if (DRV.tr) updTrans(dt); else if (DRV.car) updDrive(dt); else { updPlayer(dt); if (CAR_ON) carPush() } if (CAR_ON) { skidStep(CARS[0], dt); engineSound(dt) } updCam(dt); if (CAMA.on) camaCam(dt); if (DRV.car || DRV.tr) { PL.vx = PL.vz = PL.vy = 0 }
+  recenter(); terrWindow(PL.x, PL.z); natStep();
+  if (DRV.tr) updTrans(dt); else if (DRV.car) updDrive(dt); else { { const px = PL.x, pz = PL.z; updPlayer(dt); doorStep(px, pz) } if (CAR_ON) carPush() } if (CAR_ON) { skidStep(CARS[0], dt); engineSound(dt) } updCam(dt); if (CAMA.on) camaCam(dt); if (DRV.car || DRV.tr) { PL.vx = PL.vz = PL.vy = 0 }
   if (updAnim(dt)) boneMats();
   updSound(dt);
 
+  roomView();
   const shR = 45;
   const L = lightVP(CAM.tx, CAM.tz, shR, SHD.size); LD_VP = L.VP; LD_N = L.n; LD_F = L.f; LD_TEX = L.tex;
   gl.bindFramebuffer(gl.FRAMEBUFFER, SHD.f); gl.viewport(0, 0, SHD.size, SHD.size); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
   gl.useProgram(PDEP.p); gl.uniformMatrix4fv(PDEP.u.uVP, false, LD_VP);
-  drawWorld(PDEP);
-  drawHuman(PDEP); drawDrone(PDEP);
+  drawWorld(PDEP); drawTerrain(PDEP, true); drawNature(PDEP, true);
+  if (!ROOM.on) drawHuman(PDEP); if (!DIN.on) drawDrone(PDEP);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, SHD2.f); gl.clear(gl.DEPTH_BUFFER_BIT);
+  { const sv = SUN; SUN = INDIR; LD2 = lightVP(CAM.tx, CAM.tz, 45, SHD2.size).VP; SUN = sv; gl.uniformMatrix4fv(PDEP.u.uVP, false, LD2) }
+  if (ROOM.on) drawHuman(PDEP); if (DIN.on) drawDrone(PDEP);
   gl.disable(gl.POLYGON_OFFSET_FILL);
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, bufW, bufH);
   gl.clearColor(SKY[0], SKY[1], SKY[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  drawSky();
+  if (!RV.in) drawSky();
   const p = PLIT, u = p.u; gl.useProgram(p.p); if (u.uTx) gl.uniform1i(u.uTx, 3);
   gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uLD, false, LD_VP);
   gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uSunC, SUNC); gl.uniform3fv(u.uAmb, AMB); gl.uniform3fv(u.uF, CAMS.F); gl.uniform4f(u.uFog, (CAMS.fog || [75, 205])[0], (CAMS.fog || [75, 205])[1], CAMS.persp ? 1 : 0, 0); gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY);
   gl.uniform4f(u.uShB, 0, 0, LD_TEX * 1.5, .04 / (LD_F - LD_N)); gl.uniform1f(u.uLv, LV);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t); gl.uniform1i(u.uShD, 0);
-  setHeadlights(p); setDome(u); gl.uniform1f(u.uTg, SIMT % 1000); gl.uniform1i(u.uNz, 2); drawBox(p, GROUND_M(), [1, 1, 1], 2);
+  setHeadlights(p); setDome(u); gl.uniform1f(u.uTg, SIMT % 1000); gl.uniform1f(u.uSeaY, TERR.on ? SEA_Y : -1e6); gl.uniform1i(u.uNz, 2); if (RV.in) { indoor(p, true); drawRoomGeo(p); doorMask(p); drawSky(); gl.useProgram(p.p); indoor(p, false); if (TERR.on) { drawTerrain(p); drawNature(p) } else drawBox(p, GROUND_M(), [1, 1, 1], 2); if (!DIN.on) drawDrone(p); if (!ROOM.on && humVis()) drawHuman(p); gl.disable(gl.STENCIL_TEST) }
+  else if (TERR.on) { drawTerrain(p); drawNature(p) } else drawBox(p, GROUND_M(), [1, 1, 1], 2);
   drawWorld(p);
-  if (CAM.mode !== 1 || (CAMA.on && CAMA.selfie)) drawHuman(p);
-  if (CAR_ON) drawSkids(p); drawDrone(p);
+  if (ROOM.on === RV.in && humVis()) { indoor(p, ROOM.on); drawHuman(p) }
+  if (CAR_ON) drawSkids(p); if (DIN.on === RV.in) { indoor(p, DIN.on); drawDrone(p) }
+  indoor(p, false);
 
+  if (RV.in) gl.enable(gl.STENCIL_TEST);
+  drawSea(); gl.useProgram(PLIT.p);
   drawGrass();
-  drawRain();
-  drawPlume();
+  drawRain(); gl.disable(gl.STENCIL_TEST); roomThroughDoor();
+  if (DIN.on === RV.in) drawPlume(); else { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); drawPlume(); gl.disable(gl.STENCIL_TEST) }
   phStep(lastDt || 1 / 60); drawPhone(); camAfterRender();
 }
 
