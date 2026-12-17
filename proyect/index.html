@@ -1554,16 +1554,19 @@ function phInit() {   // arma el celular una sola vez alrededor de los ajustes q
   const lk = document.createElement('label'); lk.className = 'ck'; lk.innerHTML = '<input id="ph_chk" type="checkbox"> Activar cheats'; $('ph_app').appendChild(lk); $('ph_app').appendChild(ch);
   const cheat = () => { ch.hidden = !SET.cheats; $('ph_chk').checked = !!SET.cheats }; cheat(); $('ph_chk').onchange = e => { SET.cheats = e.target.checked; saveSet(); cheat() }; $('ph_menu').onclick = () => phView('app'); $('ph_back').onclick = () => phView('home'); $('ph_camb').onclick = camOpen; $('ph_galb').onclick = () => phView('gal'); document.querySelector('#ph_gal .gal_back').onclick = () => phView('home');
   $('gal_x').onclick = () => { $('gal_view').hidden = true }; $('gal_dl').onclick = galDownload; $('gal_del').onclick = galDelete; setInterval(() => { if (!p.hidden) phTime() }, 500) }
-function closeMenu(relock) { phHide(); if (relock && !MOBILE && !lockFailed) try { const q = cv.requestPointerLock(); if (q && q.catch) q.catch(() => { }) } catch (e) { } }
+function closeMenu(relock) { phHide(); if (relock && !MOBILE) reqLock() }
 const MENU = { selfExit: false };
 // ---- pausa: Esc, esté donde esté, congela todo (simulación, tiempo, sonido) y abre un menú normal con controles y créditos
 const PAUSE = { on: false, wasAudio: false };
 function pauseOpen() { if (PAUSE.on) return; PAUSE.on = true; $('pause').hidden = false; if (LOCK()) { MENU.selfExit = true; document.exitPointerLock() }
   PAUSE.wasAudio = !!(AUDIO_CTX && AUDIO_CTX.state === 'running'); if (PAUSE.wasAudio) AUDIO_CTX.suspend() }
 function pauseClose() { if (!PAUSE.on) return; PAUSE.on = false; $('pause').hidden = true; for (const k in keys) keys[k] = false; if (PAUSE.wasAudio && AUDIO_CTX) AUDIO_CTX.resume();
-  if (!MOBILE && PH.tgt < .5) reqLock() }
+  if (!MOBILE && PH.tgt < .5) { LKW = true; reqLock() } }
 addEventListener('keydown', e => { if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) PAUSE.on ? pauseClose() : pauseOpen(); return } if (PAUSE.on) { e.preventDefault(); e.stopImmediatePropagation() } }, true);
 addEventListener('keyup', e => { if (PAUSE.on) { e.stopImmediatePropagation() } }, true);
+const lkGesture = e => { if (LKW && !MOBILE && !LOCK() && !PAUSE.on && PH.tgt < .5 && e.code !== 'Escape') reqLock() };
+addEventListener('pointerdown', lkGesture, true); addEventListener('keydown', lkGesture, true);
+document.addEventListener('pointerlockchange', () => { if (LOCK()) LKW = false });
 $('pause_go').onclick = pauseClose;
 $('pause').addEventListener('pointerdown', e => { if (e.target === $('pause')) { pauseClose(); if (PH.tgt >= .5) closeMenu(true) } });   // clic en cualquier parte vacía: despausa y bloquea el ratón
 function setHud(on) { document.body.classList.toggle('nohud', !on); SET.hud = on; saveSet(); if ($('shud')) $('shud').checked = on }
@@ -2527,7 +2530,12 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false });
 
 // ---------------------------------------------------------------- entrada: ratón bloqueado (clic o Alt) y arrastre
 const LOCK = () => document.pointerLockElement === cv;
-function reqLock() { try { const r = cv.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(() => { try { const r2 = cv.requestPointerLock(); if (r2 && r2.catch) r2.catch(() => lockFailed = true) } catch (_) { lockFailed = true } }) } catch (_) { try { cv.requestPointerLock() } catch (__) { lockFailed = true } } }
+let LKW = false;   // el navegador no dejó bloquear (suele pasar justo después de Esc, que no cuenta como gesto): el próximo clic o tecla lo bloquea
+function reqLock(n = 8) {   // pide el bloqueo del ratón; si el navegador lo rechaza (p. ej. justo después de soltarlo con Esc) reintenta unas veces, sin darse por vencido para siempre
+  if (LOCK() || PAUSE.on) return;
+  const again = () => { if (n > 0) setTimeout(() => { if (!LOCK() && !PAUSE.on && PH.tgt < .5) reqLock(n - 1) }, 280); else LKW = true };
+  const plain = () => { try { const r2 = cv.requestPointerLock(); if (r2 && r2.catch) r2.catch(again) } catch (_) { again() } };
+  try { const r = cv.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(plain) } catch (_) { plain() } }
 document.addEventListener('mousemove', e => {
   if (!LOCK()) return;
   const zs = CAM.mode === 1 ? 1 / ZM.cur : 1, mx = clamp(e.movementX, -200, 200) * zs, my = clamp(e.movementY, -200, 200) * zs;   // con zoom, el mouse se mueve más fino
@@ -2543,7 +2551,7 @@ cv.addEventListener('pointerdown', e => {
   if (LOCK()) return;
   if (!$('wpanel').hidden) { closeMenu(e.pointerType === 'mouse'); return }   // clic fuera del menú: vuelve al juego
   if (e.pointerType === 'mouse' && e.button === 2) return;   // clic derecho: zoom
-  if (e.pointerType === 'mouse' && !lockFailed) { reqLock(); return }
+  if (e.pointerType === 'mouse') { reqLock(); return }
   if (e.pointerType === 'touch' && JOY.id === null && e.clientX < SW * .45 && e.clientY > SH * .25) {   // joystick en la mitad izquierda
     JOY.id = e.pointerId; JOY.ox = e.clientX; JOY.oy = e.clientY; JOY.x = JOY.y = 0; cv.setPointerCapture(e.pointerId); joyShow(true); return
   }
