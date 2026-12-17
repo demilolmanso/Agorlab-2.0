@@ -200,7 +200,7 @@ void main(){
 const FS_LIT = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vN; in vec3 vW; in vec3 vC; in vec2 vT;
-uniform sampler2D uTx; uniform float uTxOn; uniform float uEm; uniform float uFS; uniform float uIn; uniform vec4 uHL; uniform vec3 uHD, uHS; uniform vec4 uCL; uniform float uClip; uniform vec4 uClipC; uniform float uVB, uQN;
+uniform sampler2D uTx; uniform float uTxOn; uniform float uEm; uniform float uFS; uniform float uIn; uniform vec4 uHL, uHQ, uDs; uniform vec3 uHD, uHS; uniform float uHC; uniform vec4 uCL; uniform float uClip; uniform vec4 uClipC; uniform float uVB, uQN;
 uniform sampler2DShadow uShD; uniform mat4 uLD; uniform vec4 uShB;
 uniform vec3 uSun, uSunC, uAmb, uF, uCol, uEye, uFogC; uniform float uGrid, uLv, uTg; uniform vec4 uFog;
 float gh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -211,8 +211,8 @@ float hlBeam(vec3 L, float d){
   vec3 R = normalize(cross(uHD, vec3(0., 1., 0.))), U = cross(R, uHD);
   float f = dot(L, uHD); if (f <= 0.) return 0.;
   vec2 a = vec2(dot(L, R), dot(L, U)) / f;
-  float hot = exp(-(a.x * a.x / .03 + a.y * a.y / .003)), spill = exp(-(a.x * a.x / .3 + a.y * a.y / .04));
-  float cut = smoothstep(.06, .0, a.y);
+  float hot = exp(-(a.x * a.x / uHQ.x + a.y * a.y / uHQ.y)), spill = exp(-(a.x * a.x / uHQ.z + a.y * a.y / uHQ.w));
+  float cut = mix(1., smoothstep(.06, .0, a.y), uHC);
   float att = 1. / (1. + d * d * .0016) * smoothstep(80., 35., d);
   return (hot * 1.5 + spill * .55) * cut * att;
 }
@@ -230,6 +230,7 @@ void main(){
     float grain = gh1(floor(bp * 9.)) * .5 + gh1(floor(bp * 3.125)) * .5;
     float g = sin(uTg * 1.3 + dot(bp, vec2(.8, .45)) * .22) * .5 + .5;
     base = gc * (.92 + grain * .16 + g * g * .06);
+    base *= 1. - uDs.w * (1. - smoothstep(uDs.z * .35, uDs.z, length(vW.xz - uDs.xy)));
   } else if (uGrid > .5) {
     vec2 g = abs(fract(vW.xz / 5. + .5) - .5) * 5.;
     base *= 1. - .09 * (1. - step(.07, min(g.x, g.y)));
@@ -248,10 +249,10 @@ void main(){
     k *= step(vW.y, uCL.y + .02);
     c += base * vec3(1., .78, .45) * k * 1.6; c = mix(c, vec3(1., .9, .6), smoothstep(.09, .04, d)); }
   if (uVB > .5) c = vec3(.012, .012, .014);
-  if (uHL.w > .5) for (int i = 0; i < 2; i++) { vec3 lp = uHL.xyz + uHS * (i == 0 ? 1. : -1.), L = vW - lp; float d = length(L); L /= d;
-    float k = hlBeam(L, d) * (.3 + .7 * max(dot(n, -L), 0.));
+  if (uHL.w > .01) for (int i = 0; i < 2; i++) { vec3 lp = uHL.xyz + uHS * (i == 0 ? 1. : -1.), L = vW - lp; float d = length(L); L /= d;
+    float k = hlBeam(L, d) * (.3 + .7 * max(dot(n, -L), 0.)) * uHL.w * .5;
     c += base * vec3(1., .9, .72) * k * step(.25, d) * (1. - uVB);
-    c = mix(c, vec3(1., .96, .85), smoothstep(.22, .11, d)); }
+    c = mix(c, vec3(1., .96, .85), smoothstep(.22, .11, d) * min(uHL.w, 1.)); }
   if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); f = floor(f * 6. + .5) / 6.; c = mix(c, uFogC, f); }
   if (uQN > .5) { c = clamp(c, 0., 1.); float Y = dot(c, vec3(.299, .587, .114)); c = clamp(vec3(floor(Y * uLv + .5) / uLv) + floor((c - Y) * uLv + .5) / uLv, 0., 1.); }
   else c = floor(clamp(c, 0., 1.) * uLv + .5) / uLv;
@@ -464,7 +465,7 @@ function poseSpec() {
     case 'roll': return ['roll', C.Roll, t * C.Roll.dur / ROLL_T, false];
     case 'drive': return ['drive', C.Driving_Loop, t, true];
     case 'getin': case 'getout': return PS.spec || ['drive', C.Driving_Loop, t, true];
-    case 'action': return ['act:' + PS.clip, C[PS.clip], t, C[PS.clip].loop];
+    case 'action': { const c = C[PS.clip]; return ['act:' + PS.clip + (PS.rev ? '_r' : ''), c, PS.rev ? Math.max(0, c.dur - t * .55) : PS.up ? t * .9 : t, c.loop] }
     default: return ['loco'];
   }
 }
@@ -478,13 +479,23 @@ function updAnim(dt) {
     AS.key = key; if (key !== 'loco') AS.ph = 0
   }
   if (key === 'loco') locoPose(dt, QO, PO); else sample(sp[1], sp[2], sp[3], QO, PO);
-  breathPose();
+  breathPose(); stretchPose(dt);
   if (AS.fade < 1) { AS.fade = Math.min(1, AS.fade + dt / AS.fadeDur); blend(QF, PF, QO, PO, AS.fade * AS.fade * (3 - 2 * AS.fade), QO, PO) }
   AS.has = true;
   return true
 }
 
 const qmulList = (q, list) => { for (const b of list) setQ(b, qm(q, getQ(b))) };
+function stretchPose(dt) {
+  if (!(AS.sx > 0) && AS.key === 'loco' && CAM.mode === 3 && PL.idle > 13 && !AS.sxD && PS.s === 'ground') { AS.sx = .001;
+    if (AUDIO_CTX && SND.ok && SND.on) { const t = AUDIO_CTX.currentTime; sTone(t + .5, 1.2, 'triangle', 360, 190, .012); sTone(t + .55, 1.1, 'sine', 540, 280, .006) } }
+  if (!(AS.sx > 0)) return; AS.sx += dt; const u = AS.sx / 3.6;
+  if (u >= 1 || AS.key !== 'loco' || PL.walk > .2) { AS.sx = 0; AS.sxD = 1; return }
+  const a = clamp(u / .3, 0, 1), b = clamp((1 - u) / .3, 0, 1), k = a * a * (3 - 2 * a) * b * b * (3 - 2 * b), J = AN.H.joints;
+  qmulList(qAx(1, 0, 0, -.16 * k), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  for (const [sh, list] of [[7, [7, 8, 9]], [11, [11, 12, 13]]]) { const sg = Math.sign(J[sh][0]) || 1; qmulList(qAx(0, 0, 1, sg * 2.4 * k), list) }
+  PO[1] += .025 * k;
+}
 function breathPose() {
   if (PS.s === 'air' || PS.s === 'roll' || PS.s === 'climb') return;
   const deep = BR.deep >= 0, amp = (.018 + BR.ex * .03) * (deep ? 1.6 : 1) * (1 - PL.walk * .75);
@@ -624,7 +635,7 @@ function restMats() { for (let b = 0; b < NB + 2; b++) { BONEM.set([1, 0, 0, 0, 
 restMats();
 
 const keys = {};
-const PL = { x: 0, y: 0, z: 0, ry: 0, yaw: 0, vx: 0, vz: 0, vy: 0, air: false, run: 0, walk: 0, crouch: false, fwd: 0 };
+const PL = { x: 0, y: 0, z: 0, ry: 0, yaw: 0, vx: 0, vz: 0, vy: 0, air: false, run: 0, walk: 0, crouch: false, fwd: 0, idle: 0, wake: 0 };
 const CAM = { mode: 3, tx: 0, tz: 0, yaw: Math.PI, pitch: DEFCAM.pitch, vh: DEFCAM.vh, yawV: 0, lx: 0, lz: 0, ty: 0 };
 const CAMS = { F: [0, 0, -1], hw: 1, hh: 1, eye: [0, 0, 0], persp: false };
 const JOY = { id: null, x: 0, y: 0, ox: 0, oy: 0 };
@@ -739,11 +750,11 @@ function spr(o, k, to, K, C, dt, ang) {
   return o[k]
 }
 
-function cam3(dt) { droneSim(dt, false) }
+function cam3(dt) { DL.mode = 3; droneSim(dt, false) }
 
 const DL = { st: 'hover', t: 0, off: null, actT: 1.5, act: 'watch', lookP: null, insp: null, fidT: 1, scoutT: 25, sc: null, arr: 0, gaze: 0, nogaze: 9,
   yaw: null, yv: 0, pit: 0, spin: 0, air: false, roll_: false, eyeK: .85, blinkT: 4, shareT: 0, shareCd: 0, lastF: null, roll: 0, rv: 0, side: 1, still: 0,
-  shyCd: 0, curDir: null, wasMove: false, excT: 6, mode: -1, stay: null, near: false, pr: '' };
+  shyCd: 0, curDir: null, wasMove: false, excT: 6, mode: -1, stay: null, near: false, pr: '', land: 0, shk: 0, flash: 0, jolt: 0, thT: 0, wetT: 3, crT: 0, turn: 0, imCd: 0, poseT: 0, tilt: 0, restP: null, lpy: null };
 function dlChirp(kind) {
   if (!AUDIO_CTX || !SND.ok || !SND.on || !C3.body) return; const t = AUDIO_CTX.currentTime, e = C3.body.eye, d = Math.hypot(e[0] - PL.x, e[1] - PL.y - 1.6, e[2] - PL.z), v = clamp(1.3 - d / 14, .15, 1) * .022;
   if (kind === 'cur') { sTone(t, .09, 'sine', 1150, 1750, v); sTone(t + .11, .12, 'sine', 1500, 2300, v * .9) }
@@ -775,7 +786,7 @@ function droneLife(dt) {
   if (!DL.off) DL.off = [toD[0] / hd * 4.5, 2.4, toD[2] / hd * 4.5];
   const F = CAMS.F || [0, 0, -1];
 
-  if (DL.mode !== CAM.mode) { if (CAM.mode === 1 && DL.mode !== -1) { C3.ev[1] += 1.6; DL.spin = 0; setTimeout(() => dlChirp('hi'), 350) } DL.mode = CAM.mode }
+  if (DL.mode !== CAM.mode) { if (CAM.mode === 1 && DL.mode !== -1) { DL.spin = 0; if (C3.body) { const g = C3.body.F; DL.yaw = Math.atan2(g[0], g[2]); DL.pit = clamp(Math.asin(clamp(g[1], -1, 1)), -.75, .45); DL.yv = 0 } DL.st = 'hover'; DL.act = null; DL.actT = 2.5; const hr = clamp(hd, 2.8, 6.5); DL.off = [toD[0] / hd * hr, clamp(toD[1] + 1.62, 1.6, 3.4), toD[2] / hd * hr]; setTimeout(() => dlChirp('hi'), 350) } DL.mode = CAM.mode }
 
   const gz = dot(F, toD.map(v => v / dist)) > (ZM.held ? .996 : .978) && dist < 25;
   if (gz) { DL.gaze += dt; DL.nogaze = 0 } else { DL.nogaze += dt; if (DL.nogaze > .4) DL.gaze = 0 }
@@ -783,9 +794,16 @@ function droneLife(dt) {
   if (DL.lastF && dot(DL.lastF, F) > .9985 && !gz) DL.shareT += dt; else DL.shareT = 0; DL.lastF = F.slice();
   DL.shyCd -= dt; DL.shareCd -= dt; DL.scoutT -= dt; DL.still = moving ? 0 : DL.still + dt;
   if (air && !DL.air) { C3.ev[1] += 2.2; if (Math.random() < .5) dlChirp('jump') } DL.air = air;
-  if (rolling && !DL.roll_) { DL.st = 'worry'; DL.t = 0; setTimeout(() => dlChirp('worry'), 500) } DL.roll_ = rolling;
+  if (rolling && !DL.roll_ && DL.st !== 'pet' && DL.st !== 'call') { DL.spin = 6.283 * (Math.random() < .5 ? 1 : -1); C3.ev[1] += 1.6; setTimeout(() => dlChirp('jump'), 300) } DL.roll_ = rolling;
   if (mvN > .7 && (DL.excT -= dt) <= 0) { DL.excT = 6 + Math.random() * 8; if (Math.random() < .6) { dlChirp('jump'); C3.ev[1] += 1 } }
   DL.t += dt; let tgt, L = head, K = 14 + mvN * 22, wig = 0;
+  { const dY = DL.lpy === null ? 0 : angD(p.yaw, DL.lpy); DL.lpy = p.yaw; if (dY * DL.turn < -.02) DL.turn = 0; DL.turn = (DL.turn + (sp < 1.5 ? dY : 0)) * Math.exp(-dt * .35); DL.imCd -= dt;
+    if (Math.abs(DL.turn) > 9.5 && DL.imCd <= 0 && (DL.st === 'hover' || DL.st === 'perch' || DL.st === 'peek')) { DL.st = 'hover'; DL.spin = Math.sign(DL.turn) * 12.566; DL.imCd = 5; DL.turn = 0; C3.ev[1] += 1; dlChirp('jump') } }
+  { const free = DL.st === 'hover' && !DL.stay && Math.abs(DL.spin) < .01;
+    if (CAMA.on && (free || DL.st === 'peek' || DL.st === 'perch' || DL.st === 'rest')) { DL.st = 'pose'; DL.t = 0; DL.poseT = 1.2; dlChirp('hi') }
+    else if (free && p.crouch && sp < 1.2) { if ((DL.crT += dt) > .7) { DL.st = 'peek'; DL.t = 0; dlChirp('cur') } }
+    else if (free && !p.crouch && PL.idle > (WX.rn > .3 ? 4 : 9)) { DL.st = 'perch'; DL.t = 0; DL.side = Math.random() < .5 ? -1 : 1; DL.pYaw = p.yaw; dlChirp('hm') }
+    if (!p.crouch) DL.crT = 0 }
   if ((DL.st === 'hover' || DL.st === 'scout') && DL.shyCd <= 0 && DL.gaze > .9) { DL.st = 'cur'; DL.t = 0; DL.curDir = [toD[0] / hd, toD[2] / hd]; dlChirp('cur') }
   if (DL.st === 'cur') {
     const c = DL.curDir; tgt = [head[0] + c[0] * 2.7, head[1] + .2 + drift(T, 6) * .08, head[2] + c[1] * 2.7]; K = 11; wig = Math.sin(T * 2.6) * .28 * Math.min(1, DL.t);
@@ -795,14 +813,31 @@ function droneLife(dt) {
     const c = DL.curDir, a = Math.atan2(c[0], c[1]) + .9; tgt = [head[0] + Math.sin(a) * 7, head[1] + 1.4, head[2] + Math.cos(a) * 7]; L = [head[0] + Math.sin(a) * 25, head[1], head[2] + Math.cos(a) * 25]; K = 20;
     if (DL.t > 3) { DL.st = 'hover'; DL.off = [Math.sin(a) * 5.5, 2.6, Math.cos(a) * 5.5]; DL.act = 'look'; DL.lookP = L; DL.actT = 1.5 } }
   else if (DL.st === 'worry') {
-    tgt = [head[0] + toD[0] / hd * 2.2, p.y + 1.3, head[2] + toD[2] / hd * 2.2]; K = 30; wig = Math.sin(T * 5) * .12;
-    if (DL.t > 3) { DL.st = 'hover'; DL.actT = 1.5; DL.act = 'watch' } }
+    tgt = [head[0] + toD[0] / hd * 1.3, head[1] - .1, head[2] + toD[2] / hd * 1.3]; L = head; K = 30; wig = Math.sin(T * 5) * .12;
+    if (DL.t > (WX.st > .3 ? 4.5 : 3)) { DL.st = 'hover'; DL.actT = 1.5; DL.act = 'watch' } }
   else if (DL.st === 'pet') {
     const fh = Math.hypot(F[0], F[2]) || 1, fx = F[0] / fh, fz = F[2] / fh; tgt = [head[0] + fx * 2.6, head[1] + .15 + drift(T, 6) * .05, head[2] + fz * 2.6]; L = head; K = 26; wig = Math.sin(T * 10) * .3;
     if (DL.t > 2.8) { DL.st = 'hover'; DL.t = 0; DL.act = 'twirl'; DL.spin = 6.283; DL.actT = 1.8; DL.off = [fx * 3.5, 2.3, fz * 3.5]; dlChirp('hi'); C3.ev[1] += 1.4 } }
   else if (DL.st === 'call') {
     const fh = Math.hypot(F[0], F[2]) || 1; tgt = [head[0] + F[0] / fh * 3.2, head[1] + .4, head[2] + F[2] / fh * 3.2]; L = head; K = 34; wig = Math.sin(T * 6) * .12;
     if (Math.hypot(tgt[0] - x[0], tgt[1] - x[1], tgt[2] - x[2]) < 1.3 || DL.t > 7) { DL.st = 'pet'; DL.t = .9; dlChirp('cur') } }
+  else if (DL.st === 'pose') {
+    const E = CAMS.eye, R = CAMS.R || [1, 0, 0];
+    tgt = CAMA.selfie ? [head[0] + R[0] * .8 + F[0] * .7, head[1] + .35, head[2] + R[2] * .8 + F[2] * .7] : [E[0] + F[0] * 2.8 + R[0] * .5, E[1] + F[1] * 2.8 + .15, E[2] + F[2] * 2.8 + R[2] * .5]; L = E; K = 24;
+    if ((DL.poseT -= dt) <= 0) { DL.poseT = 2.2 + Math.random() * 1.8; const r = Math.random(); DL.tilt = 0;
+      if (r < .3) { DL.spin = 6.283 * (r < .15 ? 1 : -1); dlChirp('jump') } else if (r < .7) DL.tilt = (Math.random() < .5 ? -1 : 1) * .5; else C3.ev[1] += 1.6 }
+    wig = DL.tilt * Math.min(1, DL.poseT);
+    if (!CAMA.on) { DL.st = 'hover'; DL.t = 0; DL.act = 'watch'; DL.actT = 1; DL.tilt = 0; DL.off = [toD[0] / hd * 3.6, 2.3, toD[2] / hd * 3.6] } }
+  else if (DL.st === 'peek') {
+    const fh = Math.hypot(F[0], F[2]) || 1, fx = F[0] / fh, fz = F[2] / fh; tgt = [head[0] + fx * 1.15, head[1] + .05 + drift(T, 6) * .04, head[2] + fz * 1.15]; L = head; K = 13; wig = Math.sin(T * 2.2) * .3;
+    if (!p.crouch || sp > 2.2) { DL.st = 'hover'; DL.t = 0; DL.act = 'watch'; DL.actT = 1; DL.off = [fx * 3.2, 2.1, fz * 3.2]; C3.ev[1] += .8 } }
+  else if (DL.st === 'perch') {
+    const pa = DL.pYaw, fx = Math.sin(pa), fz = Math.cos(pa), rx = fz * DL.side, rz = -fx * DL.side;
+    tgt = [p.x + rx * 1.45 + fx * .2, p.y + (p.crouch ? .85 : 1.25) + drift(T, 5) * .03, p.z + rz * 1.45 + fz * .2]; L = [head[0] + F[0] * 10, head[1] + F[1] * 10, head[2] + F[2] * 10]; K = DL.t < 2 ? 10 : 70;
+    if (PL.idle > 24 && WX.rn < .3) { DL.st = 'rest'; DL.t = 0; const a = p.yaw + DL.side * 1.1; DL.restP = [p.x + Math.sin(a) * 1.7, 0, p.z + Math.cos(a) * 1.7]; C3.ev[1] += 1.2; dlChirp('hm') } }
+  else if (DL.st === 'rest') {
+    const q = DL.restP; tgt = [q[0], q[1] + DRH, q[2]]; L = [head[0], p.y + .6, head[2]]; K = DL.t < 2.5 ? 6 : 40;
+    if (WX.rn > .35) { DL.st = 'perch'; DL.t = 0; DL.pYaw = p.yaw; C3.ev[1] += 1.5 } }
   else if (DL.st === 'scout') {
     const sc = DL.sc, dd = Math.hypot(sc[0] - x[0], sc[2] - x[2]); tgt = sc; K = 7;
     if (dd < 2) { DL.arr += dt; const a = T * .9; L = [sc[0] + Math.sin(a) * 12, .4, sc[2] + Math.cos(a) * 12] } else L = [sc[0] + (sc[0] - x[0]), sc[1] - 1.5, sc[2] + (sc[2] - x[2])];
@@ -819,20 +854,23 @@ function droneLife(dt) {
       if (DL.act === 'look') L = DL.lookP; else if (DL.act === 'ahead') L = [p.x + p.vx * 3, p.y + 1, p.z + p.vz * 3];
       else if (DL.act === 'inspect') { const q = DL.insp, bx = q[0] - x[0], bz = q[2] - x[2], bl = Math.hypot(bx, bz) || 1; tgt = [q[0] - bx / bl * 1.1, q[1] + .75 + drift(T, 9) * .1, q[2] - bz / bl * 1.1]; L = q; K = 9 }
       else if (DL.act === 'share') L = DL.lookP;
+      tgt[1] -= WX.rn * .55;
       if (DL.stay) { tgt = [DL.stay[0], DL.stay[1] + drift(T, 5) * .12, DL.stay[2]]; if (DL.act !== 'look' && DL.act !== 'share') L = head; DL.scoutT = 99 }
 
       if (DL.shareT > 1.3 && DL.shareCd <= 0 && !moving) { DL.shareCd = 6; if (Math.random() < .45) { DL.act = 'share'; DL.lookP = [head[0] + F[0] * 20, head[1] + F[1] * 20, head[2] + F[2] * 20]; DL.actT = 2.4; setTimeout(() => dlChirp('hm'), 400) } }
       if ((DL.fidT -= dt) <= 0) { DL.fidT = .7 + Math.random() * 1.8; DL.yv += (Math.random() - .5) * 2.4; C3.ev[1] += (Math.random() - .5) * .5 } } }
 
-  const minR = DL.st === 'pet' ? 2 : DL.st === 'call' ? 2.4 : DL.st === 'cur' ? 2.1 : DL.st === 'worry' ? 1.8 : 2.6; if (Math.hypot(tgt[0] - p.x, tgt[2] - p.z) < minR && DL.act !== 'inspect') { const ux = (tgt[0] - p.x) || toD[0], uz = (tgt[2] - p.z) || toD[2], ul = Math.hypot(ux, uz) || 1; tgt = [p.x + ux / ul * minR, tgt[1], p.z + uz / ul * minR] }
-  const vTow = -(p.vx * toD[0] + p.vz * toD[2]) / hd; if (hd < 5 && vTow > 2.2 && DL.st !== 'worry' && DL.st !== 'pet' && DL.st !== 'call') { const sx = -toD[2] / hd, sz = toD[0] / hd, sgn = (sx * p.vx + sz * p.vz) > 0 ? -1 : 1; tgt = [x[0] + sx * sgn * 2.5, Math.max(tgt[1], head[1] + 1.2), x[2] + sz * sgn * 2.5]; K = 42 }
-  tgt[1] = Math.max(tgt[1], p.y + .7);
+  const minR = DL.st === 'perch' ? 0 : DL.st === 'pose' ? .5 : DL.st === 'peek' ? .9 : DL.st === 'rest' ? 1.2 : DL.st === 'pet' ? 2 : DL.st === 'call' ? 2.4 : DL.st === 'cur' ? 2.1 : DL.st === 'worry' ? 1.1 : 2.6; if (Math.hypot(tgt[0] - p.x, tgt[2] - p.z) < minR && DL.act !== 'inspect') { const ux = (tgt[0] - p.x) || toD[0], uz = (tgt[2] - p.z) || toD[2], ul = Math.hypot(ux, uz) || 1; tgt = [p.x + ux / ul * minR, tgt[1], p.z + uz / ul * minR] }
+  const vTow = -(p.vx * toD[0] + p.vz * toD[2]) / hd; if (hd < 5 && vTow > 2.2 && DL.st !== 'worry' && DL.st !== 'pet' && DL.st !== 'call' && DL.st !== 'perch' && DL.st !== 'rest') { const sx = -toD[2] / hd, sz = toD[0] / hd, sgn = (sx * p.vx + sz * p.vz) > 0 ? -1 : 1; tgt = [x[0] + sx * sgn * 2.5, Math.max(tgt[1], head[1] + 1.2), x[2] + sz * sgn * 2.5]; K = 42 }
+  if (DL.st !== 'rest') tgt[1] = Math.max(tgt[1], p.y + .7);
+  wig += Math.sin(T * 38) * .3 * DL.shk;
+  { const dT = Math.hypot(tgt[0] - x[0], tgt[1] - x[1], tgt[2] - x[2]), lw = (DL.st === 'rest' && DL.t > 1.5 && dT < .15) || (DL.st === 'perch' && DL.t > 1.5 && dT < .2) ? .6 : 0; DL.land += (lw - DL.land) * (1 - Math.exp(-dt * (lw ? 2.5 : 6))) }
 
-  { const CD = 2 * Math.sqrt(K) * .72, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, prev = C3.ev.slice(), calm = 1 - mvN * .5, gust = (WX ? WX.st * 1.2 + WX.cl * .25 : 0);
-    const air_ = [drift(T, 1) * .9 * calm + drift(T * 2.3, 7) * gust * 3, drift(T, 2) * .7 * calm, drift(T, 4) * .9 * calm + drift(T * 2.1, 8) * gust * 3];
+  { const CD = 2 * Math.sqrt(K) * (.72 + DL.land * .3), n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, prev = C3.ev.slice(), calm = (1 - mvN * .5) * (1 - DL.land), gust = (WX ? WX.st * 1.2 + WX.cl * .25 : 0);
+    const air_ = [drift(T, 1) * .9 * calm + drift(T * 2.3, 7) * gust * 3, drift(T, 2) * .7 * calm, drift(T, 4) * .9 * calm + drift(T * 2.1, 8) * gust * 3].map(v => v * (1 - DL.land));
     for (let j = 0; j < n; j++) { let A = [0, 1, 2].map(i => K * (tgt[i] - x[i]) - CD * C3.ev[i] + air_[i]); const al = Math.hypot(...A); if (al > 15) A = A.map(v => v * 15 / al);
       for (let i = 0; i < 3; i++) C3.ev[i] += A[i] * h; const vl = Math.hypot(...C3.ev); if (vl > 11.5) C3.ev = C3.ev.map(v => v * 11.5 / vl); for (let i = 0; i < 3; i++) x[i] += C3.ev[i] * h }
-    if (x[1] < .6) { x[1] = .6; if (C3.ev[1] < 0) C3.ev[1] = 0 }
+    { const fl = DL.st === 'rest' ? DRH : .6; if (x[1] < fl) { x[1] = fl; if (C3.ev[1] < 0) C3.ev[1] = 0 } }
     droneCollide(C3.ex, C3.ev);
     for (let i = 0; i < 3; i++) C3.ea[i] += ((C3.ev[i] - prev[i]) / Math.max(dt, 1e-3) - C3.ea[i]) * (1 - Math.exp(-dt * 8)) }
 
@@ -842,16 +880,32 @@ function droneLife(dt) {
   const lp = clamp(Math.atan2(L[1] - x[1], Math.hypot(L[0] - x[0], L[2] - x[2])), -.75, .45); DL.pit += (lp - DL.pit) * (1 - Math.exp(-dt * 4));
   const fwd = [Math.sin(DL.yaw), 0, Math.cos(DL.yaw)], fA = dot(C3.ea, fwd), pt = DL.pit - clamp(fA * .035, -.32, .32);
   const f = [Math.sin(DL.yaw) * Math.cos(pt), Math.sin(pt), Math.cos(DL.yaw) * Math.cos(pt)], B = basis([-f[0], -f[1], -f[2]]);
-  const rWant = clamp(-dot(C3.ea, B.R) * .04 - DL.yv * .06, -.45, .45) + wig + drift(T, 3) * .04; DL.rv += ((rWant - DL.roll) * 30 - DL.rv * 8) * dt; DL.roll += DL.rv * dt;
+  const rWant = clamp(-dot(C3.ea, B.R) * .04 - DL.yv * .06, -.45, .45) + wig + drift(T, 3) * .04 * (1 - DL.land); DL.rv += ((rWant - DL.roll) * 30 - DL.rv * 8) * dt; DL.roll += DL.rv * dt;
   const cr = Math.cos(DL.roll), sr = Math.sin(DL.roll);
   C3.body = { eye: x.slice(), R: B.R.map((v, i) => v * cr + B.U[i] * sr), U: B.U.map((v, i) => v * cr - B.R[i] * sr), F: B.F };
   C3.ayv = DL.yv * .25; C3.apv = 0; C3.oy = p.yaw + Math.PI;
 
   if ((DL.blinkT -= dt) <= 0) DL.blinkT = 3.5 + Math.random() * 4;
-  const eyeW = DL.st === 'pet' ? 1.35 + Math.sin(T * 9) * .2 : DL.st === 'call' ? 1.1 : DL.st === 'cur' ? 1.2 + Math.sin(T * 7) * .15 : DL.st === 'shy' ? .3 : DL.st === 'worry' ? .9 + (Math.sin(T * 9) > 0 ? .3 : 0) : DL.st === 'scout' || DL.act === 'inspect' ? .6 + (Math.sin(T * 11) > 0 ? .4 : 0) : DL.blinkT < .13 ? .15 : .85;
+  const eyeW = DL.flash > 0 ? .06 : DL.jolt > 0 ? 1.5 : DL.st === 'rest' && DL.t > 2.5 ? .22 + Math.sin(T * 1.3) * .08 : DL.st === 'pose' ? 1.1 : DL.st === 'peek' ? 1.15 + Math.sin(T * 4) * .1 : DL.st === 'pet' ? 1.35 + Math.sin(T * 9) * .2 : DL.st === 'call' ? 1.1 : DL.st === 'cur' ? 1.2 + Math.sin(T * 7) * .15 : DL.st === 'shy' ? .3 : DL.st === 'worry' ? .9 + (Math.sin(T * 9) > 0 ? .3 : 0) : DL.st === 'scout' || DL.act === 'inspect' ? .6 + (Math.sin(T * 11) > 0 ? .4 : 0) : DL.blinkT < .13 ? .15 : .85;
   DL.eyeK += (eyeW - DL.eyeK) * (1 - Math.exp(-dt * 14));
 }
+let LANT = 0; const DSH = new Float32Array(4), DRW = new Float32Array(4), DRH = .2;
+function droneEnv(dt) {
+  const landF = CAM.mode === 3 ? C3.rest || 0 : DL.land, de = C3.body ? C3.body.eye : C3.ex;
+  if (de) { const hh = Math.max(0, de[1]); DSH.set([de[0], de[2], .36 + hh * .07, clamp(1 - hh / 7, 0, 1) * .45 * (1 - NIGHT * .6)]); DRW.set([de[0], hh, de[2], 1 - landF]) }
+  LANT += (clamp((NIGHT - .45) / .2, 0, 1) - LANT) * (1 - Math.exp(-dt * 1.5));
+  C3.shk = (C3.shk || 0) * Math.exp(-dt * 2.4); DL.shk *= Math.exp(-dt * 3.5); DL.flash -= dt; DL.jolt -= dt;
+  if (DL.thT > 0 && (DL.thT -= dt) <= 0) {
+    if (CAM.mode === 1) { if (DL.st !== 'pet' && DL.st !== 'call' && DL.st !== 'pose') { DL.st = 'worry'; DL.t = 0; DL.stay = null } C3.ev[1] += 2.2; DL.jolt = .5; dlChirp('worry') }
+    else { C3.shk = 1; C3.ev[1] += 1.4 } }
+  if (WX.rn > .25 && (DL.wetT -= dt) <= 0) { DL.wetT = (2.5 + Math.random() * 5) / WX.rn; if (landF < .5) { DL.shk = 1; if (CAM.mode === 3) C3.shk = Math.max(C3.shk, .3) } }
+  if (PL.wake) { PL.wake = 0;
+    if (CAM.mode === 1 && DL.st === 'rest') { DL.st = 'hover'; DL.t = 0; DL.act = 'watch'; DL.actT = 1.5; C3.ev[1] += 3.4; DL.jolt = .8; dlChirp('worry') }
+    else if (CAM.mode === 1 && DL.st === 'perch') { DL.st = 'hover'; DL.t = 0; DL.act = 'watch'; DL.actT = 1.5; C3.ev[1] += 1.4; dlChirp('hi') }
+    else if (CAM.mode === 3 && (C3.rest || 0) > .3) { C3.ev[1] += 3; C3.shk = .6 } }
+}
 function droneSim(dt, auto) {
+  droneEnv(dt);
   if (auto && !DRV.car) return droneLife(dt);
   const dragging_ = auto ? false : dragging;
   if (!auto || C3.oy === undefined) C3.oy = auto ? PL.yaw + Math.PI : CAM.yaw;
@@ -888,6 +942,8 @@ function droneSim(dt, auto) {
   for (let i = 0; i < 30 && dd > 1.2; i++) { let hit = false; for (let k = 1; k <= 6; k++) { const f = dd * k / 6; if (inside(C3.t[0] + e[0] * f, C3.t[1] + e[1] * f, C3.t[2] + e[2] * f)) { hit = true; break } } if (!hit) break; dd -= .3 }
   C3.dd = C3.dd === undefined ? dd : dd < C3.dd ? dd : C3.dd + (dd - C3.dd) * (1 - Math.exp(-dt * 3));
   const want3 = [C3.t[0] + e[0] * C3.dd, C3.t[1] + e[1] * C3.dd, C3.t[2] + e[2] * C3.dd];
+  { const rT = !auto && !car && PL.idle > 22 && WX.rn < .4 && !CAMA.on ? 1 : 0; C3.rest = (C3.rest || 0) + (rT - (C3.rest || 0)) * (1 - Math.exp(-dt * (rT ? .35 : 2.5)));
+    want3[1] += (DRH + .14 - want3[1]) * C3.rest * C3.rest; C3.lyo = (C3.lyo || 0) + ((PS.rev ? .85 : 0) - (C3.lyo || 0)) * (1 - Math.exp(-dt * 1.2)) }
 
   if (!C3.ex) { C3.ex = want3.slice(); C3.ev = [0, 0, 0]; C3.ea = [0, 0, 0] }
   { const KD = 26 + mvN * 30, CD = 2 * Math.sqrt(KD) * (.83 + mvN * .17), n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, prev = C3.ev.slice();
@@ -897,15 +953,23 @@ function droneSim(dt, auto) {
     for (let i = 0; i < 3; i++) C3.ea[i] += ((C3.ev[i] - prev[i]) / Math.max(dt, 1e-3) - C3.ea[i]) * (1 - Math.exp(-dt * 6)) }
   const eye = C3.ex.slice(); if (eye[1] < .5) eye[1] = .5;
 
-  const T = SIMT, calm = 1 - mvN * .6, hx = drift(T, 1) * .26 * calm, hy = drift(T, 2) * .2 * calm;
+  const T = SIMT, calm = (1 - mvN * .6) * (1 - C3.rest), hx = drift(T, 1) * .26 * calm, hy = drift(T, 2) * .2 * calm + Math.sin(T * 29) * .04 * C3.shk;
   const yr = (C3.ayv || 0);
-  const look = [C3.t[0] - e[0] * 2 + C3.lx * .5, C3.t[1] - .45, C3.t[2] - e[2] * 2 + C3.lz * .5], f0 = norm([look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]]), B0 = basis([-f0[0], -f0[1], -f0[2]]);
+  const look = [C3.t[0] - e[0] * 2 + C3.lx * .5, C3.t[1] - .45 - C3.lyo, C3.t[2] - e[2] * 2 + C3.lz * .5], f0 = norm([look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]]), B0 = basis([-f0[0], -f0[1], -f0[2]]);
   const side = dot(C3.ea, B0.R), fwdA = C3.ea[0] * f0[0] + C3.ea[2] * f0[2];
   const bank = clamp(-yr * .06 - side * .012, -.2, .2), nose = clamp(fwdA * .006, -.08, .08);
   for (let i = 0; i < 3; i++) eye[i] += B0.R[i] * hx + (i === 1 ? hy : 0);
   droneCollide(eye, null);
-  const f = norm([look[0] - eye[0], look[1] - nose * C3.dd - eye[1], look[2] - eye[2]]), B = basis([-f[0], -f[1], -f[2]]);
-  const roll = drift(T, 3) * .045 + bank, cr = Math.cos(roll), sr = Math.sin(roll);
+  let f = norm([look[0] - eye[0], look[1] - nose * C3.dd - eye[1], look[2] - eye[2]]);
+  if (C3.hold) { const H = C3.hold; H.t += dt;
+    if (Math.abs(angD(C3.oy, H.oy)) > .12 || (sp > .5 && H.t > 1.5)) H.t = Math.max(H.t, H.dur);
+    const ty = Math.atan2(f[0], f[2]), tp = Math.asin(clamp(f[1], -1, 1)), rel = H.t >= H.dur;
+    if (rel && !H.noticed) { H.noticed = true; dlChirp('cur') }
+    const gy = spr(C3, 'gy', rel ? ty : H.y, 3.2, 3.6, dt, true), gp = spr(C3, 'gp', rel ? tp : H.p, 3.2, 3.6, dt), cg = Math.cos(gp);
+    f = [Math.sin(gy) * cg, Math.sin(gp), Math.cos(gy) * cg];
+    if (rel && Math.abs(angD(ty, gy)) < .02 && Math.abs(tp - gp) < .02) C3.hold = null }
+  const B = basis([-f[0], -f[1], -f[2]]);
+  const roll = drift(T, 3) * .045 * (1 - C3.rest) + bank + Math.sin(T * 37) * .1 * C3.shk, cr = Math.cos(roll), sr = Math.sin(roll);
   const DR = B.R.map((v, i) => v * cr + B.U[i] * sr), DU = B.U.map((v, i) => v * cr - B.R[i] * sr);
   C3.body = { eye, R: DR, U: DU, F: B.F };
   if (auto) return;
@@ -930,7 +994,7 @@ function droneCollide(e, v) {
     if (!ny) { e[0] = c.x + cy * lx + sy * lz; e[2] = c.z - sy * lx + cy * lz }
     if (v) { const wn = ny ? [0, 1, 0] : [cy * nx + sy * nz, 0, -sy * nx + cy * nz], dv = v[0] * wn[0] + v[1] * wn[1] + v[2] * wn[2]; if (dv < 0) for (let i = 0; i < 3; i++) v[i] -= dv * wn[i] }
   }
-  if (!DRV.car && !(DRV.tr && DRV.tr.l)) {
+  if (!DRV.car && !(DRV.tr && DRV.tr.l) && !(CAM.mode === 1 && DL.st === 'pose')) {
     const dx = e[0] - PL.x, dz = e[2] - PL.z, d = Math.hypot(dx, dz), R = .3 + r, top = PL.y + 1.9 + r;
     if (d < R && e[1] < top && e[1] > PL.y - r) {
       if (top - e[1] < R - d) { e[1] = top; if (v && v[1] < 0) v[1] = 0 }
@@ -1103,10 +1167,12 @@ function sneakMove(p, mx, mz, h) {
 }
 
 function onEdge(x, z, y) { if (y < .01) return null; let ox = 0, oz = 0, n = 0; for (const [a, b] of [[.12, 0], [-.12, 0], [0, .12], [0, -.12], [.085, .085], [-.085, .085], [.085, -.085], [-.085, -.085]]) if (floorAt(x + a, z + b, y) < y - STEP) { ox += a; oz += b; n++ } if (!n) return null; const l = Math.hypot(ox, oz) || 1; return [ox / l, oz / l] }
+let mvYaw = 0;
 function readInput() {
   const k = keys; let mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), mz = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
   const jm = Math.hypot(JOY.x, JOY.y); if (JOY.id !== null && jm > .15) { mx = JOY.x; mz = JOY.y }
-  let dx = 0, dz = 0; if (mx || mz) { const vy = CAM.yaw, c = Math.cos(vy), s = Math.sin(vy);
+  if (!(mx || mz) || CAM.mode !== 3) mvYaw = CAM.yaw;
+  let dx = 0, dz = 0; if (mx || mz) { const vy = mvYaw, c = Math.cos(vy), s = Math.sin(vy);
     dx = mx * c + mz * s; dz = -mx * s + mz * c }
   const l = Math.hypot(dx, dz), held = k.Space || TJ.on || MJ.on, jump = (held && !jumpHeld) || JQ; jumpHeld = held; JQ = false;
   return { dx: l ? dx / l : 0, dz: l ? dz / l : 0, l: Math.min(1, l), mz, jump, crouch: !!(k.ShiftLeft || k.ShiftRight), joy: JOY.id !== null && jm > .15 ? clamp(jm * 1.4, .45, 1) : 1 };
@@ -1117,6 +1183,7 @@ function updPlayer(dt) {
 }
 function updPlayerCore(dt) {
   const p = PL, I = readInput();
+  if (I.l > 0 || I.jump || I.crouch) { if (p.idle > 3) p.wake = 1; p.idle = 0; AS.sxD = 0 } else p.idle = (p.idle || 0) + dt;
   p.fwd = Math.max(0, -I.mz); PS.t += dt;
   if (PS.s === 'climb') {
     const C = PS, u = Math.min(1, C.t / CLIMB_T);
@@ -1138,8 +1205,10 @@ function updPlayerCore(dt) {
     return;
   }
   if (PS.s === 'action') {
-    const c = AN.by[PS.clip];
-    if (I.l > 0 || I.jump || I.crouch || (!c.loop && PS.t >= c.dur)) { go('ground') } else return;
+    const c = AN.by[PS.clip]; p.vx = p.vz = 0; p.walk = 0;
+    if (PS.up) { if (PS.t * .9 >= c.dur) go('ground'); else return }
+    else if (PS.rev) { if (I.l > 0 || I.jump || I.crouch || CAM.mode !== 3) go('action', { clip: PS.clip, up: true }); return }
+    else if (I.l > 0 || I.jump || I.crouch || (!c.loop && PS.t >= c.dur)) { go('ground') } else return;
   }
   if (PS.s !== 'air') {
 
@@ -1164,6 +1233,7 @@ function updPlayerCore(dt) {
     }
     p.y = s; push(p, h);
     p.ry += (p.y - p.ry) * Math.min(1, dt * 14);
+    if (CAM.mode === 3 && p.idle > 30 && !p.crouch && PS.s === 'ground' && WX.rn < .3 && !DRV.car && !CAMA.on && AN.by.LayToIdle) { go('action', { clip: 'LayToIdle', rev: true }); return }
     if (Math.abs(p.y - p.ry) > .8) p.ry = p.y;
     if (PS.s === 'land' && (I.l > 0 || PS.t > .35)) go('ground');
     return;
@@ -1301,7 +1371,7 @@ function wxStep(dt) {
   if (WXA.g && AUDIO_CTX) { const v = SND.on && !document.hidden ? WX.rn * .07 : 0; WXA.g.gain.setTargetAtTime(v, AUDIO_CTX.currentTime, .4) }
 }
 function wxBolt() {
-  const near = Math.random(), n = 1 + Math.floor(Math.random() * 3); let t = 0;
+  const near = Math.random(), n = 1 + Math.floor(Math.random() * 3); let t = 0; DL.thT = .35 + near * 2.6;
   for (let i = 0; i < n; i++) { WX.pq.push({ t, v: (.55 + Math.random() * .45) * (1.2 - near * .5) }); t += .07 + Math.random() * .16 }
   wxThunder(.25 + near * 2.6)
 }
@@ -1405,8 +1475,13 @@ function setLbx(on) { document.body.classList.toggle('nolb', !on); SET.lbx = on;
 function setCamMode(next) {
   if (next !== 1 && next !== 3) next = 3;
   if (next === CAM.mode) return; CAM.yawV = 0;
-  if (next === 3) { CAM.yaw = C3.oy !== undefined ? C3.oy : PL.yaw + Math.PI }
-  if (next === 1) { CAM.yaw = PL.yaw + Math.PI; C1.p = 0; C1.eye = null }
+  if (next === 3) {
+    if (C3.ex) { const t = [PL.x, PL.y + 1.6, PL.z], v = [C3.ex[0] - t[0], C3.ex[1] - t[1], C3.ex[2] - t[2]], d = Math.hypot(v[0], v[1], v[2]) || 1;
+      C3.t = t; C3.lx = C3.lz = 0; C3.oy = Math.atan2(v[0], v[2]); C3.tp = clamp(Math.asin(clamp(v[1] / d, -1, 1)), -.12, 1.15); C3.d = clamp(d, 1.2, 14); C3.dd = C3.d;
+      C3.ay = C3.oy; C3.ap = C3.tp; C3.ayv = 0; C3.av = 0; C3.apv = 0; C3.fresh = C3.t;
+      if (DL.yaw !== null) { C3.hold = { y: DL.yaw, p: DL.pit, t: 0, dur: 3 + Math.random() * 1.5, oy: C3.oy, noticed: false }; C3.gy = DL.yaw; C3.gp = DL.pit; C3.gyv = C3.gpv = 0 } }
+    CAM.yaw = C3.oy !== undefined ? C3.oy : PL.yaw + Math.PI }
+  if (next === 1) { CAM.yaw = PL.yaw + Math.PI; C1.p = 0; C1.eye = null; C3.hold = null; C3.rest = 0 }
   { const q = $('dlpr'); if (q) { q.hidden = true; DL.pr = '' } } tvSwitch(); CAM.mode = next; $('xh').hidden = next !== 1; if ($('scam')) $('scam').value = String(next)
 }
 function wxUI() { $('smrt').checked = SET.mrt !== false; $('swx').value = wxKind(); $('srt').checked = !!SET.rt; $('shour').disabled = !!SET.rt; $('sspd').disabled = !!SET.rt; $('sspd').value = String(SET.spd); $('swsnd').checked = SND.on;
@@ -1540,14 +1615,14 @@ function updSound(dt) {
   SND.pb.gain.setTargetAtTime(pg, AUDIO_CTX.currentTime, .15);
 
   { const t = AUDIO_CTX.currentTime;
-    let mv = 0;
+    let mv = 0; const land = CAM.mode === 3 ? C3.rest || 0 : DL.land, eff = C3.ea ? clamp(Math.hypot(...C3.ea) / 14 + Math.max(0, C3.ev[1]) * .12, 0, 1) : 0; SND.eff = (SND.eff || 0) + (eff - (SND.eff || 0)) * (1 - Math.exp(-dt * 6));
     if ((CAM.mode === 3 || CAM.mode === 1) && C3.ev) mv = Math.hypot(C3.ev[0], C3.ev[1], C3.ev[2]) + Math.abs(C3.ayv || 0) * (C3.dd || 5) + Math.abs(C3.apv || 0) * (C3.dd || 5);
     const u = clamp((mv - .6) / 9, 0, 1), m = u * u * (3 - 2 * u);
     SND.cm = SND.cm || 0; SND.cm += (m - SND.cm) * (1 - Math.exp(-dt / (m > SND.cm ? .9 : .5)));
     const dd_ = C3.body ? Math.hypot(C3.body.eye[0] - PL.x, C3.body.eye[1] - PL.y - 1.6, C3.body.eye[2] - PL.z) : 9, dOn = CAM.mode === 3 ? 1 : CAM.mode === 1 ? clamp(2.2 / (1 + dd_ * .6), 0, .8) : 0, hOn = CAM.mode === 0 ? 1 : 0, c = SND.cm;
-    SND.dr.g.gain.setTargetAtTime(dOn * (.002 + c * .013), t, .12);
+    SND.dr.g.gain.setTargetAtTime(dOn * (.002 + c * .013 + SND.eff * .008) * (1 - land), t, land > .5 ? .5 : .12);
     if (SND.dr.p) { let pan = 0; if (CAM.mode === 1 && C3.body && CAMS.R) { const e = C3.body.eye, v = norm([e[0] - CAMS.eye[0], e[1] - CAMS.eye[1], e[2] - CAMS.eye[2]]); pan = clamp(dot(v, CAMS.R), -1, 1) * .85 } SND.dr.p.pan.setTargetAtTime(pan, t, .08) }
-    SND.dr.o1.frequency.setTargetAtTime(165 + c * 120, t, .15); SND.dr.o2.frequency.setTargetAtTime(251 + c * 175, t, .15); SND.dr.f.frequency.setTargetAtTime(900 + c * 900, t, .2);
+    SND.dr.o1.frequency.setTargetAtTime((165 + c * 120 + SND.eff * 70) * (1 - land * .55), t, land > .5 ? .6 : .15); SND.dr.o2.frequency.setTargetAtTime((251 + c * 175 + SND.eff * 110) * (1 - land * .55), t, land > .5 ? .6 : .15); SND.dr.f.frequency.setTargetAtTime(900 + c * 900, t, .2);
     SND.he.g.gain.setTargetAtTime(hOn * (.015 + c * .09), t, .25); SND.he.lfo.frequency.setTargetAtTime(10 + c * 4, t, .4); SND.he.f.frequency.setTargetAtTime(220 + c * 180, t, .3);
     SND.he.wg.gain.setTargetAtTime(hOn * (.002 + c * .008), t, .3); SND.he.w.frequency.setTargetAtTime(780 + c * 160, t, .4); }
 
@@ -1607,7 +1682,7 @@ const GRASS_VS = () => `#version 300 es
 precision highp float;
 layout(location=0) in vec2 aV;
 layout(location=1) in vec4 aI;
-uniform mat4 uVP; uniform vec2 uO; uniform float uT, uTile, uWide, uWet, uTrS; uniform vec3 uPl; uniform vec2 uWind; uniform vec4 uShk; uniform sampler2D uTr; uniform vec3 uRc; uniform vec2 uPv; uniform float uLodQ, uFar, uHeli; uniform float uLod, uPx; uniform vec3 uEyeP;
+uniform mat4 uVP; uniform vec2 uO; uniform float uT, uTile, uWide, uWet, uTrS; uniform vec3 uPl; uniform vec2 uWind; uniform vec4 uShk; uniform sampler2D uTr; uniform vec3 uRc; uniform vec2 uPv; uniform float uLodQ, uFar, uHeli; uniform float uLod, uPx; uniform vec3 uEyeP; uniform vec4 uDr;
 out float vH; out vec3 vW; out vec3 vC; out vec3 vN; out float vF; out vec3 vB;
 float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 uniform sampler2D uNz; float vn(vec2 p){ return textureLod(uNz, p / 64., 0.).r; }
@@ -1654,6 +1729,8 @@ void main(){
     p.xz += (vd * (ahead < 0. ? .45 : .1) + sideDir * (ahead > 0. ? .5 : .2)) * zone * h * t; p.y -= zone * .3 * h * t * t; }
 
   p.xz += vec2(sin(uT * 9. + sd * 30.), cos(uT * 8. + sd * 21.)) * .05 * h * t * clamp(1. - dl / 1.6, 0., 1.) * step(.2, uPl.y) * step(uPl.y, 1.6);
+  { vec2 v = bp - uDr.xz; float dd = length(v), s = uDr.w * clamp(1. - uDr.y / 2.4, 0., 1.) * smoothstep(1.6, .2, dd);
+    p.xz += (dd > .01 ? v / dd : vec2(0.)) * s * .55 * h * t + vec2(sin(uT * 31. + sd * 40.), cos(uT * 27. + sd * 33.)) * .1 * s * h * t; p.y -= s * .3 * h * t * t; }
   vH = t; vW = p; vB = vec3(bp.x, .05, bp.y);
   vec3 green = mix(vec3(.25, .38, .13), vec3(.35, .45, .16), vn(bq * .296875));
   vec3 yel = vec3(.56, .50, .26);
@@ -1666,15 +1743,15 @@ precision highp float; precision highp sampler2DShadow;
 in float vH; in vec3 vW; in vec3 vC; in vec3 vN; in float vF; in vec3 vB;
 uniform sampler2DShadow uShD; uniform mat4 uLD; uniform vec4 uShB;
 uniform vec3 uSun, uSunC, uAmb, uEye, uFogC, uPlF; uniform float uLv, uShR; uniform vec4 uFog;
-uniform vec4 uHL; uniform vec3 uHD, uHS; uniform float uT;
+uniform vec4 uHL, uHQ, uDs; uniform vec3 uHD, uHS; uniform float uHC; uniform float uT;
 out vec4 o;
 
 float hlBeam(vec3 L, float d){
   vec3 R = normalize(cross(uHD, vec3(0., 1., 0.))), U = cross(R, uHD);
   float f = dot(L, uHD); if (f <= 0.) return 0.;
   vec2 a = vec2(dot(L, R), dot(L, U)) / f;
-  float hot = exp(-(a.x * a.x / .03 + a.y * a.y / .003)), spill = exp(-(a.x * a.x / .3 + a.y * a.y / .04));
-  float cut = smoothstep(.06, .0, a.y);
+  float hot = exp(-(a.x * a.x / uHQ.x + a.y * a.y / uHQ.y)), spill = exp(-(a.x * a.x / uHQ.z + a.y * a.y / uHQ.w));
+  float cut = mix(1., smoothstep(.06, .0, a.y), uHC);
   float att = 1. / (1. + d * d * .0016) * smoothstep(80., 35., d);
   return (hot * 1.5 + spill * .55) * cut * att;
 }
@@ -1685,8 +1762,9 @@ void main(){
   float d = dot(normalize(vN), uSun), g = d < -.3333 ? .235 : d < .3333 ? .647 : 1.;
   float ao = mix(mix(.95, .78, vF), 1.05, vH);
   vec3 c = vC * ao * (uAmb + uSunC * g * sh);
-  if (uHL.w > .5) for (int i = 0; i < 2; i++) { vec3 L = vW - (uHL.xyz + uHS * (i == 0 ? 1. : -1.)); float dl = length(L); L /= dl;
-    float k = hlBeam(L, dl) * (.55 + .45 * vH);
+  c *= 1. - uDs.w * (1. - smoothstep(uDs.z * .35, uDs.z, length(vB.xz - uDs.xy))) * (1. - vH * .4);
+  if (uHL.w > .01) for (int i = 0; i < 2; i++) { vec3 L = vW - (uHL.xyz + uHS * (i == 0 ? 1. : -1.)); float dl = length(L); L /= dl;
+    float k = hlBeam(L, dl) * (.55 + .45 * vH) * uHL.w * .5;
     c += vC * ao * vec3(1., .9, .72) * k; }
   if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); f = floor(f * 6. + .5) / 6.; c = mix(c, uFogC, f); }
   c = floor(clamp(c, 0., 1.) * uLv + .5) / uLv;
@@ -1817,9 +1895,12 @@ function setDome(u) {
 const LAMP = { x: .74, y: .98, z: 2.17 };
 function setHeadlights(pr) {
   const u = pr.u;
+  if (u.uDs) gl.uniform4fv(u.uDs, DSH); if (u.uDr) gl.uniform4fv(u.uDr, DRW);
   if (!u.uHL) return; const c = CARS.find(c => c.lights);
-  if (!c) { gl.uniform4f(u.uHL, 0, 0, 0, 0); return }
-  const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw); gl.uniform4f(u.uHL, c.x + hx * LAMP.z, LAMP.y, c.z + hz * LAMP.z, 1); gl.uniform3f(u.uHS, hz * LAMP.x, 0, -hx * LAMP.x); gl.uniform3f(u.uHD, hx * .9988, -.045, hz * .9988)
+  if (c) { const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw); gl.uniform4f(u.uHL, c.x + hx * LAMP.z, LAMP.y, c.z + hz * LAMP.z, 2); gl.uniform3f(u.uHS, hz * LAMP.x, 0, -hx * LAMP.x); gl.uniform3f(u.uHD, hx * .9988, -.045, hz * .9988); gl.uniform4f(u.uHQ, .03, .003, .3, .04); gl.uniform1f(u.uHC, 1); return }
+  const b = C3.body; if (!b || LANT < .01) { gl.uniform4f(u.uHL, 0, 0, 0, 0); return }
+  const e = b.eye, F = b.F, d = norm([F[0], F[1] - .3, F[2]]);
+  gl.uniform4f(u.uHL, e[0] + F[0] * .22, e[1] + F[1] * .22, e[2] + F[2] * .22, LANT * 1.7); gl.uniform3f(u.uHS, 0, 0, 0); gl.uniform3f(u.uHD, d[0], d[1], d[2]); gl.uniform4f(u.uHQ, .05, .05, .3, .3); gl.uniform1f(u.uHC, 0)
 }
 
 const SKID = { segs: [], vao: null, buf: null, n: 0, last: null, t: 0 };
@@ -2247,7 +2328,7 @@ function camaCam(dt) {
   const R = B.R.map((v, i) => v * c + B.U[i] * s), U = B.U.map((v, i) => v * c - B.R[i] * s), asp = bufW / bufH, ty = Math.tan(CAMA.fov * Math.PI / 360);
   VP = mmul(perspM(ty, asp, .06, 215), viewM(eye, R, U, B.F)); CAMS.R = R; CAMS.U = U; CAMS.F = B.F; CAMS.eye = eye; CAMS.tan = [ty * asp, ty] }
 function camAfterRender() {
-  if (!CAMA.shot) return; const drnShot = CAMA.shot === 2; CAMA.shot = 0; const S = Math.max(1, Math.round(1600 / cv.width));
+  if (!CAMA.shot) return; const drnShot = CAMA.shot === 2; CAMA.shot = 0; if (!drnShot && DL.st === 'pose') { DL.flash = .3; C3.ev[1] += .6 } const S = Math.max(1, Math.round(1600 / cv.width));
   const c = document.createElement('canvas'); c.width = cv.width * S; c.height = cv.height * S; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
   const f = drnShot ? 'none' : CAM_FX[CAMA.fx][1]; if (f !== 'none') g.filter = f; g.drawImage(cv, 0, 0, c.width, c.height); g.filter = 'none';
   g.font = Math.max(14, Math.round(c.height * .025)) + "px 'Pix', monospace"; g.fillStyle = '#f4f5f1'; g.textAlign = 'right'; g.fillText('PROYECT', c.width - 16, c.height - 16);
