@@ -1498,6 +1498,26 @@ function drawDoorFrame(pr) {
   const [dx, dz] = ROOM.D, z = dz - ROOM.t, W = ROOM.W, H = ROOM.H, f = .05, d = .04, u = pr.u; if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); if (u.uTer) gl.uniform1f(u.uTer, 0);
   for (const b of [[dx - W - f, 0, z - d, dx - W, H + f, z + d], [dx + W, 0, z - d, dx + W + f, H + f, z + d], [dx - W - f, H, z - d, dx + W + f, H + f, z + d]]) drawBox(pr, boxM(b), [.3, .31, .33], 0);
 }
+const PBL = mkProg(`#version 300 es
+layout(location=0) in vec2 aP; uniform mat4 uVP; uniform vec3 uC; uniform float uR; out vec2 vQ;
+void main() { vQ = aP; gl_Position = uVP * vec4(uC + vec3(aP.x, 0., aP.y) * uR, 1.); }`, `#version 300 es
+precision highp float; in vec2 vQ; uniform float uA; out vec4 oC;
+void main() { float a = (1. - smoothstep(.15, 1., length(vQ))) * uA; a = floor(a * 4. + .5) / 4.; if (a <= 0.) discard; oC = vec4(vec3(1. - a * .62), 1.); }`);
+const PBLV = (() => { const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); return vao })();
+const ROOM_BLOB = false;
+function roomBlobs() {
+  if (!ROOM_BLOB) return;
+  const L = [];
+  if (ROOM.on && humVis()) { const h = Math.max(0, PL.y || 0); L.push([PL.x, PL.z, .6 + h * .12, .95 / (1 + h * .9)]) }
+  if (DIN.on && DRONE.vao && C3.body) { const e = C3.body.eye, h = Math.max(0, e[1]); L.push([e[0], e[2], .5 + h * .05, .75 / (1 + h * .6)]) }
+  if (!L.length) return;
+  const u = PBL.u; gl.useProgram(PBL.p); gl.uniformMatrix4fv(u.uVP, false, VP);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -2);
+  gl.bindVertexArray(PBLV);
+  for (const [x, z, r, a] of L) { gl.uniform3f(u.uC, x, .01, z); gl.uniform1f(u.uR, r); gl.uniform1f(u.uA, a); gl.drawArrays(gl.TRIANGLES, 0, 6) }
+  gl.bindVertexArray(null); gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(true); gl.disable(gl.BLEND); gl.useProgram(PLIT.p);
+}
 function drawRoomGeo(pr, thru) {
   const u = pr.u; if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); if (u.uTer) gl.uniform1f(u.uTer, 0);
   const col = { floor: [.9, .9, .88], ceil: [.95, .95, .94], wall: [.93, .93, .91], front: thru ? null : [.93, .93, .91], screen: [.46, .47, .49] };
@@ -1533,7 +1553,7 @@ function roomThroughDoor() {
   HOLE = false;
   if (RV.in) return;
   { const e = CAMS.eye, wz = ROOM.D[1] - ORIGIN.z - ROOM.t, dx = ROOM.D[0] - ORIGIN.x; if (e[2] > wz - .02 && !(Math.abs(e[0] - dx) < ROOM.W - .02 && e[2] < wz + .45)) return }
-  const p = PLIT; gl.useProgram(p.p); HOLE = true; doorMask(p); indoor(p, true); drawRoomGeo(p, true); if (DIN.on) drawDrone(p); if (ROOM.on && humVis()) drawHuman(p); indoor(p, false); gl.disable(gl.STENCIL_TEST);
+  const p = PLIT; gl.useProgram(p.p); HOLE = true; doorMask(p); indoor(p, true); drawRoomGeo(p, true); roomBlobs(); gl.useProgram(p.p); if (DIN.on) drawDrone(p); if (ROOM.on && humVis()) drawHuman(p); indoor(p, false); gl.disable(gl.STENCIL_TEST);
 }
 function floorAt(x, z, feet) { const g = gH(x, z); let s = g <= feet + STEP + .001 ? g : feet; for (const o of OB) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && o.y1 <= feet + (o.walk ? WALK_STEP : STEP) && o.y1 > s) s = o.y1; return s }
 function topAt(x, z, from) { const g = gH(x, z); let s = g <= from ? g : -1e9; for (const o of OB) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && o.y1 <= from && o.y1 > s) s = o.y1; return s }
@@ -2570,7 +2590,6 @@ function frame(dt) {
   if (!ROOM.on) drawHuman(PDEP); if (!DIN.on) drawDrone(PDEP);
   gl.bindFramebuffer(gl.FRAMEBUFFER, SHD2.f); gl.clear(gl.DEPTH_BUFFER_BIT);
   { const sv = SUN; SUN = INDIR; LD2 = lightVP(CAM.tx, CAM.tz, 45, SHD2.size).VP; SUN = sv; gl.uniformMatrix4fv(PDEP.u.uVP, false, LD2) }
-  if (ROOM.on) drawHuman(PDEP); if (DIN.on) drawDrone(PDEP);
   gl.disable(gl.POLYGON_OFFSET_FILL);
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, bufW, bufH);
@@ -2581,7 +2600,7 @@ function frame(dt) {
   gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uSunC, SUNC); gl.uniform3fv(u.uAmb, AMB); gl.uniform3fv(u.uF, CAMS.F); gl.uniform4f(u.uFog, (CAMS.fog || [75, 205])[0], (CAMS.fog || [75, 205])[1], CAMS.persp ? 1 : 0, 0); gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY);
   gl.uniform4f(u.uShB, 0, 0, LD_TEX * 1.5, .04 / (LD_F - LD_N)); gl.uniform1f(u.uLv, LV);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t); gl.uniform1i(u.uShD, 0);
-  setHeadlights(p); setDome(u); gl.uniform1f(u.uTg, SIMT % 1000); gl.uniform1f(u.uSeaY, TERR.on ? SEA_Y : -1e6); gl.uniform1i(u.uNz, 2); if (RV.in) { indoor(p, true); drawRoomGeo(p); doorMask(p); drawSky(); gl.useProgram(p.p); indoor(p, false); if (TERR.on) { drawTerrain(p); drawNature(p) } else drawBox(p, GROUND_M(), [1, 1, 1], 2); if (!DIN.on) drawDrone(p); if (!ROOM.on && humVis()) drawHuman(p); gl.disable(gl.STENCIL_TEST) }
+  setHeadlights(p); setDome(u); gl.uniform1f(u.uTg, SIMT % 1000); gl.uniform1f(u.uSeaY, TERR.on ? SEA_Y : -1e6); gl.uniform1i(u.uNz, 2); if (RV.in) { indoor(p, true); drawRoomGeo(p); roomBlobs(); gl.useProgram(p.p); doorMask(p); drawSky(); gl.useProgram(p.p); indoor(p, false); if (TERR.on) { drawTerrain(p); drawNature(p) } else drawBox(p, GROUND_M(), [1, 1, 1], 2); if (!DIN.on) drawDrone(p); if (!ROOM.on && humVis()) drawHuman(p); gl.disable(gl.STENCIL_TEST) }
   else if (TERR.on) { drawTerrain(p); drawNature(p) } else drawBox(p, GROUND_M(), [1, 1, 1], 2);
   // drawDoorFrame(p);
   drawWorld(p);
