@@ -707,6 +707,19 @@ function updBreath(dt) {
   }
 }
 const C1 = { p: 0, fov: 75 * Math.PI / 180, eye: null };
+function fpClip(p, t) {
+  const m = .14, ox = p.x, oz = p.z, oy = t[1], dx = t[0] - ox, dz = t[2] - oz; let k = 1;
+  if (Math.abs(dx) + Math.abs(dz) < 1e-4) return t;
+  for (const o of OB) {
+    if (oy < o.y0 - m || oy > o.y1 + m) continue;
+    let t0 = 0, t1 = 1;
+    for (const [ori, d, lo, hi] of [[ox, dx, o.x0 - m, o.x1 + m], [oz, dz, o.z0 - m, o.z1 + m]]) {
+      if (Math.abs(d) < 1e-9) { if (ori < lo || ori > hi) { t1 = -1; break } continue }
+      let a = (lo - ori) / d, b = (hi - ori) / d; if (a > b) { const x = a; a = b; b = x }
+      if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) break }
+    if (t0 > 0 && t0 <= t1 && t0 < k) k = t0 }
+  return k < 1 ? [ox + dx * k, oy, oz + dz * k] : t
+}
 function camFP(dt) {
   if (DRV.car) {
     const c = DRV.car; CAM.yaw += angD(c.yaw, C1.cyaw ?? c.yaw); C1.cyaw = c.yaw; C1.eye = null;
@@ -723,7 +736,7 @@ function camFP(dt) {
   const p = PL, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
   let hx = 0, hy = p.crouch ? 1.05 : 1.65, hz = .12;
   if (AN.ok) { hx = JA[5 * 3]; hy = JA[5 * 3 + 1] + GIRL.eye[0]; hz = JA[5 * 3 + 2] + GIRL.eye[1] }
-  const tgt = [p.x + c * hx + s * hz, p.ry + hy, p.z - s * hx + c * hz];
+  const tgt = fpClip(p, [p.x + c * hx + s * hz, p.ry + hy, p.z - s * hx + c * hz]);
   if (!C1.eye) C1.eye = tgt.slice();
   const qh = 1 - Math.exp(-dt * 30), qv = 1 - Math.exp(-dt * 12);
   C1.eye[0] += (tgt[0] - C1.eye[0]) * qh; C1.eye[2] += (tgt[2] - C1.eye[2]) * qh; C1.eye[1] += (tgt[1] - C1.eye[1]) * qv;
@@ -1540,7 +1553,8 @@ function roomView() {
   else if (door && q[2] > wz && e[2] <= wz) RV.in = false;
   else if (!inBox) RV.in = false;
   else if (ROOM.on && !RV.in && Math.abs(e[2] - wz) > .6) RV.in = true;
-  if (!ROOM.on && !(Math.abs(PL.x - dx) < ROOM.W && Math.abs(PL.z - wz) < .8)) RV.in = false;
+  if (CAM.mode === 3 && C3.body) RV.in = DIN.on;
+  else if (!ROOM.on && !(Math.abs(PL.x - dx) < ROOM.W && Math.abs(PL.z - wz) < .8)) RV.in = false;
   RV.pe = [e[0], e[1], e[2]];
 }
 let HOLE = false;
