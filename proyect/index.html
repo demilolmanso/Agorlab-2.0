@@ -167,7 +167,7 @@
 <div><h2>MOVIMIENTO</h2><p><b>WASD / flechas</b><span>moverse</span></p><p><b>R</b><span>caminar / correr</span></p><p><b>Espacio · clic der.</b><span>saltar</span></p><p><b>Shift (mantener)</b><span>agacharse</span></p></div>
 <div><h2>VISTA</h2><p><b>Ratón</b><span>mirar (un clic en la pantalla bloquea el ratón)</span></p><p><b>Rueda</b><span>zoom</span></p><p><b>Clic der. (mantener)</b><span>zoom en primera persona</span></p><p><b>V</b><span>dron ↔ tus ojos</span></p><p><b>Q / Z</b><span>girar</span></p></div>
 <div><h2>DRON</h2><p><b>E</b><span>acariciar (mirándolo de cerca)</span></p><p><b>T</b><span>silbar</span></p><p><b>G</b><span>que se quede o te siga</span></p><p><b>C (vista del dron)</b><span>sacar una foto</span></p></div>
-<div><h2>CELULAR</h2><p><b>C</b><span>sacar / guardar el celular</span></p><p><b>Cámara</b><span>Espacio o clic: foto · F: selfie · X: filtro · G: grilla · Q/E: inclinar · Z: enderezar · C: salir</span></p></div><div><h2>FOTOS IMPRESAS Y CINTAS</h2><p><b>Galería</b><span>Imprimir: el dron imprime la foto</span></p><p><b>E</b><span>agarrar · pegar · dejar o soltar lo que tenés en la mano</span></p><p><b>N</b><span>escribirle un nombre a la cinta que tenés en la mano</span></p><p><b>E (reproductor)</b><span>poner o sacar una cinta en el reproductor del cuarto</span></p><p><b>Alt (mantener)</b><span>inspeccionar lo que tenés en la mano · el ratón lo gira</span></p></div><div><h2>CÁMARA DE VIDEO</h2><p><b>F</b><span>levantar / bajar la cámara</span></p><p><b>Clic</b><span>grabar / cortar (al cortar sale la cinta)</span></p><p><b>Clic der. (mantener)</b><span>mirar por el visor</span></p><p><b>Rueda o + / −</b><span>zoom</span></p><p><b>E</b><span>clavarla en el trípode / sacarla del trípode</span></p><p><b>Trípode</b><span>mirándolo: clic graba · clic der. mira por el visor y el ratón mueve el cabezal</span></p></div>
+<div><h2>CELULAR</h2><p><b>C</b><span>sacar / guardar el celular</span></p><p><b>Cámara</b><span>Espacio o clic: foto · F: selfie · X: filtro · G: grilla · Q/E: inclinar · Z: enderezar · C: salir</span></p></div><div><h2>FOTOS IMPRESAS Y CINTAS</h2><p><b>Galería</b><span>Imprimir: el dron imprime la foto</span></p><p><b>E</b><span>agarrar · pegar · dejar o soltar lo que tenés en la mano</span></p><p><b>N</b><span>escribirle un nombre a la cinta que tenés en la mano</span></p><p><b>E (PC)</b><span>mirando la PC: meter la cinta que tenés en la mano o sacar la que está puesta</span></p><p><b>Clic (monitor)</b><span>el monitor es táctil: play/pausa, reiniciar, barra de tiempo, expulsar y descargar el video (.webm)</span></p><p><b>E (tacho)</b><span>mirando el tacho con una foto o cinta en la mano: la tira y se borra para siempre</span></p><p><b>Alt (mantener)</b><span>inspeccionar lo que tenés en la mano · el ratón lo gira</span></p></div><div><h2>CÁMARA DE VIDEO</h2><p><b>F</b><span>levantar / bajar la cámara</span></p><p><b>Clic</b><span>grabar / cortar (al cortar sale la cinta)</span></p><p><b>Clic der. (mantener)</b><span>mirar por el visor</span></p><p><b>Rueda o + / −</b><span>zoom</span></p><p><b>E</b><span>clavarla en el trípode / sacarla del trípode</span></p><p><b>Trípode</b><span>mirándolo: clic graba · clic der. mira por el visor y el ratón mueve el cabezal</span></p></div>
 <div><h2>OTROS</h2><p><b>M</b><span>sonido</span></p><p><b>Esc</b><span>pausa</span></p></div></div>
 <div class="cred">Un juego de Demián Cepeda</div><button id="pause_go">Continuar</button></div></div>
 <div id="hint">Esc: pausa y controles</div>
@@ -1260,14 +1260,16 @@ function drawTerrain(pr, shadow) {
   gl.vertexAttrib3f(1, 0, 1, 0); gl.vertexAttrib3f(3, 1, 1, 1);
   gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); gl.uniform1f(u.uTer, 0); gl.bindVertexArray(null)
 }
-const ROOM = { on: false, D: [3, 11], W: 1, H: 2.8, x0: -20, x1: 20, z1: 40, h: 12, t: .1, ob: [] };
+const ROOM = { on: false, D: [3, 11], W: 1, H: 2.8, x0: -3.6, x1: 3.6, z1: 6.6, h: 3.4, t: .1, ob: [] };
+const setupT = () => [ROOM.D[0], ROOM.D[1] + ROOM.z1 - .72];
+const tachoB = () => { const dx = ROOM.D[0], dz = ROOM.D[1]; return [dx + ROOM.x1 - .85, 0, dz + .7, dx + ROOM.x1 - .3, .62, dz + 1.25, 'tacho'] };
 function roomBoxes() {
   const R = ROOM, [dx, dz] = R.D, X0 = dx + R.x0, X1 = dx + R.x1, Z0 = dz - R.t, Z1 = dz + R.z1, T = .3, out = [];
   out.push([X0 - T, -T, Z0 - T, X1 + T, 0, Z1 + T, 'floor'], [X0 - T, R.h, Z0 - T, X1 + T, R.h + T, Z1 + T, 'ceil']);
   out.push([X0 - T, 0, Z0, X0, R.h, Z1, 'wall'], [X1, 0, Z0, X1 + T, R.h, Z1, 'wall'], [X0 - T, 0, Z1, X1 + T, R.h, Z1 + T, 'wall']);
   out.push([X0 - T, 0, Z0 - T, dx - R.W, R.h, Z0, 'front'], [dx + R.W, 0, Z0 - T, X1 + T, R.h, Z0, 'front'], [dx - R.W, R.H, Z0 - T, dx + R.W, R.h, Z0, 'front']);
-  out.push([dx - 12, 1.6, Z1 - .08, dx + 12, 11, Z1, 'screen']);
-  { const zT = dz + 33; out.push([dx - .4, 0, zT - .28, dx + .4, .55, zT + .28, 'mesa'], [dx - .22, .55, zT - .15, dx + .22, .64, zT + .15, 'vcr']) }
+  { const [tx, tz] = setupT(); out.push([tx - 1.32, 0, tz - .7, tx + 1.32, .997, tz + .7, 'mesa'], [tx - 1.209, .997, tz - .483, tx - .754, 2.043, tz + .483, 'vcr']) }
+  out.push(tachoB());
   return out
 }
 const INDIR = (() => { const v = [.3, 1, .4], l = Math.hypot(...v); return v.map(x => x / l) })(), INSUNC = [1, .98, .94].map(v => v * .9 / Math.PI * EXPO), INAMB = [.95, .96, 1].map(v => v * 1.5 / Math.PI * EXPO), INFOG = [.93, .93, .92];
@@ -1295,8 +1297,9 @@ function drawDoorFrame(pr) {
 }
 function drawRoomGeo(pr, thru) {
   const u = pr.u; if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); if (u.uTer) gl.uniform1f(u.uTer, 0);
-  const col = { mesa: [.5, .47, .43], vcr: [.1, .1, .11], floor: [.9, .9, .88], ceil: [.95, .95, .94], wall: [.93, .93, .91], front: thru ? null : [.93, .93, .91], screen: [.025, .025, .03] };
+  const col = { floor: [.9, .9, .88], ceil: [.95, .95, .94], wall: [.93, .93, .91], front: thru ? null : [.93, .93, .91] };
   for (const b of roomBoxes()) if (col[b[6]]) drawBox(pr, boxM(b), col[b[6]], 0);
+  setupDraw(pr); tachoDraw(pr);
 }
 function doorMask(pr) {
   gl.enable(gl.STENCIL_TEST); gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT);
@@ -2489,7 +2492,7 @@ function prnTexFrom(src, map, key) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.activeTexture(gl.TEXTURE0); map.set(key, t) }; im.src = src; map.set(key, null) }
 async function prnThumb(blob, w) { const bm = await createImageBitmap(blob), c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * bm.height / bm.width);
   const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(bm, 0, 0, c.width, c.height); return { url: c.toDataURL('image/jpeg', .82), w: bm.width, h: bm.height } }
-function prnSave() { try { localStorage.setItem('proyect_impresiones', JSON.stringify(PRN.list.filter(p => p.st !== 'held' && p.st !== 'eject').map(p => p.st === 'vcr' ? Object.assign(vcrOut(), { id: p.id, kind: 'tape', take: p.take, label: p.label, dur: p.dur, born: p.born }) : ({ id: p.id, kind: p.kind, take: p.take, label: p.label, dur: p.dur, img: p.img, w: p.w, h: p.h, capa: p.capa, P: p.P, n: p.n, up: p.up, born: p.born, st: p.st === 'fall' ? 'ground' : p.st })))) } catch (e) { } }
+function prnSave() { try { localStorage.setItem('proyect_impresiones', JSON.stringify(PRN.list.filter(p => p.st !== 'held' && p.st !== 'eject').map(p => p.st === 'vcr' ? Object.assign(vcrOut(), { id: p.id, kind: 'tape', take: p.take, label: p.label, dur: p.dur, born: p.born }) : ({ id: p.id, src: p.src, kind: p.kind, take: p.take, label: p.label, dur: p.dur, img: p.img, w: p.w, h: p.h, capa: p.capa, P: p.P, n: p.n, up: p.up, born: p.born, st: p.st === 'fall' ? 'ground' : p.st })))) } catch (e) { } }
 function prnLoad() { try { const L = JSON.parse(localStorage.getItem('proyect_impresiones') || '[]'); for (const p of L) if (p && p.P && (p.img || p.kind === 'tape')) PRN.list.push(p) } catch (e) { } }
 prnLoad();
 function prnMsg(t) { const q = $('gal_msg'); if (q) { q.textContent = t; q.hidden = !t } }
@@ -2498,7 +2501,7 @@ async function prnStart() {
   if (!C3.body || DIN.on !== ROOM.on) { prnMsg('El dron tiene que estar con vos para imprimir.'); return }
   prnMsg('');
   let th; try { th = await prnThumb(r.blob, 176) } catch (e) { prnMsg('No se pudo preparar la foto.'); return }
-  const p = { id: 'i' + Date.now().toString(36), img: th.url, w: th.w, h: th.h, capa: DIN.on ? 2 : 1, P: [0, 0, 0], n: [0, 0, 1], up: [0, 1, 0], born: 0, st: 'eject' };
+  const p = { id: 'i' + Date.now().toString(36), src: r.id, img: th.url, w: th.w, h: th.h, capa: DIN.on ? 2 : 1, P: [0, 0, 0], n: [0, 0, 1], up: [0, 1, 0], born: 0, st: 'eject' };
   PRN.job = { p, st: CAM.mode === 1 ? 'come' : 'eject', t: 0 }; if ($('gal_view')) $('gal_view').hidden = true; phHide();
   if (CAM.mode === 1) { DL.st = 'print'; DL.t = 0; dlChirp('hi') } else prnWhirr()
 }
@@ -2549,20 +2552,101 @@ function prnHeld() {
     p.P = v3.add(v3.mul(p.P, 1 - k), v3.mul([Pi[0] + ORIGIN.x, Pi[1], Pi[2] + ORIGIN.z], k)); p.n = norm(v3.add(v3.mul(p.n, 1 - k), v3.mul(o.n, k))); p.up = norm(v3.add(v3.mul(p.up, 1 - k), v3.mul(o.up, k))) }
   if (p.kind === 'tape') { gl.clear(gl.DEPTH_BUFFER_BIT); p.P = v3.add(p.P, v3.mul(p.n, -.01)); tapeDraw([p], prnCapa()); gl.useProgram(PLIT.p); indoor(PLIT, false); return }
   gl.disable(gl.DEPTH_TEST); const u = prnUse(prnCapa()); prnOne(u, p); gl.bindVertexArray(null); gl.enable(gl.DEPTH_TEST) }
-function prnRoom() {
-  prnDraw(2); vcrDraw(); const V = PRN.vcr; if (!V.take || !VR.on) return;
-  const dx = ROOM.D[0] - ORIGIN.x, Z1 = ROOM.D[1] + ROOM.z1 - ORIGIN.z - .09, u = PPRN.u; gl.useProgram(PPRN.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1f(u.uEm, 1); gl.uniform1i(u.uTx, 5);
-  gl.uniform4f(u.uIn, 0, 0, 1, 1); gl.uniform1f(u.uDev, 1); gl.bindVertexArray(PRNV); gl.disable(gl.CULL_FACE); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, VR.tex); gl.activeTexture(gl.TEXTURE0);
-  gl.uniform1f(u.uHasTx, 1); gl.uniform1f(u.uA, 1); gl.uniformMatrix4fv(u.uM, false, new Float32Array([-16, 0, 0, 0, 0, -9, 0, 0, 0, 0, -1, 0, dx, 6.3, Z1, 1])); gl.drawArrays(gl.TRIANGLES, 0, 6);
-  gl.uniform1f(u.uEm, 0); gl.bindVertexArray(null) }
+function prnRoom() { prnDraw(2); vcrDraw(); monDraw() }
 const vcrBox = () => roomBoxes().find(b => b[6] === 'vcr');
 function vcrOut() { const b = vcrBox(), x = (b[0] + b[3]) / 2; return { capa: 2, P: [x - .5 + Math.random() * .2, .004, b[2] - .55], n: [0, 1, 0], up: [0, 0, 1], st: 'ground' } }
-function vcrHit() { const b = vcrBox(), E = prnW(), F = CAMS.F, m = .06; let t0 = 0, t1 = 3;
+function rayBox(b, m) { const E = prnW(), F = CAMS.F; let t0 = 0, t1 = 3;
   for (let a = 0; a < 3; a++) { const lo = b[a] - m, hi = b[a + 3] + m; if (Math.abs(F[a]) < 1e-9) { if (E[a] < lo || E[a] > hi) return false; continue } let ta = (lo - E[a]) / F[a], tb = (hi - E[a]) / F[a]; if (ta > tb) { const x = ta; ta = tb; tb = x } t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) return false }
   return true }
+const vcrHit = () => rayBox(vcrBox(), .06), tachoHit = () => rayBox(tachoB(), .05);
 function vcrDraw() { const b = vcrBox(), pr = PLIT, u = pr.u; gl.useProgram(pr.p); if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); gl.uniform1f(u.uSkin, 0); if (u.uTer) gl.uniform1f(u.uTer, 0);
-  const x = (b[0] + b[3]) / 2, y = b[1], z = b[2]; drawBox(pr, boxM([x - .11, y + .035, z - .004, x + .11, y + .052, z + .002]), [.02, .02, .022], 0);
-  const on = !!PRN.vcr.take; if (u.uEm) gl.uniform1f(u.uEm, on ? 1 : 0); drawBox(pr, boxM([x + .15, y + .055, z - .004, x + .17, y + .065, z + .002]), on ? [.2, 1, .35] : [.06, .12, .07], 0); if (u.uEm) gl.uniform1f(u.uEm, 0) }
+  const x = (b[0] + b[3]) / 2, y = b[1], z = b[2]; drawBox(pr, boxM([x - .13, y + .56, z - .006, x + .13, y + .585, z + .002]), [.01, .01, .012], 0);
+  const on = !!PRN.vcr.tape; if (u.uEm) gl.uniform1f(u.uEm, on ? 1 : 0); drawBox(pr, boxM([x + .15, y + .64, z - .006, x + .18, y + .67, z + .002]), on ? [.2, 1, .35] : [.06, .12, .07], 0); if (u.uEm) gl.uniform1f(u.uEm, 0) }
+// SETUP GAMER: escritorio + monitor + PC. El monitor es una pantalla táctil: se apunta con la mira y se hace clic. La PC lee las cintas (E para meterlas).
+const SETUP = { ok: false };
+fetch('models/setup.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(j => {
+  const dec = (b, T) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new T(u.buffer) };
+  const P16 = dec(j.P, Int16Array), N8 = dec(j.N, Int8Array), P = new Float32Array(P16.length), N = new Float32Array(N8.length);
+  for (let i = 0; i < P.length; i++) P[i] = P16[i] * j.scale; for (let i = 0; i < N.length; i++) N[i] = N8[i] / 127;
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const bf = (d, loc, k) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, k, gl.FLOAT, false, 0, 0) };
+  bf(P, 0, 3); bf(N, 1, 3); bf(new Float32Array(P.length / 3 * 2), 4, 2);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, dec(j.I, Uint16Array), gl.STATIC_DRAW); gl.bindVertexArray(null);
+  Object.assign(SETUP, { vao, g: j.g, ok: true })
+}).catch(e => console.warn('setup no cargado', e));
+function setupDraw(pr) {
+  if (!SETUP.ok) return; const u = pr.u, [tx, tz] = setupT(); gl.uniform1f(u.uSkin, 0); if (u.uTer) gl.uniform1f(u.uTer, 0); if (u.uGrid) gl.uniform1f(u.uGrid, 0); gl.disable(gl.CULL_FACE);
+  gl.uniformMatrix4fv(u.uM, false, mT(tx - ORIGIN.x, 0, tz - ORIGIN.z)); if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); if (u.uEm) gl.uniform1f(u.uEm, 0);
+  gl.bindVertexArray(SETUP.vao); gl.vertexAttrib3f(3, 1, 1, 1);
+  for (const [, st, ct, c] of SETUP.g) { if (u.uCol) gl.uniform3fv(u.uCol, c); gl.drawElements(gl.TRIANGLES, ct, gl.UNSIGNED_SHORT, st * 2) }
+  gl.bindVertexArray(null) }
+function tachoDraw(pr) { const b = tachoB();
+  drawBox(pr, boxM(b), [.2, .24, .27], 0); drawBox(pr, boxM([b[0] - .025, b[4] - .035, b[2] - .025, b[3] + .025, b[4] + .02, b[5] + .025]), [.32, .35, .38], 0);
+  drawBox(pr, boxM([b[0] + .04, b[4] + .012, b[2] + .04, b[3] - .04, b[4] + .03, b[5] - .04]), [.03, .03, .04], 0) }
+const MON = { tex: null, cv: null, sig: '', aim: null, btn: null, sk: 0, W: 512, H: 288 };
+const MON_R = () => { const [tx, tz] = setupT(); return { x0: tx - .1156, x1: tx + .9619, y0: 1.376, y1: 2.0, z: tz + .0046 } };
+const MON_BTN = [['pp', 24, 251, 36, 34], ['rw', 64, 251, 36, 34], ['sk', 106, 251, 200, 34], ['ej', 410, 251, 36, 34], ['dl', 450, 251, 36, 34]];
+const monHit = (x, y) => { for (const [id, bx, by, bw, bh] of MON_BTN) if (x >= bx && x < bx + bw && y >= by && y < by + bh) { if (id === 'sk') MON.sk = clamp((x - 114) / 184, 0, 1); return id } return null };
+const fmtT = t => { t = Math.max(0, Math.floor(t)); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') };
+function monStep() {
+  MON.aim = null; MON.btn = null;
+  if (!(ROOM.on && CAM.mode === 1 && PH.tgt < .5 && !CAMA.on && !VC.up)) return;
+  const E = prnW(), F = CAMS.F, r = MON_R(); if (F[2] < 1e-4) return; const t = (r.z - E[2]) / F[2]; if (t <= 0 || t > 4) return;
+  const x = E[0] + F[0] * t, y = E[1] + F[1] * t; if (x <= r.x0 || x >= r.x1 || y <= r.y0 || y >= r.y1) return;
+  MON.aim = { u: (r.x1 - x) / (r.x1 - r.x0), v: (r.y1 - y) / (r.y1 - r.y0) };
+  if (PRN.vcr.take && !EXP.on) MON.btn = monHit(MON.aim.u * MON.W, MON.aim.v * MON.H) }
+function monClick() {
+  const V = PRN.vcr, b = MON.btn; if (!b || !V.take) return;
+  if (b === 'pp') V.pause = !V.pause; else if (b === 'rw') { V.t = 0; V.pause = false } else if (b === 'sk') { V.t = MON.sk * V.take.dur } else if (b === 'ej') vcrEject(); else if (b === 'dl') vcExport();
+  if (AUDIO_CTX && SND.ok && SND.on) sNoise(AUDIO_CTX.currentTime, .03, 'highpass', 3000, 2500, 1, .04, 0, .002) }
+document.addEventListener('mousedown', e => { if (e.button !== 0 || !MON.aim || !LOCK()) return; e.preventDefault(); e.stopImmediatePropagation(); monClick() }, true);
+function monCanvas() {
+  const V = PRN.vcr, hov = MON.btn || '', mode = EXP.on ? 'x' + Math.floor(EXP.pct * 100) : V.take ? 'p' + Math.floor(V.t * 2) + (V.pause ? 'P' : '') + Math.floor((MON.btn === 'sk' ? MON.sk : 0) * 20) : V.tape ? 'c' : 'i' + PRN.list.filter(p => p.kind === 'tape' && p.st !== 'vcr').length;
+  const sig = mode + '|' + hov; if (sig === MON.sig && MON.tex) return; MON.sig = sig;
+  const c = MON.cv || (MON.cv = document.createElement('canvas')); c.width = MON.W; c.height = MON.H; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  g.fillStyle = '#05070b'; g.fillRect(0, 0, 512, 288); const F = n => Math.round(n * 1.6) + "px 'Pix', monospace"; g.textBaseline = 'middle';
+  const center = (t, y, f, col) => { g.font = F(f); g.fillStyle = col; g.textAlign = 'center'; g.fillText(t, 256, y) };
+  if (EXP.on) { center('EXPORTANDO VIDEO', 112, 18, '#f4f5f1'); center('Se descarga cuando termina. Dejalo correr.', 146, 11, '#8a93a0'); g.fillStyle = '#1b2230'; g.fillRect(96, 176, 320, 10); g.fillStyle = '#ff9a3c'; g.fillRect(96, 176, 320 * EXP.pct, 10) }
+  else if (V.take) {
+    g.fillStyle = '#000'; g.fillRect(40, 0, 432, 243); g.fillStyle = '#10151d'; g.fillRect(0, 246, 512, 42);
+    const btn = (id, bx, by, bw, bh, ic) => { g.fillStyle = hov === id ? '#2c3a52' : '#1b2332'; g.fillRect(bx, by, bw, bh); g.fillStyle = '#f4f5f1'; ic(bx + bw / 2, by + bh / 2) };
+    btn('pp', 24, 251, 36, 34, (x, y) => { if (V.pause) { g.beginPath(); g.moveTo(x - 5, y - 8); g.lineTo(x + 7, y); g.lineTo(x - 5, y + 8); g.fill() } else { g.fillRect(x - 7, y - 8, 5, 16); g.fillRect(x + 2, y - 8, 5, 16) } });
+    btn('rw', 64, 251, 36, 34, (x, y) => { g.fillRect(x - 8, y - 8, 3, 16); g.beginPath(); g.moveTo(x + 8, y - 8); g.lineTo(x - 4, y); g.lineTo(x + 8, y + 8); g.fill() });
+    btn('ej', 410, 251, 36, 34, (x, y) => { g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 9, y + 2); g.lineTo(x - 9, y + 2); g.fill(); g.fillRect(x - 9, y + 6, 18, 3) });
+    btn('dl', 450, 251, 36, 34, (x, y) => { g.fillRect(x - 3, y - 9, 6, 9); g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x + 9, y); g.lineTo(x, y + 9); g.fill(); g.fillRect(x - 9, y + 10, 18, 2) });
+    const fr = clamp(V.t / V.take.dur, 0, 1); g.fillStyle = hov === 'sk' ? '#2c3a52' : '#1b2332'; g.fillRect(106, 251, 200, 34); g.fillStyle = '#3a4660'; g.fillRect(114, 266, 184, 4); g.fillStyle = '#ff9a3c'; g.fillRect(114, 266, 184 * fr, 4); g.fillStyle = '#f4f5f1'; g.fillRect(112 + 184 * fr, 262, 5, 12);
+    g.font = F(8); g.fillStyle = '#c9ced6'; g.textAlign = 'left'; g.fillText(fmtT(V.t) + ' / ' + fmtT(V.take.dur), 312, 268); g.textAlign = 'right'; g.fillStyle = '#6f7886'; g.fillText((V.tape && V.tape.label) || '', 402, 268) }
+  else if (V.tape) center('LEYENDO CINTA…', 144, 16, '#f4f5f1');
+  else { const n = PRN.list.filter(p => p.kind === 'tape' && p.st !== 'vcr').length; g.fillStyle = '#ff9a3c'; g.fillRect(24, 24, 14, 14); g.font = F(13); g.fillStyle = '#f4f5f1'; g.textAlign = 'left'; g.fillText('PDE', 46, 31);
+    center('SIN CINTA', 116, 24, '#f4f5f1'); center('Agarrá una cinta y metela en la PC (E).', 156, 12, '#8a93a0'); center(n ? n + (n > 1 ? ' cintas en el cuarto' : ' cinta en el cuarto') : 'Sacá la cámara con F para grabar.', 184, 11, '#566070') }
+  if (!MON.tex) MON.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, MON.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.activeTexture(gl.TEXTURE0) }
+function monDraw() {
+  const r = MON_R(), W = r.x1 - r.x0, H = r.y1 - r.y0, cx = (r.x0 + r.x1) / 2 - ORIGIN.x, cy = (r.y0 + r.y1) / 2, z = r.z - ORIGIN.z - .003; monCanvas();
+  const u = PPRN.u; gl.useProgram(PPRN.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1f(u.uEm, 1); gl.uniform1i(u.uTx, 5); gl.uniform4f(u.uIn, 0, 0, 1, 1); gl.uniform1f(u.uDev, 1); gl.bindVertexArray(PRNV); gl.disable(gl.CULL_FACE);
+  gl.uniform1f(u.uHasTx, 1); gl.uniform1f(u.uA, 1); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, MON.tex); gl.activeTexture(gl.TEXTURE0);
+  gl.uniformMatrix4fv(u.uM, false, new Float32Array([-W, 0, 0, 0, 0, MON_FLIP * H, 0, 0, 0, 0, -1, 0, cx, cy, z, 1])); gl.drawArrays(gl.TRIANGLES, 0, 6);
+  if (PRN.vcr.take && VR.on && !EXP.on) { const k = .84375; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, VR.tex); gl.activeTexture(gl.TEXTURE0);
+    gl.uniformMatrix4fv(u.uM, false, new Float32Array([-W * k, 0, 0, 0, 0, -H * k, 0, 0, 0, 0, -1, 0, cx, r.y1 - .421875 * H, z - .002, 1])); gl.drawArrays(gl.TRIANGLES, 0, 6) }
+  gl.uniform1f(u.uEm, 0); gl.bindVertexArray(null) }
+let MON_FLIP = 1;
+// Exportar una cinta como video (.webm): se vuelve a reproducir la toma en tiempo real y se graba.
+const EXP = { on: false, take: null, t: 0, rec: null, cv: null, g: null, tmp: null, buf: null, pct: 0, stop: false };
+function vcExport() {
+  const V = PRN.vcr; if (!V.take || EXP.on) return; if (typeof MediaRecorder === 'undefined') return;
+  const mt = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)); if (!mt) return;
+  const cv = document.createElement('canvas'); cv.width = 960; cv.height = 540; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#000'; g.fillRect(0, 0, 960, 540);
+  const rec = new MediaRecorder(cv.captureStream(15), { mimeType: mt, videoBitsPerSecond: 2500000 }), chunks = [], name = ((V.tape && V.tape.label) || 'toma').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/ +/g, '_') || 'toma';
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data) };
+  rec.onstop = () => { EXP.on = false; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' })); a.download = 'Proyecto_Doble_Exposicion_' + name + '.webm'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000) };
+  const tmp = document.createElement('canvas'); tmp.width = VR.w; tmp.height = VR.h;
+  Object.assign(EXP, { on: true, take: V.take, t: 0, rec, cv, g, tmp, buf: new Uint8Array(VR.w * VR.h * 4), pct: 0, stop: false }); rec.start(250) }
+function vrExpStep() {
+  const E = EXP; if (E.stop) return; E.t += lastDt || 1 / 60; const t = Math.min(E.t, E.take.dur); vrRender(E.take, t); E.pct = t / E.take.dur;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, VR.fbo); gl.readPixels(0, 0, VR.w, VR.h, gl.RGBA, gl.UNSIGNED_BYTE, E.buf); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const id = E.tmp.getContext('2d').createImageData(VR.w, VR.h), row = VR.w * 4; for (let y = 0; y < VR.h; y++) id.data.set(E.buf.subarray((VR.h - 1 - y) * row, (VR.h - y) * row), y * row);
+  E.tmp.getContext('2d').putImageData(id, 0, 0); E.g.drawImage(E.tmp, 0, 0, 960, 540);
+  if (E.t >= E.take.dur + .3) { E.stop = true; E.rec.stop() } }
 async function vcGet(id) { const db = await vcDb(); return new Promise((res, rej) => { const q = db.transaction('t', 'readonly').objectStore('t').get(id); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error) }) }
 function vcrSnd(a, b) { if (AUDIO_CTX && SND.ok && SND.on) { const t = AUDIO_CTX.currentTime; sNoise(t, .08, 'bandpass', a, b, 2, .09, 0, .002); sNoise(t + .12, .05, 'bandpass', a * .7, b * .7, 2, .06, 0, .002) } }
 function vcrInsert(p) { if (PRN.vcr.tape && PRN.vcr.tape !== p) vcrEject(); PRN.held = null; p.st = 'vcr'; PRN.vcr = { tape: p, take: null, t: 0 }; vcrSnd(600, 400); prnSave();
@@ -2570,7 +2654,7 @@ function vcrInsert(p) { if (PRN.vcr.tape && PRN.vcr.tape !== p) vcrEject(); PRN.
 function vcrEject() { const p = PRN.vcr.tape; if (!p) return; PRN.vcr = { tape: null, take: null, t: 0 }; const b = vcrBox(), x = (b[0] + b[3]) / 2;
   Object.assign(p, { st: 'fall', capa: 2, P: [x, b[1] + .05, b[2] - .05], v: [(Math.random() - .5) * .3, .6, -1.3], n: [0, 0, -1], up: [0, 1, 0], ph: 0 }); vcrSnd(900, 700); prnSave() }
 function prnScreenStep(dt) {
-  const V = PRN.vcr; if (V.take) { V.t += dt; if (V.t > V.take.dur + .6) vcrEject() }
+  const V = PRN.vcr; if (V.take) { if (!V.pause && !EXP.on) V.t += dt; if (V.t > V.take.dur + .6) vcrEject() }
   if (!PRN.mig && !PRN.migBusy && (ROOM.on || RV.in || HOLE)) { PRN.migBusy = true;
     vcAll().then(T => { const have = new Set(PRN.list.filter(p => p.kind === 'tape').map(p => p.take)), b = vcrBox(), x = (b[0] + b[3]) / 2; let k = 0;
       T.filter(t => t.v === 2 && t.n > 2 && !have.has(t.id)).sort((a, b2) => a.at - b2.at).forEach((t, i) => { PRN.list.push({ id: 'c' + t.id, kind: 'tape', take: t.id, label: 'TOMA ' + (i + 1), dur: t.dur, born: Date.now(), capa: 2, P: [x - .55 + (k % 5) * .26, .004, b[2] - .75 - Math.floor(k / 5) * .2], n: [0, 1, 0], up: [0, 0, 1], st: 'ground' }); k++ });
@@ -2614,6 +2698,8 @@ function prnStep(dt) {
         if (Math.abs(q[0] * R[0] + q[1] * R[1] + q[2] * R[2]) < s.W / 2 + .04 && Math.abs(q[0] * p.up[0] + q[1] * p.up[1] + q[2] * p.up[2]) < s.H / 2 + .04) { bt = t; PRN.aim = p } }
       if (PRN.aim) hint = PRN.aim.kind === 'tape' ? 'E para agarrar la cinta' : 'E para agarrar la foto' } }
   PRN.vcrAim = false; if (ROOM.on && CAM.mode === 1 && PH.tgt < .5 && !CAMA.on && !VC.up && ((PRN.held && PRN.held.kind === 'tape') || (!PRN.held && !PRN.aim && PRN.vcr.tape)) && vcrHit()) { PRN.vcrAim = true; hint = PRN.held ? 'E para poner la cinta' : 'E para sacar la cinta' }
+  PRN.binAim = false; if (ROOM.on && CAM.mode === 1 && PH.tgt < .5 && !CAMA.on && !VC.up && PRN.held && tachoHit()) { PRN.binAim = true; const h = PRN.held; hint = h.kind === 'tape' ? 'E para tirar la cinta a la basura (se borra para siempre)' : h.src ? 'E para tirar la foto a la basura (se borra para siempre, también de la galería)' : 'E para tirar la foto a la basura (se borra para siempre)' }
+  monStep();
   if (hint !== PRN.hint) { PRN.hint = hint; const q = $('prpr'); if (q) { q.textContent = hint; q.hidden = !hint } }
  }
 function tnOpen() {
@@ -2625,7 +2711,15 @@ function tnOpen() {
     if (!MOBILE) reqLock() };
   inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); done(true) } else if (e.key === 'Escape') { e.preventDefault(); done(false) } };
   inp.onblur = () => setTimeout(() => done(true), 0) }
+async function vcDel(id) { const db = await vcDb(); return new Promise((res, rej) => { const q = db.transaction('t', 'readwrite').objectStore('t').delete(id); q.onsuccess = () => res(); q.onerror = () => rej(q.error) }) }
+function binThrow() {
+  const p = PRN.held; if (!p) return; PRN.held = null; const i = PRN.list.indexOf(p); if (i >= 0) PRN.list.splice(i, 1);
+  const t = PRN.tex.get(p.id); if (t) { gl.deleteTexture(t); PRN.tex.delete(p.id) }
+  if (p.kind === 'tape') vcDel(p.take).catch(() => { }); else if (p.src) galOp('del', p.src).then(() => { GAL.cur = null; try { galRender() } catch (e) { } }).catch(() => { });
+  if (AUDIO_CTX && SND.ok && SND.on) { const t0 = AUDIO_CTX.currentTime; sNoise(t0, .12, 'bandpass', 500, 300, 1.5, .1, 0, .004); sNoise(t0 + .09, .08, 'lowpass', 400, 300, 1, .07, 0, .004) }
+  prnSave() }
 function prnKey() {
+  if (PRN.binAim && PRN.held) { binThrow(); return true }
   if (PRN.vcrAim) { if (PRN.held && PRN.held.kind === 'tape') vcrInsert(PRN.held); else vcrEject(); return true }
   if (PRN.held) { const p = PRN.held, h = PRN.tgt, cp = prnCapa();
     if (h) { const n = h.n, wall = Math.abs(n[1]) < .7, F = CAMS.F; let up = wall ? [0, 1, 0] : norm([F[0] - n[0] * (F[0] * n[0] + F[1] * n[1] + F[2] * n[2]), 0, F[2] - n[2] * (F[0] * n[0] + F[1] * n[1] + F[2] * n[2])]);
@@ -2821,7 +2915,7 @@ function vcVfCam() {
   VP = mmul(perspM(ty, asp, .06, 215), viewM(P, R, L.U, L.F)); Object.assign(CAMS, { eye: P, F: L.F, R, U: L.U, tan: [ty * asp, ty], persp: true });
   const q = $('vcvf'); if (q) { q.hidden = false; const t = VC.rec ? Math.floor(VC.rec.t) : 0, s = VC.rec ? 'REC ' + String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') : 'STBY', z = '×' + (50 / VC.fov).toFixed(1);
     if (q.dataset.s !== s + z) { q.dataset.s = s + z; q.querySelector('b').textContent = s; q.querySelector('i').textContent = z; q.classList.toggle('rec', !!VC.rec) } } }
-function vrStep() { VR.on = false; const V = PRN.vcr; if (!V.take) return; if (!((ROOM.on && RV.in) || HOLE)) return; vrRender(V.take, Math.min(V.t, V.take.dur)) }
+function vrStep() { VR.on = false; if (EXP.on) { vrExpStep(); return } const V = PRN.vcr; if (!V.take) return; if (!((ROOM.on && RV.in) || HOLE)) return; vrRender(V.take, Math.min(V.t, V.take.dur)) }
 
 
 let last = 0, lastDt = 1 / 60, NEXTF = 0;
