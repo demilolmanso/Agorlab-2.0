@@ -1939,7 +1939,7 @@ const GRASS_VS = () => `#version 300 es
 precision highp float; precision highp sampler2D;
 layout(location=0) in vec2 aV;
 layout(location=1) in vec4 aI;
-uniform mat4 uVP; uniform vec2 uO; uniform float uT, uTile, uWide, uWet, uTrS; uniform vec3 uPl; uniform vec2 uWind; uniform vec4 uShk; uniform sampler2D uTr; uniform vec4 uPr[8]; uniform vec3 uRc; uniform vec2 uPv; uniform float uLodQ, uFar, uHeli; uniform sampler2D uHT; uniform float uTer; uniform float uLod, uPx; uniform vec3 uEyeP; uniform vec4 uDr;
+uniform mat4 uVP; uniform vec2 uO; uniform float uT, uTile, uWide, uWet, uTrS; uniform vec3 uPl; uniform vec2 uWind; uniform vec4 uShk; uniform sampler2D uTr; uniform vec4 uPr[8]; uniform vec3 uRc; uniform vec2 uPv; uniform float uLodQ, uFar, uHeli; uniform sampler2D uHT; uniform float uTer; uniform float uLod, uPx; uniform vec3 uEyeL, uEyeP; uniform vec4 uDr;
 out float vH; out vec3 vW; out vec3 vC; out vec3 vN; out float vF; out vec3 vB;
 float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 uniform sampler2D uNz; float vn(vec2 p){ return textureLod(uNz, p / 64., 0.).r; }
@@ -1960,7 +1960,7 @@ void main(){
 
   float idf = (float(gl_InstanceID) + .5) / ${GR.N}.;
 
-  float dE = length(bp - uEyeP.xz), lodB = uHeli > .5 ? uFar : pow(clamp(10. / max(dE, .001), .07, 1.), 1.8) * uLodQ;
+  float dE = length(bp - uEyeL.xz), lodB = uHeli > .5 ? uFar : pow(clamp(10. / max(dE, .001), .07, 1.), 1.8) * uLodQ;
   float fl = smoothstep(lodB, lodB * .8, idf); h *= fl; vF = fe * fl;
   float w = (.035 + sd * .02) * min(3.2, pow(lodB, -.4));
   w = max(w, length(vec3(bp.x, 0., bp.y) - uEyeP) * uPx * .75);
@@ -2072,7 +2072,7 @@ function drawGrass() {
   gl.uniform3f(u.uPlF, PL.x, PL.y, PL.z); gl.uniform1f(u.uShR, clamp(2.5 + 2.1 / Math.max(SUN[1], .08), 5, 30));
   gl.uniform1i(u.uNz, 2); gl.uniform2f(u.uPv, PL.vx, PL.vz); if (TERR.on) thGL(); gl.uniform1f(u.uTer, TERR.on ? 1 : 0);
   gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, TM.tex || null); gl.activeTexture(gl.TEXTURE0);
-  gl.uniform1f(u.uPx, 2 * (CAMS.tan ? CAMS.tan[1] : .5) / bufH); gl.uniform3fv(u.uEyeP, CAMS.eye);
+  gl.uniform1f(u.uPx, 2 * (CAMS.tan ? CAMS.tan[1] : .5) / bufH); gl.uniform3fv(u.uEyeP, CAMS.eye); { const e = CAMS.eye; if (RV.in) { const dx = ROOM.D[0] - ORIGIN.x; gl.uniform3f(u.uEyeL, clamp(e[0], dx - ROOM.W, dx + ROOM.W), clamp(e[1], 0, ROOM.H), ROOM.D[1] - ORIGIN.z - ROOM.t) } else gl.uniform3fv(u.uEyeL, e) }
   gl.uniform3f(u.uRc, CAMS.eye[0], CAMS.eye[2], R);
   gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uLD, false, LD_VP); gl.uniform1f(u.uT, SIMT % 1000); gl.uniform1f(u.uTile, T);
   gl.uniform3f(u.uPl, PL.x, PL.y, PL.z); gl.uniform2f(u.uWind, .8 + WX.st * .4, .45);
@@ -2740,7 +2740,7 @@ function vcKey() {
   if (VC.has && VC.triAim) { VC.tri = null; VC.up = true; VC.triAim = false; vcSave(); if (AUDIO_CTX && SND.ok && SND.on) sNoise(AUDIO_CTX.currentTime, .07, 'bandpass', 900, 600, 2, .08, 0, .002); return true }
   if (VC.has && VC.up && VC.k > .6 && !VC.tri && CAM.mode === 1 && !CAMA.on && PH.tgt < .5) { const F = CAMS.F, fh = norm([F[0], 0, F[2]]), capa = ROOM.on ? 2 : 1, fx = PL.x + fh[0] * .75, fz = PL.z + fh[2] * .75, gy = capa === 2 ? 0 : prnGH(fx, fz);
     const Fd = norm([F[0], clamp(F[1], -.6, .5), F[2]]), R = norm(v3.cross(Fd, [0, 1, 0])), U = v3.cross(R, Fd);
-    VC.tri = { P: [fx + ORIGIN.x, gy + 1.42, fz + ORIGIN.z], F: Fd, U, capa }; VC.up = false; vcSave(); if (AUDIO_CTX && SND.ok && SND.on) { const t = AUDIO_CTX.currentTime; sNoise(t, .05, 'bandpass', 700, 500, 2, .1, 0, .002); sNoise(t + .09, .04, 'highpass', 2500, 2000, 1, .05, 0, .001) } return true }
+    VC.tri = { P: [fx + ORIGIN.x, gy + 1.42, fz + ORIGIN.z], F: Fd, U, capa }; VC.up = false; VC.k = 0; vcSave(); if (AUDIO_CTX && SND.ok && SND.on) { const t = AUDIO_CTX.currentTime; sNoise(t, .05, 'bandpass', 700, 500, 2, .1, 0, .002); sNoise(t + .09, .04, 'highpass', 2500, 2000, 1, .05, 0, .001) } return true }
   return false }
 function vcToggle() { if (!VC.has || VC.tri || CAM.mode !== 1 || CAMA.on || PH.tgt > .5 || PRN.held) return; VC.up = !VC.up; if (!VC.up) vcRec(false) }
 function vcStep(dt) {
