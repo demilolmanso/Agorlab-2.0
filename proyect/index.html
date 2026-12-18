@@ -1470,7 +1470,7 @@ function roomBoxes() {
   const R = ROOM, [dx, dz] = R.D, X0 = dx + R.x0, X1 = dx + R.x1, Z0 = dz - R.t, Z1 = dz + R.z1, T = .3, out = [];
   out.push([X0 - T, -T, Z0 - T, X1 + T, 0, Z1 + T, 'floor'], [X0 - T, R.h, Z0 - T, X1 + T, R.h + T, Z1 + T, 'ceil']);
   out.push([X0 - T, 0, Z0, X0, R.h, Z1, 'wall'], [X1, 0, Z0, X1 + T, R.h, Z1, 'wall'], [X0 - T, 0, Z1, X1 + T, R.h, Z1 + T, 'wall']);
-  out.push([X0 - T, 0, Z0 - T, dx - R.W, R.h, Z0, 'wall'], [dx + R.W, 0, Z0 - T, X1 + T, R.h, Z0, 'wall'], [dx - R.W, R.H, Z0 - T, dx + R.W, R.h, Z0, 'wall']);
+  out.push([X0 - T, 0, Z0 - T, dx - R.W, R.h, Z0, 'front'], [dx + R.W, 0, Z0 - T, X1 + T, R.h, Z0, 'front'], [dx - R.W, R.H, Z0 - T, dx + R.W, R.h, Z0, 'front']);
   out.push([dx - 12, 1.6, Z1 - .08, dx + 12, 11, Z1, 'screen']);
   for (const b of INT.box) out.push([b[0], b[1], b[2], b[3], b[4], b[5], 'int']);
   return out
@@ -1498,9 +1498,9 @@ function drawDoorFrame(pr) {
   const [dx, dz] = ROOM.D, z = dz - ROOM.t, W = ROOM.W, H = ROOM.H, f = .05, d = .04, u = pr.u; if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); if (u.uTer) gl.uniform1f(u.uTer, 0);
   for (const b of [[dx - W - f, 0, z - d, dx - W, H + f, z + d], [dx + W, 0, z - d, dx + W + f, H + f, z + d], [dx - W - f, H, z - d, dx + W + f, H + f, z + d]]) drawBox(pr, boxM(b), [.3, .31, .33], 0);
 }
-function drawRoomGeo(pr) {
+function drawRoomGeo(pr, thru) {
   const u = pr.u; if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); if (u.uTer) gl.uniform1f(u.uTer, 0);
-  const col = { floor: [.9, .9, .88], ceil: [.95, .95, .94], wall: [.93, .93, .91], screen: [.46, .47, .49] };
+  const col = { floor: [.9, .9, .88], ceil: [.95, .95, .94], wall: [.93, .93, .91], front: thru ? null : [.93, .93, .91], screen: [.46, .47, .49] };
   for (const b of roomBoxes()) if (col[b[6]]) drawBox(pr, boxM(b), col[b[6]], 0);
 }
 function doorMask(pr) {
@@ -1523,11 +1523,17 @@ function roomView() {
   if (!ROOM.on && !(Math.abs(PL.x - dx) < ROOM.W && Math.abs(PL.z - wz) < .8)) RV.in = false;
   RV.pe = [e[0], e[1], e[2]];
 }
+let HOLE = false;
+function doorDepth() {
+  const p = PLIT; gl.useProgram(p.p); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+  gl.colorMask(false, false, false, false); gl.depthFunc(gl.ALWAYS); gl.disable(gl.CULL_FACE); drawBox(p, boxM(doorHole()), [1, 1, 1], 0);
+  gl.depthFunc(gl.LEQUAL); gl.colorMask(true, true, true, true); gl.disable(gl.STENCIL_TEST);
+}
 function roomThroughDoor() {
+  HOLE = false;
   if (RV.in) return;
-  { const e = CAMS.eye, cx = ROOM.D[0] - ORIGIN.x, cz = ROOM.D[1] - ORIGIN.z - ROOM.t, vx = cx - e[0], vz = cz - e[2], l = Math.hypot(vx, vz); if (l > .6 && vz / l < .42) return }
   { const e = CAMS.eye, wz = ROOM.D[1] - ORIGIN.z - ROOM.t, dx = ROOM.D[0] - ORIGIN.x; if (e[2] > wz - .02 && !(Math.abs(e[0] - dx) < ROOM.W - .02 && e[2] < wz + .45)) return }
-  const p = PLIT; gl.useProgram(p.p); doorMask(p); indoor(p, true); drawRoomGeo(p); if (DIN.on) drawDrone(p); if (ROOM.on && humVis()) drawHuman(p); indoor(p, false); gl.disable(gl.STENCIL_TEST);
+  const p = PLIT; gl.useProgram(p.p); HOLE = true; doorMask(p); indoor(p, true); drawRoomGeo(p, true); if (DIN.on) drawDrone(p); if (ROOM.on && humVis()) drawHuman(p); indoor(p, false); gl.disable(gl.STENCIL_TEST);
 }
 function floorAt(x, z, feet) { const g = gH(x, z); let s = g <= feet + STEP + .001 ? g : feet; for (const o of OB) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && o.y1 <= feet + (o.walk ? WALK_STEP : STEP) && o.y1 > s) s = o.y1; return s }
 function topAt(x, z, from) { const g = gH(x, z); let s = g <= from ? g : -1e9; for (const o of OB) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && o.y1 <= from && o.y1 > s) s = o.y1; return s }
@@ -2577,7 +2583,7 @@ function frame(dt) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t); gl.uniform1i(u.uShD, 0);
   setHeadlights(p); setDome(u); gl.uniform1f(u.uTg, SIMT % 1000); gl.uniform1f(u.uSeaY, TERR.on ? SEA_Y : -1e6); gl.uniform1i(u.uNz, 2); if (RV.in) { indoor(p, true); drawRoomGeo(p); doorMask(p); drawSky(); gl.useProgram(p.p); indoor(p, false); if (TERR.on) { drawTerrain(p); drawNature(p) } else drawBox(p, GROUND_M(), [1, 1, 1], 2); if (!DIN.on) drawDrone(p); if (!ROOM.on && humVis()) drawHuman(p); gl.disable(gl.STENCIL_TEST) }
   else if (TERR.on) { drawTerrain(p); drawNature(p) } else drawBox(p, GROUND_M(), [1, 1, 1], 2);
-  drawDoorFrame(p);
+  // drawDoorFrame(p);
   drawWorld(p);
   if (ROOM.on === RV.in && humVis()) { indoor(p, ROOM.on); drawHuman(p) }
   if (CAR_ON) drawSkids(p); if (DIN.on === RV.in) { indoor(p, DIN.on); drawDrone(p) }
@@ -2587,7 +2593,7 @@ function frame(dt) {
   drawSea(); gl.useProgram(PLIT.p);
   drawGrass();
   drawRain(); gl.disable(gl.STENCIL_TEST); roomThroughDoor();
-  if (DIN.on === RV.in) drawPlume(); else { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); drawPlume(); gl.disable(gl.STENCIL_TEST) }
+  if (DIN.on === RV.in) { if (HOLE) doorDepth(); drawPlume() } else { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); drawPlume(); gl.disable(gl.STENCIL_TEST) }
   phStep(lastDt || 1 / 60); drawPhone(); camAfterRender();
 }
 
