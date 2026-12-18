@@ -2636,16 +2636,16 @@ function vcExport() {
   const V = PRN.vcr; if (!V.take || EXP.on) return; if (typeof MediaRecorder === 'undefined') return;
   const mt = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)); if (!mt) return;
   const cv = document.createElement('canvas'); cv.width = 960; cv.height = 540; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#000'; g.fillRect(0, 0, 960, 540);
-  const rec = new MediaRecorder(cv.captureStream(15), { mimeType: mt, videoBitsPerSecond: 2500000 }), chunks = [], name = ((V.tape && V.tape.label) || 'toma').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/ +/g, '_') || 'toma';
+  const st = cv.captureStream(0), rec = new MediaRecorder(st, { mimeType: mt, videoBitsPerSecond: 2500000 }), chunks = [], name = ((V.tape && V.tape.label) || 'toma').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/ +/g, '_') || 'toma';
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data) };
   rec.onstop = () => { EXP.on = false; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' })); a.download = 'Proyecto_Doble_Exposicion_' + name + '.webm'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000) };
   const tmp = document.createElement('canvas'); tmp.width = VR.w; tmp.height = VR.h;
-  Object.assign(EXP, { on: true, take: V.take, t: 0, rec, cv, g, tmp, buf: new Uint8Array(VR.w * VR.h * 4), pct: 0, stop: false }); rec.start(250) }
+  Object.assign(EXP, { on: true, take: V.take, t: 0, acc: 1, trk: st.getVideoTracks()[0], rec, cv, g, tmp, buf: new Uint8Array(VR.w * VR.h * 4), pct: 0, stop: false }); rec.start(250) }
 function vrExpStep() {
-  const E = EXP; if (E.stop) return; E.t += lastDt || 1 / 60; const t = Math.min(E.t, E.take.dur); vrRender(E.take, t); E.pct = t / E.take.dur;
+  const E = EXP; if (E.stop) return; E.acc += lastDt || 1 / 60; if (E.acc < 1 / 15) return; E.acc = Math.min(E.acc - 1 / 15, 1 / 15); const t = Math.min(E.t, E.take.dur); E.t += 1 / 15; vrRender(E.take, t); E.pct = t / E.take.dur;
   gl.bindFramebuffer(gl.FRAMEBUFFER, VR.fbo); gl.readPixels(0, 0, VR.w, VR.h, gl.RGBA, gl.UNSIGNED_BYTE, E.buf); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   const id = E.tmp.getContext('2d').createImageData(VR.w, VR.h), row = VR.w * 4; for (let y = 0; y < VR.h; y++) id.data.set(E.buf.subarray((VR.h - 1 - y) * row, (VR.h - y) * row), y * row);
-  E.tmp.getContext('2d').putImageData(id, 0, 0); E.g.drawImage(E.tmp, 0, 0, 960, 540);
+  E.tmp.getContext('2d').putImageData(id, 0, 0); E.g.drawImage(E.tmp, 0, 0, 960, 540); if (E.trk && E.trk.requestFrame) E.trk.requestFrame();
   if (E.t >= E.take.dur + .3) { E.stop = true; E.rec.stop() } }
 async function vcGet(id) { const db = await vcDb(); return new Promise((res, rej) => { const q = db.transaction('t', 'readonly').objectStore('t').get(id); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error) }) }
 function vcrSnd(a, b) { if (AUDIO_CTX && SND.ok && SND.on) { const t = AUDIO_CTX.currentTime; sNoise(t, .08, 'bandpass', a, b, 2, .09, 0, .002); sNoise(t + .12, .05, 'bandpass', a * .7, b * .7, 2, .06, 0, .002) } }
