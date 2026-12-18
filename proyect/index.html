@@ -2780,7 +2780,7 @@ function vcMonitor(M) {
   gl.disable(gl.CULL_FACE); gl.bindVertexArray(PRNV); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, VL.on ? VL.tex : null); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(u.uHasTx, VL.on ? 1 : 0);
   gl.uniformMatrix4fv(u.uM, false, mmul(M, mmul(mT(-.106, .006, .0596), mS(.086, -.0484, 1)))); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.bindVertexArray(null); gl.uniform1f(u.uEm, 0) }
 function vcCounter(M) {
-  const s = VC.rec ? (() => { const t = Math.floor(VC.rec.t); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') })() : String(Math.floor(VC.footage * .076)).padStart(4, '0') + 'm';
+  const s = VC.rec ? (() => { const t = Math.floor(VC.rec.t); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') })() : '0000';
   if (s !== VC.cStr || !VC.cTex) { VC.cStr = s; const c = VC.cCv || (VC.cCv = document.createElement('canvas')); c.width = 48; c.height = 16; const g = c.getContext('2d');
     g.fillStyle = '#9db08a'; g.fillRect(0, 0, 48, 16); g.fillStyle = '#1b2414'; g.font = "11px 'Pix', monospace"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 24, 9);
     if (!VC.cTex) VC.cTex = gl.createTexture(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, VC.cTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
