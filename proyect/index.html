@@ -2825,7 +2825,7 @@ function vcTapeOut(r, n, M, capa) { if (!M) return; const P = [M[12] + ORIGIN.x 
 function vcSample(dt) {
   const r = VC.rec; if (!r) return; r.t += dt; r.acc += dt; if (r.acc < VC_DT) return; r.acc = 0; const M = VC.tri ? vcTriM() : VC.M; if (!M) return;
   const F = norm([-M[8], -M[9], -M[10]]), U = norm([M[4], M[5], M[6]]), P = [M[12] + M[8] * -.2, M[13] + M[9] * -.2, M[14] + M[10] * -.2], b = C3.body ? C3.body.eye : [0, -999, 0];
-  const cc = VC.tri ? VC.tri.capa : ROOM.on ? 2 : 1, pc = ROOM.on ? 2 : 1, hv = GIRL.on && pc === cc && Math.hypot(PL.x - P[0], PL.z - P[2]) < 80 ? 1 : 0, bd = C3.body || { F: [0, 0, 1], U: [0, 1, 0], R: [1, 0, 0] };
+  const cc = VC.tri ? VC.tri.capa : ROOM.on ? 2 : 1, pc = ROOM.on ? 2 : 1, hv = GIRL.on && Math.hypot(PL.x - P[0], PL.z - P[2]) < 80 ? 1 : 0, bd = C3.body || { F: [0, 0, 1], U: [0, 1, 0], R: [1, 0, 0] };
   r.fr.push(r.fr.length / VC_FR / 15, P[0] + ORIGIN.x, P[1], P[2] + ORIGIN.z, F[0], F[1], F[2], U[0], U[1], U[2], VC.fov, CLOCK.h, WX.cl, WX.rn, WX.st, WX.co, PL.x + ORIGIN.x, PL.ry, PL.z + ORIGIN.z, PL.yaw, pc, hv,
     b[0] + ORIGIN.x, b[1], b[2] + ORIGIN.z, bd.F[0], bd.F[1], bd.F[2], bd.U[0], bd.U[1], bd.U[2], DIN.on ? 2 : 1, cc, LANT, bd.R[0], bd.R[1], bd.R[2]);
   for (let i = 0; i < VB; i++) r.b.push(hv ? Math.max(-32767, Math.min(32767, Math.round(BONEM[i] * 8000))) : 0);
