@@ -167,7 +167,7 @@
 <div><h2>MOVIMIENTO</h2><p><b>WASD / flechas</b><span>moverse</span></p><p><b>R</b><span>caminar / correr</span></p><p><b>Espacio · clic der.</b><span>saltar</span></p><p><b>Shift (mantener)</b><span>agacharse</span></p></div>
 <div><h2>VISTA</h2><p><b>Ratón</b><span>mirar (un clic en la pantalla bloquea el ratón)</span></p><p><b>Rueda</b><span>zoom</span></p><p><b>Clic der. (mantener)</b><span>zoom en primera persona</span></p><p><b>V</b><span>dron ↔ tus ojos</span></p><p><b>Q / Z</b><span>girar</span></p></div>
 <div><h2>DRON</h2><p><b>E</b><span>acariciar (mirándolo de cerca)</span></p><p><b>T</b><span>silbar</span></p><p><b>G</b><span>que se quede o te siga</span></p><p><b>C (vista del dron)</b><span>sacar una foto</span></p></div>
-<div><h2>CELULAR</h2><p><b>C</b><span>sacar / guardar el celular</span></p><p><b>Cámara</b><span>Espacio o clic: foto · F: selfie · X: filtro · G: grilla · Q/E: inclinar · Z: enderezar · C: salir</span></p></div><div><h2>FOTOS IMPRESAS Y CINTAS</h2><p><b>Galería</b><span>Imprimir: el dron imprime la foto</span></p><p><b>E</b><span>agarrar · pegar · dejar o soltar lo que tenés en la mano</span></p><p><b>N</b><span>escribirle un nombre a la cinta que tenés en la mano</span></p><p><b>E (reproductor)</b><span>poner o sacar una cinta en el reproductor del cuarto</span></p><p><b>Alt (mantener)</b><span>inspeccionar lo que tenés en la mano · el ratón lo gira</span></p></div><div><h2>CÁMARA DE VIDEO</h2><p><b>F</b><span>levantar / bajar la cámara</span></p><p><b>Clic</b><span>grabar / cortar (al cortar sale la cinta)</span></p><p><b>Clic der. (mantener)</b><span>mirar por el visor</span></p><p><b>Rueda</b><span>zoom</span></p><p><b>E</b><span>clavarla en el trípode / sacarla del trípode</span></p><p><b>Trípode</b><span>mirándolo: clic graba · clic der. mira por el visor y el ratón mueve el cabezal</span></p></div>
+<div><h2>CELULAR</h2><p><b>C</b><span>sacar / guardar el celular</span></p><p><b>Cámara</b><span>Espacio o clic: foto · F: selfie · X: filtro · G: grilla · Q/E: inclinar · Z: enderezar · C: salir</span></p></div><div><h2>FOTOS IMPRESAS Y CINTAS</h2><p><b>Galería</b><span>Imprimir: el dron imprime la foto</span></p><p><b>E</b><span>agarrar · pegar · dejar o soltar lo que tenés en la mano</span></p><p><b>N</b><span>escribirle un nombre a la cinta que tenés en la mano</span></p><p><b>E (reproductor)</b><span>poner o sacar una cinta en el reproductor del cuarto</span></p><p><b>Alt (mantener)</b><span>inspeccionar lo que tenés en la mano · el ratón lo gira</span></p></div><div><h2>CÁMARA DE VIDEO</h2><p><b>F</b><span>levantar / bajar la cámara</span></p><p><b>Clic</b><span>grabar / cortar (al cortar sale la cinta)</span></p><p><b>Clic der. (mantener)</b><span>mirar por el visor</span></p><p><b>Rueda o + / −</b><span>zoom</span></p><p><b>E</b><span>clavarla en el trípode / sacarla del trípode</span></p><p><b>Trípode</b><span>mirándolo: clic graba · clic der. mira por el visor y el ratón mueve el cabezal</span></p></div>
 <div><h2>OTROS</h2><p><b>M</b><span>sonido</span></p><p><b>Esc</b><span>pausa</span></p></div></div>
 <div class="cred">Un juego de Demián Cepeda</div><button id="pause_go">Continuar</button></div></div>
 <div id="hint">Esc: pausa y controles</div>
@@ -2298,7 +2298,6 @@ const endPtr = e => {
   drag.delete(e.pointerId); if (!drag.size) dragging = false
 };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-cv.addEventListener('wheel', e => { e.preventDefault(); const f = Math.exp(e.deltaY * (e.deltaMode === 1 ? .05 : .0012)); if (CAM.mode === 1) { if (ZM.held) ZM.k = clamp(ZM.k / f, 1.5, 14); return } if (CAM.mode === 3) C3.z = clamp(C3.z * f, .3, 2.6) }, { passive: false });
 
 function joyShow(on) { const b = $('jb'); b.hidden = !on; if (on) { b.style.left = (JOY.ox - 56) + 'px'; b.style.top = (JOY.oy - 56) + 'px' } joyKnob() }
 function joyKnob() { $('jk').style.transform = `translate(${JOY.x * 40}px,${JOY.y * 40}px)` }
@@ -2433,7 +2432,14 @@ function camKey(e) {
   else if (k === 'KeyE') { stop(); keys.KeyE = true }
   else if (k === 'KeyV') stop() }
 addEventListener('keydown', camKey, true); addEventListener('keyup', camKey, true);
-addEventListener('wheel', e => { if (VC.has && CAM.mode === 1 && !CAMA.on && ((VC.up && VC.k > .6) || VC.vf)) { e.preventDefault(); e.stopImmediatePropagation(); VC.fov = clamp(VC.fov * Math.exp(e.deltaY * (e.deltaMode === 1 ? .05 : .0012)), 14, 75); return } if (!CAMA.on) return; e.preventDefault(); e.stopImmediatePropagation(); CAMA.fov = clamp(CAMA.fov * Math.exp(e.deltaY * .0012), 12, 90); camHud() }, { capture: true, passive: false });
+const wheelNorm = e => clamp((e.deltaY || 0) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), -160, 160);
+function zoomBy(d) { const f = Math.exp(d * .0012);
+  if (CAMA.on) { CAMA.fov = clamp(CAMA.fov * f, 12, 90); camHud(); return true }
+  if (VC.has && CAM.mode === 1 && ((VC.up && VC.k > .6) || VC.vf)) { VC.fov = clamp(VC.fov * f, 14, 75); return true }
+  if (CAM.mode === 1) { if (ZM.held) { ZM.k = clamp(ZM.k / f, 1.5, 14); return true } return false }
+  if (CAM.mode === 3) { C3.z = clamp(C3.z * f, .3, 2.6); return true } return false }
+addEventListener('wheel', e => { if (PH.tgt > .5 && !CAMA.on) return; if (e.target && e.target.closest && e.target.closest('#pause, #wpanel')) return; e.preventDefault(); e.stopImmediatePropagation(); zoomBy(wheelNorm(e)) }, { capture: true, passive: false });
+addEventListener('keydown', e => { if (window.TN_ON || PAUSE.on || e.repeat && false) return; const k = e.code; if (k === 'Equal' || k === 'NumpadAdd' || k === 'BracketRight') { if (zoomBy(-110)) e.preventDefault() } else if (k === 'Minus' || k === 'NumpadSubtract' || k === 'Slash') { if (zoomBy(110)) e.preventDefault() } }, true);
 addEventListener('pointerdown', e => { if (!CAMA.on || e.target !== cv || e.button !== 0) return; e.stopImmediatePropagation(); if (LOCK()) CAMA.shot = 1; else reqLock() }, true);
 
 function galDb() { return new Promise((res, rej) => { const r = indexedDB.open('zascan_fotos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) }) }
@@ -2662,7 +2668,7 @@ fetch('models/videocam.json').then(r => { if (!r.ok) throw new Error(r.status); 
 function vcDrawMesh(pr, M, rec, ledOn) {
   const u = pr.u; gl.uniform1f(u.uSkin, 0); if (u.uTer) gl.uniform1f(u.uTer, 0); if (u.uGrid) gl.uniform1f(u.uGrid, 0); gl.disable(gl.CULL_FACE); gl.uniformMatrix4fv(u.uM, false, M);
   gl.bindVertexArray(VCM.vao); gl.vertexAttrib3f(3, 1, 1, 1);
-  for (const [name, start, count] of VCM.g) { const lit = false;
+  for (const [name, start, count] of VCM.g) { if (name === 'light') continue; const lit = false;
     if (name === 'camera') { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, VCM.tex); gl.activeTexture(gl.TEXTURE0); if (u.uTx) gl.uniform1i(u.uTx, 5); if (u.uTxOn) gl.uniform1f(u.uTxOn, 1); if (u.uCol) gl.uniform3f(u.uCol, .2, .2, .22) }
     else { if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); if (u.uCol) gl.uniform3fv(u.uCol, name === 'light' ? [.62, .58, .5] : [.03, .03, .035]) }
     if (u.uEm) gl.uniform1f(u.uEm, lit ? 1 : 0); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, start * 2) }
