@@ -130,6 +130,10 @@
     filter: drop-shadow(1px 0 0 #000a) drop-shadow(-1px 0 0 #000a) drop-shadow(0 1px 0 #000a) drop-shadow(0 -1px 0 #000a) }
   body.camon #xh { display: none }
   #xh.on { background: #ff8a1f; opacity: 1 }
+  #lugar { position: fixed; left: 50%; top: 16%; transform: translateX(-50%); text-align: center; pointer-events: none; z-index: 3; opacity: 0; transition: opacity 1.2s; font-family: 'Pix', monospace; color: #f4f5f1; text-shadow: 0 2px 0 #0008 }
+  #guia { position: fixed; left: 50%; top: 9%; transform: translateX(-50%); text-align: center; pointer-events: none; z-index: 3; opacity: 0; transition: opacity .6s; font-family: 'Pix', monospace; color: #ff8a1f; text-shadow: 0 2px 0 #0008 }
+  #guia.on { opacity: 1 } #guia i { display: block; font-style: normal; font-size: 28px; line-height: 1 } #guia b { display: block; font-size: 13px; color: #f4f5f1; margin-top: 2px } body.camon #guia { display: none }
+  #lugar.on { opacity: 1 } #lugar b { display: block; font-size: 26px; letter-spacing: 3px; font-weight: 600 } #lugar i { display: block; font-style: normal; font-size: 13px; opacity: .75; margin-top: 4px; letter-spacing: 1px } body.camon #lugar { display: none }
   body.nohud #hint, body.nohud #astat { display: none !important }
   #dhud { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; display: none }
   .lbx { position: fixed; left: 0; right: 0; height: 9.5vh; background: #000; pointer-events: none; z-index: 50 } #lbt { top: 0 } #lbb { bottom: 0 }
@@ -164,7 +168,7 @@
   <p class="sub">Esc abre y cierra este menú · tocá fuera para volver</p>
 </div>
 <div id="pause" hidden><div class="box"><h1>PAUSA</h1><div class="sub">Esc para continuar</div><div class="cols">
-<div><h2>MOVIMIENTO</h2><p><b>WASD / flechas</b><span>moverse</span></p><p><b>R</b><span>caminar / correr</span></p><p><b>Espacio · clic der.</b><span>saltar</span></p><p><b>Shift (mantener)</b><span>agacharse</span></p></div>
+<div><h2>MOVIMIENTO</h2><p><b>WASD / flechas</b><span>moverse</span></p><p><b>R</b><span>caminar / correr</span></p><p><b>I</b><span>el dron te guía a la interfaz más cercana (otra vez I: cancela)</span></p><p><b>U</b><span>en primera persona: conjura el cuarto frente a vos, o lo guarda en el bolsillo (si el dron quedó adentro esperando, queda atrapado hasta que lo vuelvas a conjurar)</span></p><p><b>Cielo</b><span>estrellas y constelaciones reales: celestial_data, de Olaf Frohn y Diego Hernangómez (BSD-3)</span></p><p><b>Espacio · clic der.</b><span>saltar</span></p><p><b>Shift (mantener)</b><span>agacharse</span></p></div>
 <div><h2>VISTA</h2><p><b>Ratón</b><span>mirar (un clic en la pantalla bloquea el ratón)</span></p><p><b>Rueda</b><span>zoom</span></p><p><b>Clic der. (mantener)</b><span>zoom en primera persona</span></p><p><b>V</b><span>dron ↔ tus ojos</span></p><p><b>Q / Z</b><span>girar</span></p></div>
 <div><h2>DRON</h2><p><b>E</b><span>acariciar (mirándolo de cerca)</span></p><p><b>T</b><span>silbar</span></p><p><b>G</b><span>que se quede o te siga</span></p><p><b>C (vista del dron)</b><span>sacar una foto</span></p></div>
 <div><h2>CELULAR</h2><p><b>C</b><span>sacar / guardar el celular</span></p><p><b>Cámara</b><span>Espacio o clic: foto · F: selfie · X: filtro · G: grilla · Q/E: inclinar · Z: enderezar · C: salir</span></p></div><div><h2>FOTOS IMPRESAS Y CINTAS</h2><p><b>Galería</b><span>Imprimir: el dron imprime la foto</span></p><p><b>E</b><span>agarrar · pegar · dejar o soltar lo que tenés en la mano</span></p><p><b>N</b><span>escribirle un nombre a la cinta que tenés en la mano</span></p><p><b>E (PC)</b><span>mirando la PC: meter la cinta que tenés en la mano o sacar la que está puesta</span></p><p><b>Clic (monitor)</b><span>el monitor es táctil: play/pausa, reiniciar, barra de tiempo, expulsar y descargar el video (.webm)</span></p><p><b>E (tacho)</b><span>mirando el tacho con una foto o cinta en la mano: la tira y se borra para siempre</span></p><p><b>Alt (mantener)</b><span>inspeccionar lo que tenés en la mano · el ratón lo gira</span></p></div><div><h2>CÁMARA DE VIDEO</h2><p><b>F</b><span>levantar / bajar la cámara</span></p><p><b>Clic</b><span>grabar / cortar (al cortar sale la cinta)</span></p><p><b>Clic der. (mantener)</b><span>mirar por el visor</span></p><p><b>Rueda o + / −</b><span>zoom</span></p><p><b>E</b><span>clavarla en el trípode / sacarla del trípode</span></p><p><b>Trípode</b><span>mirándolo: clic graba · clic der. mira por el visor y el ratón mueve el cabezal</span></p></div>
@@ -172,6 +176,7 @@
 <div class="cred">Un juego de Demián Cepeda</div><button id="pause_go">Continuar</button></div></div>
 <div id="hint">Esc: pausa y controles</div>
 <div id="msg">Tu navegador no soporta WebGL2.</div>
+<script src="lib/yuka.min.js"></script>
 <script>
 'use strict';
 
@@ -232,6 +237,9 @@ float hlBeam(vec3 L, float d){
 }
 float shd(sampler2DShadow s, mat4 M, vec3 w, float b){ vec4 q = M * vec4(w, 1.); vec3 u = q.xyz * .5 + .5;
   if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. || u.z > 1.) return 1.; return texture(s, vec3(u.xy, u.z - b)); }
+uniform vec4 uPa[24]; uniform vec4 uLp[8]; uniform vec4 uCq;
+vec3 lampL(vec3 w, vec3 n) { vec3 o = vec3(0.); for (int i = 0; i < 8; i++) { vec4 q = uLp[i]; if (q.w <= 0.) break; vec3 L = q.xyz - w; float dd = dot(L, L); if (dd > 196.) continue; float a = q.w * (1. - dd / 196.); a *= a; a = floor(a * 5. + .5) / 5.; o += vec3(1., .74, .44) * a * (.35 + .65 * max(0., dot(n, L * inversesqrt(dd + 1e-4)))); } return o; }
+float pathM(vec2 p) { float m = 0.; for (int i = 0; i < 12; i++) { vec4 a = uPa[i * 2], b = uPa[i * 2 + 1]; if (b.x <= 0.) break; vec2 d = a.zw - a.xy, q = p - a.xy; float t = clamp(dot(q, d) / max(dot(d, d), 1e-4), 0., 1.); m = max(m, (1. - smoothstep(b.x * .35, b.x, length(q - d * t))) * b.y); } return m; }
 void main(){
   vec3 base = uCol * vC;
   if (uTxOn > .5) { vec4 tx = texture(uTx, vT); if (tx.a < .5) discard; base *= tx.rgb; }
@@ -242,6 +250,8 @@ void main(){
     float g = sin(uTg * 1.3 + dot(bp, vec2(.8, .45)) * .22) * .5 + .5;
     base = gc * (.92 + grain * .16 + g * g * .06);
     base *= 1. - uDs.w * (1. - smoothstep(uDs.z * .35, uDs.z, length(vW.xz - uDs.xy)));
+    if (vW.x > uCq.x && vW.x < uCq.z && vW.z > uCq.y && vW.z < uCq.w) { vec2 tq = abs(fract(vW.xz / 4.) - .5); base = vec3(.4, .405, .41) * (.9 + grain * .12) * (max(tq.x, tq.y) > .47 ? .82 : 1.); }
+    float pm = pathM(vW.xz + vec2(gvn(bp * .35) - .5, gvn(bp * .35 + 5.) - .5) * 1.6); base = mix(base, vec3(.40, .33, .22) * (.86 + grain * .26), pm * .82);
   } else if (uGrid > .5) {
     vec2 g = abs(fract(vW.xz / 5. + .5) - .5) * 5.;
     base *= 1. - .09 * (1. - step(.07, min(g.x, g.y)));
@@ -260,6 +270,7 @@ void main(){
     c += base * vec3(1., .9, .72) * k * step(.25, d) * (1. - uVB);
     c = mix(c, vec3(1., .96, .85), smoothstep(.22, .11, d) * min(uHL.w, 1.)); }
   if (uHL.w > .01 && uHC < .5) c += vec3(1., .9, .7) * hlFog(uEye, vW) * .07 * uHL.w;
+  if (uLp[0].w > 0.) c += base * lampL(vW, n);
   if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); f = floor(f * 6. + .5) / 6.; c = mix(c, uFogC, f); }
   if (uQN > .5) { c = clamp(c, 0., 1.); float Y = dot(c, vec3(.299, .587, .114)); c = clamp(vec3(floor(Y * uLv + .5) / uLv) + floor((c - Y) * uLv + .5) / uLv, 0., 1.); }
   else c = floor(clamp(c, 0., 1.) * uLv + .5) / uLv;
@@ -268,6 +279,7 @@ void main(){
 const FS_DEP = `#version 300 es
 precision highp float; void main(){}`;
 function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s }
+let ROOMXF = 0; const UMSET = new Set();
 function mkProg(vs, fs) {
   const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
   gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aB'); gl.bindAttribLocation(p, 3, 'aC'); gl.bindAttribLocation(p, 4, 'aT'); gl.bindAttribLocation(p, 5, 'aJ'); gl.bindAttribLocation(p, 6, 'aW'); gl.linkProgram(p);
@@ -275,8 +287,9 @@ function mkProg(vs, fs) {
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name) }
   if (u.uHT) { gl.useProgram(p); gl.uniform1i(u.uHT, 6) }
-  return { p, u }
+  if (u.uM) UMSET.add(u.uM); return { p, u }
 }
+{ const um = gl.uniformMatrix4fv.bind(gl); gl.uniformMatrix4fv = (loc, tr, m) => um(loc, tr, ROOMXF > 0 && UMSET.has(loc) ? mmul(ROOM.MX, m) : m) }
 
 const PLIT = mkProg(VS_COMMON, FS_LIT), PDEP = mkProg(VS_COMMON, FS_DEP);
 gl.useProgram(PLIT.p); gl.uniform1f(PLIT.u.uEm, 0); gl.uniform1f(PLIT.u.uFS, 0); gl.useProgram(null);
@@ -765,6 +778,7 @@ const DL = { st: 'hover', t: 0, off: null, actT: 1.5, act: 'watch', lookP: null,
   yaw: null, yv: 0, pit: 0, spin: 0, air: false, roll_: false, eyeK: .85, blinkT: 4, shareT: 0, shareCd: 0, lastF: null, roll: 0, rv: 0, side: 1, still: 0,
   shyCd: 0, curDir: null, wasMove: false, excT: 6, mode: -1, stay: null, near: false, pr: '', land: 0, shk: 0, flash: 0, jolt: 0, thT: 0, wetT: 3, crT: 0, turn: 0, imCd: 0, poseT: 0, tilt: 0, restP: null, lpy: null };
 function dlChirp(kind) {
+  if (droneTrapped()) return;
   if (!AUDIO_CTX || !SND.ok || !SND.on || !C3.body) return; const t = AUDIO_CTX.currentTime, e = C3.body.eye, d = Math.hypot(e[0] - PL.x, e[1] - PL.y - 1.6, e[2] - PL.z), v = clamp(1.3 - d / 14, .15, 1) * .022;
   if (kind === 'cur') { sTone(t, .09, 'sine', 1150, 1750, v, SND.cx); sTone(t + .11, .12, 'sine', 1500, 2300, v * .9, SND.cx) }
   else if (kind === 'hi') { sTone(t, .07, 'sine', 1300, 1700, v, SND.cx); sTone(t + .09, .07, 'sine', 1300, 1700, v, SND.cx); sTone(t + .18, .14, 'sine', 1700, 2400, v, SND.cx) }
@@ -774,6 +788,8 @@ function dlChirp(kind) {
   else if (kind === 'shy') { sTone(t, .12, 'sine', 1600, 900, v * .7, SND.cx); sTone(t + .14, .16, 'sine', 1000, 600, v * .5, SND.cx) }
   else if (kind === 'worry') { sTone(t, .2, 'triangle', 600, 420, v, SND.cx); sTone(t + .25, .2, 'triangle', 520, 400, v * .8, SND.cx) }
   else if (kind === 'whistle') { sTone(t, .26, 'sine', 1500, 2400, .03, SND.cx); sTone(t + .3, .22, 'sine', 2400, 1800, .026, SND.cx) }
+  else if (kind === 'wow') { sTone(t, .32, 'sine', 900, 2300, v, SND.cx); sTone(t + .34, .18, 'sine', 2300, 1900, v * .7, SND.cx) }
+  else if (kind === 'sad') { sTone(t, .16, 'sine', 1200, 950, v * .8, SND.cx); sTone(t + .2, .32, 'sine', 950, 620, v * .7, SND.cx) }
   else if (kind === 'bye') { sTone(t, .08, 'sine', 1400, 1100, v * .8, SND.cx); sTone(t + .1, .1, 'sine', 1100, 800, v * .6, SND.cx) } }
 function dlPick(p, head, x, moving, mvN) {
   const r = Math.random(), bored = DL.still > 12, rnd = (a, b) => a + Math.random() * (b - a);
@@ -784,8 +800,178 @@ function dlPick(p, head, x, moving, mvN) {
   else if (r < (bored ? .86 : .8)) { const a = rnd(0, 6.283), rr = rnd(3, 7); DL.insp = [p.x + Math.sin(a) * rr, p.y, p.z + Math.cos(a) * rr]; DL.act = 'inspect'; DL.actT = rnd(3, 5); dlChirp('hm') }
   else if (r < .92 && DL.scoutT <= 0) { const a = rnd(0, 6.283), rr = rnd(14, 24); DL.sc = [p.x + Math.sin(a) * rr, p.y + rnd(4, 6), p.z + Math.cos(a) * rr]; DL.st = 'scout'; DL.t = 0; DL.arr = 0; DL.scoutT = rnd(25, 45); dlChirp('scout') }
   else { DL.act = 'twirl'; DL.spin = 6.283 * (Math.random() < .5 ? 1 : -1); DL.actT = 1.8; dlChirp('jump') } }
-function dlPet() { if (DL.st === 'pet') return; DL.st = 'pet'; DL.t = 0; dlChirp('cur'); setTimeout(() => dlChirp('hi'), 260) }
+function dlPet() { if (droneTrapped()) return; if (DL.st === 'pet') return; DL.st = 'pet'; DL.t = 0; dlChirp('cur'); setTimeout(() => dlChirp('hi'), 260) }
+function guideTarget() { // la interfaz más cercana, vista desde la capa en que está el jugador
+  let best = null, bd = 1e9; const cap = ROOM.on ? 2 : 1;
+  for (const I of INTERFACES) { if (I.off || !I.capas.includes(cap)) continue; const q = I.pos(), n = I.normal, k = cap === 1 ? -2.2 : 2.2, x = q[0] - ORIGIN.x + n[0] * k, z = q[2] - ORIGIN.z + n[2] * k, d = Math.hypot(x - PL.x, z - PL.z);
+    if (d < bd) { bd = d; best = { p: [x, gH(x, z) + 1.6, z], d } } } return best }
+const GUIDE = { on: false, t: 0, w: 0 };
+function guideEnd(msg, ch) { GUIDE.on = false; if (DL.st === 'guide') { DL.st = 'hover'; DL.t = 0 } if (ch) dlChirp(ch) }
+function dlGuide() {
+  if (GUIDE.on) return guideEnd(0, 'bye');
+  const g = guideTarget(); if (!g) return; if (g.d < 4) { dlChirp('hi'); return }
+  GUIDE.on = true; GUIDE.t = 0; GUIDE.w = 4; DL.stay = null; if (CAM.mode === 1) { DL.st = 'guide'; DL.t = 0 } DL.gw = 0; dlChirp('whistle') }
+function guideStep(dt) {
+  if (!GUIDE.on) return; const g = guideTarget(); if (!g) return guideEnd();
+  GUIDE.t += dt; if (CAM.mode === 1 && DL.st !== 'guide' && DL.st !== 'pet' && DL.st !== 'call') { DL.st = 'guide'; DL.t = 0 }
+  if (CAM.mode !== 1 && (GUIDE.w -= dt) <= 0) { dlChirp('whistle'); GUIDE.w = 7 }
+  if (g.d < 4) return guideEnd(0, 'hi'); if (GUIDE.t > 300) return guideEnd();
+  // en tercera persona el dron es la cámara: guía girando la mirada hacia la interfaz cuando no la estás moviendo vos
+  if (CAM.mode === 3 && !((C3.dragT || 0) > 0)) { const ty = Math.atan2(g.p[0] - PL.x, g.p[2] - PL.z) + Math.PI; CAM.yaw += angD(ty, CAM.yaw) * (1 - Math.exp(-dt * .9)) } }
+function guideMsg(t) { const el = document.getElementById('lugar'); if (!el) return; el.innerHTML = '<b style="font-size:18px">' + t + '</b>'; el.classList.add('on'); COL.cur = null; COL.lt = 3.5 }
 function dlCall() { if (DL.st === 'call') return; DL.stay = null; DL.st = 'call'; DL.t = 0; dlChirp('whistle') }
+// ── Mente del dron (Yuka): necesidades, percepción con memoria, metas, movimiento con steering y vínculo con el jugador ──
+// Lo reactivo (caricias, timidez, poses, guía, susto…) sigue en droneLife; la mente decide qué quiere hacer cuando está libre.
+const MIND = { ok: typeof YUKA !== 'undefined', n: { energia: .85, curiosidad: .45, carino: .5, miedo: 0, soledad: 0, celos: 0 },
+  bond: { v: .15, pets: 0, fotos: 0, lugares: 0, juntos: 0, ultima: 0, mov: .5, cam: 0 }, cur: 'acompañar', intent: null, landing: false,
+  stim: null, hab: {}, pT: 0, aT: 0, sT: 0, reT: 2.2, away: 0, glT: 0, sadT: 0, spot: null, visto: new Set() };
+try { const j = JSON.parse(localStorage.getItem('proyect_dron') || 'null'); if (j) { Object.assign(MIND.bond, j.bond || {}); Object.assign(MIND.n, j.n || {}); (j.visto || []).forEach(k => MIND.visto.add(k)) } } catch (e) { }
+MIND.away = MIND.bond.ultima ? Math.max(0, (Date.now() - MIND.bond.ultima) / 36e5) : 0;
+if (MIND.away > .25) { MIND.n.soledad = Math.min(1, .3 + MIND.away / 8); MIND.n.carino = Math.min(1, MIND.n.carino + MIND.away / 10); MIND.n.energia = Math.min(1, MIND.n.energia + MIND.away * .2) }
+function mindSave() { MIND.bond.ultima = Date.now(); try { localStorage.setItem('proyect_dron', JSON.stringify({ bond: MIND.bond, n: MIND.n, visto: [...MIND.visto].slice(-400) })) } catch (e) { } }
+addEventListener('beforeunload', mindSave);
+
+if (MIND.ok) {
+  const Y = YUKA, V = () => new Y.Vector3();
+  const veh = MIND.veh = new Y.Vehicle(); veh.maxSpeed = 7.5; veh.maxForce = 16; veh.boundingRadius = .55; veh.updateOrientation = false;
+  MIND.arrive = new Y.ArriveBehavior(V(), 3, .35); MIND.wander = new Y.WanderBehavior(1.4, 4, 3); MIND.wander.weight = .18; MIND.avoid = new Y.ObstacleAvoidanceBehavior([]); MIND.avoid.weight = 2.6; MIND.avoid.dBoxMinLength = 3.5;
+  veh.steering.add(MIND.arrive); veh.steering.add(MIND.wander); veh.steering.add(MIND.avoid);
+  MIND.obPool = Array.from({ length: 16 }, () => { const e = new Y.GameEntity(); e.boundingRadius = 1; return e });
+  MIND.vision = new Y.Vision(veh); MIND.vision.fieldOfView = Math.PI * .95; MIND.vision.range = 420;
+  MIND.mem = new Y.MemorySystem(veh); MIND.mem.memorySpan = 90;
+  MIND.ents = new Map(); MIND.ent = (key, kind) => { let e = MIND.ents.get(key); if (!e) { e = new Y.GameEntity(); e.name = key; e.kind = kind; MIND.ents.set(key, e) } return e };
+  // lógica difusa: cuántas ganas de salir a explorar según curiosidad y energía
+  const fm = MIND.fuzzy = new Y.FuzzyModule(), fv = (L) => { const v = new Y.FuzzyVariable(), s = L.map(a => a[0] === 'L' ? new Y.LeftShoulderFuzzySet(a[1], a[2], a[3]) : a[0] === 'R' ? new Y.RightShoulderFuzzySet(a[1], a[2], a[3]) : new Y.TriangularFuzzySet(a[1], a[2], a[3])); s.forEach(x => v.add(x)); return [v, s] };
+  const [cu, [cB, cM, cA]] = fv([['L', 0, .2, .45], ['T', .25, .5, .75], ['R', .55, .8, 1]]), [en, [eP, eA, eM]] = fv([['L', 0, .15, .4], ['T', .2, .5, .8], ['R', .6, .85, 1]]), [de, [dN, dP, dM]] = fv([['L', 0, .1, .3], ['T', .1, .35, .6], ['R', .5, .8, 1]]);
+  fm.addFLV('curiosidad', cu); fm.addFLV('energia', en); fm.addFLV('deseo', de);
+  for (const [a, b, c] of [[cA, eM, dM], [cA, eA, dM], [cA, eP, dP], [cM, eM, dP], [cM, eA, dP], [cM, eP, dN], [cB, eM, dN], [cB, eA, dN], [cB, eP, dN]]) fm.addRule(new Y.FuzzyRule(new Y.FuzzyAND(a, b), c));
+
+  // metas: cada una arma la "intención" (a dónde ir, qué mirar) que droneLife sigue con su física de siempre
+  const ST = Y.Goal.STATUS;
+  class GAcompañar extends Y.Goal { activate() { MIND.cur = 'acompañar'; MIND.intent = null } execute() { } }
+  class GExplorar extends Y.Goal {
+    activate() { MIND.cur = 'explorar'; this.t = 0; this.arr = 0; this.p = mindSpot(); if (!this.p) { this.status = ST.FAILED; return } const x = C3.ex; veh.position.set(x[0], x[1], x[2]); veh.velocity.set(0, 0, 0); dlChirp('scout') }
+    execute() { const p = this.p, x = C3.ex; this.t += MIND.dt; const d = Math.hypot(p[0] - x[0], p[2] - x[2]), far = Math.hypot(p[0] - PL.x, p[2] - PL.z);
+      if (d < 2.5) this.arr += MIND.dt; const a = SIMT * .8;
+      MIND.intent = { goal: p, look: d < 3 ? [p[0] + Math.sin(a) * 8, p[1] - 1.2, p[2] + Math.cos(a) * 8] : [p[0], p[1] - .8, p[2]], K: 9, steer: true };
+      if (this.arr > 4 + Math.random() * .1) { MIND.n.curiosidad = Math.max(0, MIND.n.curiosidad - .45); if (p.key) MIND.visto.add(p.key); dlChirp('hm'); this.status = ST.COMPLETED }
+      else if (far > 36 + MIND.bond.v * 20 || Math.hypot(x[0] - PL.x, x[2] - PL.z) > 48 || this.t > 22 || Math.hypot(PL.vx, PL.vz) > 4.5) { dlChirp('bye'); this.status = ST.FAILED } } }
+  class GMirar extends Y.Goal {
+    activate() { MIND.cur = 'mirar'; this.t = 0; const s = MIND.stim; if (!s) { this.status = ST.FAILED; return } this.s = s; dlChirp(s.kind === 'meteoro' ? 'cur' : s.kind === 'nave' ? 'wow' : 'cur'); MIND.n.curiosidad = Math.min(1, MIND.n.curiosidad + .08) }
+    execute() { this.t += MIND.dt; const s = this.s, e = s.ent.position, x = C3.ex, h = [PL.x, PL.y + 1.6, PL.z];
+      MIND.intent = { goal: [h[0] + (x[0] - h[0]) * .6, h[1] + 1.6, h[2] + (x[2] - h[2]) * .6], look: [e.x, e.y, e.z], K: 10, wig: Math.sin(SIMT * 2) * .1 };
+      if (this.t > (s.kind === 'nave' ? 5 : 3.2)) { MIND.stim = null; this.status = ST.COMPLETED } } }
+  class GDescansar extends Y.Goal {
+    activate() { MIND.cur = 'descansar'; this.t = 0; this.p = mindPerch(); dlChirp('hm') }
+    execute() { this.t += MIND.dt; const p = this.p, d = Math.hypot(p[0] - PL.x, p[2] - PL.z);
+      MIND.intent = { goal: [p[0], p[1], p[2]], look: [PL.x, PL.y + 1, PL.z], K: this.t < 2.5 ? 6 : 40, land: true };
+      if (CAM.mode === 1 ? DL.land > .3 : (C3.rest || 0) > .5) MIND.n.energia = Math.min(1, MIND.n.energia + MIND.dt * .035);
+      if (d > 14 || Math.hypot(PL.vx, PL.vz) > 2 || MIND.n.energia > .97) { MIND.intent = null; if (CAM.mode === 1 && DL.land > .3) { C3.ev[1] += 2; dlChirp('hi') } this.status = ST.COMPLETED } }
+    terminate() { MIND.landing = false } }
+  class GRefugio extends Y.Goal {
+    activate() { MIND.cur = 'refugio'; this.p = mindShelter(); dlChirp('worry') }
+    execute() { const p = this.p || [PL.x - Math.sin(PL.yaw) * 1.1, PL.y + 1.2, PL.z - Math.cos(PL.yaw) * 1.1];
+      MIND.intent = { goal: p, look: [PL.x, PL.y + 1.4, PL.z], K: 14, wig: Math.sin(SIMT * 30) * .04, shelter: !!this.p };
+      if (WX.rn < .2) this.status = ST.COMPLETED; if (this.p && Math.hypot(this.p[0] - PL.x, this.p[2] - PL.z) > 18) this.p = mindShelter() } }
+  class GMimos extends Y.Goal {
+    activate() { MIND.cur = 'mimos'; this.t = 0; dlChirp('hm') }
+    execute() { this.t += MIND.dt; const F = CAMS.F || [0, 0, -1], fh = Math.hypot(F[0], F[2]) || 1, h = [PL.x, PL.y + (PL.crouch ? 1.05 : 1.62), PL.z];
+      MIND.intent = { goal: [h[0] + F[0] / fh * (1.8 - Math.sin(this.t * 2.2) * .25), h[1] + .1, h[2] + F[2] / fh * (1.8 - Math.sin(this.t * 2.2) * .25)], look: h, K: 12, wig: Math.sin(SIMT * 3.3) * .32, close: true };
+      if (MIND.n.carino < .3) { this.status = ST.COMPLETED; return }
+      if (this.t > 7) { MIND.n.carino -= .15; MIND.bond.v = Math.max(0, MIND.bond.v - .004); MIND.sadT = 6; dlChirp('sad'); this.status = ST.COMPLETED } } }
+  const add = (G, f, bias = 1) => { const ev = new Y.GoalEvaluator(bias); ev.calculateDesirability = () => { const d = f(); return d > 0 && MIND.think.currentSubgoal() instanceof G ? d + .15 : d }; ev.setGoal = () => { const b = MIND.think, c = b.currentSubgoal(); if (!(c instanceof G)) { b.clearSubgoals(); b.addSubgoal(new G(veh)) } }; MIND.think.addEvaluator(ev) };
+  MIND.think = new Y.Think(veh);
+  const N = MIND.n, quiet = () => Math.hypot(PL.vx, PL.vz) < 1.2;
+  add(GAcompañar, () => .32 + N.soledad * .5 + N.miedo * .4);
+  add(GExplorar, () => { if (CAM.mode !== 1 || !quiet() || Math.hypot(C3.ex[0] - PL.x, C3.ex[2] - PL.z) > 20 || N.miedo > .4 || WX.rn > .3) return 0; fm.fuzzify('curiosidad', N.curiosidad); fm.fuzzify('energia', N.energia); return fm.defuzzify('deseo') * (.75 + MIND.bond.v * .4) });
+  add(GMirar, () => MIND.stim ? .55 + MIND.stim.nov * .45 : 0);
+  add(GDescansar, () => { const t = 1 - N.energia; return quiet() && PL.idle > 4 ? t * t * (1.1 + NIGHT * .7) + (PL.idle > 30 ? .2 : 0) : 0 });
+  add(GRefugio, () => CAM.mode === 1 && WX.rn > .35 ? .7 + WX.rn * .3 : 0);
+  add(GMimos, () => CAM.mode === 1 && quiet() && PL.idle > 2.5 && N.carino > (MIND.cur === 'mimos' ? .3 : .62) && (DL.nogaze > 3 || MIND.cur === 'mimos') ? (N.carino - .45) * (1 + MIND.bond.v) : 0);
+}
+
+// a dónde ir a curiosear: un lugar de la colonia que todavía no vio, un farol, o un punto cualquiera cerca
+function mindSpot() {
+  const wx = PL.x + ORIGIN.x, wz = PL.z + ORIGIN.z, C = COLN.CELL, R = 28 + MIND.bond.v * 18, L = [];
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const s = colSite(Math.floor(wx / C) + a, Math.floor(wz / C) + b); if (!s) continue;
+    s.items.forEach((it, i) => { const k = s.key + ':' + i, d = Math.hypot(it.x - wx, it.z - wz); if (d < R && d > 6 && !MIND.visto.has(k)) L.push([d, it, k, s]) }) }
+  if (L.length) { L.sort((p, q) => p[0] - q[0]); const [, it, k, s] = L[Math.floor(Math.random() * Math.min(3, L.length))], md = COL.m && COL.m[it.n], h = md ? md.h : 4;
+    const p = [it.x - ORIGIN.x, s.h + (it.sk || 0) + h + 1.8, it.z - ORIGIN.z]; p.key = k; return p }
+  const a = Math.random() * 6.283, r = 12 + Math.random() * 14, x = PL.x + Math.sin(a) * r, z = PL.z + Math.cos(a) * r; return [x, gH(x, z) + 3 + Math.random() * 3, z] }
+// dónde posarse: arriba de un farol cercano, en un techo, o en el piso al lado del jugador
+function mindPerch() {
+  let best = null, bd = 18; for (const v of COL.lv || []) { const d = Math.hypot(v.lx - PL.x, v.lz - PL.z); if (d < bd) { bd = d; best = [v.lx, v.cy + 3.1 + DRH, v.lz] } }
+  if (best) { MIND.landing = true; return best }
+  for (let i = 0; i < 10; i++) { const a = Math.random() * 6.283, r = 3 + Math.random() * 9, x = PL.x + Math.sin(a) * r, z = PL.z + Math.cos(a) * r, t = topAt(x, z, 60), g = gH(x, z);
+    if (t > g + 2.5 && t < g + 9) { MIND.landing = true; return [x, t + DRH, z] } }
+  const a = PL.yaw + (Math.random() < .5 ? 1.2 : -1.2); MIND.landing = true; const x = PL.x + Math.sin(a) * 1.8, z = PL.z + Math.cos(a) * 1.8; return [x, gH(x, z) + DRH, z] }
+// refugio de la lluvia: pegado a la pared del edificio más cercano, del lado del jugador
+function mindShelter() {
+  let best = null, bd = 30; for (const o of OB) { if (o.col === undefined || o.y1 - o.y0 < 3) continue; const cx = clamp(PL.x, o.x0, o.x1), cz = clamp(PL.z, o.z0, o.z1), d = Math.hypot(cx - PL.x, cz - PL.z);
+    if (d < bd && d > .5) { bd = d; const nx = (PL.x - cx) / d, nz = (PL.z - cz) / d; best = [cx + nx * .9, Math.max(o.y0 + 1.6, gH(cx, cz) + 1.4), cz + nz * .9] } } return best }
+
+// percepción: qué ve el dron (naves, estrellas fugaces, lugares, faroles), con memoria y acostumbramiento
+function mindSense() {
+  const veh = MIND.veh, m = MIND.mem, now = SIMT, hab = MIND.hab;
+  const see = (key, kind, x, y, z, range, nov0) => { const e = MIND.ent(key, kind); e.position.set(x, y, z);
+    if (Math.hypot(x - veh.position.x, y - veh.position.y, z - veh.position.z) > range || !MIND.vision.visible(e.position)) { if (m.hasRecord(e)) m.getRecord(e).visible = false; return }
+    let r = m.hasRecord(e) ? m.getRecord(e) : null; const fresh = !r || now - r.timeLastSensed > m.memorySpan; if (!r) { m.createRecord(e); r = m.getRecord(e) }
+    if (fresh) { r.timeBecameVisible = now; const nv = nov0 / (1 + (hab[kind] || 0) * .35); hab[kind] = (hab[kind] || 0) + 1;
+      if (nv > .25 && (!MIND.stim || nv > MIND.stim.nov)) MIND.stim = { ent: e, kind, nov: nv, t: now } }
+    r.timeLastSensed = now; r.visible = true; r.lastSensedPosition.copy(e.position) };
+  for (const s of SKYT.L) { if (!s.id) s.id = 'n' + Math.random().toString(36).slice(2, 8); see(s.id, 'nave', s.x - ORIGIN.x, s.y, s.z - ORIGIN.z, 900, s.big ? 1 : .7) }
+  if (METEOR.on) see('meteoro' + Math.floor(METEOR.cd * 100), 'meteoro', veh.position.x + METEOR.A[0] * 300, veh.position.y + METEOR.A[1] * 300, veh.position.z + METEOR.A[2] * 300, 400, 1);
+  for (const v of COL.vis || []) if (v.s.items[0] && v.n === v.s.items[0].n) see('l' + v.s.key, 'lugar', v.lx, v.cy + 3, v.lz, 120, .9);
+  for (const k in hab) hab[k] = Math.max(0, hab[k] - .0015) }
+
+// obstáculos cercanos para el steering (las cajas de colisión de los edificios)
+function mindObstacles() { const x = C3.ex, P = MIND.obPool, L = []; let i = 0;
+  for (const o of OB) { if (i >= P.length) break; if (o.col === undefined) continue; const cx = (o.x0 + o.x1) / 2, cz = (o.z0 + o.z1) / 2; if (Math.hypot(cx - x[0], cz - x[2]) > 30) continue;
+    const e = P[i++]; e.position.set(cx, (o.y0 + o.y1) / 2, cz); e.boundingRadius = Math.max(o.x1 - o.x0, o.z1 - o.z0, o.y1 - o.y0) * .5 + .4; L.push(e) }
+  MIND.avoid.obstacles = L }
+
+function mindStep(dt) {
+  if (!MIND.ok || !C3.ex) return; MIND.dt = dt; const N = MIND.n, B = MIND.bond, x = C3.ex, sp = Math.hypot(PL.vx, PL.vz), dP = Math.hypot(x[0] - PL.x, x[2] - PL.z), fp = CAM.mode === 1;
+  // necesidades
+  const dv = Math.hypot(...(C3.ev || [0, 0, 0])); N.energia = clamp(N.energia - dt * (.0025 + dv / 11.5 * .006 + NIGHT * .0015), 0, 1);
+  N.curiosidad = clamp(N.curiosidad + dt * (.009 + (DL.still > 10 ? .012 : 0)) * (MIND.cur === 'explorar' ? 0 : 1), 0, 1);
+  N.carino = clamp(N.carino + dt * (DL.nogaze > 8 ? .008 : .003) - (DL.gaze > .5 ? dt * .03 : 0), 0, 1);
+  N.miedo = clamp(N.miedo + dt * (WX.st > .3 ? .06 : 0) + dt * (NIGHT > .6 && !(COL.lu && COL.lu[3] > 0) ? .004 : 0) - dt * .07, 0, 1);
+  N.soledad = clamp(N.soledad + (dP > 14 ? dt * .05 : -dt * .08), 0, 1);
+  N.celos = clamp(N.celos + (CAMA.on && DL.st !== 'pose' ? dt * .05 : -dt * .02), 0, 1);
+  B.juntos += dt; B.v = clamp(B.v + dt * .00004 * (dP < 15 ? 1 : 0), 0, 1); B.mov += ((sp > .6 ? 1 : 0) - B.mov) * dt * .002; B.cam += ((CAMA.on ? 1 : 0) - B.cam) * dt * .002;
+  if (DL.st === 'pet' && !MIND.petOn) { MIND.petOn = true; B.pets++; B.v = clamp(B.v + .02, 0, 1); N.carino = Math.max(0, N.carino - .55); N.soledad = 0; MIND.sadT = 0 } else if (DL.st !== 'pet') MIND.petOn = false;
+  if (DL.st === 'pose' && !MIND.poseOn) { MIND.poseOn = true; B.fotos++; N.celos = 0 } else if (DL.st !== 'pose') MIND.poseOn = false;
+  if (COL.cur && !COL.cur.togo && dP < 20) { COL.cur.togo = true; B.lugares++ }
+  if (DL.thT > 0 && DL.thT < dt * 1.5) N.miedo = Math.min(1, N.miedo + .5);
+  // reencuentro: si pasó tiempo desde la última vez, te saluda con ganas
+  if (MIND.reT > 0 && (MIND.reT -= dt) <= 0 && MIND.away > .25) { const k = clamp(MIND.away / 6, .3, 1) * (.6 + B.v);
+    if (fp) { DL.st = 'call'; DL.t = 0 } dlChirp('hi'); setTimeout(() => dlChirp('hi'), 400); if (k > .7) setTimeout(() => dlChirp('jump'), 900); C3.ev[1] += 2 + k * 2; MIND.away = 0 }
+  // sincronizar el cuerpo de Yuka con el dron real
+  const veh = MIND.veh; if (!(MIND.intent && MIND.intent.steer && DL.st === 'mind')) { veh.position.set(x[0], x[1], x[2]); veh.velocity.set(0, 0, 0) } { const F = CAMS.F || [0, 0, 1], yw = fp ? DL.yaw : Math.atan2(F[0], F[2]); if (yw !== null) veh.rotation.fromEuler(0, yw, 0); MIND.vision.fieldOfView = fp ? Math.PI * .95 : Math.PI * 1.9 }
+  if ((MIND.pT -= dt) <= 0) { MIND.pT = .25; mindSense(); mindObstacles() }
+  if ((MIND.sT -= dt) <= 0) { MIND.sT = 20; mindSave() }
+  // decidir qué quiere hacer (Think + evaluadores) cada tanto, y ejecutar la meta actual
+  if ((MIND.aT -= dt) <= 0) { MIND.aT = 1.2; MIND.think.arbitrate() } MIND.think.execute();
+  const soft = (DL.st === 'perch' || DL.st === 'rest') && ['mirar', 'mimos', 'explorar'].includes(MIND.cur) || (DL.st === 'perch' && MIND.cur === 'refugio' && MIND.intent && MIND.intent.shelter);
+  const free = DL.st === 'hover' || DL.st === 'mind' || soft, want = MIND.cur !== 'acompañar' && MIND.intent;
+  if (fp) { if (want && free && !DL.stay && !GUIDE.on) { if (DL.st !== 'mind') { DL.st = 'mind'; DL.t = 0 } } else if (DL.st === 'mind' && !want) { DL.st = 'hover'; DL.t = 0; DL.actT = .5 } }
+  // en tercera persona el dron es la cámara: expresa lo que siente con la mirada, el pulso y la voz
+  else { const idle = !dragging && !(C3.dragT > 0) && sp < .5;
+    if (MIND.cur === 'mirar' && MIND.stim && idle && !C3.hold && (MIND.glT -= dt) <= 0 && C3.body) { MIND.glT = 9; const e = MIND.stim.ent.position, E = C3.body.eye, dx = e.x - E[0], dy = e.y - E[1], dz = e.z - E[2], l = Math.hypot(dx, dy, dz);
+      C3.hold = { y: Math.atan2(dx, dz), p: clamp(Math.asin(dy / l), -.5, 1.1), t: -.6, dur: 2.2 + MIND.stim.nov * 1.5, oy: C3.oy, noticed: true } }
+    if (N.miedo > .5) C3.shk = Math.max(C3.shk || 0, (N.miedo - .5) * .5);
+    if (MIND.cur === 'mimos' && (MIND.glT -= dt) <= 0) { MIND.glT = 5; dlChirp('hm') } }
+  if (MIND.sadT > 0) MIND.sadT -= dt;
+  if (N.celos > .7 && CAMA.on && (MIND.jT = (MIND.jT || 0) - dt) <= 0) { MIND.jT = 8; dlChirp('shy') } }
+
+// la intención de la meta actual, ya pasada por el steering de Yuka (llegar + deambular + esquivar edificios)
+function mindIntent(dt, x) {
+  const I = MIND.intent; if (!I) return null; const veh = MIND.veh;
+  if (I.steer) { MIND.arrive.target.set(I.goal[0], I.goal[1], I.goal[2]); veh.update(dt); const q = veh.position, d = Math.hypot(q.x - x[0], q.y - x[1], q.z - x[2]); if (d > 4) { const k = (d - 4) / d; q.x -= (q.x - x[0]) * k; q.y -= (q.y - x[1]) * k; q.z -= (q.z - x[2]) * k }
+    if (q.y < gH(q.x, q.z) + 1.2) q.y = gH(q.x, q.z) + 1.2; return { tgt: [q.x, q.y, q.z], look: I.look, K: 12, wig: Math.sin(SIMT * 1.7) * .08 } }
+  return { tgt: I.goal, look: I.look, K: I.K, wig: I.wig || 0, close: I.close, land: I.land } }
+
 function dlStay() { if (DL.stay) { DL.stay = null; DL.scoutT = 25; dlChirp('hi') } else if (C3.ex) { DL.stay = C3.ex.slice(); dlChirp('hm') } }
 function droneLife(dt) {
   const p = PL, T = SIMT, sp = Math.hypot(p.vx, p.vz), mvN = clamp(sp / RUN, 0, 1), air = PS.s === 'air', rolling = PS.s === 'roll', moving = sp > .6;
@@ -811,7 +997,7 @@ function droneLife(dt) {
   { const free = DL.st === 'hover' && !DL.stay && Math.abs(DL.spin) < .01;
     if (CAMA.on && (free || DL.st === 'peek' || DL.st === 'perch' || DL.st === 'rest')) { DL.st = 'pose'; DL.t = 0; DL.poseT = 1.2; dlChirp('hi') }
     else if (free && p.crouch && sp < 1.2) { if ((DL.crT += dt) > .7) { DL.st = 'peek'; DL.t = 0; dlChirp('cur') } }
-    else if (free && !p.crouch && PL.idle > (WX.rn > .3 ? 4 : 9)) { DL.st = 'perch'; DL.t = 0; DL.side = Math.random() < .5 ? -1 : 1; DL.pYaw = p.yaw; dlChirp('hm') }
+    else if (free && !p.crouch && PL.idle > (WX.rn > .3 ? 4 : 9) && (MIND.cur === 'acompañar' || MIND.cur === 'descansar' || MIND.cur === 'refugio')) { DL.st = 'perch'; DL.t = 0; DL.side = Math.random() < .5 ? -1 : 1; DL.pYaw = p.yaw; dlChirp('hm') }
     if (!p.crouch) DL.crT = 0 }
   if ((DL.st === 'hover' || DL.st === 'scout') && DL.shyCd <= 0 && DL.gaze > .9) { DL.st = 'cur'; DL.t = 0; DL.curDir = [toD[0] / hd, toD[2] / hd]; dlChirp('cur') }
   if (DL.st === 'cur') {
@@ -851,6 +1037,15 @@ function droneLife(dt) {
   else if (DL.st === 'rest') {
     const q = DL.restP; tgt = [q[0], q[1] + DRH, q[2]]; L = [head[0], p.y + .6, head[2]]; K = DL.t < 2.5 ? 6 : 40;
     if (WX.rn > .35) { DL.st = 'perch'; DL.t = 0; DL.pYaw = p.yaw; C3.ev[1] += 1.5 } }
+  else if (DL.st === 'guide') {
+    const g = guideTarget(); if (!g) { DL.st = 'hover'; DL.t = 0 } else {
+      const gx = g.p[0] - p.x, gz = g.p[2] - p.z, gl_ = Math.hypot(gx, gz) || 1, ahead = Math.min(8, gl_), behind = Math.hypot(x[0] - p.x, x[2] - p.z);
+      // va adelante del jugador en dirección a la interfaz; si el jugador queda lejos, espera mirándolo
+      const lead = behind > 13 ? [x[0], p.y + 2.8, x[2]] : [p.x + gx / gl_ * ahead, Math.max(gH(p.x + gx / gl_ * ahead, p.z + gz / gl_ * ahead) + 2.4, p.y + 2.2), p.z + gz / gl_ * ahead];
+      tgt = lead; K = 9; L = behind > 9 || Math.sin(T * .8) > .4 ? head : g.p; wig = Math.sin(T * 3) * .08;
+      if (behind > 13 && (DL.gw -= dt) <= 0) { dlChirp('whistle'); DL.gw = 4 }
+      if (!GUIDE.on || gl_ < 4) { DL.st = 'hover'; DL.t = 0; DL.act = 'twirl'; DL.spin = 6.283; DL.actT = 1.8; DL.off = [-gx / gl_ * 3, 2.4, -gz / gl_ * 3] } } }
+  else if (DL.st === 'mind') { const I = mindIntent(dt, x); if (!I) { DL.st = 'hover'; DL.t = 0 } else { tgt = I.tgt; L = I.look || head; K = I.K; wig = I.wig } }
   else if (DL.st === 'scout') {
     const sc = DL.sc, dd = Math.hypot(sc[0] - x[0], sc[2] - x[2]); tgt = sc; K = 7;
     if (dd < 2) { DL.arr += dt; const a = T * .9; L = [sc[0] + Math.sin(a) * 12, .4, sc[2] + Math.cos(a) * 12] } else L = [sc[0] + (sc[0] - x[0]), sc[1] - 1.5, sc[2] + (sc[2] - x[2])];
@@ -873,19 +1068,19 @@ function droneLife(dt) {
       if (DL.shareT > 1.3 && DL.shareCd <= 0 && !moving) { DL.shareCd = 6; if (Math.random() < .45) { DL.act = 'share'; DL.lookP = [head[0] + F[0] * 20, head[1] + F[1] * 20, head[2] + F[2] * 20]; DL.actT = 2.4; setTimeout(() => dlChirp('hm'), 400) } }
       if ((DL.fidT -= dt) <= 0) { DL.fidT = .7 + Math.random() * 1.8; DL.yv += (Math.random() - .5) * 2.4; C3.ev[1] += (Math.random() - .5) * .5 } } }
 
-  const minR = DL.st === 'perch' ? 0 : DL.st === 'print' ? 1.3 : DL.st === 'pose' ? .5 : DL.st === 'peek' ? .9 : DL.st === 'rest' ? 1.2 : DL.st === 'pet' ? 2 : DL.st === 'call' ? 2.4 : DL.st === 'cur' ? 2.1 : DL.st === 'worry' ? 1.1 : 2.6; if (Math.hypot(tgt[0] - p.x, tgt[2] - p.z) < minR && DL.act !== 'inspect') { const ux = (tgt[0] - p.x) || toD[0], uz = (tgt[2] - p.z) || toD[2], ul = Math.hypot(ux, uz) || 1; tgt = [p.x + ux / ul * minR, tgt[1], p.z + uz / ul * minR] }
+  const mLand = DL.st === 'mind' && MIND.intent && MIND.intent.land, minR = DL.st === 'mind' ? (MIND.intent && (MIND.intent.close || MIND.intent.land) ? 0 : 2.4) : DL.st === 'perch' ? 0 : DL.st === 'print' ? 1.3 : DL.st === 'pose' ? .5 : DL.st === 'peek' ? .9 : DL.st === 'rest' ? 1.2 : DL.st === 'pet' ? 2 : DL.st === 'call' ? 2.4 : DL.st === 'cur' ? 2.1 : DL.st === 'worry' ? 1.1 : 2.6; if (Math.hypot(tgt[0] - p.x, tgt[2] - p.z) < minR && DL.act !== 'inspect') { const ux = (tgt[0] - p.x) || toD[0], uz = (tgt[2] - p.z) || toD[2], ul = Math.hypot(ux, uz) || 1; tgt = [p.x + ux / ul * minR, tgt[1], p.z + uz / ul * minR] }
   const vTow = -(p.vx * toD[0] + p.vz * toD[2]) / hd; if (hd < 5 && vTow > 2.2 && DL.st !== 'worry' && DL.st !== 'pet' && DL.st !== 'call' && DL.st !== 'perch' && DL.st !== 'rest') { const sx = -toD[2] / hd, sz = toD[0] / hd, sgn = (sx * p.vx + sz * p.vz) > 0 ? -1 : 1; tgt = [x[0] + sx * sgn * 2.5, Math.max(tgt[1], head[1] + 1.2), x[2] + sz * sgn * 2.5]; K = 42 }
-  if (DL.st !== 'rest') tgt[1] = Math.max(tgt[1], p.y + .7);
+  if (DL.st !== 'rest' && !mLand) tgt[1] = Math.max(tgt[1], p.y + .7);
   { const r = droneDoorTarget(x); if (r) { tgt = r; L = [r[0], r[1], r[2] + (ROOM.on ? 4 : -4)] } }
   if (DL.stay && DL.st !== 'call' && DL.st !== 'print') { tgt = [DL.stay[0], DL.stay[1] + drift(T, 5) * .12, DL.stay[2]]; K = Math.max(K, 8) }
   wig += Math.sin(T * 38) * .3 * DL.shk;
-  { const dT = Math.hypot(tgt[0] - x[0], tgt[1] - x[1], tgt[2] - x[2]), lw = (DL.st === 'rest' && DL.t > 1.5 && dT < .15) || (DL.st === 'perch' && DL.t > 1.5 && dT < .2) ? .6 : 0; DL.land += (lw - DL.land) * (1 - Math.exp(-dt * (lw ? 2.5 : 6))) }
+  { const dT = Math.hypot(tgt[0] - x[0], tgt[1] - x[1], tgt[2] - x[2]), lw = (DL.st === 'rest' && DL.t > 1.5 && dT < .15) || (mLand && DL.t > 1.5 && dT < .2) || (DL.st === 'perch' && DL.t > 1.5 && dT < .2) ? .6 : 0; DL.land += (lw - DL.land) * (1 - Math.exp(-dt * (lw ? 2.5 : 6))) }
 
   { const CD = 2 * Math.sqrt(K) * (.72 + DL.land * .3), n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, prev = C3.ev.slice(), calm = (1 - mvN * .5) * (1 - DL.land), gust = (WX ? WX.st * 1.2 + WX.cl * .25 : 0);
     const air_ = [drift(T, 1) * .9 * calm + drift(T * 2.3, 7) * gust * 3, drift(T, 2) * .7 * calm, drift(T, 4) * .9 * calm + drift(T * 2.1, 8) * gust * 3].map(v => v * (1 - DL.land));
     for (let j = 0; j < n; j++) { let A = [0, 1, 2].map(i => K * (tgt[i] - x[i]) - CD * C3.ev[i] + air_[i]); const al = Math.hypot(...A); if (al > 15) A = A.map(v => v * 15 / al);
       for (let i = 0; i < 3; i++) C3.ev[i] += A[i] * h; const vl = Math.hypot(...C3.ev); if (vl > 11.5) C3.ev = C3.ev.map(v => v * 11.5 / vl); for (let i = 0; i < 3; i++) x[i] += C3.ev[i] * h }
-    { const fl = gH(x[0], x[2]) + (DL.st === 'rest' ? DRH : .6); if (x[1] < fl) { x[1] = fl; if (C3.ev[1] < 0) C3.ev[1] = 0 } }
+    { const fl = gH(x[0], x[2]) + (DL.st === 'rest' || mLand ? DRH : .6); if (x[1] < fl) { x[1] = fl; if (C3.ev[1] < 0) C3.ev[1] = 0 } }
     droneCollide(C3.ex, C3.ev);
     for (let i = 0; i < 3; i++) C3.ea[i] += ((C3.ev[i] - prev[i]) / Math.max(dt, 1e-3) - C3.ea[i]) * (1 - Math.exp(-dt * 8)) }
 
@@ -901,7 +1096,7 @@ function droneLife(dt) {
   C3.ayv = DL.yv * .25; C3.apv = 0; C3.oy = p.yaw + Math.PI;
 
   if ((DL.blinkT -= dt) <= 0) DL.blinkT = 3.5 + Math.random() * 4;
-  const eyeW = DL.flash > 0 ? .06 : DL.jolt > 0 ? 1.5 : DL.st === 'rest' && DL.t > 2.5 ? .22 + Math.sin(T * 1.3) * .08 : DL.st === 'pose' ? 1.1 : DL.st === 'peek' ? 1.15 + Math.sin(T * 4) * .1 : DL.st === 'pet' ? 1.35 + Math.sin(T * 9) * .2 : DL.st === 'call' ? 1.1 : DL.st === 'cur' ? 1.2 + Math.sin(T * 7) * .15 : DL.st === 'shy' ? .3 : DL.st === 'worry' ? .9 + (Math.sin(T * 9) > 0 ? .3 : 0) : DL.st === 'scout' || DL.act === 'inspect' ? .6 + (Math.sin(T * 11) > 0 ? .4 : 0) : DL.blinkT < .13 ? .15 : .85;
+  const eyeW = DL.flash > 0 ? .06 : mLand && DL.land > .3 ? .2 + Math.sin(T * 1.2) * .07 : MIND.sadT > 0 ? .55 : MIND.n.miedo > .55 ? 1.35 : DL.jolt > 0 ? 1.5 : DL.st === 'rest' && DL.t > 2.5 ? .22 + Math.sin(T * 1.3) * .08 : DL.st === 'pose' ? 1.1 : DL.st === 'peek' ? 1.15 + Math.sin(T * 4) * .1 : DL.st === 'pet' ? 1.35 + Math.sin(T * 9) * .2 : DL.st === 'call' ? 1.1 : DL.st === 'cur' ? 1.2 + Math.sin(T * 7) * .15 : DL.st === 'shy' ? .3 : DL.st === 'worry' ? .9 + (Math.sin(T * 9) > 0 ? .3 : 0) : DL.st === 'scout' || DL.act === 'inspect' ? .6 + (Math.sin(T * 11) > 0 ? .4 : 0) : DL.blinkT < .13 ? .15 : .85;
   DL.eyeK += (eyeW - DL.eyeK) * (1 - Math.exp(-dt * 14));
 }
 let LANT = 0; const DSH = new Float32Array(4), DRW = new Float32Array(4), DRH = .2;
@@ -911,7 +1106,7 @@ function droneEnv(dt) {
   LANT += (clamp((NIGHT - .45) / .2, 0, 1) - LANT) * (1 - Math.exp(-dt * 1.5));
   C3.shk = (C3.shk || 0) * Math.exp(-dt * 2.4); DL.shk *= Math.exp(-dt * 3.5); DL.flash -= dt; DL.jolt -= dt;
   if (DL.thT > 0 && (DL.thT -= dt) <= 0) {
-    if (CAM.mode === 1) { if (DL.st !== 'pet' && DL.st !== 'call' && DL.st !== 'pose' && DL.st !== 'print') { DL.st = 'worry'; DL.t = 0 } C3.ev[1] += 2.2; DL.jolt = .5; dlChirp('worry') }
+    if (CAM.mode === 1) { if (DL.st !== 'pet' && DL.st !== 'call' && DL.st !== 'pose' && DL.st !== 'print' && DL.st !== 'guide') { DL.st = 'worry'; DL.t = 0 } C3.ev[1] += 2.2; DL.jolt = .5; dlChirp('worry') }
     else { C3.shk = 1; C3.ev[1] += 1.4 } }
   if (WX.rn > .25 && (DL.wetT -= dt) <= 0) { DL.wetT = (2.5 + Math.random() * 5) / WX.rn; if (landF < .5) { DL.shk = 1; if (CAM.mode === 3) C3.shk = Math.max(C3.shk, .3) } }
   DL.blow = 0; DL.blT = (DL.blT || 0) - dt;
@@ -961,7 +1156,7 @@ function droneSim(dt, auto) {
   C3.dd = C3.dd === undefined ? dd : dd < C3.dd ? dd : C3.dd + (dd - C3.dd) * (1 - Math.exp(-dt * 3));
   const want3 = [C3.t[0] + e[0] * C3.dd, C3.t[1] + e[1] * C3.dd, C3.t[2] + e[2] * C3.dd];
   { const ui = CAM.yaw + C3.tp * 3 + C3.d; if (Math.abs(ui - (C3.ui || 0)) > .002) C3.uT = 0; else C3.uT = (C3.uT || 0) + dt; C3.ui = ui }
-  { const rT = !auto && PL.idle > 22 && C3.uT > 10 && WX.rn < .4 && !CAMA.on ? 1 : 0; C3.rest = (C3.rest || 0) + (rT - (C3.rest || 0)) * (1 - Math.exp(-dt * (rT ? .35 : 2.5)));
+  { const rT = !auto && PL.idle > (MIND.cur === 'descansar' ? 6 : 22) && C3.uT > 10 && WX.rn < .4 && !CAMA.on ? 1 : 0; C3.rest = (C3.rest || 0) + (rT - (C3.rest || 0)) * (1 - Math.exp(-dt * (rT ? .35 : 2.5)));
     want3[1] += (DRH + .14 - want3[1]) * C3.rest * C3.rest; C3.lyo = (C3.lyo || 0) + ((PS.rev ? .85 : 0) - (C3.lyo || 0)) * (1 - Math.exp(-dt * 1.2)) }
 
   if (!C3.ex) { C3.ex = want3.slice(); C3.ev = [0, 0, 0]; C3.ea = [0, 0, 0] }
@@ -1194,6 +1389,96 @@ function landOn(p, s, I) {
   else go(I.l > 0 ? 'ground' : 'land');
 }
 
+// ── Colonia: puestos y puntos de interés generados por celda ──
+const COL_D = {"Main_house":[13.85,11.19],"Main_house_2lv":[13.85,17.66],"Main_house_3lv":[16.4,20.3],"Research_center":[15.51,15.42],"Home_colonists":[14.59,9.72],"Reactor":[19.35,13.13],"Reactor_add":[4.17,4.51],"Farm":[16.57,13.9],"Farm_module":[8.63,4.17],"Resource_warehouse":[16.1,11.11],"Machine_building_plant":[17.07,15.14],"Drone_control_center":[13.1,7.88],"Drone_charging_station":[5.41,5.36],"Geothermal_generator":[3.3,3.71],"Solar_generator":[2.84,2.96],"Solar_panel":[1.98,3.08],"Decontamination_section":[5.64,5.53],"Section":[2.76,3.95],"Section_door":[2.76,3.98],"Cross_section":[3.95,3.95],"Connecting_gateway":[3.69,2.76],"Transporter":[8.84,8.22],"Drone_carrier":[4.56,2.61],"Runway strip":[35.12,14.81]};
+const COL_BIG = ['Main_house', 'Main_house_2lv', 'Main_house_3lv', 'Research_center', 'Home_colonists', 'Reactor', 'Farm', 'Resource_warehouse', 'Machine_building_plant', 'Drone_control_center'];
+const COL_TUN = ['Farm_module', 'Decontamination_section', 'Reactor_add', 'Drone_charging_station', 'Farm_module'];
+const COL_FREE = ['Transporter', 'Drone_carrier', 'Solar_generator', 'Geothermal_generator', 'Drone_charging_station'];
+const COL_NOM = ['NOVA', 'ARES', 'VEGA', 'LIRA', 'ORIÓN', 'KEPLER', 'TAU', 'ÍCARO', 'HELIOS', 'SIRIO', 'ATLAS', 'CÁSTOR', 'PÓLUX', 'RIGEL', 'DENEB', 'ALTAIR', 'MIRA', 'ELARA', 'TITÁN', 'FOBOS'];
+const COLN = { CELL: 200, M: 20, sites: new Map() };
+function colRng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+function colRot(r, x, z) { const c = [1, 0, -1, 0][r & 3], s = [0, 1, 0, -1][r & 3]; return [c * x + s * z, -s * x + c * z] }
+const colHalf = (n, r) => { const d = COL_D[n]; return r & 1 ? [d[1] / 2, d[0] / 2] : [d[0] / 2, d[1] / 2] };
+function colSite(ci, cj) {
+  const key = ci * 65536 + cj; let s = COLN.sites.get(key); if (s !== undefined) return s;
+  s = null; const R = colRng(Math.imul(ci, 73856093) ^ Math.imul(cj, 19349663) ^ 0x5bd1e995), C = COLN.CELL, force = ci === 0 && cj === 0;
+  const rg = RING(Math.hypot((ci + .5) * C - CAP.x, (cj + .5) * C - CAP.z)); R(); if (rg === 0 && !force) { COLN.sites.set(key, null); return null }
+  if (force || R() < [0, .8, .66, .52][rg]) {
+    // 1) lugar según el terreno: lo más llano y algo resguardado (un poco más bajo que su entorno)
+    const T = TERR, H = (x, z) => landH(x, z) * tSm(T.r0, T.r1, Math.hypot(x, z));
+    let cx = 0, cz = 0, bs = 1e9;
+    for (let k = 0; k < 12; k++) { const x = ci * C + 64 + R() * (C - 128), z = cj * C + 64 + R() * (C - 128), hc = H(x, z); let mn = hc, mx = hc, sm = 0;
+      for (let a = 0; a < 8; a++) { const h = H(x + Math.cos(a * .785) * 26, z + Math.sin(a * .785) * 26); mn = Math.min(mn, h); mx = Math.max(mx, h); sm += h }
+      const sc = (mx - mn) + (hc - sm / 8) * .5; if (sc < bs) { bs = sc; cx = x; cz = z } }
+    const pick = L => L[Math.floor(R() * L.length)], items = [], segs = [];
+    const put = (n, x, z, r, f) => { const [a, b] = colHalf(n, r), hw = a + 1.1, hd = b + 1.1;
+      if (!f) for (const q of items) if (Math.abs(q.x - x) < hw + q.hw && Math.abs(q.z - z) < hd + q.hd) return false;
+      items.push({ n, x, z, r, hw, hd }); return true };
+    const path = (x0, z0, x1, z1, w = 2.2, k = .9) => segs.push([x0, z0, x1, z1, w, k]);
+    // 3) túneles: tramos de pasillo en línea recta desde un borde
+    const tunnel = (ax, sg, st, L, lat) => { for (let i = 0; i < L; i++) { const o = sg * (st + 3.95 * (i + .5)), n = i === L - 1 && L > 1 ? 'Section_door' : 'Section'; ax ? put(n, o, lat, 1, 1) : put(n, lat, o, 0, 1) } };
+    const tr = R(), rr = R(), t = force ? 0 : rg === 1 ? (tr < .45 ? .25 : tr < .75 ? .83 : .6) : rg === 2 ? (tr < .35 ? .6 : tr < .65 ? .25 : tr < .9 ? .95 : .83) : (tr < .7 ? .25 : .6);
+    const ruin = !force && rg === 3 && rr < .7, inst = rg === 2 && t === .25; let kind;
+    if (t < .5) { kind = inst ? 'INSTITUTO' : 'PUESTO'; const mn = inst ? 'Research_center' : pick(COL_BIG); put(mn, 0, 0, 0); const [mw, md] = colHalf(mn, 0);
+      // 2) satélites alineados a los lados del edificio principal
+      const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]].sort(() => R() - .5), k = 2 + Math.floor(R() * 3);
+      for (let i = 0; i < k; i++) { const [sx, sz] = sides[i % 4], ax = sx !== 0, sg = ax ? sx : sz, mh = ax ? mw : md, conn = i < 2 || R() < .5;
+        const n = conn ? pick(COL_TUN) : pick(COL_FREE), r = (R() < .5 ? 0 : 2) + (ax === (COL_D[n][1] > COL_D[n][0]) ? 1 : 0), [hw, hd] = colHalf(n, r), sh = ax ? hw : hd;
+        if (conn) { const L = 1 + Math.floor(R() * 3), d = mh + L * 3.95 + sh; tunnel(ax, sg, mh, L, 0); ax ? put(n, sg * d, 0, r, 1) : put(n, 0, sg * d, r, 1) }
+        else { const d = mh + 5 + R() * 5 + sh, lo = (Math.floor(R() * 3) - 1) * (ax ? md : mw) * .6, x = ax ? sg * d : lo, z = ax ? lo : sg * d;
+          if (put(n, x, z, r)) { if (ax) { path(0, lo, x, lo) } else { path(lo, 0, lo, z) } } } }
+      if (R() < .6) { const ax = R() < .5, sg = R() < .5 ? 1 : -1, d = (ax ? mw : md) + 16; for (let i = -1; i <= 1; i++) put('Solar_panel', ax ? sg * d : i * 4.4, ax ? i * 4.4 : sg * d, ax ? 1 : 0); path(0, 0, ax ? sg * (d - 2) : 0, ax ? 0 : sg * (d - 2)) } }
+    else if (t < .76) { kind = 'ESTACIÓN'; put('Cross_section', 0, 0, 0, 1); const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]].sort(() => R() - .5), k = 2 + Math.floor(R() * 2);
+      for (let i = 0; i < k; i++) { const [sx, sz] = sides[i], ax = sx !== 0, sg = ax ? sx : sz, n = pick(COL_TUN), r = (ax === (COL_D[n][1] > COL_D[n][0]) ? 1 : 0), [hw, hd] = colHalf(n, r), L = 1 + Math.floor(R() * 2), d = 1.975 + L * 3.95 + (ax ? hw : hd);
+        tunnel(ax, sg, 1.975, L, 0); ax ? put(n, sg * d, 0, r, 1) : put(n, 0, sg * d, r, 1) }
+      if (R() < .7) { const n = pick(['Transporter', 'Drone_carrier']); const [hw] = colHalf(n, 0); if (put(n, 0, -(14 + hw), 0)) path(0, -4, 0, -(14 + hw)) } }
+    else if (t < .9) { kind = 'CAMPO SOLAR'; const nx = 3 + Math.floor(R() * 3), nz = 2 + Math.floor(R() * 2);
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) put('Solar_panel', (i - (nx - 1) / 2) * 4.4, (j - (nz - 1) / 2) * 7, 0, 1);
+      for (let j = 0; j < nz - 1; j++) path(-(nx / 2) * 4.4, (j - (nz - 2) / 2) * 7, (nx / 2 + 1) * 4.4, (j - (nz - 2) / 2) * 7, 1.8, .8);
+      put(R() < .5 ? 'Solar_generator' : 'Geothermal_generator', (nx / 2 + 1.6) * 4.4, 0, 0) }
+    else { kind = 'PISTA'; put('Runway strip', 0, 0, 0); const n = pick(['Transporter', 'Drone_carrier']), [, hd] = colHalf(n, 0);
+      put(n, -8, 7.4 + 4 + hd, 0); path(-20, 11.5, 20, 11.5, 3, .85); if (R() < .7) put('Drone_charging_station', 10, 7.4 + 5 + 2.7, 0) }
+    // rotación global en cuartos de vuelta, todo queda en la misma grilla
+    const rot = Math.floor(R() * 4); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (const q of items) { const p = colRot(rot, q.x, q.z); q.x = p[0] + cx; q.z = p[1] + cz; q.r = (q.r + rot) & 3; const [a, b] = colHalf(q.n, q.r); q.hw = a; q.hd = b;
+      x0 = Math.min(x0, q.x - a); x1 = Math.max(x1, q.x + a); z0 = Math.min(z0, q.z - b); z1 = Math.max(z1, q.z + b) }
+    for (const g of segs) { const a = colRot(rot, g[0], g[1]), b = colRot(rot, g[2], g[3]); g[0] = a[0] + cx; g[1] = a[1] + cz; g[2] = b[0] + cx; g[3] = b[1] + cz }
+    for (const q of yardWFC(items, R, ruin)) { items.push(q); x0 = Math.min(x0, q.x - q.hw); x1 = Math.max(x1, q.x + q.hw); z0 = Math.min(z0, q.z - q.hd); z1 = Math.max(z1, q.z + q.hd) }
+    // 5) ruinas: piezas que faltan, inclinadas, hundidas, tapadas de pasto
+    if (ruin) { for (let i = items.length - 1; i > 0; i--) if (R() < .3) items.splice(i, 1);
+      for (const q of items) { q.rx = (R() - .5) * .2; q.rz = (R() - .5) * .2; q.sk = -.25 - R() * .9 } for (const g of segs) g[5] *= .3 }
+    const nom = COL_NOM[Math.floor(R() * COL_NOM.length)], num = 1 + Math.floor(R() * 98);
+    s = { key, ci, cj, kind, ruin, rg, name: (ruin ? 'RUINAS ' + nom : kind + ' ' + nom + '-' + num), cx, cz, h: H(cx, cz), items, segs, tr: null, x0, x1, z0, z1, seen: false } }
+  COLN.sites.set(key, s); return s }
+// 4) senderos tenues hacia los lugares vecinos (cada lugar es dueño de los que van a +x y +z)
+function colTrails(s) { if (s.tr) return s.tr; s.tr = [];
+  for (const [a, b] of [[1, 0], [0, 1]]) { const n = colSite(s.ci + a, s.cj + b); if (!n) continue;
+    const R = colRng(s.key * 31 + n.key), dx = n.cx - s.cx, dz = n.cz - s.cz, L = Math.hypot(dx, dz), px = -dz / L, pz = dx / L, N = 7, o = [];
+    const f = (R() - .5) * 2, g = (R() - .5) * 2;
+    for (let i = 0; i <= N; i++) { const t = i / N, w = Math.sin(t * Math.PI) * (f * 28 + Math.sin(t * 6.3 + g * 3) * 7); o.push([s.cx + dx * t + px * w, s.cz + dz * t + pz * w]) }
+    const k = s.ruin || n.ruin ? .45 : .8; for (let i = 0; i < N; i++) s.tr.push([o[i][0], o[i][1], o[i + 1][0], o[i + 1][1], 3, k]);
+    // cosas al costado del camino: señales de que se usa
+    const T = TERR, H = (x, z) => landH(x, z) * tSm(T.r0, T.r1, Math.hypot(x, z)), PROPS = ['Solar_panel', 'Solar_generator', 'Drone_carrier', 'Geothermal_generator', 'Section', 'Drone_charging_station', 'Transporter'];
+    for (let i = 1; i < N - 1; i++) { if (R() > .55) continue; const t = R(), x = o[i][0] + (o[i + 1][0] - o[i][0]) * t, z = o[i][1] + (o[i + 1][1] - o[i][1]) * t, sx = o[i + 1][0] - o[i][0], sz = o[i + 1][1] - o[i][1], sl = Math.hypot(sx, sz), side = R() < .5 ? 1 : -1;
+      const nm = PROPS[Math.floor(R() * PROPS.length)], [hw, hd] = colHalf(nm, 0), off = 4 + Math.max(hw, hd), qx = x - sz / sl * off * side, qz = z + sx / sl * off * side, r = Math.floor(R() * 4), [a, b] = colHalf(nm, r);
+      const it = { n: nm, x: qx, z: qz, r, hw: a, hd: b, sk: H(qx, qz) - s.h - .15 }; if (s.ruin || n.ruin) { it.rx = (R() - .5) * .2; it.rz = (R() - .5) * .2; it.sk -= .5 } s.items.push(it) } }
+  return s.tr }
+// faroles: en los caminos internos, en las esquinas del edificio principal y salteados en los senderos
+function colLamps(s) { if (s.lamps) return s.lamps; colTrails(s); const L = s.lamps = [], R = colRng(s.key * 7 + 3);
+  const add = (x, z) => { for (const q of L) if (Math.hypot(q.x - x, q.z - z) < 7) return; if (L.length >= 26) return;
+    for (const it of s.items) if (Math.abs(it.x - x) < it.hw + .6 && Math.abs(it.z - z) < it.hd + .6) return;
+    L.push({ x, z, y: terrH(x, z), off: s.ruin && R() < .6, fl: s.ruin ? R() * 9 : 0 }) };
+  const m = s.items[0]; if (m && !s.ruin) for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) add(m.x + a * (m.hw + 1.8), m.z + b * (m.hd + 1.8));
+  for (const g of s.segs) { const dx = g[2] - g[0], dz = g[3] - g[1], l = Math.hypot(dx, dz) || 1, px = -dz / l * 2, pz = dx / l * 2;
+    for (const t of [0, .5, 1]) { const sd = (t === .5 ? -1 : 1); add(g[0] + dx * t + px * sd, g[1] + dz * t + pz * sd) } }
+  s.tr.forEach((g, i) => { if (i % 2 || !i) return; const dx = g[2] - g[0], dz = g[3] - g[1], l = Math.hypot(dx, dz) || 1; add(g[0] - dz / l * 2.6, g[1] + dx / l * 2.6) });
+  return L }
+function colFlat(x, z, h) {
+  if (!ROOM.hid) { const dw = doorW(), o = doorOut(), cx = dw[0] + ORIGIN.x + o[0] * 1.2, cz = dw[2] + ORIGIN.z + o[2] * 1.2, dd = Math.hypot(x - cx, z - cz); if (dd < 5) { const w = tSm(5, 2.2, dd); h += (ROOM.Y - h) * w * w * (3 - 2 * w) } }
+  { const cd = Math.max(Math.abs(x - CAP.x), Math.abs(z - CAP.z)) - BAR.N * BAR.G / 2; if (cd < 45) { const w = tSm(45, 0, Math.max(cd, 0)); h += (capH() - h) * w * w * (3 - 2 * w) } }
+  const C = COLN.CELL, s = colSite(Math.floor(x / C), Math.floor(z / C)); if (!s) return h;
+  const dx = Math.max(s.x0 - x, 0, x - s.x1), dz = Math.max(s.z0 - z, 0, z - s.z1), d = Math.hypot(dx, dz); if (d >= COLN.M) return h;
+  const w = tSm(COLN.M, 0, d); return h + (s.h - h) * w * w * (3 - 2 * w) * (s.ruin ? .55 : 1) }
 const TERR = { on: true, L: .4, H: 2.4, seed: 7, r0: 12, r1: 40, A: 6 };
 function tHash(ix, iz, s) { let h = (Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(s, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967295 }
 function tNoise(x, z, s) {
@@ -1208,7 +1493,7 @@ function landH(x, z) {
   return (big * 9 + mid * 3.5 + sm * .8 + Math.max(0, big) ** 2 * 6) * .55;
 }
 function terrH(x, z) {
-  const T = TERR; if (!T.on) return 0; return landH(x, z) * tSm(T.r0, T.r1, Math.hypot(x, z));
+  const T = TERR; if (!T.on) return 0; return colFlat(x, z, landH(x, z) * tSm(T.r0, T.r1, Math.hypot(x, z)));
 }
 const TH = { N: 512, buf: new Float32Array(512 * 512), wx: 0, wz: 0, ok: false, dirty: false, ox: 0, oz: 0, tex: null };
 function thFill(i0, i1, j0, j1) {
@@ -1256,11 +1541,66 @@ function drawTerrain(pr, shadow) {
   thGL(); const u = pr.u, g = shadow ? TM.sm : TM.big, cx = shadow ? CAM.tx : CAMS.eye[0], cz = shadow ? CAM.tz : CAMS.eye[2];
   gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, TM.tex); gl.activeTexture(gl.TEXTURE0);
   gl.bindVertexArray(g.vao); gl.uniformMatrix4fv(u.uM, false, mT(Math.floor(cx) - g.G / 2, 0, Math.floor(cz) - g.G / 2)); gl.uniform1f(u.uSkin, 0); gl.uniform1f(u.uTer, 1);
-  if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 2) }
+  if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 2) } if (u.uPa) gl.uniform4fv(u.uPa, COL.pa); if (u.uLp) gl.uniform4fv(u.uLp, COL.lu); if (u.uCq) gl.uniform4fv(u.uCq, COL.cq || [0, 0, 0, 0]);
   gl.vertexAttrib3f(1, 0, 1, 0); gl.vertexAttrib3f(3, 1, 1, 1);
   gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); gl.uniform1f(u.uTer, 0); gl.bindVertexArray(null)
 }
-const ROOM = { on: false, D: [3, 11], W: 1, H: 2.8, x0: -3.6, x1: 3.6, z1: 6.6, h: 3.4, t: .1, ob: [] };
+const ROOM = { on: false, D: [3, 11], W: 1, H: 2.8, x0: -3.6, x1: 3.6, z1: 6.6, h: 3.4, t: .1, ob: [], q: 0, Y: 0, hid: false, anim: 1, dir: 1, MX: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) };
+try { const j = JSON.parse(localStorage.getItem('proyect_cuarto') || 'null'); if (j && j.D) { ROOM.D[0] = j.D[0]; ROOM.D[1] = j.D[1]; ROOM.q = j.q || 0; ROOM.Y = j.Y || 0; ROOM.hid = !!j.hid; if (ROOM.hid) ROOM.anim = 0 } } catch (e) { }
+// marco del cuarto: lo de adentro se calcula como siempre ("canónico", sin giro y a altura 0) y se lleva al mundo con rFrom; rTo hace el camino inverso
+const RQC = [1, 0, -1, 0], RQS = [0, 1, 0, -1];
+function rTo(p) { const q = ROOM.q & 3, c = RQC[q], s = -RQS[q], px = ROOM.D[0] - ORIGIN.x, pz = ROOM.D[1] - ORIGIN.z, x = p[0] - px, z = p[2] - pz; return [c * x + s * z + px, p[1] - ROOM.Y, -s * x + c * z + pz] }
+function rFrom(p) { const q = ROOM.q & 3, c = RQC[q], s = RQS[q], px = ROOM.D[0] - ORIGIN.x, pz = ROOM.D[1] - ORIGIN.z, x = p[0] - px, z = p[2] - pz; return [c * x + s * z + px, p[1] + ROOM.Y, -s * x + c * z + pz] }
+const rToV = v => { const q = ROOM.q & 3, c = RQC[q], s = -RQS[q]; return [c * v[0] + s * v[2], v[1], -s * v[0] + c * v[2]] };
+const rFromV = v => { const q = ROOM.q & 3, c = RQC[q], s = RQS[q]; return [c * v[0] + s * v[2], v[1], -s * v[0] + c * v[2]] };
+const rToW = p => { const r = rTo([p[0] - ORIGIN.x, p[1], p[2] - ORIGIN.z]); return [r[0] + ORIGIN.x, r[1], r[2] + ORIGIN.z] };
+const rFromW = p => { const r = rFrom([p[0] - ORIGIN.x, p[1], p[2] - ORIGIN.z]); return [r[0] + ORIGIN.x, r[1], r[2] + ORIGIN.z] };
+function roomMX() { const px = ROOM.D[0] - ORIGIN.x, pz = ROOM.D[1] - ORIGIN.z; ROOM.MX = mmul(mmul(mT(px, ROOM.Y, pz), mRy((ROOM.q & 3) * Math.PI / 2)), mT(-px, 0, -pz)) }
+const roomXF = f => function () { ROOMXF++; try { return f.apply(this, arguments) } finally { ROOMXF-- } };
+// el punto de la puerta en el mundo y hacia dónde mira su lado de afuera
+const doorW = () => rFrom([ROOM.D[0] - ORIGIN.x, 0, ROOM.D[1] - ORIGIN.z - ROOM.t]), doorOut = () => rFromV([0, 0, -1]);
+const droneTrapped = () => ROOM.hid && DIN.on;
+function roomSave() { try { localStorage.setItem('proyect_cuarto', JSON.stringify({ D: ROOM.D, q: ROOM.q, Y: ROOM.Y, hid: ROOM.hid })) } catch (e) { } }
+// mover todo lo de adentro de un marco a otro (fotos, cintas, trípode y el dron si quedó adentro)
+function roomCarry(old) { const cur = { D: ROOM.D.slice(), q: ROOM.q, Y: ROOM.Y }; const to = (pw, v) => { Object.assign(ROOM, { D: old.D, q: old.q, Y: old.Y }); const c = v ? rToV(pw) : rToW(pw); Object.assign(ROOM, { D: cur.D, q: cur.q, Y: cur.Y }); return v ? rFromV(c) : rFromW(c) };
+  for (const p of PRN.list) if (p.capa === 2 && p.P) { p.P = to(p.P); if (p.n) p.n = to(p.n, 1); if (p.up) p.up = to(p.up, 1); if (p.v) p.v = to(p.v, 1) }
+  if (VC.tri && VC.tri.capa === 2) { VC.tri.P = to(VC.tri.P); VC.tri.F = to(VC.tri.F, 1); VC.tri.U = to(VC.tri.U, 1) }
+  if (DIN.on && C3.ex) { const w = to([C3.ex[0] + ORIGIN.x, C3.ex[1], C3.ex[2] + ORIGIN.z]); C3.ex[0] = w[0] - ORIGIN.x; C3.ex[1] = w[1]; C3.ex[2] = w[2] - ORIGIN.z; if (C3.ev) { const v = to(C3.ev, 1); C3.ev[0] = v[0]; C3.ev[2] = v[2] } DIN.pe = null } }
+function roomRefill(wx, wz, r) { if (!TH.ok) return; const i0 = Math.floor(wx - ORIGIN.x - r), j0 = Math.floor(wz - ORIGIN.z - r), i1 = i0 + Math.ceil(r * 2) + 2, j1 = j0 + Math.ceil(r * 2) + 2;
+  thFill(Math.max(i0, TH.wx), Math.min(i1, TH.wx + 512), Math.max(j0, TH.wz), Math.min(j1, TH.wz + 512)) }
+const roomSnd = (up) => { if (AUDIO_CTX && SND.ok && SND.on) { const t = AUDIO_CTX.currentTime; sTone(t, .9, 'sine', up ? 90 : 260, up ? 260 : 80, .03, SND.cx); sTone(t + .1, .8, 'triangle', up ? 420 : 880, up ? 880 : 300, .012, SND.cx); sNoiseTo(SND.m, t, 1, 'bandpass', up ? 600 : 2400, up ? 2400 : 500, .8, .03) } };
+// U (solo en primera persona): conjura el cuarto frente a vos, o lo guarda en el bolsillo dimensional
+function roomConjure() {
+  const fail = () => { if (AUDIO_CTX && SND.ok && SND.on) sTone(AUDIO_CTX.currentTime, .25, 'sine', 300, 180, .02, SND.cx); if (!droneTrapped()) dlChirp('worry') };
+  if (CAM.mode !== 1 || ROOM.on || RV.in || ROOM.anim % 1 !== 0 || PS.s === 'air') return fail();
+  if (!ROOM.hid) { // guardar
+    const w = doorW(); ROOM.dir = -1; ROOM.anim = 1 - 1e-6; roomSnd(false); if (!DIN.on) dlChirp('cur'); ROOM.wasW = [w[0] + ORIGIN.x, w[2] + ORIGIN.z]; return }
+  const F = CAMS.F || [0, 0, 1], q = ((Math.round(Math.atan2(F[0], F[2]) / (Math.PI / 2)) % 4) + 4) % 4, fx = RQS[q], fz = RQC[q];
+  const wx = PL.x + ORIGIN.x + fx * 4.5, wz = PL.z + ORIGIN.z + fz * 4.5;
+  // el cuarto no puede abrirse adentro de un edificio
+  const old = { D: ROOM.D.slice(), q: ROOM.q, Y: ROOM.Y }; ROOM.q = q; ROOM.hid = false; ROOM.D[0] = wx; ROOM.D[1] = wz; { const o = rFromV([0, 0, -ROOM.t]); ROOM.D[0] -= o[0]; ROOM.D[1] -= o[2] }
+  ROOM.hid = true; ROOM.Y = terrH(wx, wz) - .02; ROOM.hid = false;
+  let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const b of roomBoxes()) { const a = rFrom([b[0] - ORIGIN.x, b[1], b[2] - ORIGIN.z]), c = rFrom([b[3] - ORIGIN.x, b[4], b[5] - ORIGIN.z]); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], a[i], c[i]); hi[i] = Math.max(hi[i], a[i], c[i]) } }
+  const dw = doorW(); for (const o of OB) if (!o.room && Math.max(o.x0 - (dw[0] + 2), (dw[0] - 2) - o.x1, o.z0 - (dw[2] + 2), (dw[2] - 2) - o.z1) < 0 && o.y1 > ROOM.Y + .3) { Object.assign(ROOM, { D: old.D, q: old.q, Y: old.Y, hid: true }); return fail() }
+  roomCarry(old); roomMX(); roomRefill(wx, wz, 9); if (ROOM.wasW) roomRefill(ROOM.wasW[0], ROOM.wasW[1], 9);
+  if (PL.y < gH(PL.x, PL.z)) PL.y = gH(PL.x, PL.z);
+  roomSave(); prnSave(); ROOM.dir = 1; ROOM.anim = 1e-6; roomSnd(true); if (!DIN.on) dlChirp('wow'); else setTimeout(() => dlChirp('hi'), 900) }
+{ // lógica del cuarto en su marco: entra en canónico, sale al mundo
+  const f1 = droneDoorTarget; droneDoorTarget = x => { if (ROOM.hid) return null; const r = f1(rTo(x)); return r && rFrom(r) };
+  const f2 = droneRoom; droneRoom = (e, v) => { const c = rTo(e), w = v ? rToV(v) : null, so = ROOM.ob; ROOM.ob = ROOM.obC || []; try { f2(c, w) } finally { ROOM.ob = so } const o = rFrom(c); e[0] = o[0]; e[1] = o[1]; e[2] = o[2]; if (v) { const u = rFromV(w); v[0] = u[0]; v[1] = u[1]; v[2] = u[2] } };
+  const f3 = doorStep; doorStep = (px, pz) => { if (ROOM.hid || ROOM.anim < 1) return; const c = rTo([PL.x, PL.y, PL.z]), q = rTo([px, PL.y, pz]), sv = [PL.x, PL.y, PL.z]; PL.x = c[0]; PL.y = c[1]; PL.z = c[2];
+    try { f3(q[0], q[2]) } finally { PL.x = sv[0]; PL.y = sv[1]; PL.z = sv[2] } };
+  const f4 = roomView; roomView = () => { if (ROOM.hid) { RV.in = false; DSTR = false; RV.pe = null; return } const se = CAMS.eye, sv = [PL.x, PL.y, PL.z], c = rTo([PL.x, PL.y, PL.z]); CAMS.eye = rTo(se); PL.x = c[0]; PL.y = c[1]; PL.z = c[2];
+    try { f4() } finally { CAMS.eye = se; PL.x = sv[0]; PL.y = sv[1]; PL.z = sv[2] } };
+  const f5 = droneStraddle; droneStraddle = () => { if (ROOM.hid || !C3.body) return false; const sb = C3.body; C3.body = Object.assign({}, sb, { eye: rTo(sb.eye) }); try { return f5() } finally { C3.body = sb } };
+  const f6 = layerOpen; layerOpen = () => { if (droneTrapped()) return 0; if (!C3.body) return f6(); const se = CAMS.eye, sb = C3.body; CAMS.eye = rTo(se); C3.body = Object.assign({}, sb, { eye: rTo(sb.eye) }); try { return f6() } finally { CAMS.eye = se; C3.body = sb } };
+  const f7 = sds; sds = (x, y, z) => { if (ROOM.hid) return 1; const c = rTo([x, y, z]); return f7(c[0], c[1], c[2]) };
+  const f8 = prnHit; prnHit = (Ew, F, maxD) => { if (!ROOM.on) return f8(Ew, F, maxD); const r = f8(rToW(Ew), rToV(F), maxD); if (r) { r.P = rFromW(r.P); r.n = rFromV(r.n) } return r };
+  const f9 = prnFloor; prnFloor = p => p.capa === 2 ? f9(Object.assign({}, p, { P: rToW(p.P) })) + ROOM.Y : f9(p);
+  drawRoomGeo = roomXF(drawRoomGeo); doorMask = roomXF(doorMask); doorDepth = roomXF(doorDepth); vcrDraw = roomXF(vcrDraw); monDraw = roomXF(monDraw);
+  const fa = drawDoorFrame; drawDoorFrame = roomXF(function (pr) { if (!ROOM.hid) return fa(pr) }) }
+function roomAnim(dt) { roomMX(); if (ROOM.anim % 1 === 0) return; ROOM.anim = clamp(ROOM.anim + ROOM.dir * dt / 1.1, 0, 1); const k = ROOM.anim, e = 1 - Math.pow(1 - k, 3); ROOM.W = .08 + .92 * e; ROOM.H = 2.8 * e;
+  if (ROOM.anim <= 0) { ROOM.hid = true; roomSave(); if (ROOM.wasW) roomRefill(ROOM.wasW[0], ROOM.wasW[1], 9); if (DIN.on) DL.flash = .3 } }
 const setupT = () => [ROOM.D[0], ROOM.D[1] + ROOM.z1 - .72];
 const tachoB = () => { const dx = ROOM.D[0], dz = ROOM.D[1]; return [dx + ROOM.x1 - .85, 0, dz + .7, dx + ROOM.x1 - .3, .62, dz + 1.25, 'tacho'] };
 function roomBoxes() {
@@ -1280,7 +1620,7 @@ function indoor(p, on) {
 }
 function roomSet(on) {
   ROOM.on = on;
-  if (on) { ROOM.ob = roomBoxes().map(b => ({ x0: b[0] - ORIGIN.x, x1: b[3] - ORIGIN.x, z0: b[2] - ORIGIN.z, z1: b[5] - ORIGIN.z, y0: b[1], y1: b[4], walk: false, room: true })); OB.push(...ROOM.ob) }
+  if (on) { ROOM.ob = roomBoxes().map(b => { const a = rFrom([b[0] - ORIGIN.x, b[1], b[2] - ORIGIN.z]), c = rFrom([b[3] - ORIGIN.x, b[4], b[5] - ORIGIN.z]); return { x0: Math.min(a[0], c[0]), x1: Math.max(a[0], c[0]), z0: Math.min(a[2], c[2]), z1: Math.max(a[2], c[2]), y0: a[1], y1: c[1], walk: false, room: true } }); ROOM.obC = roomBoxes().map(b => ({ x0: b[0] - ORIGIN.x, x1: b[3] - ORIGIN.x, z0: b[2] - ORIGIN.z, z1: b[5] - ORIGIN.z, y0: b[1], y1: b[4] })); OB.push(...ROOM.ob) }
   else { for (let i = OB.length - 1; i >= 0; i--) if (OB[i].room) OB.splice(i, 1); ROOM.ob = [] }
 }
 function doorStep(px, pz) {
@@ -1290,7 +1630,7 @@ function doorStep(px, pz) {
   else if (ROOM.on && pz >= wz && PL.z < wz) roomSet(false);
 }
 const boxM = b => mmul(mT((b[0] + b[3]) / 2 - ORIGIN.x, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2 - ORIGIN.z), mS(b[3] - b[0], b[4] - b[1], b[5] - b[2]));
-const doorHole = () => { const [dx, dz] = ROOM.D, z = dz - ROOM.t, e = CAMS.eye, close = Math.abs(e[2] + ORIGIN.z - z) < .4 && Math.abs(e[0] + ORIGIN.x - dx) < ROOM.W - .02 && e[1] < ROOM.H - .02 && e[1] > 0; const zz = close ? z + (RV.in ? -.4 : .4) : z; return [dx - ROOM.W, 0, zz - .001, dx + ROOM.W, ROOM.H, zz + .001] };
+const doorHole = () => { const [dx, dz] = ROOM.D, z = dz - ROOM.t, e = rTo(CAMS.eye), close = Math.abs(e[2] + ORIGIN.z - z) < .4 && Math.abs(e[0] + ORIGIN.x - dx) < ROOM.W - .02 && e[1] < ROOM.H - .02 && e[1] > 0; const zz = close ? z + (RV.in ? -.4 : .4) : z; return [dx - ROOM.W, 0, zz - .001, dx + ROOM.W, ROOM.H, zz + .001] };
 function drawDoorFrame(pr) {
   const [dx, dz] = ROOM.D, z = dz - ROOM.t, W = ROOM.W, H = ROOM.H, f = .05, d = .04, u = pr.u; if (u.uTxOn) gl.uniform1f(u.uTxOn, 0); if (u.uTer) gl.uniform1f(u.uTer, 0);
   for (const b of [[dx - W - f, 0, z - d, dx - W, H + f, z + d], [dx + W, 0, z - d, dx + W + f, H + f, z + d], [dx - W - f, H, z - d, dx + W + f, H + f, z + d]]) drawBox(pr, boxM(b), [.3, .31, .33], 0);
@@ -1315,7 +1655,7 @@ const RV = { in: false, pe: null };
 const SDS_CAPAS = [{ id: 2, nombre: 'el cuarto', vol: () => { let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const b of roomBoxes()) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], b[i]); hi[i] = Math.max(hi[i], b[i + 3]) } return [...lo, ...hi] } }];
 // Interfaz: superficie donde dos capas que comparten coordenadas (SDS >= 2) se conectan. Une exactamente dos capas, tiene una cara por capa,
 // cruzar su plano cambia de capa y es el único lugar por donde pasan la vista y el sonido entre ellas. Hoy hay una: la puerta en el pasto (ROOM.D, ROOM.W, ROOM.H).
-const INTERFACES = [{ id: 1, capas: [1, 2], pos: () => [ROOM.D[0], 0, ROOM.D[1] - ROOM.t], ancho: () => ROOM.W * 2, alto: () => ROOM.H, normal: [0, 0, 1] }];
+const INTERFACES = [{ id: 1, capas: [1, 2], get off() { return ROOM.hid }, pos: () => { const w = doorW(); return [w[0] + ORIGIN.x, w[1], w[2] + ORIGIN.z] }, ancho: () => ROOM.W * 2, alto: () => ROOM.H, get normal() { return rFromV([0, 0, 1]) } }];
 function sds(x, y, z) {
   const wx = x + ORIGIN.x, wz = z + ORIGIN.z; let n = 1;
   for (const c of SDS_CAPAS) { const v = c.vol(); if (wx >= v[0] && wx <= v[3] && y >= v[1] && y <= v[4] && wz >= v[2] && wz <= v[5]) n++ }
@@ -1347,8 +1687,8 @@ function doorDepth() {
 }
 function roomThroughDoor() {
   HOLE = false;
-  if (RV.in) return;
-  { const e = CAMS.eye, wz = ROOM.D[1] - ORIGIN.z - ROOM.t, dx = ROOM.D[0] - ORIGIN.x; if (e[2] > wz - .02 && !(Math.abs(e[0] - dx) < ROOM.W - .02 && e[2] < wz + .45)) return }
+  if (RV.in || ROOM.hid) return;
+  { const e = rTo(CAMS.eye), wz = ROOM.D[1] - ORIGIN.z - ROOM.t, dx = ROOM.D[0] - ORIGIN.x; if (e[2] > wz - .02 && !(Math.abs(e[0] - dx) < ROOM.W - .02 && e[2] < wz + .45)) return }
   const p = PLIT; gl.useProgram(p.p); HOLE = true; doorMask(p); indoor(p, true); drawRoomGeo(p, true); prnRoom(); vcDrawRoom(p); gl.useProgram(p.p); if (DIN.on || DSTR) drawDrone(p); if (ROOM.on && humVis()) drawHuman(p); indoor(p, false); gl.disable(gl.STENCIL_TEST);
 }
 function floorAt(x, z, feet) { const g = gH(x, z); let s = g <= feet + STEP + .001 ? g : feet; for (const o of OB) if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && o.y1 <= feet + (o.walk ? WALK_STEP : STEP) && o.y1 > s) s = o.y1; return s }
@@ -1567,17 +1907,20 @@ const VS_SKY = `#version 300 es
 in vec3 aP; out vec2 vU; void main(){ vU = aP.xy * .5 + .5; gl_Position = vec4(aP.xy, 0., 1.); }`;
 const FS_SKY = `#version 300 es
 precision highp float;
-uniform vec3 uR,uU,uF,uSun,uMoon,uTop,uHor;uniform vec2 uTan;uniform float uT,uNight,uCld,uPh;in vec2 vU;out vec4 oC;
+uniform vec3 uR,uU,uF,uSun,uMoon,uTop,uHor;uniform vec2 uTan;uniform float uT,uNight,uCld,uPh;uniform vec4 uMA,uMB;uniform sampler2D uStar;uniform vec3 uSP,uSQ;uniform float uLst,uStOn;in vec2 vU;out vec4 oC;
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
 void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);
  float h=max(d.y,0.),hb=floor(pow(h,.45)*8.)/8.;vec3 c=mix(uHor,uTop,hb);
- float sv=smoothstep(-.06,.04,uSun.y)*(1.-uCld*.95),sd=dot(d,uSun);vec3 sw=mix(vec3(1.,.62,.38),vec3(1.,.95,.82),smoothstep(0.,.25,uSun.y));c=mix(c,sw,step(.9984,sd)*sv);
- float mv=smoothstep(-.06,.04,uMoon.y)*(1.-uCld*.9);float md=dot(d,uMoon);{vec3 e1=normalize(cross(uMoon,vec3(0.,1.,0.)+vec3(1e-4))),e2=cross(e1,uMoon);vec2 pd=vec2(dot(d,e1),dot(d,e2))/.052;
+ float sv=smoothstep(-.06,.04,uSun.y)*(1.-uCld*.95),sd=dot(d,uSun);vec3 sw=mix(vec3(1.,.62,.38),vec3(1.,.95,.82),smoothstep(0.,.25,uSun.y));float sa=acos(clamp(sd,-1.,1.)),SR=.1;c=mix(c,mix(c,sw,.22),step(sa,SR*2.4)*sv*(1.-uNight));c=mix(c,mix(c,sw*vec3(1.,.96,.86)+.06,.62),step(sa,SR*1.5)*sv);c=mix(c,mix(sw,vec3(1.,.99,.93),step(sa,SR*.62)),step(sa,SR)*sv);
+ float mv=smoothstep(-.06,.04,uMoon.y)*(1.-uCld*.9);float md=dot(d,uMoon);{vec3 e1=normalize(cross(uMoon,vec3(0.,1.,0.)+vec3(1e-4))),e2=cross(e1,uMoon);vec2 pd=vec2(dot(d,e1),dot(d,e2))/.092;
   float disk=step(length(pd),1.)*step(0.,md),k=cos(6.2832*uPh),w=sqrt(max(0.,1.-pd.y*pd.y)),x=-pd.x;
-  float lit=uPh<.5?step(k*w,x):step(x,-k*w),cr=step(length(pd-vec2(-.42,-.2)),.2)+step(length(pd-vec2(-.15,.45)),.13)+step(length(pd-vec2(.38,-.35)),.16);
-  vec3 mc=mix(vec3(.9,.91,.95),vec3(.72,.74,.82),min(cr,1.));c=mix(c,mc,disk*lit*mv);c=mix(c,c*.92+vec3(.01,.012,.02),disk*(1.-lit)*mv*uNight*.6);}
- if(uNight>.05&&d.y>0.){vec2 sp=floor(d.xz/(d.y+.25)*110.);float st=step(.9965,h2(sp));c+=st*uNight*(1.-uCld)*.85*(.6+.4*sin(uT*3.+h2(sp+3.)*40.))*step(.04,d.y);}
+  float lit=uPh<.5?step(k*w,x):step(x,-k*w),cr=step(length(pd-vec2(-.42,-.2)),.2)+step(length(pd-vec2(-.15,.45)),.13)+step(length(pd-vec2(.38,-.35)),.16)+step(length(pd-vec2(.25,.32)),.1)+step(length(pd-vec2(-.05,-.55)),.09)+step(length(pd-vec2(.55,.1)),.07)+step(length(pd-vec2(-.6,.25)),.08);
+  float halo=step(length(pd),1.75)*(1.-disk)*step(0.,md);c=mix(c,c+vec3(.05,.055,.075)*(step(length(pd),1.35)+1.),halo*mv*uNight*.5);vec3 mc=mix(vec3(.93,.94,.97),vec3(.72,.74,.82),min(cr,1.))*mix(.84,1.,step(length(pd),.82));c=mix(c,mc,disk*lit*mv);c=mix(c,c*.92+vec3(.01,.012,.02),disk*(1.-lit)*mv*uNight*.6);}
+ if(uNight>.05&&d.y>0.){if(uStOn>.5){float Hh=atan(-d.x,dot(d,uSQ)),ra=uLst-Hh,dc=asin(clamp(dot(d,uSP),-1.,1.));vec2 tc=vec2(fract(ra/6.2831853),(dc+1.5707963)/3.1415927);vec3 tx=texture(uStar,tc).rgb;
+  float vis=uNight*(1.-uCld)*smoothstep(.03,.09,d.y),tw=.78+.22*sin(uT*2.6+tc.x*911.+tc.y*613.);c+=mix(vec3(.74,.84,1.),vec3(1.,.8,.6),tx.g)*min(1.,sqrt(tx.r)*1.5)*tw*vis*1.2;c+=vec3(.36,.46,.72)*tx.b*.07*uNight*vis;}
+  else{vec2 sp=floor(d.xz/(d.y+.25)*110.);float st=step(.9965,h2(sp));c+=st*uNight*(1.-uCld)*.85*(.6+.4*sin(uT*3.+h2(sp+3.)*40.))*step(.04,d.y);}}
+ if(uMB.w>0.&&d.y>.02){float p=uMA.w;vec3 H=normalize(mix(uMA.xyz,uMB.xyz,p)),T0=normalize(mix(uMA.xyz,uMB.xyz,max(p-.3,0.))),s=H-T0;float tt=clamp(dot(d-T0,s)/max(dot(s,s),1e-7),0.,1.),e=length(d-(T0+s*tt));c+=vec3(.92,.95,1.)*(1.-smoothstep(.0025,.007,e))*tt*tt*uMB.w*uNight*(1.-uCld);}
  if(d.y>.015){vec2 p=d.xz/(d.y+.05)*2.2+vec2(uT*.015,uT*.006)*(1.+uCld*2.);float n=vn(p)*.62+vn(p*2.7+7.)*.38;float ct=mix(.6,.18,uCld),cl=step(ct,n),sh=step(ct,n)-step(ct+.08+uCld*.12,n);
   vec3 cc=mix(mix(uHor,vec3(1.),.55*(1.-uCld*.75)),uHor*.55,uNight*.7);c=mix(c,cc,cl*smoothstep(.015,.12,d.y));}
  if(d.y<0.)c=uHor;
@@ -1587,7 +1930,10 @@ const SKYVAO = (() => { const v = gl.createVertexArray(); gl.bindVertexArray(v);
 function drawSky() {
   const u = PSKY.u; gl.useProgram(PSKY.p); gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
   gl.uniform3fv(u.uR, CAMS.R); gl.uniform3fv(u.uU, CAMS.U); gl.uniform3fv(u.uF, CAMS.F); gl.uniform3fv(u.uSun, SKYC.sun); gl.uniform3fv(u.uMoon, SKYC.moon);
-  gl.uniform3fv(u.uTop, SKYC.top); gl.uniform3fv(u.uHor, SKYC.hor); gl.uniform2f(u.uTan, CAMS.tan[0], CAMS.tan[1]); gl.uniform1f(u.uT, SIMT % 2000); gl.uniform1f(u.uNight, NIGHT); gl.uniform1f(u.uPh, MOON.ph); gl.uniform1f(u.uCld, WX.cl);
+  gl.uniform3fv(u.uTop, SKYC.top); gl.uniform3fv(u.uHor, SKYC.hor); gl.uniform2f(u.uTan, CAMS.tan[0], CAMS.tan[1]); gl.uniform1f(u.uT, SIMT % 2000); gl.uniform1f(u.uNight, NIGHT); gl.uniform1f(u.uPh, MOON.ph); gl.uniform1f(u.uCld, WX.cl); if (u.uStar) { const ok = STARS.ok; gl.uniform1f(u.uStOn, ok ? 1 : 0); if (ok) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, STARS.tex); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uStar, 7);
+    const la = STARS.lat, P = [0, Math.sin(la), Math.cos(la)], Q = [0, Math.cos(la), -Math.sin(la)], ut = (CLOCK.h + 3) % 24, d0 = Math.floor(Date.now() / 864e5) - 10957.5, dd = d0 + ut / 24;
+    gl.uniform3fv(u.uSP, P); gl.uniform3fv(u.uSQ, Q); gl.uniform1f(u.uLst, ((100.46 + .985647 * dd + 15 * ut - 58.4) % 360) * Math.PI / 180) } }
+  if (u.uMA) { const m = METEOR, k = m.on ? Math.sin(Math.PI * clamp(m.t / m.dur, 0, 1)) : 0; gl.uniform4f(u.uMA, m.A[0], m.A[1], m.A[2], clamp(m.t / m.dur, 0, 1)); gl.uniform4f(u.uMB, m.B[0], m.B[1], m.B[2], k * 1.6) }
   gl.bindVertexArray(SKYVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
   gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
 }
@@ -1725,6 +2071,7 @@ function setHud(on) { document.body.classList.toggle('nohud', !on); SET.hud = on
 function setLbx(on) { document.body.classList.toggle('nolb', !on); SET.lbx = on; saveSet(); if ($('slbx')) $('slbx').checked = on }
 function setCamMode(next) {
   if (next !== 1 && next !== 3) next = 3;
+  if (next === 3 && droneTrapped()) { if (AUDIO_CTX && SND.ok && SND.on) sTone(AUDIO_CTX.currentTime, .25, 'sine', 300, 180, .02, SND.cx); return }
   if (next === CAM.mode) return; CAM.yawV = 0;
   if (next === 3) {
     if (C3.ex) { const t = [PL.x, PL.y + 1.6, PL.z], v = [C3.ex[0] - t[0], C3.ex[1] - t[1], C3.ex[2] - t[2]], d = Math.hypot(v[0], v[1], v[2]) || 1;
@@ -1942,13 +2289,14 @@ const GRASS_VS = () => `#version 300 es
 precision highp float; precision highp sampler2D;
 layout(location=0) in vec2 aV;
 layout(location=1) in vec4 aI;
-uniform mat4 uVP; uniform vec2 uO; uniform float uT, uTile, uWide, uWet, uTrS; uniform vec3 uPl; uniform vec2 uWind; uniform vec4 uShk; uniform sampler2D uTr; uniform vec4 uPr[8]; uniform vec3 uRc; uniform vec2 uPv; uniform float uLodQ, uFar, uHeli; uniform sampler2D uHT; uniform float uTer; uniform float uLod, uPx; uniform vec3 uEyeL, uEyeP; uniform vec4 uDr;
+uniform mat4 uVP; uniform vec2 uO; uniform float uT, uTile, uWide, uWet, uTrS; uniform vec3 uPl; uniform vec2 uWind; uniform vec4 uShk; uniform sampler2D uTr; uniform vec4 uPr[8]; uniform vec4 uBk[8]; uniform vec4 uPa[24]; uniform vec4 uCq; uniform vec3 uRc; uniform vec2 uPv; uniform float uLodQ, uFar, uHeli; uniform sampler2D uHT; uniform float uTer; uniform float uLod, uPx; uniform vec3 uEyeL, uEyeP; uniform vec4 uDr;
 out float vH; out vec3 vW; out vec3 vC; out vec3 vN; out float vF; out vec3 vB;
 float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 uniform sampler2D uNz; float vn(vec2 p){ return textureLod(uNz, p / 64., 0.).r; }
 float thA(ivec2 c){ return texelFetch(uHT, c & 511, 0).r; }
 float slT(vec2 q){ ivec2 c = ivec2(floor(q)); float a = thA(c), b = thA(c + ivec2(1, 0)), e = thA(c + ivec2(0, 1)), d = thA(c + ivec2(1, 1)); return max(max(abs(b - a), abs(e - a)), max(abs(d - b), abs(d - e))); }
 float ghT(vec2 q){ ivec2 c = ivec2(floor(q)); vec2 f = q - vec2(c); float a = thA(c), b = thA(c + ivec2(1, 0)), e = thA(c + ivec2(0, 1)); if (f.x + f.y <= 1.) return a + f.x * (b - a) + f.y * (e - a); float d = thA(c + ivec2(1, 1)); return d + (1. - f.x) * (e - d) + (1. - f.y) * (b - d); }
+float pathM(vec2 p) { float m = 0.; for (int i = 0; i < 12; i++) { vec4 a = uPa[i * 2], b = uPa[i * 2 + 1]; if (b.x <= 0.) break; vec2 d = a.zw - a.xy, q = p - a.xy; float t = clamp(dot(q, d) / max(dot(d, d), 1e-4), 0., 1.); m = max(m, (1. - smoothstep(b.x * .35, b.x, length(q - d * t))) * b.y); } return m; }
 void main(){
   vec2 cell = mod(floor(uO / uTile), 4096. / uTile);
   float sd = fract(aI.w + h1(cell) * 7.13);
@@ -1960,6 +2308,8 @@ void main(){
   float fe = smoothstep(uRc.z, uRc.z * .78, length(bp - uRc.xy)); h *= fe * .9 + .1;
   if (uTer > .5) h *= 1. - smoothstep(.55, 1.1, slT(bp));
   for (int i = 0; i < 8; i++) { if (uPr[i].z <= 0.) break; h *= mix(.06, 1., smoothstep(uPr[i].z * .55, uPr[i].z, length(bp - uPr[i].xy))); }
+  for (int i = 0; i < 8; i++) { vec4 r = uBk[i]; if (r.z <= r.x) break; if (bp.x > r.x && bp.x < r.z && bp.y > r.y && bp.y < r.w) h = 0.; }
+  h *= 1. - pathM(bp) * .92; if (bp.x > uCq.x && bp.x < uCq.z && bp.y > uCq.y && bp.y < uCq.w) h = 0.;
 
   float idf = (float(gl_InstanceID) + .5) / ${GR.N}.;
 
@@ -2026,6 +2376,8 @@ float hlBeam(vec3 L, float d){
   float att = 1. / (1. + d * d * .0016) * smoothstep(80., 35., d);
   return (hot * 1.5 + spill * .55) * cut * att;
 }
+uniform vec4 uLp[8];
+vec3 lampL(vec3 w, vec3 n) { vec3 o = vec3(0.); for (int i = 0; i < 8; i++) { vec4 q = uLp[i]; if (q.w <= 0.) break; vec3 L = q.xyz - w; float dd = dot(L, L); if (dd > 196.) continue; float a = q.w * (1. - dd / 196.); a *= a; a = floor(a * 5. + .5) / 5.; o += vec3(1., .74, .44) * a * (.35 + .65 * max(0., dot(n, L * inversesqrt(dd + 1e-4)))); } return o; }
 void main(){
   float sh = 1.;
   if (length(vW.xz - uPlF.xz) < uShR) { vec4 q = uLD * vec4(vB, 1.); vec3 u = q.xyz * .5 + .5;
@@ -2038,6 +2390,7 @@ void main(){
     float k = hlBeam(L, dl) * (.55 + .45 * vH) * uHL.w * .5;
     c += vC * ao * vec3(1., .9, .72) * k; }
   if (uHL.w > .01 && uHC < .5) c += vec3(1., .9, .7) * hlFog(uEye, vW) * .07 * uHL.w;
+  if (uLp[0].w > 0.) c += vC * ao * lampL(vW, vec3(0., 1., 0.)) * (.6 + .4 * vH);
   if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); f = floor(f * 6. + .5) / 6.; c = mix(c, uFogC, f); }
   c = floor(clamp(c, 0., 1.) * uLv + .5) / uLv;
   o = vec4(c, 1.);
@@ -2075,7 +2428,7 @@ function drawGrass() {
   gl.uniform3f(u.uPlF, PL.x, PL.y, PL.z); gl.uniform1f(u.uShR, clamp(2.5 + 2.1 / Math.max(SUN[1], .08), 5, 30));
   gl.uniform1i(u.uNz, 2); gl.uniform2f(u.uPv, PL.vx, PL.vz); if (TERR.on) thGL(); gl.uniform1f(u.uTer, TERR.on ? 1 : 0);
   gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, TM.tex || null); gl.activeTexture(gl.TEXTURE0);
-  gl.uniform1f(u.uPx, 2 * (CAMS.tan ? CAMS.tan[1] : .5) / bufH); gl.uniform3fv(u.uEyeP, CAMS.eye); { const e = CAMS.eye; if (RV.in) { const dx = ROOM.D[0] - ORIGIN.x; gl.uniform3f(u.uEyeL, clamp(e[0], dx - ROOM.W, dx + ROOM.W), clamp(e[1], 0, ROOM.H), ROOM.D[1] - ORIGIN.z - ROOM.t) } else gl.uniform3fv(u.uEyeL, e) }
+  gl.uniform1f(u.uPx, 2 * (CAMS.tan ? CAMS.tan[1] : .5) / bufH); gl.uniform3fv(u.uEyeP, CAMS.eye); { const e = CAMS.eye; if (RV.in) { const dx = ROOM.D[0] - ORIGIN.x; (() => { const ce = rTo(e), q = rFrom([clamp(ce[0], dx - ROOM.W, dx + ROOM.W), clamp(ce[1], 0, ROOM.H), ROOM.D[1] - ORIGIN.z - ROOM.t]); gl.uniform3f(u.uEyeL, q[0], q[1], q[2]) })() } else gl.uniform3fv(u.uEyeL, e) }
   gl.uniform3f(u.uRc, CAMS.eye[0], CAMS.eye[2], R);
   gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uLD, false, LD_VP); gl.uniform1f(u.uT, SIMT % 1000); gl.uniform1f(u.uTile, T);
   gl.uniform3f(u.uPl, PL.x, PL.y, PL.z); gl.uniform2f(u.uWind, .8 + WX.st * .4, .45);
@@ -2085,7 +2438,7 @@ function drawGrass() {
   gl.disable(gl.CULL_FACE);
   if (!GR.rp) trailStep(lastDt); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t);
   GR.wet += ((WX.rn > .1 ? WX.rn : 0) - GR.wet) * (1 - Math.exp(-lastDt / 6));
-  gl.uniform1f(u.uWet, GR.wet); gl.uniform4fv(u.uShk, GR.shock); gl.uniform1f(u.uTrS, 1 / (TR.n * TR.c)); if (u.uPr) gl.uniform4fv(u.uPr, prnGrass());
+  gl.uniform1f(u.uWet, GR.wet); gl.uniform4fv(u.uShk, GR.shock); gl.uniform1f(u.uTrS, 1 / (TR.n * TR.c)); if (u.uPr) gl.uniform4fv(u.uPr, prnGrass()); if (u.uBk) gl.uniform4fv(u.uBk, COL.gr); if (u.uPa) gl.uniform4fv(u.uPa, COL.pa); if (u.uLp) gl.uniform4fv(u.uLp, COL.lu); if (u.uCq) gl.uniform4fv(u.uCq, COL.cq || [0, 0, 0, 0]);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, TR.tex); gl.uniform1i(u.uTr, 1); gl.activeTexture(gl.TEXTURE0);
 
   if (!GR.rp) { GR.ft += (lastDt - GR.ft) * .05; GR.hold = (GR.hold || 0) - lastDt }
@@ -2165,11 +2518,377 @@ function setHeadlights(pr, dim = RV.in) {
 
 const GROUND_M = () => mmul(mT(CAM.tx, -.5, CAM.tz), mS(1400, 1, 1400));
 const IDM = mT(0, 0, 0);
-function drawWorld(pr) { const u = pr.u; gl.bindVertexArray(WORLD.vao); gl.uniformMatrix4fv(u.uM, false, IDM); gl.uniform1f(u.uSkin, 0); if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0) } gl.drawArrays(gl.TRIANGLES, 0, WORLD.n); gl.vertexAttrib3f(3, 1, 1, 1) }
+function drawWorld(pr) { const u = pr.u; gl.bindVertexArray(WORLD.vao); gl.uniformMatrix4fv(u.uM, false, IDM); gl.uniform1f(u.uSkin, 0); if (u.uCol) { gl.uniform3f(u.uCol, 1, 1, 1); gl.uniform1f(u.uGrid, 0) } gl.drawArrays(gl.TRIANGLES, 0, WORLD.n); gl.vertexAttrib3f(3, 1, 1, 1); colDraw(pr) }
+// ── Colonia: carga, dibujo y colisiones ──
+document.body.insertAdjacentHTML('beforeend', '<div id="lugar"></div>');
+const COL = { ok: false, m: null, vao: null, vis: [], ob: new Set(), gr: new Float32Array(32), pa: new Float32Array(96), lu: new Float32Array(32), lv: [], lk: 0, cur: null, lt: 0 };
+const COL_PAL = [[.045, .045, .05], [.92, .4, .1], [.17, .175, .185], [.8, .8, .78]];
+fetch('models/colony.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(j => {
+  const dec = (b, T) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new T(u.buffer) };
+  const P16 = dec(j.P, Int16Array), N8 = dec(j.N, Int8Array), C8 = dec(j.C, Uint8Array), I16 = dec(j.I, Uint16Array);
+  const P = new Float32Array(P16.length), N = new Float32Array(N8.length), C = new Float32Array(C8.length * 3), I = new Uint32Array(I16.length);
+  for (let i = 0; i < P.length; i++) P[i] = P16[i] * .01; for (let i = 0; i < N.length; i++) N[i] = N8[i] / 127;
+  for (let i = 0; i < C8.length; i++) C.set(COL_PAL[C8[i]], i * 3);
+  for (const k in j.m) { const m = j.m[k]; for (let i = 0; i < m.ni; i++) I[m.i + i] = I16[m.i + i] + m.p }
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const bf = (d, loc, k) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, k, gl.FLOAT, false, 0, 0) };
+  bf(P, 0, 3); bf(N, 1, 3); bf(C, 3, 3); bf(new Float32Array(P.length / 3 * 2), 4, 2);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); gl.bindVertexArray(null);
+  Object.assign(COL, { vao, m: j.m, ok: true, C8, cbuf: null, cdat: C });
+}).catch(e => console.warn('colonia no cargada', e));
+// de noche las ventanas (la franja oscura de la paleta) se encienden con luz cálida
+function colWindows(on) { COL.night = on; if (!COL.cbuf) { gl.bindVertexArray(COL.vao); COL.cbuf = gl.getVertexAttrib(3, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING); gl.bindVertexArray(null) }
+  const C = COL.cdat, c0 = on ? [6.4, 4.3, 2.2] : COL_PAL[0]; for (let i = 0; i < COL.C8.length; i++) if (COL.C8[i] === 0) C.set(c0, i * 3);
+  gl.bindBuffer(gl.ARRAY_BUFFER, COL.cbuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, C) }
+function colObAdd(s, near) { if (!COL.ok) return; const px = PL.x + ORIGIN.x, pz = PL.z + ORIGIN.z;
+  for (const it of s.items) { const mo = meshOf(it.n), md = mo && mo.md; if (!md || !md.b) continue; if (near && Math.hypot(it.x - px, it.z - pz) - Math.hypot(it.hw, it.hd) > near) continue;
+    const K = it.k || 1; for (const b of md.b) { const a = colRot(it.r, b[0] * K, b[1] * K), c = colRot(it.r, b[2] * K, b[3] * K), x = it.x - ORIGIN.x, z = it.z - ORIGIN.z;
+      OB.push({ x0: x + Math.min(a[0], c[0]), x1: x + Math.max(a[0], c[0]), z0: z + Math.min(a[1], c[1]), z1: z + Math.max(a[1], c[1]), y0: s.h + (it.sk || 0) - .6, y1: s.h + (it.sk || 0) + b[4] * K, walk: false, col: s.key }) } }
+  COL.ob.add(s.key) }
+function colObDel(key) { for (let i = OB.length - 1; i >= 0; i--) if (OB[i].col === key) OB.splice(i, 1); COL.ob.delete(key) }
+function colStep(dt) {
+  const C = COLN.CELL, wx = PL.x + ORIGIN.x, wz = PL.z + ORIGIN.z, ci = Math.floor(wx / C), cj = Math.floor(wz / C), vis = [], near = [], segs = [], lamps = [];
+  let best = null, bd = 1e9;
+  const cand = [];
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const s = colSite(ci + a, cj + b); if (s) cand.push(s) }
+  if (Math.hypot(wx - CAP.x, wz - CAP.z) < 900) { for (const b of barrios().blocks) cand.push(b); const cc = capCity(); if (cc) cand.push(cc); barRoadMesh() }
+  for (const s of cand) {
+    const d = Math.hypot(Math.max(s.x0 - wx, 0, wx - s.x1), Math.max(s.z0 - wz, 0, wz - s.z1));
+    if (d < 400) colTrails(s); if (d < 180) for (const q of colLamps(s)) lamps.push(q);
+    if (d < 250) for (const it of s.items) { const ok = ORIGIN.x + ',' + ORIGIN.z; if (it.mo !== ok) { let M = mmul(mT(it.x - ORIGIN.x, s.h + (it.sk || 0), it.z - ORIGIN.z), mRy(it.r * Math.PI / 2));
+      if (it.rx) { const a = Math.cos(it.rx), b = Math.sin(it.rx), c = Math.cos(it.rz), e = Math.sin(it.rz); M = mmul(M, mmul(new Float32Array([1, 0, 0, 0, 0, a, b, 0, 0, -b, a, 0, 0, 0, 0, 1]), new Float32Array([c, e, 0, 0, -e, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]))) }
+      if (it.k) M = mmul(M, new Float32Array([it.k, 0, 0, 0, 0, it.k, 0, 0, 0, 0, it.k, 0, 0, 0, 0, 1]));
+      it.M = M; it.mo = ok; const mo = meshOf(it.n); it.rad = Math.hypot(it.hw, it.hd) + (mo && mo.md ? (mo.md.h || 4) * (it.k || 1) * .5 : 4) }
+      const v = { n: it.n, s, lx: it.x - ORIGIN.x, lz: it.z - ORIGIN.z, M: it.M, ru: s.ruin, rad: it.rad, cy: s.h }; vis.push(v) }
+    if (d < 400) { for (const g of s.segs) segs.push(g); for (const g of colTrails(s)) segs.push(g) }
+    const want = d < 90 && !ROOM.on && COL.ok; if (s.key === 'CIUDAD') { if ((COL.cityT = (COL.cityT || 0) - dt) <= 0 || !want) { COL.cityT = 1; colObDel(s.key); if (want) colObAdd(s, 70) } }
+    else if (want && !COL.ob.has(s.key)) colObAdd(s); else if (!want && COL.ob.has(s.key)) colObDel(s.key);
+    if (d < 60 && !s.ruin) for (const it of s.items) near.push([Math.hypot(it.x - wx, it.z - wz), it]);
+    if (d < bd) { bd = d; best = s } }
+  for (const k of [...COL.ob]) if (!vis.some(v => v.s.key === k)) colObDel(k);
+  COL.vis = vis;
+  // los faroles se prenden al anochecer; los de las ruinas, casi todos rotos o titilando
+  const nk = clamp((NIGHT - .3) / .4, 0, 1), T = SIMT; COL.lk = nk; COL.lv = lamps.map(q => ({ q, lx: q.x - ORIGIN.x, lz: q.z - ORIGIN.z, cy: q.y, rad: 2,
+    k: q.off ? 0 : nk * (q.fl ? (Math.sin(T * 13 + q.fl) * Math.sin(T * 3.1 + q.fl * 2) > -.2 ? 1 : .15) : 1) }));
+  COL.lu.fill(0); if (nk > 0) { const L = COL.lv.filter(v => v.k > 0).sort((a, b) => Math.hypot(a.lx - PL.x, a.lz - PL.z) - Math.hypot(b.lx - PL.x, b.lz - PL.z)).slice(0, 8);
+    L.forEach((v, i) => COL.lu.set([v.lx, v.cy + 3, v.lz, v.k * 1.05], i * 4)) }
+  if (COL.ok && COL.night !== (nk > .5)) colWindows(nk > .5); wmNight(nk > .5);
+  habStep(dt, cand); COL.cq = [CAP.x - BAR.N * BAR.G / 2 - ORIGIN.x, CAP.z - BAR.N * BAR.G / 2 - ORIGIN.z, CAP.x + BAR.N * BAR.G / 2 - ORIGIN.x, CAP.z + BAR.N * BAR.G / 2 - ORIGIN.z];
+  const sd = g => { const dx = g[2] - g[0], dz = g[3] - g[1], t = clamp(((wx - g[0]) * dx + (wz - g[1]) * dz) / Math.max(dx * dx + dz * dz, 1e-4), 0, 1); return Math.hypot(wx - g[0] - dx * t, wz - g[1] - dz * t) };
+  segs.sort((a, b) => sd(a) - sd(b)); COL.pa.fill(0);
+  segs.slice(0, 12).forEach((g, i) => COL.pa.set([g[0] - ORIGIN.x, g[1] - ORIGIN.z, g[2] - ORIGIN.x, g[3] - ORIGIN.z, g[4], g[5], 0, 0], i * 8));
+  near.sort((a, b) => a[0] - b[0]); COL.gr.fill(0);
+  near.slice(0, 8).forEach(([, it], i) => { const hw = it.hw - .25, hd = it.hd - .25, x = it.x - ORIGIN.x, z = it.z - ORIGIN.z; COL.gr.set([x - hw, z - hd, x + hw, z + hd], i * 4) });
+  const el = document.getElementById('lugar'); if (!el) return;
+  const s = best && bd < (best.kind === 'CAPITAL' ? 30 : 18) && !ROOM.on ? best : null;
+  if (s && s !== COL.cur) { COL.cur = s; el.innerHTML = '<b>' + s.name + '</b><i>' + (s.kind === 'CAPITAL' ? 'capital de Orilla' : RING_NOM[s.kind === 'BARRIO' ? 0 : s.rg || 1] + (s.ruin ? ' · Primera Ola' : '')) + ' · ' + (s.seen ? 'ya pasaste por acá' : 'lugar nuevo') + '</i>'; s.seen = true; el.classList.add('on'); COL.lt = 4.5 }
+  if (!s && bd > 40) COL.cur = null;
+  if (COL.lt > 0) { COL.lt -= dt; if (COL.lt <= 0) el.classList.remove('on') } }
+const colSee = (v, lim) => { const e = CAMS.eye, F = CAMS.F, dx = v.lx - e[0], dz = v.lz - e[2], dy = v.cy - e[1], d = Math.hypot(dx, dz); if (d - v.rad > lim) return false; if (!F || d < v.rad) return true;
+  const t = CAMS.tan, c = (dx * F[0] + dy * F[1] + dz * F[2]) / Math.max(d, 1e-3); return c > Math.cos(Math.min(1.5, Math.atan(Math.hypot(t[0], t[1])) + Math.asin(Math.min(1, v.rad / d)))) };
+// ── Tránsito aéreo: naves cruzando el cielo ──
+const SKYT = { ok: false, m: null, vao: null, L: [], cd: 2 };
+const SKY_W = [['MicroRecon', 3], ['RedFighter', 3], ['Infrared_Furtive', 2], ['Ultraviolet_Intruder', 2], ['Interstellar_Runner', 3], ['GalactixRacer', 3],
+  ['Meteor_Slice', 1], ['Star_Marine_Trooper', 3], ['DualStriker', 1], ['Transtellar', 3], ['Warship', 1]];
+fetch('models/ships.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(j => {
+  const dec = (b, T) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new T(u.buffer) };
+  const P16 = dec(j.P, Int16Array), N8 = dec(j.N, Int8Array), C8 = dec(j.C, Uint8Array), I16 = dec(j.I, Uint16Array);
+  const P = new Float32Array(P16.length), N = new Float32Array(N8.length), C = new Float32Array(C8.length), I = new Uint32Array(I16.length);
+  for (let i = 0; i < P.length; i++) P[i] = P16[i] * .01; for (let i = 0; i < N.length; i++) N[i] = N8[i] / 127; for (let i = 0; i < C.length; i++) C[i] = Math.pow(C8[i] / 255, 2.2) * .9;
+  for (const k in j.m) { const m = j.m[k]; for (let i = 0; i < m.ni; i++) I[m.i + i] = I16[m.i + i] + m.p }
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const bf = (d, loc, k) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, k, gl.FLOAT, false, 0, 0) };
+  bf(P, 0, 3); bf(N, 1, 3); bf(C, 3, 3); bf(new Float32Array(P.length / 3 * 2), 4, 2);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); gl.bindVertexArray(null);
+  Object.assign(SKYT, { vao, m: j.m, ok: true })
+}).catch(e => console.warn('naves no cargadas', e));
+function skySpawn(near) {
+  let t = Math.random() * SKY_W.reduce((a, b) => a + b[1], 0), n = SKY_W[0][0]; for (const [k, w] of SKY_W) { if ((t -= w) < 0) { n = k; break } }
+  const big = n === 'Warship' || n === 'Transtellar', px = PL.x + ORIGIN.x, pz = PL.z + ORIGIN.z, a = Math.random() * 6.2832, R0 = near ? 300 + Math.random() * 500 : 1500;
+  const sx = px + Math.cos(a) * R0, sz = pz + Math.sin(a) * R0, pass = (Math.random() - .5) * 1100, b = a + Math.PI / 2;
+  let dx = px + Math.cos(b) * pass - sx, dz = pz + Math.sin(b) * pass - sz; const L = Math.hypot(dx, dz); dx /= L; dz /= L;
+  if (near) { const k = Math.random() < .5 ? 1 : -1; const tx = dx; dx = -dz * k; dz = tx * k }
+  const y = big ? 190 + Math.random() * 140 : 70 + Math.random() * 180, v = big ? 210 + Math.random() * 70 : 240 + Math.random() * 110, nc = !big && Math.random() < .35 ? 2 + Math.floor(Math.random() * 2) : 1;
+  for (let i = 0; i < nc; i++) SKYT.L.push({ n, x: sx - dx * i * 28 + dz * (i % 2 ? 18 : -18) * Math.min(i, 1), z: sz - dz * i * 28 - dx * (i % 2 ? 18 : -18) * Math.min(i, 1), y: y + i * 6, dx, dz, v, ph: Math.random() * 9, big })
+}
+function skyStep(dt) {
+  if (!SKYT.ok) return; const px = PL.x + ORIGIN.x, pz = PL.z + ORIGIN.z;
+  if (!SKYT.init) { SKYT.init = true; for (let i = 0; i < 4; i++) skySpawn(true) }
+  SKYT.cd -= dt; if (SKYT.cd <= 0 && SKYT.L.length < 8) { skySpawn(false); SKYT.cd = 5 + Math.random() * 12 }
+  for (let i = SKYT.L.length - 1; i >= 0; i--) { const s = SKYT.L[i]; s.x += s.dx * s.v * dt; s.z += s.dz * s.v * dt; s.ph += dt;
+    const rx = s.x - px, rz = s.z - pz; if (Math.hypot(rx, rz) > 1900 && rx * s.dx + rz * s.dz > 0) SKYT.L.splice(i, 1) }
+  skyAudio(dt) }
+
+// cielo real: estrellas y constelaciones de celestial_data (Olaf Frohn y Diego Hernangómez, BSD-3), vistas desde una latitud austral
+const STARS = { ok: false, tex: null, lat: -34.6 * Math.PI / 180 };
+{ const im = new Image(); im.onload = () => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.activeTexture(gl.TEXTURE0); STARS.tex = t; STARS.ok = true };
+  im.src = 'models/stars.png' }
+// estrellas fugaces: solo de noche y con el cielo bastante despejado
+const METEOR = { on: false, t: 0, dur: 1, A: [0, 1, 0], B: [0, 1, 0], cd: 8 };
+function meteorStep(dt) { const m = METEOR;
+  if (m.on) { m.t += dt; if (m.t > m.dur) m.on = false; return }
+  if (NIGHT < .5 || WX.cl > .65) return; if ((m.cd -= dt) > 0) return;
+  const az = Math.random() * 6.2832, el = .45 + Math.random() * .7, A = [Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)];
+  const az2 = az + (Math.random() < .5 ? -1 : 1) * (.15 + Math.random() * .35), el2 = el - .12 - Math.random() * .25;
+  Object.assign(m, { on: true, t: 0, dur: .45 + Math.random() * .7, A, B: [Math.cos(el2) * Math.sin(az2), Math.sin(el2), Math.cos(el2) * Math.cos(az2)], cd: Math.random() < .2 ? .6 + Math.random() : 5 + Math.random() * 18 }) }
+function skyAudio(dt) {
+  if (!AUDIO_CTX || !SND.ok || !SND.noise) return; const a = AUDIO_CTX, t = a.currentTime;
+  if (!SKYT.vo) { SKYT.vo = [];
+    for (let i = 0; i < 3; i++) { const v = {}; v.src = a.createBufferSource(); v.src.buffer = SND.noise; v.src.loop = true; v.src.playbackRate.value = .9 + i * .07;
+      v.lp = a.createBiquadFilter(); v.lp.type = 'lowpass'; v.lp.frequency.value = 400; v.lp.Q.value = .4;
+      v.o = a.createOscillator(); v.o.type = 'sawtooth'; v.o.frequency.value = 120; v.of = a.createBiquadFilter(); v.of.type = 'lowpass'; v.of.frequency.value = 500; v.og = a.createGain(); v.og.gain.value = .35;
+      v.pan = a.createStereoPanner ? a.createStereoPanner() : a.createGain(); v.g = a.createGain(); v.g.gain.value = 0;
+      v.src.connect(v.lp); v.lp.connect(v.g); v.o.connect(v.of); v.of.connect(v.og); v.og.connect(v.g); v.g.connect(v.pan); v.pan.connect(SND.pb); v.src.start(); v.o.start(); SKYT.vo.push(v) } }
+  const e = CAMS.eye || [PL.x, PL.y + 1.6, PL.z], R = CAMS.R || [1, 0, 0], on = SND.on && !document.hidden;
+  const L = SKYT.L.map(s => { const dx = s.x - ORIGIN.x - e[0], dy = s.y - e[1], dz = s.z - ORIGIN.z - e[2], d = Math.hypot(dx, dy, dz); return { s, dx, dy, dz, d } }).filter(q => q.d < 700).sort((p, q) => p.d - q.d);
+  SKYT.vo.forEach((v, i) => { const q = L[i];
+    if (!q || !on) { v.g.gain.setTargetAtTime(0, t, .5); return }
+    const s = q.s, k = 1 - q.d / 700, vr = (q.dx * s.dx + q.dz * s.dz) / q.d * s.v, dop = clamp(343 / (343 + vr), .62, 1.5), base = s.big ? 58 : 150 + (s.n.length % 5) * 18;
+    v.g.gain.setTargetAtTime(k * k * (s.big ? .07 : .045), t, .25);
+    v.o.frequency.setTargetAtTime(base * dop, t, .15); v.of.frequency.setTargetAtTime((s.big ? 260 : 650) * dop, t, .2);
+    v.lp.frequency.setTargetAtTime((350 + k * k * 2400) * dop, t, .2);
+    if (v.pan.pan) v.pan.pan.setTargetAtTime(clamp((q.dx * R[0] + q.dy * R[1] + q.dz * R[2]) / q.d, -1, 1) * .85, t, .15) }) }
+function skyDraw(p) {
+  if (!SKYT.ok || !SKYT.L.length || !CAMS.tan || !CAMS.F) return; const u = p.u, t = CAMS.tan, e = CAMS.eye, F = CAMS.F, cv = Math.cos(Math.min(1.5, Math.atan(Math.hypot(t[0], t[1])) + .08));
+  const L = SKYT.L.filter(s => { const dx = s.x - ORIGIN.x - e[0], dy = s.y - e[1], dz = s.z - ORIGIN.z - e[2], d = Math.hypot(dx, dy, dz); return d < 2300 && (dx * F[0] + dy * F[1] + dz * F[2]) / d > cv - (s.big ? .15 : .05) });
+  if (!L.length) return;
+  gl.uniformMatrix4fv(u.uVP, false, mmul(perspM(t[1], t[0] / t[1], 2, 2600), viewM(e, CAMS.R, CAMS.U, F))); gl.uniform4f(u.uFog, 250, 2300, 1, 0);
+  for (const k of ['uSkin', 'uTer', 'uTxOn', 'uEm', 'uGrid', 'uVB']) if (u[k]) gl.uniform1f(u[k], 0); if (u.uCol) gl.uniform3f(u.uCol, 1, 1, 1);
+  if (u.uEm) gl.uniform1f(u.uEm, .55 * (1 - NIGHT * .6)); gl.bindVertexArray(SKYT.vao);
+  for (const s of L) { const m = SKYT.m[s.n]; if (!m) continue; const bank = Math.sin(s.ph * .7) * .06, c = Math.cos(bank), sn = Math.sin(bank);
+    const M = mmul(mmul(mT(s.x - ORIGIN.x, s.y + Math.sin(s.ph * .5) * 2, s.z - ORIGIN.z), mRy(Math.atan2(s.dx, s.dz) + (s.n === 'Ultraviolet_Intruder' ? Math.PI : 0))), new Float32Array([c, sn, 0, 0, -sn, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
+    gl.uniformMatrix4fv(u.uM, false, M); gl.drawElements(gl.TRIANGLES, m.ni, gl.UNSIGNED_INT, m.i * 4) }
+  gl.bindVertexArray(null); gl.vertexAttrib3f(3, 1, 1, 1); if (u.uEm) gl.uniform1f(u.uEm, 0);
+  gl.uniformMatrix4fv(u.uVP, false, VP); const fg = CAMS.fog || [75, 205]; gl.uniform4f(u.uFog, fg[0], fg[1], 1, 0); gl.clear(gl.DEPTH_BUFFER_BIT) }
+// ═══ Mundo de Orilla: Puerto Umbral (la capital), anillos, barrios por WFC, patios por WFC y habitantes con Yuka ═══
+// Canon: Orilla es un planeta colonizado por robots del Instituto de Superposición. Puerto Umbral creció alrededor de la primera interfaz estable;
+// la superposición dimensional es conocida y estudiada. Alrededor de la capital está el Cinturón (granjas, puestos y campos solares), más afuera
+// las Estaciones del Instituto (investigación y pistas) y en la Frontera quedan las ruinas de la Primera Ola, la colonización que fracasó antes.
+const CAP = { x: 40, z: -560, name: 'PUERTO UMBRAL', h: null, R: 420 };
+const RING = d => d < CAP.R ? 0 : d < 1400 ? 1 : d < 2800 ? 2 : 3;
+const RING_NOM = ['PUERTO UMBRAL', 'EL CINTURÓN', 'ESTACIONES DEL INSTITUTO', 'LA FRONTERA'];
+Object.assign(COL_D, { 'P:Prop_Crate': [1.51, 1.59], 'P:Prop_Crate_Large': [3.4, 1.52], 'P:Prop_Crate_Tarp': [1.7, 1.57], 'P:Prop_Crate_Tarp_Large': [3.2, 1.57],
+  'P:Prop_Barrel1': [.71, 1.11], 'P:Prop_Barrel2_Closed': [.53, .77], 'P:Prop_SatelliteDish': [1.83, 5.8], 'P:Prop_Locker': [.98, 2.67], 'P:Prop_Chest': [1.82, .94],
+  'V:rover': [2.94, 1.33], 'V:carro': [3.43, .98], 'V:torre_radar': [2.48, 3.92], 'V:terminal': [1.2, 1.72], 'V:grua': [4.4, 2], 'V:taller': [2.97, 1.62], 'V:contenedor': [2.24, 1.12], 'V:fabrica': [3.2, 4.96] });
+const capH = () => CAP.h === null ? (CAP.h = landH(CAP.x, CAP.z) * tSm(TERR.r0, TERR.r1, Math.hypot(CAP.x, CAP.z))) : CAP.h;
+
+// ── WFC genérico: grilla W×H, fichas con peso, regla de vecindad compat(a, b, dir) con dir 0=+x 1=+z 2=-x 3=-z ──
+function wfc(W, H, T, compat, R, pre) {
+  const n = T.length, OPP = [2, 3, 0, 1], D = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const C = Array.from({ length: n }, (_, a) => Array.from({ length: 4 }, (_, d) => T.map((_, b) => compat(a, b, d))));
+  for (let tries = 0; tries < 6; tries++) {
+    const dom = []; for (let i = 0; i < W * H; i++) { const p = pre ? pre(i % W, Math.floor(i / W)) : null; dom.push(p ? p.slice() : T.map((_, k) => k)) }
+    const prop = st => { while (st.length) { const i = st.pop(), x = i % W, y = Math.floor(i / W);
+        for (let d = 0; d < 4; d++) { const nx = x + D[d][0], ny = y + D[d][1]; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const j = ny * W + nx, before = dom[j].length;
+          dom[j] = dom[j].filter(b => dom[i].some(a => C[a][d][b])); if (!dom[j].length) return false; if (dom[j].length < before) st.push(j) } } return true };
+    let ok = prop(dom.map((_, i) => i));
+    while (ok) { let bi = -1, be = 1e9; for (let i = 0; i < dom.length; i++) { const L = dom[i].length; if (L > 1) { const e = L + R() * .5; if (e < be) { be = e; bi = i } } } if (bi < 0) break;
+      const L = dom[bi]; let s = L.reduce((a, k) => a + T[k].w, 0) * R(), pick = L[L.length - 1]; for (const k of L) { if ((s -= T[k].w) <= 0) { pick = k; break } }
+      dom[bi] = [pick]; ok = prop([bi]) }
+    if (ok) return dom.map(d => d[0]) }
+  return null }
+
+// ── Barrios de Puerto Umbral: calles, casas, plazas y parques que cierran con la ciudad del centro ──
+// fichas con zócalos de calle (r) o nada (n) en sus cuatro lados [+x, +z, -x, -z]
+const BAR_T = (() => { const T = [], add = (n, s, w) => { const seen = new Set(); for (let r = 0; r < 4; r++) { const q = [0, 1, 2, 3].map(i => s[(i - r + 4) % 4]); const k = q.join(''); if (seen.has(k)) continue; seen.add(k); T.push({ n, s: q, w, r }) } };
+  add('cruce', 'rrrr', 1.2); add('recta', 'rnrn', 5); add('curva', 'rrnn', 1.4); add('te', 'rrrn', 1.6); add('casa', 'nnnn', 9); add('plaza', 'nnnn', 1.3); add('parque', 'nnnn', 1.4); return T })();
+const BAR = { G: 16, N: 41, IN: 11, cells: null, blocks: [], road: null };
+function barrios() {
+  if (BAR.cells) return BAR; const { G, N, IN } = BAR, h = capH(), R = colRng(4242), c0 = (N - 1) / 2, avenue = i => Math.abs(i - c0) < .6;
+  const inCity = (i, j) => Math.abs(i - c0) <= IN - 1 && Math.abs(j - c0) <= IN - 1, ringRoad = (i, j) => !inCity(i, j) && Math.abs(i - c0) <= IN && Math.abs(j - c0) <= IN;
+  const roadT = BAR_T.map((t, k) => t.s.includes('r') ? k : -1).filter(k => k >= 0), VOID = BAR_T.length; const T = BAR_T.concat([{ n: 'ciudad', s: ['n', 'n', 'n', 'n'], w: .001, r: 0 }]);
+  const pre = (i, j) => { if (inCity(i, j)) return [VOID]; if (ringRoad(i, j)) return roadT.filter(k => { const s = T[k].s, di = Math.sign(i - c0), dj = Math.sign(j - c0);
+      // el anillo que abraza la ciudad: sigue el borde y no se mete adentro
+      const inward = [di < 0 && Math.abs(j - c0) <= IN - 1, dj < 0 && Math.abs(i - c0) <= IN - 1, di > 0 && Math.abs(j - c0) <= IN - 1, dj > 0 && Math.abs(i - c0) <= IN - 1];
+      return inward.every((v, d) => !v || s[d] === 'n') });
+    const edge = [i === N - 1, j === N - 1, i === 0, j === 0]; return T.map((t, k) => k).filter(k => k !== VOID && edge.every((e, d) => !e || T[k].s[d] === 'n' || avenue(d % 2 ? i : j))) };
+  const res = wfc(N, N, T, (a, b, d) => T[a].s[d] === T[b].s[(d + 2) % 4], R, pre) || new Array(N * N).fill(4);
+  const wx = i => CAP.x + (i - c0) * G, wz = j => CAP.z + (j - c0) * G, blocks = new Map(), roads = [];
+  const CASAS = ['Home_colonists', 'Main_house', 'Main_house_2lv', 'Resource_warehouse', 'Drone_control_center', 'Farm_module', 'Decontamination_section', 'Research_center'];
+  BAR.cells = res;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const t = T[res[j * N + i]]; if (t.n === 'ciudad') continue; const x = wx(i), z = wz(j), bk = Math.floor(i / 4) + ',' + Math.floor(j / 4);
+    let b = blocks.get(bk); if (!b) { b = { key: 'B' + bk, kind: 'BARRIO', ruin: false, name: '', h, items: [], segs: [], tr: [], lamps: [], x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, cells: [], seen: false }; blocks.set(bk, b) }
+    b.x0 = Math.min(b.x0, x - G / 2); b.x1 = Math.max(b.x1, x + G / 2); b.z0 = Math.min(b.z0, z - G / 2); b.z1 = Math.max(b.z1, z + G / 2); b.cells.push({ t, x, z, i, j });
+    const put = (n, px, pz, r, extra) => { const [a, bb] = colHalf(n, r); b.items.push(Object.assign({ n, x: px, z: pz, r, hw: a, hd: bb }, extra || {})) };
+    if (t.s.includes('r')) { roads.push([x, z, t.s]); if (R() < .34) { const q = t.s[0] === 'r' && t.s[2] === 'r' ? [x, z + 5.6] : [x + 5.6, z]; b.lamps.push({ x: q[0], z: q[1], y: h, off: false, fl: 0 }) } }
+    else if (t.n === 'casa') { // la casa mira a la calle que tenga al lado
+      let face = 0; for (let d = 0; d < 4; d++) { const D = [[1, 0], [0, 1], [-1, 0], [0, -1]][d], q = res[(j + D[1]) * N + i + D[0]]; if (q !== undefined && T[q] && T[q].s[(d + 2) % 4] === 'r') { face = d; break } }
+      const n = CASAS[Math.floor(R() * CASAS.length)], r = (face + 1) & 3, [a, bb] = colHalf(n, r), sc = Math.min(1, (G - 2.5) / (2 * Math.max(a, bb)));
+      put(n, x, z, r, sc < .99 ? { k: sc, hw: a * sc, hd: bb * sc } : null); b.homes = (b.homes || 0) + 1 }
+    else if (t.n === 'plaza') { b.plaza = [x, z]; const P = ['P:Prop_Crate', 'P:Prop_Barrel1', 'V:terminal', 'P:Prop_Chest', 'V:contenedor'];
+      for (let k = 0; k < 3; k++) { const a = k * 2.1 + R(), r = 5 + R() * 1.5; put(P[Math.floor(R() * P.length)], x + Math.cos(a) * r, z + Math.sin(a) * r, Math.floor(R() * 4)) }
+      b.lamps.push({ x, z, y: h, off: false, fl: 0 }) }
+    else if (t.n === 'parque') { put(R() < .5 ? 'Solar_panel' : 'P:Prop_SatelliteDish', x, z, Math.floor(R() * 4)); b.lamps.push({ x: x + 4, z: z + 4, y: h, off: false, fl: 0 }) } }
+  BAR.blocks = [...blocks.values()]; BAR.blocks.forEach((b, k) => b.name = 'BARRIO ' + COL_NOM[k % COL_NOM.length]);
+  // las cuatro avenidas siguen como caminos de tierra hacia el Cinturón
+  const L = (N - 1) / 2 * G; BAR.av = [[CAP.x + L, CAP.z, CAP.x + L + 220, CAP.z], [CAP.x - L, CAP.z, CAP.x - L - 220, CAP.z], [CAP.x, CAP.z + L, CAP.x, CAP.z + L + 220], [CAP.x, CAP.z - L, CAP.x, CAP.z - L - 220]].map(g => g.concat([5, .85]));
+  BAR.blocks.forEach(b => { for (const g of BAR.av) if (Math.hypot(g[0] - (b.x0 + b.x1) / 2, g[1] - (b.z0 + b.z1) / 2) < 50) b.segs.push(g) });
+  BAR.roadList = roads; return BAR }
+// la ciudad del centro: los sectores de la ciudad de niko como un "lugar" más
+function capCity() { if (CAP.city) return CAP.city; if (!WM.city) return null; const h = capH(), m = WM.city.m; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const k in m) { const c = m[k].c; x0 = Math.min(x0, c[0] - m[k].w / 2); x1 = Math.max(x1, c[0] + m[k].w / 2); z0 = Math.min(z0, c[2] - m[k].d / 2); z1 = Math.max(z1, c[2] + m[k].d / 2) }
+  const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, s = { key: 'CIUDAD', kind: 'CAPITAL', ruin: false, name: CAP.name, h, items: [], segs: [], tr: [], lamps: [], seen: false };
+  for (const k in m) { const c = m[k].c; s.items.push({ n: 'C:' + k, x: CAP.x + c[0] - mx, z: CAP.z + c[2] - mz, r: 0, hw: m[k].w / 2, hd: m[k].d / 2, sk: c[1] }) }
+  s.x0 = CAP.x + x0 - mx; s.x1 = CAP.x + x1 - mx; s.z0 = CAP.z + z0 - mz; s.z1 = CAP.z + z1 - mz; return CAP.city = s }
+
+// ── Patios por WFC alrededor de cada asentamiento: cajas que se juntan, barriles en grupo, antenas solas, lockers contra la pared ──
+const YARD_T = [{ n: '', w: 7 }, { n: 'P:Prop_Crate', w: 1.6, g: 'c' }, { n: 'P:Prop_Crate_Tarp', w: .9, g: 'c' }, { n: 'P:Prop_Barrel1', w: 1.2, g: 'b' }, { n: 'P:Prop_Barrel2_Closed', w: 1, g: 'b' },
+  { n: 'P:Prop_SatelliteDish', w: .35, g: 'd' }, { n: 'P:Prop_Locker', w: .6, g: 'l' }, { n: 'V:terminal', w: .35, g: 't' }, { n: 'V:contenedor', w: .45, g: 'k' }];
+function yardWFC(items, R, ruin) {
+  const m = items[0]; if (!m) return []; const G = 3, W = Math.ceil((m.hw * 2 + 12) / G), H = Math.ceil((m.hd * 2 + 12) / G), ox = m.x - W * G / 2, oz = m.z - H * G / 2;
+  const blocked = (x, z) => items.some(q => Math.abs(q.x - x) < q.hw + 1.2 && Math.abs(q.z - z) < q.hd + 1.2), wall = (x, z) => Math.abs(Math.abs(x - m.x) - m.hw - 1.5) < 1.6 && Math.abs(z - m.z) < m.hd || Math.abs(Math.abs(z - m.z) - m.hd - 1.5) < 1.6 && Math.abs(x - m.x) < m.hw;
+  const T = YARD_T, compat = (a, b) => { const A = T[a], B = T[b]; if (!A.n || !B.n) return true; if (A.g === 'd' || B.g === 'd') return false; if (A.g === 'k' && B.g === 'k') return false; return A.g === B.g || (A.g === 'c' && B.g === 'b') || (A.g === 'b' && B.g === 'c') };
+  const pre = (i, j) => { const x = ox + (i + .5) * G, z = oz + (j + .5) * G; if (blocked(x, z)) return [0]; if (!wall(x, z)) return T.map((t, k) => k).filter(k => T[k].g !== 'l'); return null };
+  const res = wfc(W, H, T, compat, R, pre); if (!res) return []; const out = [];
+  res.forEach((k, idx) => { const t = T[k]; if (!t.n || (ruin && R() < .45)) return; const x = ox + (idx % W + .5) * G + (R() - .5) * .6, z = oz + (Math.floor(idx / W) + .5) * G + (R() - .5) * .6, r = Math.floor(R() * 4), [a, b] = colHalf(t.n, r);
+    const it = { n: t.n, x, z, r, hw: a, hd: b, yard: true }; if (ruin) { it.rx = (R() - .5) * .3; it.rz = (R() - .5) * .3; it.sk = -.3 } out.push(it) }); return out }
+
+// ── mallas con color RGB por vértice (ciudad, utilería, robots de vóxeles) ──
+const WM = { city: null, props: null, vox: null };
+function loadRGB(url, key) {
+  fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).then(j => {
+    const dec = (b, T) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new T(u.buffer) };
+    const P16 = dec(j.P, Int16Array), N8 = dec(j.N, Int8Array), C8 = dec(j.C, Uint8Array), I16 = dec(j.I, Uint16Array), E8 = j.E ? dec(j.E, Uint8Array) : null;
+    const P = new Float32Array(P16.length), N = new Float32Array(N8.length), C = new Float32Array(C8.length), I = new Uint32Array(I16.length);
+    for (let i = 0; i < P.length; i++) P[i] = P16[i] * .01; for (let i = 0; i < N.length; i++) N[i] = N8[i] / 127; for (let i = 0; i < C.length; i++) C[i] = Math.pow(C8[i] / 255, 2.2) * .92;
+    for (const k in j.m) { const m = j.m[k]; for (let i = 0; i < m.ni; i++) I[m.i + i] = I16[m.i + i] + m.p }
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao); let cbuf = null;
+    const bf = (d, loc, k) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, loc === 3 ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, k, gl.FLOAT, false, 0, 0); if (loc === 3) cbuf = b };
+    bf(P, 0, 3); bf(N, 1, 3); bf(C, 3, 3); bf(new Float32Array(P.length / 3 * 2), 4, 2);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); gl.bindVertexArray(null);
+    for (const k in j.m) if (!j.m[k].h && j.m[k].e) j.m[k].h = j.m[k].e[1];
+    WM[key] = { vao, m: j.m, C, C0: C.slice(), E8, cbuf, night: false }
+  }).catch(e => console.warn('no cargó', url, e)) }
+loadRGB('models/city.json', 'city'); loadRGB('models/props.json', 'props'); loadRGB('models/robots.json', 'vox');
+// a qué juego de mallas pertenece cada nombre
+function meshOf(n) { const c = n.charCodeAt(1) === 58 ? n[0] : '';
+  if (c === 'C') return WM.city && { S: WM.city, md: WM.city.m[n.slice(2)] }; if (c === 'P') return WM.props && { S: WM.props, md: WM.props.m[n.slice(2)] }; if (c === 'V') return WM.vox && { S: WM.vox, md: WM.vox.m[n.slice(2)] };
+  return COL.ok && { S: COL, md: COL.m[n] } }
+// de noche se prenden las luces de la ciudad
+function wmNight(on) { const S = WM.city; if (!S || !S.E8 || S.night === on) return; S.night = on; const C = S.C;
+  for (let i = 0; i < S.E8.length; i++) if (S.E8[i]) { const k = on ? 4.5 : 1; C[i * 3] = S.C0[i * 3] * k + (on ? .8 : 0); C[i * 3 + 1] = S.C0[i * 3 + 1] * k + (on ? .55 : 0); C[i * 3 + 2] = S.C0[i * 3 + 2] * k + (on ? .3 : 0) }
+  gl.bindBuffer(gl.ARRAY_BUFFER, S.cbuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, C) }
+
+// calles de los barrios: una sola malla gris con veredas, armada una vez
+function barRoadMesh() { if (BAR.vao || !BAR.roadList) return; const P = [], N = [], C = [], G = BAR.G, w = 3.4, h = capH() + .04, asf = [.13, .135, .145], ln = [.75, .7, .45];
+  const quad = (x0, z0, x1, z1, y, c) => { P.push(x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z0, x1, y, z1, x0, y, z1); for (let k = 0; k < 6; k++) { N.push(0, 1, 0); C.push(...c) } };
+  for (const [x, z, s] of BAR.roadList) { quad(x - w, z - w, x + w, z + w, h, asf);
+    const D = [[1, 0], [0, 1], [-1, 0], [0, -1]]; s.forEach((c, d) => { if (c !== 'r') return; const [dx, dz] = D[d];
+      quad(Math.min(x + dx * w, x + dx * G / 2) - (dx ? 0 : w), Math.min(z + dz * w, z + dz * G / 2) - (dz ? 0 : w), Math.max(x + dx * w, x + dx * G / 2) + (dx ? 0 : w), Math.max(z + dz * w, z + dz * G / 2) + (dz ? 0 : w), h, asf);
+      if (d < 2) quad(Math.min(x, x + dx * G / 2) - (dx ? 0 : .12), Math.min(z, z + dz * G / 2) - (dz ? 0 : .12), Math.max(x, x + dx * G / 2) + (dx ? 0 : .12), Math.max(z, z + dz * G / 2) + (dz ? 0 : .12), h + .01, ln) }) }
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const bf = (d, loc, k) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, k, gl.FLOAT, false, 0, 0) };
+  bf(P, 0, 3); bf(N, 1, 3); bf(C, 3, 3); bf(new Array(P.length / 3 * 2).fill(0), 4, 2); gl.bindVertexArray(null); BAR.vao = vao; BAR.nv = P.length / 3 }
+
+// ═══ Habitantes: robots de la colonia con Yuka (máquina de estados, steering, memoria del jugador) ═══
+const HAB = { L: [], bySite: new Map(), em: MIND.ok ? new YUKA.EntityManager() : null, pl: MIND.ok ? new YUKA.GameEntity() : null, t: 0, met: new Set() };
+try { (JSON.parse(localStorage.getItem('proyect_habitantes') || '[]')).forEach(k => HAB.met.add(k)) } catch (e) { }
+const HAB_TIPOS = [['robot_redondo', 1.55, 2.6, 1500], ['robot_antenas', 1.45, 2.1, 1100], ['robot_alto', 1.25, 1.7, 800], ['robot_flotante', 1.4, 2.3, 1900], ['robot_caja', 1.5, 1.8, 650]];
+const HAB_VUELO = [['dron_alas', 1.2, 6, 2300], ['dron_chico', 1.3, 7, 2000]];
+const habHora = () => CLOCK.h, habNoche = () => NIGHT > .6;
+function habChirp(h, a, b, d) { if (!AUDIO_CTX || !SND.ok || !SND.on) return; const x = h.v.position, dd = Math.hypot(x.x - PL.x - ORIGIN.x, x.z - PL.z - ORIGIN.z); if (dd > 26) return;
+  const t = AUDIO_CTX.currentTime, v = clamp(1.1 - dd / 26, 0, 1) * .014, f = h.f; sTone(t, d || .1, 'square', f * a, f * b, v * .6, SND.cx); sTone(t + (d || .1) + .03, .08, 'sine', f * b, f * a * 1.1, v, SND.cx) }
+let habGo, habStop, habDist;
+if (MIND.ok) {
+  const Y = YUKA;
+  // estados de la vida diaria
+  const S = (name, enter, exec) => { const s = new Y.State(); s.name = name; s.enter = enter || (() => { }); s.execute = exec; s.exit = () => { }; return s };
+  habGo = (h, p, sp) => { h.arr.target.set(p[0], p[1], p[2]); h.arr.weight = 1; h.wan.weight = .1; h.v.maxSpeed = sp || h.sp };
+  habStop = h => { h.arr.target.copy(h.v.position); h.v.maxSpeed = .25; h.wan.weight = 0 };
+  habDist = (h, p) => Math.hypot(h.v.position.x - p[0], h.v.position.z - p[2]);
+  const pickWork = h => { const s = h.site, L = s.items.filter(q => !q.n.startsWith('C:')); const it = L[Math.floor(Math.random() * L.length)] || { x: h.home[0], z: h.home[2], hw: 2, hd: 2 };
+    const a = Math.random() * 6.283, r = Math.max(it.hw, it.hd) + 1.4; return [it.x + Math.cos(a) * r, 0, it.z + Math.sin(a) * r] };
+  HAB.ST = {
+    ir: S('ir', h => { h.t = 0 }, h => { h.t += HAB.dt; if (habDist(h, h.goal) < 1.2 || h.t > 40) h.fsm.changeTo(h.next) }),
+    trabajar: S('trabajar', h => { habStop(h); h.t = 0; h.dur = 6 + Math.random() * 12 * h.dil }, h => { h.t += HAB.dt; h.look = h.goalLook; h.busy = Math.sin(h.t * 3) * .15; if (h.t > h.dur) habNext(h) }),
+    pasear: S('pasear', h => { h.t = 0; h.dur = 8 + Math.random() * 14; h.wan.weight = .9; h.arr.weight = .4; h.v.maxSpeed = h.sp * .6 }, h => { h.t += HAB.dt; const c = h.site.center; h.arr.target.set(c[0], 0, c[2]); if (h.t > h.dur) habNext(h) }),
+    charlar: S('charlar', h => { habStop(h); h.t = 0; h.dur = 5 + Math.random() * 5 }, h => { h.t += HAB.dt; const o = h.pal; if (!o || o.fsm.currentState !== HAB.ST.charlar) { h.pal = null; return habNext(h) }
+      h.look = [o.v.position.x, 0, o.v.position.z]; if ((h.ct = (h.ct || 0) - HAB.dt) <= 0) { h.ct = .7 + Math.random() * 1.4; h.hop = .25; habChirp(h, 1, 1.25 + Math.random() * .4, .07) } if (h.t > h.dur) { h.pal = null; habNext(h) } }),
+    saludar: S('saludar', h => { habStop(h); h.t = 0; const k = h.key; const again = HAB.met.has(k); h.hop = .5; habChirp(h, 1, again ? 1.6 : 1.3, .09); if (again) setTimeout(() => habChirp(h, 1.2, 1.8, .07), 220); HAB.met.add(k); h.cool = 45 },
+      h => { h.t += HAB.dt; h.look = [PL.x + ORIGIN.x, 0, PL.z + ORIGIN.z]; if (h.t > 2.6) h.fsm.changeTo(h.cur > .6 ? HAB.ST.seguir : (habNext(h), h.fsm.currentState)) }),
+    seguir: S('seguir', h => { h.t = 0 }, h => { h.t += HAB.dt; const p = [PL.x + ORIGIN.x, 0, PL.z + ORIGIN.z], d = habDist(h, p); h.look = p;
+      if (d > 4) habGo(h, p, h.sp * 1.1); else habStop(h); if (h.t > 9 + h.cur * 10 || d > 22 || habDist(h, h.home) > 60) { habChirp(h, 1.3, .9, .1); habNext(h) } }),
+    mirar: S('mirar', h => { habStop(h); h.t = 0 }, h => { h.t += HAB.dt; const s = h.sky; if (s) h.look = [s.x, s.y, s.z]; h.tilt = .45; if (h.t > 3.5) { h.tilt = 0; h.sky = null; habNext(h) } }),
+    dormir: S('dormir', h => { habGo(h, h.home, h.sp * .8); h.t = 0 }, h => { h.t += HAB.dt; if (habDist(h, h.home) < 1.4) { habStop(h); h.sleep = Math.min(1, (h.sleep || 0) + HAB.dt * .4) } if (!habNoche()) { h.sleep = 0; habChirp(h, .9, 1.4, .12); habNext(h) } }),
+    volar: S('volar', h => { h.t = 0; const s = h.site, it = s.items[Math.floor(Math.random() * s.items.length)] || { x: (s.x0 + s.x1) / 2, z: (s.z0 + s.z1) / 2 }; h.goal = [it.x + (Math.random() - .5) * 6, s.h + 7 + Math.random() * 7, it.z + (Math.random() - .5) * 6]; habGo(h, h.goal, h.sp) },
+      h => { h.t += HAB.dt; if (habDist(h, h.goal) < 2 || h.t > 25) { h.hov = (h.hov || 0) + HAB.dt; habStop(h); if (h.hov > 2 + Math.random()) { h.hov = 0; h.fsm.changeTo(HAB.ST.volar) } } }) };
+}
+// qué hace después: según la hora, el ánimo y lo que tiene alrededor
+function habNext(h) { const ST = HAB.ST; if (h.fly) return h.fsm.changeTo(ST.volar);
+  if (habNoche()) return h.fsm.changeTo(ST.dormir);
+  const hr = habHora(), social = hr > 18 && hr < 22 ? 1.8 : 1, r = Math.random();
+  if (r < .22 * h.soc * social) { const o = HAB.L.find(q => q !== h && !q.fly && q.site === h.site && (q.fsm.currentState === ST.trabajar || q.fsm.currentState === ST.pasear) && Math.hypot(q.v.position.x - h.v.position.x, q.v.position.z - h.v.position.z) < 14);
+    if (o) { const mx = (o.v.position.x + h.v.position.x) / 2, mz = (o.v.position.z + h.v.position.z) / 2, dx = h.v.position.x - o.v.position.x, dz = h.v.position.z - o.v.position.z, l = Math.hypot(dx, dz) || 1;
+      h.pal = o; o.pal = h; h.goal = [mx + dx / l * .95, 0, mz + dz / l * .95]; o.goal = [mx - dx / l * .95, 0, mz - dz / l * .95]; for (const q of [h, o]) { q.next = ST.charlar; habGo(q, q.goal); q.fsm.changeTo(ST.ir) } return } }
+  if (r < .6) { const p = social > 1 && h.site.plaza ? [h.site.plaza[0] + (Math.random() - .5) * 8, 0, h.site.plaza[1] + (Math.random() - .5) * 8] : pickWorkPt(h); h.goal = p; h.goalLook = [p[0] * 2 - h.v.position.x, 0, p[2] * 2 - h.v.position.z]; h.next = ST.trabajar; habGo(h, p); return h.fsm.changeTo(ST.ir) }
+  return h.fsm.changeTo(ST.pasear) }
+function pickWorkPt(h) { const s = h.site, L = s.items.filter(q => !q.n.startsWith('C:')); const it = L[Math.floor(Math.random() * L.length)]; if (!it) return h.home.slice();
+  const a = Math.random() * 6.283, r = Math.max(it.hw, it.hd) + 1.2; const p = [it.x + Math.cos(a) * r, 0, it.z + Math.sin(a) * r]; return p }
+// aparecen los habitantes de un lugar cuando te acercás (siempre los mismos: misma semilla), y se van cuando te alejás
+function habSpawn(s) { if (!MIND.ok || HAB.bySite.has(s.key)) return; const R = colRng(String(s.key).split('').reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)); const L = [];
+  const n = s.ruin ? (R() < .3 ? 1 : 0) : s.kind === 'BARRIO' ? Math.min(5, 1 + (s.homes || 0) + (s.plaza ? 2 : 0)) : s.kind === 'CAPITAL' ? 0 : s.kind === 'PUESTO' ? 3 + Math.floor(R() * 3) : s.kind === 'CAMPO SOLAR' ? 1 + Math.floor(R() * 2) : 2 + Math.floor(R() * 2);
+  const nf = s.ruin ? 0 : s.kind === 'BARRIO' ? (R() < .5 ? 1 : 0) : s.kind === 'PUESTO' || s.kind === 'PISTA' ? (R() < .6 ? 1 : 0) : 0;
+  const it0 = s.items.find(q => !q.n.startsWith('C:') && !q.yard) || { x: (s.x0 + s.x1) / 2, z: (s.z0 + s.z1) / 2, hw: 3, hd: 3 };
+  s.center = [(s.x0 + s.x1) / 2, 0, (s.z0 + s.z1) / 2]; if (!s.plaza && s.kind !== 'BARRIO') s.plaza = [it0.x + it0.hw + 4, it0.z];
+  for (let i = 0; i < n + nf; i++) { const fly = i >= n, T = fly ? HAB_VUELO[Math.floor(R() * HAB_VUELO.length)] : HAB_TIPOS[Math.floor(R() * HAB_TIPOS.length)];
+    const v = new YUKA.Vehicle(), it = s.items[Math.floor(R() * s.items.length)] || it0, a = R() * 6.283, hr = Math.max(it.hw, it.hd) + 1.5;
+    const home = [it.x + Math.cos(a) * hr, 0, it.z + Math.sin(a) * hr]; v.position.set(home[0] + (R() - .5) * 3, fly ? s.h + 8 : 0, home[2] + (R() - .5) * 3); v.maxSpeed = T[2] * (.8 + R() * .4); v.maxForce = 6; v.updateOrientation = false; v.boundingRadius = .8;
+    const arr = new YUKA.ArriveBehavior(v.position.clone(), 2.2, .3), wan = new YUKA.WanderBehavior(1, 3, 1.5), sep = new YUKA.SeparationBehavior(); wan.weight = .1; sep.weight = 1.6;
+    v.steering.add(arr); v.steering.add(wan); v.steering.add(sep); v.neighborhoodRadius = 3; v.updateNeighborhood = true; HAB.em.add(v);
+    const h = { key: s.key + ':' + i, site: s, v, arr, wan, sep, n: 'V:' + T[0], k: T[1] * (.92 + R() * .16), sp: v.maxSpeed, f: T[3] * (.85 + R() * .3), home, fly,
+      cur: R(), soc: .6 + R() * .8, dil: .6 + R() * .8, yaw: R() * 6.283, cool: 0, look: null, tilt: 0, hop: 0, busy: 0, bob: R() * 9, sleep: 0 };
+    h.fsm = new YUKA.StateMachine(h); for (const k in HAB.ST) h.fsm.add(k, HAB.ST[k]); { const ch = h.fsm.changeTo.bind(h.fsm); h.fsm.changeTo = st => ch(typeof st === 'string' ? st : st.name) } habNext(h); HAB.L.push(h); L.push(h) }
+  HAB.em.add(HAB.pl); HAB.bySite.set(s.key, L) }
+function habDespawn(key) { const L = HAB.bySite.get(key); if (!L) return; for (const h of L) { HAB.em.remove(h.v); const i = HAB.L.indexOf(h); if (i >= 0) HAB.L.splice(i, 1) } HAB.bySite.delete(key) }
+function habStep(dt, cand) {
+  if (!MIND.ok) return; HAB.dt = dt; const px = PL.x + ORIGIN.x, pz = PL.z + ORIGIN.z, ST = HAB.ST; HAB.pl.position.set(px, 0, pz); HAB.pl.boundingRadius = .8;
+  for (const s of cand) { const d = Math.hypot(Math.max(s.x0 - px, 0, px - s.x1), Math.max(s.z0 - pz, 0, pz - s.z1)); if (d < 110 && !ROOM.on) habSpawn(s); else if (d > 170) habDespawn(s.key) }
+  for (const k of [...HAB.bySite.keys()]) if (!cand.some(s => s.key === k)) habDespawn(k);
+  if (!HAB.L.length) return;
+  HAB.em.update(dt);
+  const near = SKYT.L.find(s => s.y < 170 && Math.hypot(s.x - px, s.z - pz) < 260);
+  for (const h of HAB.L) { const p = h.v.position, cs = h.fsm.currentState; h.cool -= dt; h.hop = Math.max(0, h.hop - dt);
+    // reaccionar al jugador y al cielo
+    const dpl = Math.hypot(p.x - px, p.z - pz);
+    if (!h.fly && dpl < 6.5 && h.cool <= 0 && cs !== ST.saludar && cs !== ST.seguir && cs !== ST.dormir && cs !== ST.charlar) h.fsm.changeTo(ST.saludar);
+    if (near && !h.fly && !h.sky && cs !== ST.dormir && cs !== ST.saludar && Math.random() < dt * .25) { h.sky = near; h.fsm.changeTo(ST.mirar) }
+    if (habNoche() && cs !== ST.dormir && cs !== ST.saludar && cs !== ST.seguir && !h.fly && Math.random() < dt * .3) h.fsm.changeTo(ST.dormir);
+    h.fsm.update();
+    // apoyar en el piso (o volar) y orientar
+    if (!h.fly) p.y = terrH(p.x, p.z); else p.y = Math.max(p.y, terrH(p.x, p.z) + 3);
+    const vx = h.v.velocity.x, vz = h.v.velocity.z, sp = Math.hypot(vx, vz), want = h.look && sp < .4 ? Math.atan2(h.look[0] - p.x, h.look[2] - p.z) : sp > .2 ? Math.atan2(vx, vz) : h.yaw;
+    h.yaw += angD(want, h.yaw) * (1 - Math.exp(-dt * 5)); h.spd = sp; if (sp > .4) h.look = null; h.bob += dt * (2 + sp * 2.5) }
+  if ((HAB.sv = (HAB.sv || 0) - dt) <= 0) { HAB.sv = 15; try { localStorage.setItem('proyect_habitantes', JSON.stringify([...HAB.met].slice(-600))) } catch (e) { } } }
+function habDraw(pr) {
+  const S = WM.vox; if (!S || !HAB.L.length) return; const u = pr.u, sh = pr === PDEP; gl.bindVertexArray(S.vao); if (u.uCol) gl.uniform3f(u.uCol, 1, 1, 1); if (u.uSkin) gl.uniform1f(u.uSkin, 0); if (u.uTer) gl.uniform1f(u.uTer, 0);
+  for (const h of HAB.L) { const md = S.m[h.n.slice(2)]; if (!md) continue; const p = h.v.position, lx = p.x - ORIGIN.x, lz = p.z - ORIGIN.z, v = { lx, lz, cy: p.y, rad: 2 };
+    if (sh ? Math.hypot(lx - PL.x, lz - PL.z) > 30 : !colSee(v, 120)) continue;
+    const bob = h.fly ? Math.sin(h.bob) * .25 : (Math.abs(Math.sin(h.bob)) * .05 + h.hop * h.hop * 1.2) * (1 - h.sleep), lean = clamp(h.spd * .07, 0, .2) + h.busy * .4, tilt = h.tilt || 0, sl = h.sleep * .25;
+    let M = mmul(mT(lx, p.y + .06 + bob - sl * .4, lz), mRy(h.yaw)); const c = Math.cos(lean - tilt * .8 + sl), s = Math.sin(lean - tilt * .8 + sl);
+    M = mmul(M, new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1])); M = mmul(M, mS(h.k, h.k, h.k));
+    if (u.uEm) gl.uniform1f(u.uEm, h.sleep > .5 ? 0 : NIGHT > .5 ? .12 : 0); gl.uniformMatrix4fv(u.uM, false, M); gl.drawElements(gl.TRIANGLES, md.ni, gl.UNSIGNED_INT, md.i * 4) }
+  if (u.uEm) gl.uniform1f(u.uEm, 0); gl.bindVertexArray(null); gl.vertexAttrib3f(3, 1, 1, 1) }
+
+function colDraw(pr) {
+  if (!COL.ok) return; const u = pr.u, sh = pr === PDEP; if (u.uCol) gl.uniform3f(u.uCol, 1, 1, 1); if (u.uSkin) gl.uniform1f(u.uSkin, 0); if (u.uTer) gl.uniform1f(u.uTer, 0);
+  if (BAR.vao && !sh && Math.hypot(PL.x + ORIGIN.x - CAP.x, PL.z + ORIGIN.z - CAP.z) < 700) { gl.bindVertexArray(BAR.vao); if (u.uGrid) gl.uniform1f(u.uGrid, 0); gl.uniformMatrix4fv(u.uM, false, mT(-ORIGIN.x, 0, -ORIGIN.z)); gl.drawArrays(gl.TRIANGLES, 0, BAR.nv) }
+  let curS = null;
+  for (const v of COL.vis) { const mo = meshOf(v.n), m = mo && mo.md; if (!m) continue; if (mo.S !== curS) { curS = mo.S; gl.bindVertexArray(curS.vao) } if (sh ? Math.hypot(v.lx - PL.x, v.lz - PL.z) - v.rad > 30 : !colSee(v, 215)) continue;
+    if (u.uCol) v.ru ? gl.uniform3f(u.uCol, .78, .72, .63) : gl.uniform3f(u.uCol, 1, 1, 1); if (u.uEm) gl.uniform1f(u.uEm, COL.night && !v.ru ? (curS === COL ? .15 : curS === WM.city ? .1 : 0) : 0);
+    gl.uniformMatrix4fv(u.uM, false, v.M); gl.drawElements(gl.TRIANGLES, m.ni, gl.UNSIGNED_INT, m.i * 4) }
+  if (u.uCol) gl.uniform3f(u.uCol, 1, 1, 1); if (u.uEm) gl.uniform1f(u.uEm, 0);
+  gl.bindVertexArray(null); gl.vertexAttrib3f(3, 1, 1, 1); habDraw(pr);
+  if (!sh) { for (const v of COL.lv) { if (!colSee(v, 170)) continue;
+      drawBox(pr, mmul(mT(v.lx, v.cy + 1.55, v.lz), mS(.13, 3.1, .13)), [.1, .1, .11], 0); drawBox(pr, mmul(mT(v.lx, v.cy + 3.05, v.lz), mS(.5, .1, .5)), [.14, .14, .15], 0);
+      if (u.uEm) gl.uniform1f(u.uEm, v.k > 0 ? 1.4 * v.k : 0); drawBox(pr, mmul(mT(v.lx, v.cy + 2.9, v.lz), mS(.3, .22, .3)), v.k > 0 ? [1, .78, .48] : [.55, .52, .46], 0); if (u.uEm) gl.uniform1f(u.uEm, 0) }
+    if (u.uCol) gl.uniform3f(u.uCol, 1, 1, 1); if (u.uGrid) gl.uniform1f(u.uGrid, 0) } }
+
 
 function frame(dt) {
   dynRes(dt);
   teleFx(dt);
+  colStep(dt); skyStep(dt); guideStep(dt); meteorStep(dt); mindStep(dt); roomAnim(dt);
   updBreath(dt);
   tvFrame(dt);
   SIMT += dt; updDayNight(dt);
@@ -2199,6 +2918,7 @@ function frame(dt) {
   gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uSunC, SUNC); gl.uniform3fv(u.uAmb, AMB); gl.uniform3fv(u.uF, CAMS.F); gl.uniform4f(u.uFog, (CAMS.fog || [75, 205])[0], (CAMS.fog || [75, 205])[1], CAMS.persp ? 1 : 0, 0); gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY);
   gl.uniform4f(u.uShB, 0, 0, LD_TEX * 1.5, .04 / (LD_F - LD_N)); gl.uniform1f(u.uLv, LV);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t); gl.uniform1i(u.uShD, 0);
+  if (!RV.in) skyDraw(p);
   setHeadlights(p); gl.uniform1f(u.uTg, SIMT % 1000); gl.uniform1i(u.uNz, 2); if (RV.in) { indoor(p, true); drawRoomGeo(p); prnRoom(); vcDrawRoom(p); gl.useProgram(p.p); doorMask(p); drawSky(); gl.useProgram(p.p); indoor(p, false); if (TERR.on) drawTerrain(p); else drawBox(p, GROUND_M(), [1, 1, 1], 2); if (!DIN.on || DSTR) drawDrone(p); if (!ROOM.on && humVis()) drawHuman(p); prnDraw(1); vcDrawWorld(p); gl.useProgram(p.p); gl.disable(gl.STENCIL_TEST) }
   else if (TERR.on) drawTerrain(p); else drawBox(p, GROUND_M(), [1, 1, 1], 2);
   // drawDoorFrame(p);
@@ -2250,8 +2970,10 @@ addEventListener('keydown', e => {
     if (PH.tgt < .5) toggleWx(true); else closeMenu(true); return }
   if (e.code === 'Escape' && !e.repeat && performance.now() - (MENU.at || 0) > 250) { if (PH.tgt < .5) toggleWx(true); else closeMenu(true) }
   if (!e.repeat && CAM.mode === 1 && PH.tgt < .5 && !CAMA.on && !(e.target && /^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName))) {
-    if (e.code === 'KeyE' && (prnKey() || vcKey())) { } else if (e.code === 'KeyE' && DL.near) dlPet(); else if (e.code === 'KeyF') vcToggle(); else if (e.code === 'KeyN') tnOpen(); else if (e.code === 'KeyT') dlCall(); else if (e.code === 'KeyG') dlStay() }
+    if (e.code === 'KeyE' && (prnKey() || vcKey())) { } else if (e.code === 'KeyE' && DL.near) dlPet(); else if (e.code === 'KeyF') vcToggle(); else if (e.code === 'KeyN') tnOpen(); else if (e.code === 'KeyT' && !droneTrapped()) dlCall(); else if (e.code === 'KeyG' && !droneTrapped()) dlStay() }
   if (e.code === 'KeyR' && !e.repeat) PL.walkMode = !PL.walkMode;
+  if (e.code === 'KeyI' && !e.repeat && !droneTrapped()) dlGuide();
+  if (e.code === 'KeyU' && !e.repeat && CAM.mode === 1) roomConjure();
   if (e.code === 'KeyM' && !e.repeat) sndToggle();
   if (e.code === 'Space' && !e.repeat) JQ = true;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -2554,8 +3276,8 @@ function prnHeld() {
   gl.disable(gl.DEPTH_TEST); const u = prnUse(prnCapa()); prnOne(u, p); gl.bindVertexArray(null); gl.enable(gl.DEPTH_TEST) }
 function prnRoom() { prnDraw(2); vcrDraw(); monDraw() }
 const vcrBox = () => roomBoxes().find(b => b[6] === 'vcr');
-function vcrOut() { const b = vcrBox(), x = (b[0] + b[3]) / 2; return { capa: 2, P: [x - .5 + Math.random() * .2, .004, b[2] - .55], n: [0, 1, 0], up: [0, 0, 1], st: 'ground' } }
-function rayBox(b, m) { const E = prnW(), F = CAMS.F; let t0 = 0, t1 = 3;
+function vcrOut() { const b = vcrBox(), x = (b[0] + b[3]) / 2; return { capa: 2, P: rFromW([x - .5 + Math.random() * .2, .004, b[2] - .55]), n: [0, 1, 0], up: rFromV([0, 0, 1]), st: 'ground' } }
+function rayBox(b, m) { const E = rToW(prnW()), F = rToV(CAMS.F); let t0 = 0, t1 = 3;
   for (let a = 0; a < 3; a++) { const lo = b[a] - m, hi = b[a + 3] + m; if (Math.abs(F[a]) < 1e-9) { if (E[a] < lo || E[a] > hi) return false; continue } let ta = (lo - E[a]) / F[a], tb = (hi - E[a]) / F[a]; if (ta > tb) { const x = ta; ta = tb; tb = x } t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) return false }
   return true }
 const vcrHit = () => rayBox(vcrBox(), .06), tachoHit = () => rayBox(tachoB(), .05);
@@ -2591,7 +3313,7 @@ const fmtT = t => { t = Math.max(0, Math.floor(t)); return String(Math.floor(t /
 function monStep() {
   MON.aim = null; MON.btn = null;
   if (!(ROOM.on && CAM.mode === 1 && PH.tgt < .5 && !CAMA.on && !VC.up)) return;
-  const E = prnW(), F = CAMS.F, r = MON_R(); if (F[2] < 1e-4) return; const t = (r.z - E[2]) / F[2]; if (t <= 0 || t > 4) return;
+  const E = rToW(prnW()), F = rToV(CAMS.F), r = MON_R(); if (F[2] < 1e-4) return; const t = (r.z - E[2]) / F[2]; if (t <= 0 || t > 4) return;
   const x = E[0] + F[0] * t, y = E[1] + F[1] * t; if (x <= r.x0 || x >= r.x1 || y <= r.y0 || y >= r.y1) return;
   MON.aim = { u: (r.x1 - x) / (r.x1 - r.x0), v: (r.y1 - y) / (r.y1 - r.y0) };
   if (PRN.vcr.take && !EXP.on) MON.btn = monHit(MON.aim.u * MON.W, MON.aim.v * MON.H) }
@@ -2652,12 +3374,12 @@ function vcrSnd(a, b) { if (AUDIO_CTX && SND.ok && SND.on) { const t = AUDIO_CTX
 function vcrInsert(p) { if (PRN.vcr.tape && PRN.vcr.tape !== p) vcrEject(); PRN.held = null; p.st = 'vcr'; PRN.vcr = { tape: p, take: null, t: 0 }; vcrSnd(600, 400); prnSave();
   vcGet(p.take).then(r => { if (PRN.vcr.tape !== p) return; if (r && r.v === 2 && r.n > 2) PRN.vcr.take = r; else vcrEject() }).catch(() => vcrEject()) }
 function vcrEject() { const p = PRN.vcr.tape; if (!p) return; PRN.vcr = { tape: null, take: null, t: 0 }; const b = vcrBox(), x = (b[0] + b[3]) / 2;
-  Object.assign(p, { st: 'fall', capa: 2, P: [x, b[1] + .05, b[2] - .05], v: [(Math.random() - .5) * .3, .6, -1.3], n: [0, 0, -1], up: [0, 1, 0], ph: 0 }); vcrSnd(900, 700); prnSave() }
+  Object.assign(p, { st: 'fall', capa: 2, P: rFromW([x, b[1] + .05, b[2] - .05]), v: rFromV([(Math.random() - .5) * .3, .6, -1.3]), n: rFromV([0, 0, -1]), up: [0, 1, 0], ph: 0 }); vcrSnd(900, 700); prnSave() }
 function prnScreenStep(dt) {
   const V = PRN.vcr; if (V.take) { if (!V.pause && !EXP.on) V.t += dt; if (V.t > V.take.dur + .6) vcrEject() }
   if (!PRN.mig && !PRN.migBusy && (ROOM.on || RV.in || HOLE)) { PRN.migBusy = true;
     vcAll().then(T => { const have = new Set(PRN.list.filter(p => p.kind === 'tape').map(p => p.take)), b = vcrBox(), x = (b[0] + b[3]) / 2; let k = 0;
-      T.filter(t => t.v === 2 && t.n > 2 && !have.has(t.id)).sort((a, b2) => a.at - b2.at).forEach((t, i) => { PRN.list.push({ id: 'c' + t.id, kind: 'tape', take: t.id, label: 'TOMA ' + (i + 1), dur: t.dur, born: Date.now(), capa: 2, P: [x - .55 + (k % 5) * .26, .004, b[2] - .75 - Math.floor(k / 5) * .2], n: [0, 1, 0], up: [0, 0, 1], st: 'ground' }); k++ });
+      T.filter(t => t.v === 2 && t.n > 2 && !have.has(t.id)).sort((a, b2) => a.at - b2.at).forEach((t, i) => { PRN.list.push({ id: 'c' + t.id, kind: 'tape', take: t.id, label: 'TOMA ' + (i + 1), dur: t.dur, born: Date.now(), capa: 2, P: rFromW([x - .55 + (k % 5) * .26, .004, b[2] - .75 - Math.floor(k / 5) * .2]), n: [0, 1, 0], up: rFromV([0, 0, 1]), st: 'ground' }); k++ });
       PRN.mig = true; PRN.migBusy = false; if (k) prnSave() }).catch(() => { PRN.migBusy = false }) } }
 function prnHit(Ew, F, maxD) {
   let best = null;
@@ -2685,7 +3407,7 @@ function prnStep(dt) {
       if (J.t >= 1.3) { p.st = 'fall'; p.v = [tw[0] * .5, .25, tw[2] * .5]; p.ph = Math.random() * 6; PRN.job = null; if (DL.st === 'print') { DL.st = 'hover'; DL.t = 0; DL.act = 'watch'; DL.actT = 2 } dlChirp('hi') } } }
   for (const p of PRN.list) { if (p.st !== 'fall') continue; const hv = p.kind === 'tape'; p.ph += dt; p.v[1] = Math.max(p.v[1] - (hv ? 9.8 : 4.5) * dt, hv ? -6 : -.9); p.v[0] *= Math.exp(-dt * (hv ? .2 : .6)); p.v[2] *= Math.exp(-dt * (hv ? .2 : .6));
     const sw = hv ? 0 : Math.sin(p.ph * 3.1), sw2 = hv ? 0 : Math.cos(p.ph * 2.3); p.P = [p.P[0] + (p.v[0] + sw * .35) * dt, p.P[1] + p.v[1] * dt, p.P[2] + (p.v[2] + sw2 * .3) * dt];
-    if (p.capa === 2) { const dx = ROOM.D[0], dz = ROOM.D[1]; p.P[0] = clamp(p.P[0], dx + ROOM.x0 + .3, dx + ROOM.x1 - .3); p.P[2] = clamp(p.P[2], dz + .3, dz + ROOM.z1 - .3) }
+    if (p.capa === 2) { const dx = ROOM.D[0], dz = ROOM.D[1], c = rToW(p.P); c[0] = clamp(c[0], dx + ROOM.x0 + .3, dx + ROOM.x1 - .3); c[2] = clamp(c[2], dz + .3, dz + ROOM.z1 - .3); p.P = rFromW(c) }
     const tl = Math.min(1, Math.max(0, (p.P[1] - prnFloor(p)) / .6)), yaw = p.ph * .9, h = [Math.sin(yaw), 0, Math.cos(yaw)];
     p.n = norm(v3.add(v3.mul([0, 1, 0], 1 - tl * .8), v3.mul(h, tl * (.8 + sw * .3)))); p.up = norm(v3.cross(p.n, [Math.cos(yaw), 0, -Math.sin(yaw)]));
     const f = prnFloor(p); if (p.P[1] <= f) { p.P[1] = f + (PRN.list.indexOf(p) % 7) * .0007; p.n = [0, 1, 0]; p.up = norm([Math.sin(yaw), 0, Math.cos(yaw)]); p.st = 'ground'; delete p.v; prnSave() } }
@@ -2816,9 +3538,9 @@ function vcHum(on) {
     const g = a.createGain(); g.gain.value = 0; o.connect(g); o2.connect(g2); g2.connect(g); g.connect(SND.m); o.start(); o2.start(); VC.hum = g }
   VC.hum.gain.setTargetAtTime(on && SND.on ? .006 : 0, t, .05); if (SND.on) { sNoise(t, .03, 'highpass', 3500, 3000, 1, .08, 0, .001); sTone(t + .02, .06, 'square', on ? 1800 : 1200, on ? 1800 : 1200, .006) } }
 function vcRec(on) {
-  if (on && !VC.rec) { VC.rec = { id: 'v' + Date.now().toString(36), at: Date.now(), t: 0, acc: VC_DT, fr: [], b: [] }; vcHum(true) }
+  if (on && !VC.rec) { VC.rec = { id: 'v' + Date.now().toString(36), at: Date.now(), t: 0, acc: VC_DT, fr: [], b: [], room: { D: ROOM.D.slice(), q: ROOM.q, Y: ROOM.Y, hid: ROOM.hid } }; vcHum(true) }
   else if (!on && VC.rec) { const r = VC.rec; VC.rec = null; vcHum(false); if (r.fr.length > 2) { VC.takes++; VC.footage += r.t; vcSave(); const n0 = VC.takes, M0 = VC.tri ? vcTriM() : VC.M, cc0 = VC.tri ? VC.tri.capa : ROOM.on ? 2 : 1;
-      vcPut({ v: 2, id: r.id, at: r.at, dur: (r.fr.length / VC_FR - 1) / 15, n: r.fr.length / VC_FR, w: VC_FR, fr: new Float32Array(r.fr), b: new Int16Array(r.b) }).then(() => vcTapeOut(r, n0, M0, cc0)).catch(e => console.warn('no se pudo guardar la toma', e)) } } }
+      vcPut({ v: 2, id: r.id, at: r.at, dur: (r.fr.length / VC_FR - 1) / 15, n: r.fr.length / VC_FR, w: VC_FR, fr: new Float32Array(r.fr), b: new Int16Array(r.b), room: r.room }).then(() => vcTapeOut(r, n0, M0, cc0)).catch(e => console.warn('no se pudo guardar la toma', e)) } } }
 function vcTapeOut(r, n, M, capa) { if (!M) return; const P = [M[12] + ORIGIN.x + M[0] * .07, M[13] - .06, M[14] + ORIGIN.z + M[2] * .07];
   PRN.list.push({ id: 'c' + r.id, kind: 'tape', take: r.id, label: 'TOMA ' + n, dur: (r.fr.length / VC_FR - 1) / 15, born: Date.now(), capa, P, n: norm([M[0], .3, M[2]]), up: [0, 1, 0], st: 'fall', v: [M[0] * .9, .8, M[2] * .9], ph: 0 });
   if (AUDIO_CTX && SND.ok && SND.on) { const t = AUDIO_CTX.currentTime; sNoise(t, .06, 'bandpass', 1100, 800, 2, .08, 0, .002); sNoise(t + .08, .05, 'bandpass', 800, 600, 2, .06, 0, .002) } prnSave() }
@@ -2874,6 +3596,8 @@ function vrRender(tk, t, live) {
   const T = live ? VL : VR; vrInit(T); const f = live || vrFrame(tk, t), cap = f.cc, X = ORIGIN.x, Z = ORIGIN.z;
   const sv = { VP, eye: CAMS.eye, F: CAMS.F, R: CAMS.R, U: CAMS.U, tan: CAMS.tan, persp: CAMS.persp, fog: CAMS.fog, px: PL.x, pz: PL.z, pry: PL.ry, py: PL.y, pyaw: PL.yaw, pvx: PL.vx, pvz: PL.vz, B: BONEM.slice(), body: C3.body, din: DIN.on, room: ROOM.on, rv: RV.in, dstr: DSTR,
     SUN, SUNC, AMB, NIGHT, SKY, sk: { top: SKYC.top, hor: SKYC.hor, sun: SKYC.sun, moon: SKYC.moon }, ch: CLOCK.h, wx: [WX.cl, WX.rn, WX.st, WX.co, WX.fl], bw: bufW, bh: bufH, lant: LANT };
+  // la toma recuerda dónde estaba el cuarto cuando se grabó
+  if (!live && tk && tk.room) { sv.rm = { D: ROOM.D.slice(), q: ROOM.q, Y: ROOM.Y, hid: ROOM.hid }; Object.assign(ROOM, { D: tk.room.D.slice(), q: tk.room.q, Y: tk.room.Y, hid: tk.room.hid }); roomMX() }
   try {
     if (!live) { vrLight(f.h, f.cl, f.rn, f.st, f.co); LANT = f.lant }
     const P = [f.P[0] - X, f.P[1], f.P[2] - Z], Rr = norm(v3.cross(f.F, f.U)), ty = Math.tan(f.fov * Math.PI / 360), asp = T.w / T.h;
@@ -2888,13 +3612,14 @@ function vrRender(tk, t, live) {
     const p = PLIT, u = p.u; gl.useProgram(p.p); if (u.uTx) gl.uniform1i(u.uTx, 3);
     gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uLD, false, LD_VP); gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uSunC, SUNC); gl.uniform3fv(u.uAmb, AMB); gl.uniform3fv(u.uF, CAMS.F);
     gl.uniform4f(u.uFog, 75, 205, 1, 0); gl.uniform3fv(u.uEye, CAMS.eye); gl.uniform3fv(u.uFogC, SKY); gl.uniform4f(u.uShB, 0, 0, LD_TEX * 1.5, .04 / (LD_F - LD_N)); gl.uniform1f(u.uLv, LV);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t); gl.uniform1i(u.uShD, 0); setHeadlights(p); gl.uniform1f(u.uTg, SIMT % 1000); gl.uniform1i(u.uNz, 2);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, SHD.t); gl.uniform1i(u.uShD, 0); setHeadlights(p); gl.uniform1f(u.uTg, SIMT % 1000); gl.uniform1i(u.uNz, 2); if (!RV.in) skyDraw(p);
     const ext = () => { if (TERR.on) drawTerrain(p); drawWorld(p); prnDraw(1); gl.useProgram(p.p); if (!ROOM.on && f.hv) drawHuman(p); if (!DIN.on) drawDrone(p); GR.rp = true; gl.useProgram(PLIT.p); drawGrass(); GR.rp = false; gl.useProgram(p.p) };
     if (RV.in) { indoor(p, true); drawRoomGeo(p); prnRoom(); gl.useProgram(p.p); if (ROOM.on && f.hv) drawHuman(p); if (DIN.on) drawDrone(p);
       doorMask(p); drawSky(); gl.useProgram(p.p); indoor(p, false); ext(); gl.disable(gl.STENCIL_TEST) }
-    else { ext(); const e = CAMS.eye, wz = ROOM.D[1] - ORIGIN.z - ROOM.t, dx = ROOM.D[0] - ORIGIN.x;
-      if (!(e[2] > wz - .02 && !(Math.abs(e[0] - dx) < ROOM.W - .02 && e[2] < wz + .45))) { doorMask(p); indoor(p, true); drawRoomGeo(p, true); prnRoom(); gl.useProgram(p.p); if (DIN.on) drawDrone(p); if (ROOM.on && f.hv) drawHuman(p); indoor(p, false); gl.disable(gl.STENCIL_TEST) } }
+    else { ext(); const e = rTo(CAMS.eye), wz = ROOM.D[1] - ORIGIN.z - ROOM.t, dx = ROOM.D[0] - ORIGIN.x;
+      if (!ROOM.hid && !(e[2] > wz - .02 && !(Math.abs(e[0] - dx) < ROOM.W - .02 && e[2] < wz + .45))) { doorMask(p); indoor(p, true); drawRoomGeo(p, true); prnRoom(); gl.useProgram(p.p); if (DIN.on) drawDrone(p); if (ROOM.on && f.hv) drawHuman(p); indoor(p, false); gl.disable(gl.STENCIL_TEST) } }
   } catch (e) { console.warn('toma', e) }
+  if (sv.rm) { Object.assign(ROOM, sv.rm); roomMX() }
   VP = sv.VP; Object.assign(CAMS, { eye: sv.eye, F: sv.F, R: sv.R, U: sv.U, tan: sv.tan, persp: sv.persp, fog: sv.fog }); PL.x = sv.px; PL.z = sv.pz; PL.ry = sv.pry; PL.y = sv.py; PL.yaw = sv.pyaw; PL.vx = sv.pvx; PL.vz = sv.pvz; BONEM.set(sv.B);
   C3.body = sv.body; DIN.on = sv.din; ROOM.on = sv.room; RV.in = sv.rv; DSTR = sv.dstr; SUN = sv.SUN; SUNC = sv.SUNC; AMB = sv.AMB; NIGHT = sv.NIGHT; SKY = sv.SKY; Object.assign(SKYC, sv.sk); CLOCK.h = sv.ch;
   [WX.cl, WX.rn, WX.st, WX.co, WX.fl] = sv.wx; bufW = sv.bw; bufH = sv.bh; LANT = sv.lant; GR.rp = false;
