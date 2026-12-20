@@ -262,7 +262,10 @@ void main(){
   float sh = shd(uShD, uLD, vW + n * uShB.z * (1. + 2. * (1. - abs(d))), uShB.w);
   sh = mix(sh, 1., smoothstep(.2, .03, d));
   if (uFS > .5) { g = mix(.647, g, .18); sh = .3; }
-  vec3 c = base * (uAmb + uSunC * g * sh);
+  // Luz pro barata: cielo arriba, rebote cálido abajo y relleno de luz rebotada (imita iluminación global)
+  float hy = n.y * .5 + .5; vec3 amb = uAmb * mix(vec3(.62, .56, .50) + uSunC * .10, vec3(1.08, 1.06, 1.12), hy);
+  vec3 sf = normalize(vec3(-uSun.x, .25, -uSun.z)); vec3 bounce = uSunC * vec3(1., .82, .62) * .14 * max(dot(n, sf), 0.) * (uFS > .5 ? 0. : 1.);
+  vec3 c = base * (amb + bounce + uSunC * g * sh);
   c = max(c, base * uEm);
   if (uVB > .5) c = vec3(.012, .012, .014);
   if (uHL.w > .01) for (int i = 0; i < 2; i++) { vec3 lp = uHL.xyz + uHS * (i == 0 ? 1. : -1.), L = vW - lp; float d = length(L); L /= d;
@@ -272,6 +275,7 @@ void main(){
   if (uHL.w > .01 && uHC < .5) c += vec3(1., .9, .7) * hlFog(uEye, vW) * .07 * uHL.w;
   if (uLp[0].w > 0.) c += base * lampL(vW, n);
   if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); f = floor(f * 6. + .5) / 6.; c = mix(c, uFogC, f); }
+  { float Yg = dot(c, vec3(.299, .587, .114)); c = mix(vec3(Yg), c, 1.12); c *= mix(vec3(.94, .98, 1.06), vec3(1.04, 1., .95), smoothstep(.15, .75, Yg)); }
   if (uQN > .5) { c = clamp(c, 0., 1.); float Y = dot(c, vec3(.299, .587, .114)); c = clamp(vec3(floor(Y * uLv + .5) / uLv) + floor((c - Y) * uLv + .5) / uLv, 0., 1.); }
   else c = floor(clamp(c, 0., 1.) * uLv + .5) / uLv;
   o = vec4(c, 1.);
