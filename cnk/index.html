@@ -1684,7 +1684,7 @@ function loop(){
 
   // Redibujamos a 60 fps mientras scrolleás y a 30 cuando está quieto (el fuego sigue vivo, gasta la mitad)
   const moving = Math.abs(s-lastS) > 1e-4 || Math.abs(kT-storeK) > 1e-3 || (focusIdx>=0 && focPos.distanceTo(focTarget) > 1e-3) || hoverIdx>=0;
-  if(!moving && t-lastRender < 1/24) return;
+  if(!moving && t-lastRender < 1/30) return;
   lastRender = t; lastS = s;
 
   // Lo que la cámara no ve en este capítulo no se dibuja ni se anima
@@ -1722,9 +1722,13 @@ function loop(){
   // en el viaje fuego→perchero la cámara se eleva en arco en lugar de ir en línea recta
   camPos.y += Math.sin(g*Math.PI)*(i===3?1.2:0.25);
   if(camera.aspect<0.8 && s>3.5) camPos.z += 2.6;
-  const hand = 0.025;
-  camPos.x += Math.sin(t*0.9)*hand + ptrX*0.15;
-  camPos.y += Math.sin(t*1.3+1)*hand - ptrY*0.08;
+  // vaivén de cámara en mano: varias ondas lentas superpuestas para que no se note el ciclo
+  const hand = 0.09;
+  camPos.x += (Math.sin(t*0.7)*0.6 + Math.sin(t*1.9+2)*0.25 + Math.sin(t*3.1)*0.08)*hand;
+  camPos.y += (Math.sin(t*1.1+1)*0.5 + Math.sin(t*2.3)*0.2)*hand;
+  camPos.z += Math.sin(t*0.5+3)*hand*0.5;
+  camLook.x += Math.sin(t*0.6+1.5)*hand*0.35;
+  camLook.y += Math.sin(t*0.9+0.5)*hand*0.25;
   if(storeK>0.001){ camPos.lerp(focPos, storeK); camLook.lerp(focLook, storeK); }
   camera.position.copy(camPos); camera.lookAt(camLook);
 
