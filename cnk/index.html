@@ -1786,7 +1786,8 @@ function vRender(changed){
   $('vSum').innerHTML = [T&&[T.top,T.tt,VIMG.t[t],'20%'], B&&[B.bot,B.bt,VIMG.b[b],'62%']].filter(Boolean).map(([n,ty,img,pos])=>
     `<div class="vit"><i style="background-image:url(${img});background-position:center ${pos}"></i><div><small>${ty}</small><b>${n}</b></div></div>`).join('')
     || '<p class="vempty">Elegí arriba, abajo, o las dos.</p>';
-  history.replaceState(null,'', vOn() ? '#outfit='+vs.t+','+vs.b : location.pathname+location.search);
+  // el link del outfit solo se escribe mientras el vestidor está abierto (nunca por su cuenta al cargar)
+  if($('vpanel').classList.contains('on')) history.replaceState(null,'', vOn() ? '#outfit='+vs.t+','+vs.b : location.pathname+location.search);
   vDrawCard();
 }
 /* ---------- tarjeta para redes (formato historia 1080x1920) ---------- */
@@ -1864,8 +1865,10 @@ function buildVestidor(){
   vRender();
   if(shared){ openVest(); toast('¡Te compartieron un outfit! Armá el tuyo'); }
 }
-function openVest(){ $('vpanel').classList.add('on'); $('vpanel').setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; }
-function closeVest(){ $('vpanel').classList.remove('on'); $('vpanel').setAttribute('aria-hidden','true'); document.body.style.overflow=''; }
+function openVest(){ $('vpanel').classList.add('on'); $('vpanel').setAttribute('aria-hidden','false'); document.body.style.overflow='hidden';
+  if(vOn()) history.replaceState(null,'', '#outfit='+vs.t+','+vs.b); }
+function closeVest(){ $('vpanel').classList.remove('on'); $('vpanel').setAttribute('aria-hidden','true'); document.body.style.overflow='';
+  if(/^#outfit=/.test(location.hash)) history.replaceState(null,'', location.pathname+location.search); }
 addEventListener('keydown', e=>{ if(!$('vpanel').classList.contains('on')) return;
   if(e.key==='ArrowRight') vStep('t',1); if(e.key==='ArrowLeft') vStep('t',-1); });
 /* ---------- arranque ---------- */
