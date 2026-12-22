@@ -1,0 +1,90 @@
+// @mod conos
+// @nombre Conos
+// @version 1
+// @autor Lands
+// @descripcion Dejás conos de tránsito donde estás parado, con la tecla B o el botón del celular. Los demás también los ven.
+
+MOTOR.pieza('conos', ['jugadores', 'interfaz', 'cosas']);
+
+const MAXIMO = 60;
+const malla = MOTOR.malla(
+  [
+    [0, 0.03, 0, 0.46, 0.06, 0.46, 0],
+    [0, 0.16, 0, 0.3, 0.2, 0.3, 1],
+    [0, 0.33, 0, 0.22, 0.14, 0.22, 2],
+    [0, 0.47, 0, 0.15, 0.14, 0.15, 1],
+    [0, 0.59, 0, 0.08, 0.1, 0.08, 1],
+  ],
+  [
+    [40, 40, 44],
+    [235, 95, 25],
+    [235, 232, 222],
+  ],
+);
+const conos = [];
+
+function ponerCono(x, z) {
+  conos.push(MOTOR.cosa({ malla, x, z, giro: (x + z) % 1.5, solido: true }));
+  if (conos.length > MAXIMO) conos.shift().quitar();
+  MOTOR.pintar('conos');
+}
+function sacarTodos() {
+  while (conos.length) conos.pop().quitar();
+  MOTOR.pintar('conos');
+}
+
+// lo que hace este jugador: en su mundo, y avisándoles a los demás
+function dejar() {
+  const j = JUG[0],
+    x = +(j.P.x + j.WR.x + Math.sin(j.P.yaw) * 1.1).toFixed(2),
+    z = +(j.P.z + j.WR.z - Math.cos(j.P.yaw) * 1.1).toFixed(2);
+  ponerCono(x, z);
+  enviar(['conos', x, z]);
+}
+function limpiarConos() {
+  sacarTodos();
+  enviar(['conos-sacar']);
+}
+
+// lo que hacen los otros
+MOTOR.mensaje('conos', m => {
+  if (Number.isFinite(m[1]) && Number.isFinite(m[2])) ponerCono(m[1], m[2]);
+});
+MOTOR.mensaje('conos-sacar', sacarTodos);
+// al que entra tarde, el que creó la partida le cuenta los que ya están
+MOTOR.cuando('bienvenida', mandarle => {
+  for (const c of conos) mandarle(['conos', c.x, c.z]);
+});
+
+MOTOR.tecla('KeyB', dejar);
+MOTOR.ayuda(130, 'B deja un cono');
+MOTOR.boton({ id: 'bCono', texto: 'Dejar un cono', orden: 75, tocar: dejar });
+
+MOTOR.panel('conos', {
+  titulo: 'Conos',
+  orden: 85,
+  icono: [
+    '...........',
+    '.....#.....',
+    '....###....',
+    '....###....',
+    '...........',
+    '...#####...',
+    '...#####...',
+    '...........',
+    '..#######..',
+    '###########',
+    '...........',
+  ],
+});
+MOTOR.seccion(
+  'conos',
+  10,
+  '<p id="cuantosConos"></p><button id="masCono" class="b g" type="button">Dejar un cono</button><button id="sinConos" class="b" type="button">Sacar todos</button>',
+  () => {
+    $('cuantosConos').textContent = conos.length ? 'Conos puestos: ' + conos.length : 'Todavía no hay conos.';
+    $('sinConos').hidden = !conos.length;
+  },
+);
+$('masCono').addEventListener('click', dejar);
+$('sinConos').addEventListener('click', limpiarConos);

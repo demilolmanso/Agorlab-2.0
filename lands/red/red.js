@@ -69,6 +69,7 @@ function recibir(d, de) {
     if (!tipo || (tipo.permiso && !tipo.permiso(de))) return;
     if (tipo.revisar) m = tipo.revisar(m, de);
     atender(tipo, m, de);
+    if (tipo.soloCentro) return;
     enviar(tipo.directo ? m : ['@', de, m], de);
     return;
   }
@@ -95,6 +96,7 @@ const atender = (tipo, m, de) => {
     tipo.recibir(m, de);
   } catch (e) {
     console.error(`Falló la pieza "${tipo.pieza}" con un mensaje de la red`, e);
+    if (MOTOR.alFallar) MOTOR.alFallar(tipo.pieza, e);
   }
 };
 
@@ -240,6 +242,7 @@ async function unirse(cod) {
   }
   cortar();
   NET.host = false;
+  NET.sala = cod;
   MOTOR.avisar('conectando');
   estado('Conectando…');
   try {

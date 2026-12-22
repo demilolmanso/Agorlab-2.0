@@ -40,6 +40,7 @@ const JUEGO = {
     'mundo/suelo',
     'mundo/carretera',
     'mundo/pasto',
+    'mundo/cosas',
 
     'red/multijugador',
     'red/nombres',
@@ -53,6 +54,9 @@ const JUEGO = {
 
     'pantalla/rayos',
     'pantalla/cine',
+
+    'motor/guia-mods',
+    'motor/mods',
 
     'motor/arranque', // * siempre última
   ],

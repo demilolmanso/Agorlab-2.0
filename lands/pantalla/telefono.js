@@ -6,7 +6,7 @@ MOTOR.pieza('telefono', ['interfaz', 'hora', 'piel', 'camara', 'sostener']);
 
 MOTOR.estilo(`#tel{--fondo:#101b2c;--borde:#26395a;--hondo:#0b1422;--luz:#ffc56b;--fila:58px;position:fixed;z-index:4;left:0;top:0;width:773px;height:400px;transform-origin:0 0;visibility:hidden;color:#eef2f6;font-weight:500}
 #tp{position:absolute;inset:0;display:flex;overflow:hidden;background:var(--fondo)}
-#tl{flex:none;width:var(--fila);box-sizing:border-box;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:8px;overflow:auto;scrollbar-width:none;background:var(--hondo)}#tl::-webkit-scrollbar{display:none}
+#tl{flex:none;width:var(--fila);box-sizing:border-box;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:5px;overflow:auto;scrollbar-width:none;background:var(--hondo)}#tl::-webkit-scrollbar{display:none}
 #tl button{flex:none;width:40px;height:40px;padding:0;border:0;display:grid;place-items:center;color:#16202f;background:#f4f5f1;box-shadow:inset 0 3px 0 #fff,inset 0 -5px 0 #a9b0b8;cursor:pointer;touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent}
 #tl button:hover{background:#fff}#tl button[aria-current=true]{background:var(--luz);box-shadow:inset 0 3px 0 #ffe0ad,inset 0 -5px 0 #ff7a14}#tl button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #tl svg{width:26px;height:26px;margin-top:-2px;shape-rendering:crispEdges}#tl svg path:first-child{display:none}
@@ -37,7 +37,7 @@ body.tactil #tel{--fila:60px;left:0;top:0;bottom:0;right:calc(12px + 100px*var(-
 body.tactil #tp{padding-left:env(safe-area-inset-left)}body.tactil #tl button{width:44px;height:44px}
 body.tactil.zurdo #tel{left:calc(12px + 100px*var(--tam,1) + env(safe-area-inset-left));right:0}body.tactil.zurdo #tel:not(.si){transform:translateX(100%)}
 body.tactil.con-tel.ajustando #bt button{visibility:visible}
-@media (orientation:portrait){body.tactil #tel,body.tactil.zurdo #tel{left:0;right:0;top:calc(62px*var(--tam,1) + env(safe-area-inset-top))}body.tactil #tel:not(.si),body.tactil.zurdo #tel:not(.si){transform:translateY(100%)}body.tactil #tp{flex-direction:column-reverse}body.tactil #tl{width:auto;flex-direction:row;justify-content:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}}
+@media (orientation:portrait){body.tactil #tl::before,body.tactil #tl::after{content:'';order:-1;margin-left:auto}body.tactil #tl::after{order:999}body.tactil #tel,body.tactil.zurdo #tel{left:0;right:0;top:calc(62px*var(--tam,1) + env(safe-area-inset-top))}body.tactil #tel:not(.si),body.tactil.zurdo #tel:not(.si){transform:translateY(100%)}body.tactil #tp{flex-direction:column-reverse}body.tactil #tl{width:auto;flex-direction:row;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:reduce){body.tactil #tel,body.tactil #tel:not(.si){transition:none}}`);
 
 const tel = MOTOR.html(

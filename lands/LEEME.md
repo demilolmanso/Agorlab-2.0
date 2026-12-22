@@ -13,14 +13,14 @@ Motor de juegos en 3D para el navegador, hecho de piezas. Hoy trae un juego: **L
 | Carpeta | Qué hay |
 |---|---|
 | `juego/` | Lo propio de este juego: nombre, velocidades, skins y **la lista de piezas que usa** |
-| `motor/` | El núcleo, los gráficos y el arranque |
-| `mundo/` | Hora, nubes, cielo, suelo, carretera, pasto y la música |
+| `motor/` | El núcleo, los gráficos, los mods y el arranque |
+| `mundo/` | Hora, nubes, cielo, suelo, carretera, pasto, objetos sueltos y la música |
 | `personaje/` | Cuerpo, skins, caminata, animaciones y la lista de jugadores |
 | `controles/` | Cámara, teclado y mouse, táctil, joystick y gestos |
 | `pantalla/` | El teléfono del juego, menú y paneles, ajustes, guardarropa, rayos de luz y efecto de cine |
 | `red/` | Partidas en línea, nombres, chat de voz y pantalla dividida |
 | `lib/` | Código de otros (la caminata, con su licencia) |
-| `ejemplo/` | Una pieza chiquita para copiar |
+| `ejemplo/` | Una pieza y un mod chiquitos para copiar |
 
 ## Hacer otro juego
 
@@ -49,6 +49,7 @@ Es un archivo `.js` nuevo más un renglón en la lista de `juego/juego.js`. No h
 | Otra forma de manejar | `MOTOR.mando((jugador, orden, dt) => ...)` |
 | Un mensajito en pantalla | `aviso('texto')` |
 | Que el personaje lleve algo en las manos | `MOTOR.objeto('nombre', { malla, ancho, lugar, manos })` y `AC.lleva = 'nombre'` (o `null`) |
+| Poner un objeto en el mundo | `MOTOR.cosa({ cajas, colores, x, z, solido })`, en `mundo/cosas.js` |
 | Guardar algo en el navegador | `poner('nombre', texto)` y `leer('nombre')` |
 | Estilos y HTML propios | `MOTOR.estilo(css)`, `MOTOR.html(html)` |
 | Un gesto nuevo | Un renglón al final de `GESTOS`, en `personaje/animaciones.js` |
@@ -81,9 +82,15 @@ Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese ped
 
 **Cosas en las manos.** `personaje/sostener.js` dobla los brazos hasta el objeto (`doblarBrazo`), lo dibuja con la luz y la sombra del personaje y avisa a los demás. La forma se arma con `mallaCajas`: cajas de colores más un dibujo que brilla solo. `brazosEnMano` lo muestra en primera persona. El ejemplo es el celular, al final de `pantalla/telefono.js`.
 
-**Red.** El que crea la partida reparte los mensajes. Todo lo que llega hay que revisarlo antes de usarlo, porque lo manda otro aparato. `permiso` filtra en el que creó la partida; `revisar` lo corrige antes de repartirlo; `directo` reparte sin decir de quién vino. Para que alguien que entra tarde reciba un estado, escuchar `bienvenida`. Si cambia el formato de los mensajes, cambiar `sala` en `juego/juego.js`.
+**Red.** El que crea la partida reparte los mensajes. Todo lo que llega hay que revisarlo antes de usarlo, porque lo manda otro aparato. `permiso` filtra en el que creó la partida; `soloCentro` es para lo que le pide uno al que la creó y no se reparte; `revisar` lo corrige antes de repartirlo; `directo` reparte sin decir de quién vino. Para que alguien que entra tarde reciba un estado, escuchar `bienvenida`. Si cambia el formato de los mensajes, cambiar `sala` en `juego/juego.js`.
 
 **Música.** `mundo/musica.js` usa el reproductor oficial de YouTube, que solo anda desde una página web (https): ni como archivo suelto ni adentro de Claude. El video se ve en la app; con el celular guardado queda solo el sonido. Las reglas de YouTube piden que el video esté a la vista: si algún día el juego se hace público, conviene revisarlo. El que creó la partida manda `['mu', video, segundo, sonando, vivo]` y los demás lo alcanzan si se corren (`alcanzar`). El reproductor (`#mv`) no se puede cambiar de lugar en el HTML, porque se recarga: se lo mueve con estilos.
+
+**Mods.** `motor/mods.js`. Un mod es una pieza en un archivo `.landsmod`: el mismo código, con unos renglones `// @mod`, `// @nombre`... arriba. Se agrega desde la app Mods, soltándolo en la ventana o pegando el código, y queda guardado en ese navegador. Se cargan después de todas las piezas y antes de `arranque`, cada uno adentro de una función. Si uno falla al cargar, se desenchufa y se anota el error; si cuelga el juego, la próxima vez arranca sin mods. En línea, el que creó la partida ofrece los suyos y el que entra decide: si acepta, los baja, recarga y vuelve a entrar. El ejemplo es `ejemplo/conos.landsmod`. La guía para hacerlos (la que copia el botón de la app) es `motor/guia-mods.js`: **si cambia algo que un mod puede usar, hay que cambiarla también**.
+
+**Pasar un mod al motor.** Guardarlo como `.js` en la carpeta que corresponda, sacarle los renglones `// @`, ponerle arriba el comentario de qué hace, y sumarlo a `piezas` en `juego/juego.js`. Como ya no va adentro de una función, revisar que sus nombres no choquen con los de otras piezas (si chocan, `quitar.js` lo muestra). Quien todavía tenga el mod puesto no se rompe: el juego ve que ya es del motor y lo saltea. Si sirve para otros mods, contarlo en la guía.
+
+**Cosas en el mundo.** `mundo/cosas.js`: `MOTOR.cosa({ cajas, colores, x, z, solido })` pone un objeto de cajas de colores, con luz, sombra y choque.
 
 **Pruebas.** `node pruebas/quitar.js` (necesita Playwright) saca de a una cada pieza opcional, en compu y en celular liviano, y comprueba que el juego siga andando.
 

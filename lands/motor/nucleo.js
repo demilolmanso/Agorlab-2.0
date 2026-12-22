@@ -58,6 +58,8 @@ const MOTOR = {
     return this.piezas.includes(nombre);
   },
 
+  alFallar: null, // (pieza, error) => ... la primera vez que algo falla. Lo usa "mods"
+
   // si una pieza falla, se anota de quién es; si insiste, se apaga ese pedazo y el resto del juego sigue
   _correr(lista, i, datos) {
     const h = lista[i];
@@ -65,7 +67,10 @@ const MOTOR = {
       return h.fn(...datos);
     } catch (e) {
       h.fallas = (h.fallas || 0) + 1;
-      if (h.fallas === 1) console.error(`Falló la pieza "${h.pieza}"`, e);
+      if (h.fallas === 1) {
+        console.error(`Falló la pieza "${h.pieza}"`, e);
+        if (this.alFallar) this.alFallar(h.pieza, e);
+      }
       if (h.fallas > 30) {
         lista.splice(lista.indexOf(h), 1);
         console.error(`Apagué un pedazo de "${h.pieza}" porque falla siempre`);
@@ -132,7 +137,7 @@ const MOTOR = {
 
   // mensajes entre jugadores: recibir(mensaje, deQuién). opciones.permiso(deQuién): si el que creó la partida lo acepta
   // opciones.revisar(mensaje, deQuién): el que creó la partida lo corrige antes de repartirlo
-  // opciones.directo: se reparte tal cual, sin decir de quién vino
+  // opciones.directo: se reparte tal cual, sin decir de quién vino. opciones.soloCentro: lo lee el que la creó y no se reparte
   mensaje(tipo, recibir, opciones = {}) {
     this.mensajes[tipo] = Object.assign({ recibir, pieza: this.actual }, opciones);
   },
@@ -176,7 +181,8 @@ let tick = () => {};
 
 // ---------- teclado: K.KeyW es true mientras la W está apretada. Para una tecla suelta, MOTOR.tecla ----------
 const K = {};
-const escribiendo = e => e.target && e.target.tagName === 'INPUT' && e.target.type === 'text';
+const escribiendo = e =>
+  e.target && (e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'INPUT' && e.target.type === 'text'));
 addEventListener('keydown', e => {
   if (escribiendo(e)) {
     e.stopImmediatePropagation();

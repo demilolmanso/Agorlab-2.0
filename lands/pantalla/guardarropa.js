@@ -229,7 +229,7 @@ fs.addEventListener('change', () => {
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => {
   e.preventDefault();
-  const l = e.dataTransfer ? [...e.dataTransfer.files] : [],
+  const l = e.dataTransfer ? [...e.dataTransfer.files].filter(f => /^image\//.test(f.type)) : [],
     lado2 = cv.width >= cv.height ? e.clientX > innerWidth / 2 : e.clientY > innerHeight / 2;
   if (l.length) subirSkins(l, panelSk.abierto ? quienSk() : DIV && lado2 ? 1 : 0);
 });
