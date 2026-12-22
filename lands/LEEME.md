@@ -41,7 +41,7 @@ Es un archivo `.js` nuevo más un renglón en la lista de `juego/juego.js`. No h
 | Dibujar algo | `MOTOR.pase('nombre', orden, v => ...)` |
 | Usar una tecla | `MOTOR.tecla('KeyB', fn)` y `MOTOR.ayuda(orden, 'compu', 'celu')` |
 | Un botón en el menú | `MOTOR.boton({ id, texto, orden, tocar })` |
-| Un icono en el celular | `botonTactil(id, dibujo, etiqueta, fn)` |
+| Un icono en el celular | `botonTactil(id, dibujo, etiqueta, fn)`. Si se usa mientras caminás, `botonAndando(...)` |
 | Un ajuste | `MOTOR.ajuste({ id, orden, texto, tipo, original, ... })` y después `AJ.id` |
 | Un panel, o sumar algo a uno que ya está | `MOTOR.panel(id, {...})`, `MOTOR.seccion(panel, orden, html, pintar)` |
 | Mandar algo a los otros jugadores | `enviar(['tipo', ...])` y `MOTOR.mensaje('tipo', (m, de) => ...)` |

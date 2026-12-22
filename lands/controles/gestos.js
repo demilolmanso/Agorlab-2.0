@@ -84,41 +84,18 @@ const ICO_GESTO = {
     '......####.',
     '.......##..',
   ],
-  roll: [
-    '...#####...',
-    '..##...##..',
-    '.##.....##.',
-    '.#.......#.',
-    '.#.........',
-    '.#.......#.',
-    '.#......###',
-    '.##....#####',
-    '..##....#..',
-    '...####.#..',
-    '',
-  ],
 };
-const RUEDA = [
-  ...GESTOS.map(g => ({
-    id: g.id,
-    texto: g.texto,
-    tocar: j => {
-      hacerGesto(j, g.id);
-      if (j.AC.emo && j.CAM.fp) {
-        j.CAM.fp = false;
-        j.CAM.d = Math.max(2.4, j.CAM.d);
-      }
-    },
-  })),
-  {
-    id: 'roll',
-    texto: 'Rodar',
-    tocar: j => {
-      con(j);
-      rodar();
-    },
+const RUEDA = GESTOS.map(g => ({
+  id: g.id,
+  texto: g.texto,
+  tocar: j => {
+    hacerGesto(j, g.id);
+    if (j.AC.emo && j.CAM.fp) {
+      j.CAM.fp = false;
+      j.CAM.d = Math.max(2.4, j.CAM.d);
+    }
   },
-];
+}));
 {
   const ro = MOTOR.html('<div id="ru" role="menu" aria-label="Gestos" hidden></div>'),
     bg = botonTactil('bg', ICO_GESTO.cara, 'Gestos');
@@ -136,6 +113,7 @@ const RUEDA = [
   });
   const abrir = v => {
     ro.hidden = !v;
+    document.body.classList.toggle('eligiendo', v);
     bg.setAttribute('aria-expanded', String(v));
     if (v) {
       limpiar(true);
