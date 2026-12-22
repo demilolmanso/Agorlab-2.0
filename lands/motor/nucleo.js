@@ -13,8 +13,42 @@ const cv = $('c'),
     }
   })(),
   gl = cv.getContext('webgl2', { antialias: false, alpha: ALFA });
+// Si la placa se cae (o el navegador la apagó después de varias caídas), se explica cómo volver. Nunca deja a nadie afuera
+function sinPlaca(titulo, texto) {
+  if (document.querySelector('.caida')) return;
+  document.body.insertAdjacentHTML(
+    'beforeend',
+    `<div class="caida" style="position:fixed;inset:0;z-index:999;display:grid;place-content:center;gap:14px;padding:24px;background:#0b1422;color:#fff;font:500 16px/1.5 system-ui,sans-serif;user-select:text;-webkit-user-select:text"><b style="font-size:22px"></b><span style="max-width:34em;white-space:pre-line"></span><button type="button" style="justify-self:start;font:600 16px system-ui,sans-serif;padding:10px 18px;border:0;background:#ffc56b;color:#14100a;cursor:pointer">Probar de nuevo</button></div>`,
+  );
+  const d = document.querySelector('.caida');
+  d.children[0].textContent = titulo;
+  d.children[1].textContent = texto;
+  d.children[2].onclick = () => location.reload();
+}
+const VOLVER_PLACA =
+  'Para prenderla otra vez, cerrá el navegador del todo y volvé a abrirlo. En Chrome alcanza con escribir chrome://restart en la barra de direcciones.\nTus mods, tu skin y tus ajustes siguen guardados.';
+// gráficos recién cambiados que no llegaron a andar: se vuelve a los de antes
+try {
+  const k = JUEGO.clave + '-gra-antes',
+    v = localStorage.getItem(k);
+  if (v !== null) {
+    localStorage.removeItem(k);
+    const a = JSON.parse(localStorage.getItem(JUEGO.clave + '-ajustes') || '{}');
+    if (/^\d$/.test(v)) a.gra = +v;
+    localStorage.setItem(JUEGO.clave + '-ajustes', JSON.stringify(a));
+  }
+} catch (_) {}
 if (!gl) {
-  document.body.insertAdjacentHTML('beforeend', '<p class="sin">Este navegador no tiene WebGL2</p>');
+  if (window.WebGL2RenderingContext)
+    sinPlaca(
+      'El navegador apagó la placa de video',
+      'Suele pasar cuando la placa se cayó varias veces seguidas. ' + VOLVER_PLACA,
+    );
+  else
+    sinPlaca(
+      'Este navegador es muy viejo para el juego',
+      'Le falta WebGL2. Probá con una versión nueva de Chrome, Edge o Firefox.',
+    );
   throw new Error('sin WebGL2');
 }
 const MOBILE = matchMedia('(pointer:coarse)').matches;
@@ -81,6 +115,7 @@ const MOTOR = {
     try {
       return h.fn(...datos);
     } catch (e) {
+      if (gl.isContextLost()) return; // se cayó la placa: no es culpa de la pieza
       h.fallas = (h.fallas || 0) + 1;
       if (h.fallas === 1) {
         console.error(`Falló la pieza "${h.pieza}"`, e);
@@ -167,6 +202,7 @@ const MOTOR = {
       try {
         return nueva.apply(this, datos);
       } catch (e) {
+        if (gl.isContextLost()) return;
         if (!fallas++) {
           console.error(`Falló el reemplazo de "${nombre}" de "${pieza}"`, e);
           if (MOTOR.alFallar) MOTOR.alFallar(pieza, e);

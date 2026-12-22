@@ -4,6 +4,7 @@ MOTOR.pieza('arranque', ['graficos', 'camara', 'jugadores']);
 const step = dt => MOTOR.avisar('paso', dt);
 let T0 = 0;
 function cuadro(ms) {
+  if (gl.isContextLost()) return; // se cayó la placa: de esto se ocupa graficos.js
   // tope de cuadros (motor/ahorro.js)
   if (MOTOR.saltear && MOTOR.saltear(ms)) return void requestAnimationFrame(cuadro);
   const t = ms / 1000,

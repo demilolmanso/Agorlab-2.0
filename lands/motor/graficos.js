@@ -136,12 +136,9 @@ tex(2, gl.R8, 64, 64, gl.RED, gl.UNSIGNED_BYTE, nz, gl.LINEAR);
 tex(3, gl.RGBA, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4), gl.NEAREST);
 
 // ---------- tamaño de la imagen: dibujada chica y agrandada en píxeles ----------
-const CALIDAD = [
-  [3.1, 0.48, true],
-  [3.1, 0.55],
-  [2.2, 1],
-  [1.6, 1.35],
-]; // [tamaño del píxel, cantidad de detalle, liviano]
+// El camino liviano (shaders aparte) es solo para celulares. En compu, Liviano es lo mismo que Rápido con menos píxeles y menos pasto:
+// compilar los otros shaders de golpe podía voltear la placa de una compu floja
+const CALIDAD = [MOBILE ? [3.1, 0.48, true] : [3.8, 0.4], [3.1, 0.55], [2.2, 1], [1.6, 1.35]]; // [tamaño del píxel, cantidad de detalle, liviano]
 // celulares con placa muy chica o 2 GB de memoria (Moto E6 Play y parecidos): arrancan en liviano
 const FLOJO = (() => {
   if (!MOBILE) return false;
@@ -159,6 +156,37 @@ MOTOR.ajuste({
   opciones: ['Liviano', 'Rápido', 'Normal', 'Detallado'],
   original: FLOJO ? 0 : 2,
   alCambiar: () => fit(),
+});
+// si al cambiar los gráficos la placa se cae, la próxima vez se vuelve a los de antes (ver sinPlaca en nucleo.js)
+let graAhora = AJ.gra,
+  graT = 0;
+const graBien = () => {
+  if (!gl.isContextLost()) poner('gra-antes', null);
+};
+MOTOR.cuando('ajuste', (id, v) => {
+  if (id !== 'gra' || v === graAhora) return;
+  if (!graT) poner('gra-antes', String(graAhora));
+  graAhora = v;
+  graT = 8;
+});
+MOTOR.cuando('cuadro', dt => {
+  if (graT && (graT = Math.max(0, graT - dt)) === 0) graBien();
+});
+addEventListener('pagehide', graBien);
+cv.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  let hace = 1e9;
+  try {
+    const k = JUEGO.clave + '-cayo';
+    hace = Date.now() - (+sessionStorage.getItem(k) || 0);
+    sessionStorage.setItem(k, Date.now());
+  } catch (_) {}
+  sinPlaca(
+    'Se cayó la placa de video',
+    hace > 60000 ? 'Vuelvo a abrir el juego…' : 'Se cayó dos veces seguidas. ' + VOLVER_PLACA,
+  );
+  // la primera vez vuelve solo; si se repite, espera a que lo pida
+  if (hace > 60000) setTimeout(() => location.reload(), 1500);
 });
 const liviano = () => !!CALIDAD[AJ.gra][2];
 // dos versiones de lo mismo, la normal y la liviana. Cada una se prepara recién cuando hace falta

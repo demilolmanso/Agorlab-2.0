@@ -131,7 +131,7 @@ MOTOR.pase('mio', 250, v => { ... })    dibujar algo propio con WebGL2 (gl). Ent
 MOTOR.shader('cielo', ({ vs, fs }) => ({ fs: fs.replace('...', '...') }))
   cambia el texto de un shader. Nombres: cielo, mapa del cielo, suelo, carretera, pasto, personaje (también las cosas), sombra de nubes, rayos, mezcla, resplandor, desenfoque, cine. En gráficos livianos (casi todos los teléfonos) se usa el que se llama igual más " liviano", salvo mapa del cielo, sombra de nubes y desenfoque: hay que cambiar los dos. Para escribir el replace hace falta ver el shader: pedirle a la persona ese archivo.
 MOTOR.luz(u => { if (u.uMio) gl.uniform1f(u.uMio, valor); })    carga un uniform propio en los shaders que lo tengan.
-liviano() dice si está en gráficos livianos.
+liviano() dice si está usando los gráficos livianos (solo en celulares).
 
 == EN LÍNEA ==
 
