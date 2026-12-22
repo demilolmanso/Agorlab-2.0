@@ -25,6 +25,8 @@ body.limpio #t,body.limpio #h{display:none}
 #al{overflow:auto;display:flex;flex-direction:column;gap:16px;padding:2px}#ac{display:flex;flex-direction:column;gap:16px}.ra{display:grid;grid-template-columns:1fr auto;gap:6px 10px;color:#dfe5ec}.ra output{font-variant-numeric:tabular-nums;color:#ffc56b}.ra input,.ra .se{grid-column:1/-1}.ra input{width:100%;height:24px;margin:0;accent-color:#ffc56b;touch-action:pan-y}.se{display:flex;gap:8px}.se .b{flex:1}.ck{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#dfe5ec;min-height:28px}.ck input{width:20px;height:20px;margin:0;accent-color:#ffc56b}#al input:focus-visible{outline:2px solid #ffc56b;outline-offset:2px}
 @media (max-width:560px){body.tactil .pn{max-height:46dvh}}body.tactil .pn .b,body.tactil #sk .b,body.tactil #p2 .b{min-height:40px}body.ajustando #bg,body.ajustando #bc{visibility:hidden}
 #bt button{opacity:var(--ver,.62);width:calc(48px*var(--tam,1));height:calc(48px*var(--tam,1))}#bt svg{width:calc(26px*var(--tam,1));height:calc(26px*var(--tam,1))}#bv{right:calc(10px + 48px*var(--tam,1) + env(safe-area-inset-right))}#bg{bottom:calc(20px + 48px*var(--tam,1) + env(safe-area-inset-bottom))}#ru{right:calc(14px + 48px*var(--tam,1) + env(safe-area-inset-right))}
+#bt #bmi[hidden]{display:none}#bmi{bottom:calc(26px + 96px*var(--tam,1) + env(safe-area-inset-bottom));right:calc(6px + env(safe-area-inset-right))}body.zurdo #bmi{right:auto;left:calc(6px + env(safe-area-inset-left))}body.ajustando #bmi{visibility:hidden}
+#bmi[aria-pressed=false] .si,#bmi[aria-pressed=true] .no{display:none}body.tactil #pj span{flex-basis:100%;display:flex;align-items:center;justify-content:space-between}body.tactil #pj .mu{min-height:44px;min-width:120px;font-size:14px}
 body.zurdo #bc,body.zurdo #bg{right:auto;left:calc(6px + env(safe-area-inset-left))}body.zurdo #ru{right:auto;left:calc(14px + 48px*var(--tam,1) + env(safe-area-inset-left))}
 #bt button:active,#bt button[aria-pressed=true],#bt button[aria-expanded=true]{opacity:1}
 @media (max-width:330px),(max-height:260px){#ru{transform:scale(.8);transform-origin:right bottom}}
@@ -37,7 +39,8 @@ body.tactil #av{top:calc(60px + env(safe-area-inset-top))}
 #pj{display:flex;flex-wrap:wrap;gap:6px}#pj b{flex-basis:100%;font-weight:600}#pj span{background:#ffffff1a;border-radius:6px;padding:4px 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nm{display:flex;flex-direction:column;gap:5px;color:#c9d2de}.nm input{font:600 16px system-ui,sans-serif;padding:8px 10px;border-radius:6px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;min-width:0}.nm input:focus-visible{outline:2px solid #ffc56b}
 #p2{position:fixed;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:16px;border-radius:10px;background:#0b0f16f2;color:#fff;font-weight:500;line-height:1.45;display:flex;flex-direction:column;gap:10px}
-#p2 header{display:flex;justify-content:space-between;align-items:center;font-size:16px}#p2 p{margin:0;color:#c9d2de}#p2 .g{padding:11px 12px;background:#ffc56b;color:#1a1206}#po,#pc{display:flex;flex-direction:column;gap:10px}#pf{display:flex;gap:8px;margin:0}
+#p2 header{display:flex;justify-content:space-between;align-items:center;font-size:16px}#p2 p{margin:0;color:#c9d2de}#pj .mu{margin-left:8px;padding:2px 8px;font-size:12px}
+#p2 .g{padding:11px 12px;background:#ffc56b;color:#1a1206}#po,#pc{display:flex;flex-direction:column;gap:10px}#pf{display:flex;gap:8px;margin:0}
 #pi{flex:1;min-width:0;font:600 16px system-ui,sans-serif;letter-spacing:.12em;padding:8px 10px;border-radius:6px;border:1px solid #ffffff40;background:#ffffff14;color:#fff}#pi:focus-visible{outline:2px solid #ffc56b}#pn{font-size:40px;letter-spacing:.14em;font-variant-numeric:tabular-nums;text-align:center}#pq{align-self:center;width:180px;height:180px;image-rendering:pixelated;border-radius:6px}#pe:empty{display:none}
 #hv{font-variant-numeric:tabular-nums;font-size:15px}#hr{width:200px;min-width:60px;flex:1 1 200px;accent-color:#ffc56b;touch-action:none}
 #hp,.b{font:600 13px system-ui,sans-serif;color:#fff;background:#ffffff26;border:0;border-radius:6px;padding:7px 10px;white-space:nowrap;cursor:pointer}
@@ -46,7 +49,7 @@ body.tactil #av{top:calc(60px + env(safe-area-inset-top))}
 @media (max-width:560px){#t{flex-wrap:wrap;justify-content:center;width:calc(100vw - 24px)}#hr{flex-basis:55%}}
 </style></head><body><canvas id="c"></canvas><div id="t"><span id="hv"></span><input id="hr" type="range" min="0" max="24" step="0.05" aria-label="Hora del día"><button id="hp" type="button" aria-pressed="false">Que corra</button><button id="hj" class="b" type="button">Multijugador</button><button id="hs" class="b" type="button">Skins</button><button id="ha" class="b" type="button">Ajustes</button><button id="hg" class="b" type="button" hidden>Ir con otro</button><button id="hf" class="b" type="button" hidden>Pantalla completa</button><button id="ho" class="b" type="button">Ocultar</button><input id="fs" type="file" accept="image/png,.png" multiple hidden aria-label="Subir una skin"></div><div id="av" role="status"></div>
 <div id="tq" hidden><i></i></div>
-<nav id="bt" aria-label="Controles" hidden><button id="bv" type="button" aria-label="Cambiar la cámara"></button><button id="bm" type="button" aria-label="Menú" aria-expanded="false"></button><button id="bg" type="button" aria-label="Gestos" aria-expanded="false"></button><button id="bc" type="button" aria-label="Agacharse" aria-pressed="false"></button></nav>
+<nav id="bt" aria-label="Controles" hidden><button id="bv" type="button" aria-label="Cambiar la cámara"></button><button id="bm" type="button" aria-label="Menú" aria-expanded="false"></button><button id="bg" type="button" aria-label="Gestos" aria-expanded="false"></button><button id="bc" type="button" aria-label="Agacharse" aria-pressed="false"></button><button id="bmi" type="button" aria-label="Micrófono" aria-pressed="false" hidden></button></nav>
 <div id="ru" role="menu" aria-label="Gestos" hidden></div>
 <section id="aj" class="pn" aria-label="Ajustes" hidden><header><b>Ajustes</b><button id="az" class="b" type="button">Cerrar</button></header><div id="al">
 <label class="ra"><span>Sensibilidad de la cámara</span><output></output><input id="a_sen" type="range" min="0.2" max="3" step="0.05"></label>
@@ -65,7 +68,7 @@ body.tactil #av{top:calc(60px + env(safe-area-inset-top))}
 <div id="sg"></div><button id="su" class="b g" type="button">Subir skin</button><p>PNG de Minecraft. Se guardan en este navegador.</p></section>
 <div class="nv"></div><div class="nv"></div>
 <section id="p2" aria-label="Multijugador" hidden><header><b>Multijugador</b><button id="pz" class="b" type="button">Cerrar</button></header>
-<label class="nm">Tu nombre<input id="n1" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Jugador 1"></label><label class="nm" id="nl" hidden>Nombre del jugador 2<input id="n2" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Jugador 2"></label><button id="pw" class="b" type="button">Elegir skin</button>
+<label class="nm">Tu nombre<input id="n1" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Jugador 1"></label><label class="nm" id="nl" hidden>Nombre del jugador 2<input id="n2" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Jugador 2"></label><button id="pw" class="b" type="button">Elegir skin</button><button id="pv" class="b" type="button" aria-pressed="false" hidden>Prender mi micrófono (M)</button><button id="po2" class="b" type="button" aria-pressed="true" hidden>Dejar de escuchar</button>
 <button id="pd" class="b g" type="button">Pantalla dividida</button>
 <p id="pt" hidden>Jugador 1: WASD y mouse. Jugador 2: joystick, o flechas para moverse y girar, Shift derecho para correr, Enter para saltar y 7 a 0 para los gestos.</p>
 <button id="ps" class="b" type="button" hidden>Skin del jugador 2</button>
@@ -4683,12 +4686,12 @@ function netTick(){const n=performance.now();
  if(n-NET.tw>(horaMia&&n-horaMia<400?120:1000)){NET.tw=n;if(NET.host||n-horaMia<400)enviar(['w',HOUR,CT,RUN?1:0])}}
 const idOk=v=>Number.isInteger(v)&&v>=0&&v<MAXJ&&v!==NET.yo;
 function entra(id){let j=porId(id);if(!j&&idOk(id)&&JUG.length<MAXJ){j=nuevoJug(true);j.id=id;usarSkin(PATO,j)}return j}
-function sale(id){const j=porId(id);if(!j)return;aviso(quien(j)+' se fue');sacarJug(j);pintar()}
+function sale(id){const j=porId(id);if(!j)return;aviso(quien(j)+' se fue');callar(id);sacarJug(j);pintar()}
 // lo que llega de una conexión: de=quién la usa
 function recibir(d,de){if(typeof d!=='string'||d.length>20000)return;let m;try{m=JSON.parse(d)}catch(_){return}if(!Array.isArray(m))return;
- if(NET.host){if(!['s','n','k','w'].includes(m[0])||m[0]==='w'&&!NET.hl)return;atender(m,de);enviar(m[0]==='w'?m:['@',de,m],de);return}
+ if(NET.host){if(!['s','n','k','w','p'].includes(m[0])||m[0]==='w'&&!NET.hl)return;if(m[0]==='p')m=['p',NET.cs.get(de).peer];atender(m,de);enviar(m[0]==='w'?m:['@',de,m],de);return}
  if(m[0]==='@'){if(Array.isArray(m[2])&&idOk(m[1])&&m[1]!==0)atender(m[2],m[1])}
- else if(m[0]==='id'){if(!idOk(m[1])&&m[1]!==NET.yo)return;NET.yo=m[1];JUG[0].id=m[1];NET.cerca=true;enviar(['n',NOM[0]]);mandarSkin();pintar()}
+ else if(m[0]==='id'){if(!idOk(m[1])&&m[1]!==NET.yo)return;NET.yo=m[1];JUG[0].id=m[1];NET.cerca=true;enviar(['n',NOM[0]]);enviar(['p',miPid()]);mandarSkin();pintar()}
  else if(m[0]==='-')sale(m[1]);
  else if(m[0]==='h'){const v=!!m[1],c=v!==NET.hl;NET.hl=v;if(!v)horaMia=0;pintar();if(c)aviso(v?'Ahora todos pueden cambiar la hora':'La hora la maneja '+quien(porId(0)||{id:0}))}
  else if(m[0]==='lleno'){cortar();abrirP2(true);estado('La partida está llena: entran hasta '+MAXJ+' jugadores.')}
@@ -4700,6 +4703,7 @@ function atender(m,de){
   // al entrar, aparecés al lado del que creó la partida, cada uno en su lugar de la ronda
   if(de===0&&NET.cerca){NET.cerca=false;const a=NET.yo*Math.PI*2/(MAXJ-1),q=JUG[0];con(q);P.x=v[0]-WR.x+Math.sin(a)*2;P.z=v[2]-WR.z+Math.cos(a)*2;envolver()}}
  else if(m[0]==='n'){const antes=j.nom,ya=j.visto;j.nom=nombre(m[1]);j.visto=true;if(!ya)aviso(NET.host||de>NET.yo?quien(j)+' entró a la partida':'Estás con '+JUG.slice(1).map(quien).join(', '));if(antes!==j.nom||!ya)pintar()}
+ else if(m[0]==='p'){if(typeof m[1]==='string'&&m[1].length<100&&j.pid!==m[1]){j.pid=m[1];llamar(j)}}
  else if(m[0]==='k'){const[,i,n,t]=m;if(!(n>0&&n<60&&i>=0&&i<n)||typeof t!=='string'||t.length>12000)return;if(i===0)j.buf=[];if(!j.buf)return;j.buf[i]=t;if(i===n-1){const u=j.buf.join('');j.buf=null;if(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(u))usarSkin(u,j).catch(()=>{})}}}
 // el otro jugador: se adelanta con su velocidad y se corrige suave
 function remoto(j,dt){const N=j.N;if(!N){andar(dt,0,0,0,0);animar(dt);return}const v=N.v,ed=Math.min(.3,(performance.now()-N.t)/1000),k=1-Math.exp(-dt*12);
@@ -4715,23 +4719,52 @@ const alCaer=(c,f)=>{c.on('close',f);c.on('error',f);c.peerConnection&&c.peerCon
 function sumar(c){let id=1;while(NET.cs.has(id))id++;if(id>=MAXJ){mandar(c,['lleno']);setTimeout(()=>{try{c.close()}catch(_){}},800);return}
  NET.cs.set(id,c);NET.on=true;c.on('data',d=>{if(NET.cs.get(id)===c)recibir(d,id)});alCaer(c,()=>{if(NET.cs.get(id)!==c)return;NET.cs.delete(id);try{c.close()}catch(_){}enviar(['-',id]);sale(id);NET.on=NET.cs.size>0;pintar()});
  // le cuento quiénes ya están, con nombre y skin
- mandar(c,['id',id]);mandar(c,['n',NOM[0]]);mandar(c,['h',NET.hl?1:0]);for(const m of trozos(JUG[0].url))mandar(c,m);
- for(const j of JUG)if(j.red&&j.id!==id){mandar(c,['@',j.id,['n',j.nom]]);for(const m of trozos(j.url))mandar(c,['@',j.id,m])}
+ mandar(c,['id',id]);mandar(c,['n',NOM[0]]);mandar(c,['p',miPid()]);mandar(c,['h',NET.hl?1:0]);for(const m of trozos(JUG[0].url))mandar(c,m);
+ for(const j of JUG)if(j.red&&j.id!==id){mandar(c,['@',j.id,['n',j.nom]]);if(j.pid)mandar(c,['@',j.id,['p',j.pid]]);for(const m of trozos(j.url))mandar(c,['@',j.id,m])}
  entra(id);NET.tw=0;pintar()}
 // en los demás: conectado con el que creó
 function enlazar(c){NET.c=c;NET.on=true;c.on('data',d=>{if(NET.c===c)recibir(d,0)});alCaer(c,()=>{if(NET.c!==c)return;cortar();aviso('Se terminó la partida: se fue quien la creó');pintar()});
  entra(0);estado('');abrirP2(false);limpiar(true);aviso('¡Conectado! Tecla G para ir con los demás')}
-function cortar(){const c=NET.c,cs=[...NET.cs.values()];NET.c=null;NET.cs.clear();NET.on=false;NET.yo=0;JUG[0].id=0;NET.cerca=false;for(const x of c?[c,...cs]:cs)try{x.close()}catch(_){}if(NET.peer)try{NET.peer.destroy()}catch(_){}NET.peer=null;NET.cod=null;if(JUG.some(j=>j.red))sacarJug()}
+function cortar(){cortarVoz();const c=NET.c,cs=[...NET.cs.values()];NET.c=null;NET.cs.clear();NET.on=false;NET.yo=0;JUG[0].id=0;NET.cerca=false;for(const x of c?[c,...cs]:cs)try{x.close()}catch(_){}if(NET.peer)try{NET.peer.destroy()}catch(_){}NET.peer=null;NET.cod=null;if(JUG.some(j=>j.red))sacarJug()}
 async function abrirPeer(id){if(!window.Peer)await cargar('https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js');const o=Object.assign({debug:0,config:ICE},window.RUTA_PEER||{});return id?new Peer(id,o):new Peer(undefined,o)}
 async function crear(){cortar();dividir(false);NET.host=true;NET.hl=leer('ruta-hora')==='todos';estado('Creando la partida…');try{const cod=String(1000+Math.floor(Math.random()*9000)),p=NET.peer=await abrirPeer(PRE+cod);
-  p.on('open',()=>{NET.cod=cod;pintar();estado('')});p.on('connection',c=>c.on('open',()=>{if(NET.peer!==p){c.close();return}sumar(c)}));
+  p.on('open',()=>{NET.cod=cod;pintar();estado('')});p.on('call',c=>atenderLlamada(c));p.on('connection',c=>c.on('open',()=>{if(NET.peer!==p){c.close();return}sumar(c)}));
   p.on('disconnected',()=>{if(!p.destroyed)p.reconnect()});p.on('error',e=>{if(e.type==='unavailable-id')crear();else if(!NET.cod)estado('No se pudo crear: '+(e.type==='network'?'revisá internet':e.type))})}catch(e){estado('No se pudo crear: '+e.message)}}
-async function unirse(cod){if(!/^\d{4}$/.test(cod)){estado('El código tiene 4 números');return}cortar();dividir(false);NET.host=false;NET.hl=false;estado('Conectando…');try{const p=NET.peer=await abrirPeer();let ok=false;
+async function unirse(cod){if(!/^\d{4}$/.test(cod)){estado('El código tiene 4 números');return}cortar();dividir(false);NET.host=false;NET.hl=false;estado('Conectando…');try{const p=NET.peer=await abrirPeer();let ok=false;p.on('call',c=>atenderLlamada(c));
   p.on('open',()=>{const c=p.connect(PRE+cod,{reliable:true,serialization:'raw'});c.on('open',()=>{ok=true;enlazar(c)});setTimeout(()=>{if(!ok&&NET.peer===p){estado('No pude conectar. Puede que una de las redes no permita la conexión directa: probá con el mismo wifi.');cortar()}},16000)});
   p.on('error',e=>{if(!ok)estado(e.type==='peer-unavailable'?'No hay ninguna partida con ese código':'No pude conectar: '+(e.type==='network'?'revisá internet':e.type))})}catch(e){estado('No pude conectar: '+e.message)}}
 // skin de relleno para el segundo jugador: la incluida, con los colores cambiados
 const VERDE=()=>DIV?(busca(PUESTA[1])||FIJAS[1]).u:PATO;
 function dividir(v){if(v===DIV)return;if(v){cortar();pintar();const j=nuevoJug(false);DIV=true;usarSkin(VERDE(),j)}else sacarJug();pintar();pintarSk()}
+// --- chat de voz: el audio va por WebRTC directo entre aparatos ---
+// cada uno que prende el micrófono llama a todos los de la sala; el que escucha atiende sin mandar nada
+// se oye por proximidad: entero hasta VCERCA metros, se va apagando y a partir de VLEJOS no se oye
+const VOZ={mic:null,pide:false,oir:true,ctx:null,sal:new Map(),ent:new Map()},VCERCA=3,VLEJOS=30;
+const miPid=()=>NET.peer&&NET.peer.id;
+function llamar(j){if(!VOZ.mic||!NET.peer||!j.pid)return;const v=VOZ.sal.get(j.id);if(v)v.close();VOZ.sal.set(j.id,NET.peer.call(j.pid,VOZ.mic))}
+function sonar(a){const va=()=>{a.play().catch(()=>{});if(VOZ.ctx)VOZ.ctx.resume()},r=()=>{va();removeEventListener('pointerdown',r,true);removeEventListener('keydown',r,true)};
+ a.play().catch(()=>{});addEventListener('pointerdown',r,true);addEventListener('keydown',r,true)}
+// en iPhone el volumen del <audio> no se puede tocar: ahí pasa por WebAudio
+function poneStream(id,st){callar_(id);const a=new Audio();a.srcObject=st;a.volume=.5;const e={a,g:null,src:null};
+ if(a.volume!==.5){const C=VOZ.ctx||(VOZ.ctx=new(window.AudioContext||window.webkitAudioContext)());a.muted=true;e.src=C.createMediaStreamSource(st);e.g=C.createGain();e.src.connect(e.g).connect(C.destination)}
+ VOZ.ent.set(id,e);vozTick();sonar(a)}
+function vozTick(){if(!VOZ.ent.size)return;const yo=JUG[0];for(const[id,e]of VOZ.ent){const j=porId(id);let v=0;
+  if(j&&VOZ.oir&&!j.mudo){const d=Math.hypot(j.P.x+j.WR.x-yo.P.x-yo.WR.x,j.P.z+j.WR.z-yo.P.z-yo.WR.z),k=clamp((VLEJOS-d)/(VLEJOS-VCERCA),0,1);v=k*k}
+  if(e.g)e.g.gain.value=v;else{e.a.volume=v;e.a.muted=!v}}}
+function atenderLlamada(call,veces=0){const j=JUG.find(x=>x.red&&x.pid===call.peer);
+ if(!j){if(veces<20&&NET.peer)setTimeout(()=>atenderLlamada(call,veces+1),250);else call.close();return}
+ call.on('stream',st=>{const e=VOZ.ent.get(j.id);if(porId(j.id)===j&&!(e&&e.a.srcObject===st))poneStream(j.id,st)});call.answer()}
+function callar_(id){const e=VOZ.ent.get(id);if(!e)return;e.a.pause();e.a.srcObject=null;if(e.src){e.src.disconnect();e.g.disconnect()}VOZ.ent.delete(id)}
+function callar(id){const c=VOZ.sal.get(id);if(c)c.close();VOZ.sal.delete(id);callar_(id)}
+function apagarMic(){if(VOZ.mic)for(const t of VOZ.mic.getTracks())t.stop();VOZ.mic=null;for(const c of VOZ.sal.values())c.close();VOZ.sal.clear();pintarVoz()}
+function cortarVoz(){apagarMic();for(const id of [...VOZ.ent.keys()])callar_(id)}
+function pintarVoz(){const b=$('pv'),o=$('po2');b.hidden=o.hidden=!NET.on;b.textContent=VOZ.mic?'Apagar mi micrófono (M)':'Prender mi micrófono (M)';b.setAttribute('aria-pressed',String(!!VOZ.mic));o.textContent=VOZ.oir?'Dejar de escuchar':'Volver a escuchar';o.setAttribute('aria-pressed',String(VOZ.oir));const f=$('bmi');f.hidden=!NET.on;f.setAttribute('aria-pressed',String(!!VOZ.mic));f.setAttribute('aria-label',VOZ.mic?'Apagar el micrófono':'Prender el micrófono')}
+async function voz(){if(!NET.on||VOZ.pide)return;if(VOZ.ctx)VOZ.ctx.resume();if(VOZ.mic){apagarMic();aviso('Micrófono apagado');return}
+ VOZ.pide=true;const p=NET.peer;try{const m=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  if(NET.peer!==p||!NET.on){for(const t of m.getTracks())t.stop();return}
+  VOZ.mic=m;for(const j of JUG)if(j.red)llamar(j);pintarVoz();aviso('Micrófono prendido: te escuchan todos en la sala')}
+ catch(_){aviso('No pude usar el micrófono: revisá el permiso del navegador');estado('No pude usar el micrófono: revisá el permiso del navegador.')}
+ finally{VOZ.pide=false}}
 // --- panel ---
 const P2=document.getElementById('p2'),$=i=>document.getElementById(i),estado=t=>{$('pe').textContent=t||''};
 function abrirP2(v){P2.hidden=!v;if(v){if(document.exitPointerLock)document.exitPointerLock();pintar();if(enClaude())estado('Para jugar en varios aparatos hay que abrir el juego desde una web o desde el archivo: acá adentro la conexión directa está bloqueada.')}else if(!NET.on&&!NET.cod)estado('')}
@@ -4746,15 +4779,18 @@ function cartel(vi,VP,ox,oy){const L=NV[vi],ex=innerWidth/cv.width,ey=innerHeigh
   const t=DIV?NOM[i]||'Jugador '+(i+1):quien(o);if(n.textContent!==t)n.textContent=t;n.hidden=false;n.style.zIndex=1000-(W*8|0);n.style.fontSize=clamp(h*.105/W,11,24).toFixed(1)+'px';n.style.opacity=o.AC.cro?.45:1;
   n.style.transform=`translate(${((q(0)/W*.5+.5)*w).toFixed(1)}px,${((.5-q(1)/W*.5)*h).toFixed(1)}px) translate(-50%,-100%)`}}
 $('ph2').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.blur();NET.hl=b.dataset.h==='1';poner('ruta-hora',NET.hl?'todos':'yo');if(NET.host)enviar(['h',NET.hl?1:0]);NET.tw=0;pintar()});
-function pintar(){$('ph2').hidden=!(NET.host&&NET.cod);for(const b of document.querySelectorAll('#ph2 button'))b.setAttribute('aria-pressed',String((b.dataset.h==='1')===NET.hl));{const n=!puedoHora();$('hr').disabled=n;$('hp').disabled=n;$('hr').title=$('hp').title=n?'La hora la maneja quien creó la partida':''}
+function pintar(){pintarVoz();$('ph2').hidden=!(NET.host&&NET.cod);for(const b of document.querySelectorAll('#ph2 button'))b.setAttribute('aria-pressed',String((b.dataset.h==='1')===NET.hl));{const n=!puedoHora();$('hr').disabled=n;$('hp').disabled=n;$('hr').title=$('hp').title=n?'La hora la maneja quien creó la partida':''}
 $('pd').textContent=DIV?'Volver a un jugador':'Pantalla dividida';$('pd').hidden=MOBILE||NET.on||!!NET.cod;$('pt').hidden=!DIV;$('ps').hidden=!DIV;$('nl').hidden=!DIV;$('pw').textContent=DIV?'Skin del jugador 1':'Elegir skin';const on=NET.on;$('po').hidden=on||!!NET.cod||enClaude();$('px').hidden=!on&&!NET.cod;$('px').textContent=NET.cod?'Terminar la partida':'Salir de la partida';$('pc').hidden=!NET.cod;
- {const v=on||!!NET.cod,L=$('pj');L.hidden=!v;if(v){const N=[{t:(NOM[0]||'Jugador '+(NET.yo+1))+' (vos)',id:NET.yo},...JUG.slice(1).map(j=>({t:quien(j),id:j.id}))].sort((a,b)=>a.id-b.id);L.textContent='';const h=document.createElement('b');h.textContent=N.length+' de '+MAXJ+(N.length<2?' · esperando a los demás':'');L.append(h);for(const x of N){const s=document.createElement('span');s.textContent=x.t;L.append(s)}}}
+ {const v=on||!!NET.cod,L=$('pj');L.hidden=!v;if(v){const N=[{t:(NOM[0]||'Jugador '+(NET.yo+1))+' (vos)',id:NET.yo},...JUG.slice(1).map(j=>({t:quien(j),id:j.id}))].sort((a,b)=>a.id-b.id);L.textContent='';const h=document.createElement('b');h.textContent=N.length+' de '+MAXJ+(N.length<2?' · esperando a los demás':'');L.append(h);for(const x of N){const s=document.createElement('span');s.textContent=x.t;const o=porId(x.id);if(o){const m=document.createElement('button');m.type='button';m.className='b mu';m.textContent=o.mudo?'Activar voz':'Silenciar';m.setAttribute('aria-pressed',String(!!o.mudo));m.setAttribute('aria-label',(o.mudo?'Volver a escuchar a ':'Silenciar a ')+x.t);m.onclick=()=>{o.mudo=!o.mudo;vozTick();pintar()};s.append(' ',m)}L.append(s)}}}
  if(NET.cod&&$('pn').textContent!==NET.cod){$('pn').textContent=NET.cod;const web=/^https?:$/.test(location.protocol),l=location.href.split('#')[0]+'#'+NET.cod;$('pl').hidden=!web;$('pq').hidden=!web;$('ph').textContent=web?'Escaneá el QR con los otros aparatos, o abrí el juego ahí y poné el código.':'Abrí el juego en los otros aparatos y poné este código.';
   $('pl').onclick=()=>navigator.clipboard.writeText(l).then(()=>estado('Link copiado'),()=>estado(l));if(web)qr(l)}}
 async function qr(l){try{if(!window.qrcode)await cargar('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');const q=qrcode(0,'M');q.addData(l);q.make();const n=q.getModuleCount(),c=$('pq'),g=c.getContext('2d'),z=5;c.width=c.height=(n+6)*z;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.width);g.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect((x+3)*z,(y+3)*z,z,z)}catch(_){$('pq').hidden=true}}
 $('hj').addEventListener('click',()=>{$('hj').blur();abrirP2(P2.hidden)});$('pz').addEventListener('click',()=>abrirP2(false));
 $('pd').addEventListener('click',()=>{dividir(!DIV);$('pd').blur()});$('ps').addEventListener('click',()=>abrirSk(true,1));$('pw').addEventListener('click',()=>abrirSk(true,0));
 $('pk').addEventListener('click',crear);$('pf').addEventListener('submit',e=>{e.preventDefault();unirse($('pi').value.trim())});$('px').addEventListener('click',()=>{cortar();pintar();estado('')});
+$('pv').addEventListener('click',()=>{$('pv').blur();voz()});
+$('po2').addEventListener('click',()=>{$('po2').blur();VOZ.oir=!VOZ.oir;if(VOZ.ctx)VOZ.ctx.resume();pintarVoz();vozTick()});
+addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!escribiendo(e))voz()});
 addEventListener('keydown',e=>{if(e.code==='KeyJ'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)abrirP2(P2.hidden)});
 if(/^#\d{4}$/.test(location.hash)&&!enClaude()){const c=location.hash.slice(1);P2.hidden=false;pintar();$('pi').value=c;if(NOM[0])unirse(c);else{estado('Poné tu nombre y tocá Unirme.');$('n1').focus()}}
 addEventListener('pagehide',()=>{for(const c of NET.c?[NET.c]:NET.cs.values())try{c.close()}catch(_){}});
@@ -4769,10 +4805,12 @@ baile:['....#######','....#######','....#.....#','....#.....#','....#.....#','..
 si:['','..........#','.........##','........##.','.......##..','#.....##...','##...##....','.##.##.....','..###......','...#.......',''],
 brazos:['....###....','....###....','....###....','','.#########.','##.......##','#.#######.#','#########.#','.#.######..','...#####...','...#####...'],
 tel:['.##........','####.......','####.......','.###.......','.###.......','..###......','...###.##..','....######.','.....######','......####.','.......##..'],
+mic:['....###....','...#####...','...#####...','...#####...','.#.#####.#.','.#..###..#.','..#.....#..','...#####...','.....#.....','.....#.....','...#####...'],
+micno:['#...###....','.#.#####...','..#####....','...#####...','.#.###.##..','.#..###..#.','..#...#.#..','...#####...','.....#...#.','.....#....#','...#####...'],
 rueda:['...#####...','..##...##..','.##.....##.','.#.......#.','.#.........','.#.......#.','.#......###','.##....#####','..##....#..','...####.#..','']};
 const icono=n=>{let a='';ICO[n].forEach((f,y)=>{for(let x=0;x<f.length;x++)if(f[x]==='#'){let w=1;while(f[x+w]==='#')w++;a+=`M${x} ${y}h${w}v1h-${w}z`;x+=w}});return`<svg viewBox="0 0 13 13" aria-hidden="true"><path d="${a}" transform="translate(1.7 1.7)" fill="#000" fill-opacity=".5"/><path d="${a}" transform="translate(1 1)" fill="currentColor"/></svg>`};
 {const ro=document.getElementById('ru'),id=i=>document.getElementById(i),bt=id('bt'),G=[['dance','baile','Bailar'],['yes','si','Asentir'],['arms','brazos','Cruzar brazos'],['call','tel','Teléfono'],['roll','rueda','Rodar']];
- id('bm').innerHTML=icono('menu');id('bv').innerHTML=icono('cam');id('bg').innerHTML=icono('cara');id('bc').innerHTML=icono('baja');bt.hidden=!MOBILE;document.body.classList.toggle('tactil',MOBILE);
+ id('bm').innerHTML=icono('menu');id('bv').innerHTML=icono('cam');id('bg').innerHTML=icono('cara');id('bc').innerHTML=icono('baja');id('bmi').innerHTML=icono('mic').replace('<svg ','<svg class="si" ')+icono('micno').replace('<svg ','<svg class="no" ');id('bmi').addEventListener('click',()=>voz());bt.hidden=!MOBILE;document.body.classList.toggle('tactil',MOBILE);
  G.forEach(([k,ic,t],i)=>{const b=document.createElement('button'),a=-Math.PI/2+i*Math.PI*2/G.length;b.type='button';b.dataset.g=k;b.setAttribute('role','menuitemradio');b.innerHTML=icono(ic)+`<span>${t}</span>`;b.style.left=50+Math.cos(a)*34.5+'%';b.style.top=50+Math.sin(a)*34.5+'%';ro.append(b)});
  const abrir=v=>{ro.hidden=!v;id('bg').setAttribute('aria-expanded',String(v));if(v){limpiar(true);for(const b of ro.children){b.classList.remove('so');b.setAttribute('aria-checked',String(JUG[0].AC.emo===b.dataset.g))}}},
  hacer=k=>{abrir(false);const j=JUG[0];if(k==='roll'){con(j);rodar();return}j.AC.emo=j.AC.emo===k?null:k;if(j.AC.emo&&j.CAM.fp){j.CAM.fp=false;j.CAM.d=Math.max(2.4,j.CAM.d)}},
@@ -4809,7 +4847,7 @@ let cA=null,jA=null;function controles(){if(!MOBILE)return;const a=JUG[0].AC.cro
  addEventListener('keydown',e=>{if(e.code==='Escape')abrir(false);if(e.code==='KeyO'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)abrir(A.hidden)});
  for(const b of['hs','hj'])id(b).addEventListener('click',()=>abrir(false));addEventListener('keydown',e=>{if((e.code==='KeyK'||e.code==='KeyJ')&&!e.repeat)abrir(false)});if(MOBILE)id('bm').addEventListener('click',()=>abrir(false));
  aplicar()}
-function frame(ms){const t=ms/1000,dt=Math.min(.05,T0?t-T0:.016);T0=t;const c0=performance.now();step(dt);controles();draw(t);medir(ms,performance.now()-c0);requestAnimationFrame(frame)}
+function frame(ms){const t=ms/1000,dt=Math.min(.05,T0?t-T0:.016);T0=t;const c0=performance.now();step(dt);vozTick();controles();draw(t);medir(ms,performance.now()-c0);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 setTimeout(hide,9000);
 </script></body></html>
