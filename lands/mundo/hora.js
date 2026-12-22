@@ -1,4 +1,4 @@
-// HORA: posición del sol y la luna, colores del día y reloj de las nubes. Q y E mueven la hora, T la hace correr.
+// HORA: posición del sol y la luna, colores del día y reloj de las nubes. Se cambia con la barra del celular; T la hace correr.
 // Da: SUN, LD (de dónde viene la luz), SUNC, AMB, HOR... , NIGHT, HOUR, CT, setHour(h), cargarLuz(u, vista).
 MOTOR.pieza('hora', ['graficos', 'interfaz']);
 
@@ -89,7 +89,6 @@ MOTOR.estilo(`#hv{font-variant-numeric:tabular-nums;font-size:15px}#hr{width:200
 const hv = MOTOR.enBarra(MOTOR.html('<span id="hv"></span>'), 10);
 const hr = MOTOR.enBarra(MOTOR.html('<input id="hr" type="range" min="0" max="24" step="0.05" aria-label="Hora del día">'), 20);
 const hp = MOTOR.enBarra(MOTOR.html('<button id="hp" class="b" type="button" aria-pressed="false">Que corra</button>'), 30);
-MOTOR.ayuda(130, 'Q y E cambian la hora');
 
 function setHour(h) {
   CT += (h - HOUR) * 40;
@@ -159,13 +158,7 @@ MOTOR.cuando(
   'paso',
   dt => {
     CT += dt;
-    let dh = (K.KeyE ? 1 : 0) - (K.KeyQ ? 1 : 0);
-    if (dh && !puedoHora()) {
-      dh = 0;
-      sinHora();
-    }
-    if (dh) horaMia = performance.now();
-    if (dh || (RUN && !(NET.on && !NET.host))) setHour(HOUR + dt * (dh ? dh * 1.2 : 1 / 60));
+    if (RUN && !(NET.on && !NET.host)) setHour(HOUR + dt / 60);
   },
   10,
 );
