@@ -79,6 +79,8 @@ Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese ped
 
 **Modos de gráficos.** `AJ.gra`: 0 liviano, 1 rápido, 2 normal, 3 detallado. `liviano()` dice si está en liviano. Los celulares flojos (`FLOJO` en `motor/graficos.js`) arrancan en liviano, y `motor/fluidez.js` regula el tamaño del píxel. Una pieza que dibuja puede tener dos versiones: `const PR = segunModo(() => prog(...), () => prog(...))` y al dibujar `const { p, u } = PR()`. En la liviana: `GLSL.sombrasLiv` en vez de `GLSL.sombras`, nada de `discard`, pocas texturas por píxel, y no cambiar de lienzo entre los pases 150 y 300. En liviano no existe la unidad 11: el aire lo suma "cine" en su única pasada (`v.aire`).
 
+**Tope de cuadros.** `motor/ahorro.js`: `MOTOR.saltear(ms)` decide qué cuadros no se dibujan. En automático va a 30 con batería y a 60 enchufada; en el celular no pone tope. Se cambia en Ajustes (`AJ.fps`).
+
 **Celulares viejos.** No usar `dvh` en los estilos: `var(--alto)` es el alto real de la pantalla.
 
 **Cosas en las manos.** `personaje/sostener.js` dobla los brazos hasta el objeto (`doblarBrazo`), lo dibuja con la luz y la sombra del personaje y avisa a los demás. La forma se arma con `mallaCajas`: cajas de colores más un dibujo que brilla solo. `brazosEnMano` lo muestra en primera persona. El ejemplo es el celular, al final de `pantalla/telefono.js`.
@@ -99,7 +101,7 @@ Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese ped
 
 **Dónde se guardan los mods.** El código, en la base del navegador (IndexedDB, `ruta-mods`); la lista y si están prendidos, en `localStorage`. Si hay mods, el arranque los espera (`MOTOR.esperas`).
 
-**Mods que ya hay.** En `mods/`. `icaro.landsmod`: volar. Reemplaza `JUG[0].paso` mientras vuela, arma la pose en `AC.pose` y les avisa a los demás con el mensaje `icaro`. Etapas que faltan: las nubes desde arriba y el espacio.
+**Mods que ya hay.** En `mods/`. `icaro.landsmod`: volar. Reemplaza `JUG[0].paso` mientras vuela, arma la pose en `AC.pose` y les avisa a los demás con el mensaje `icaro`. Las nubes con volumen son su pase `nubes` (405), que reemplaza a las pintadas al pasar los 420 m. Recorren un punto de cada cuatro por cuadro y completan con el anterior (`nubesJuntar`). Llegar al piso a más de 38 m/s es el aterrizaje de superhéroe (`impacto`): pose, marca, onda (pase 415) y sonido. Pasando los 2000 m, el pase `planeta` (302) reemplaza de a poco al mundo plano, y desde los 3800 no se dibuja nada más del fondo (`enEspacio`, `vacio`, `planeta`).
 
 **Cosas en el mundo.** `mundo/cosas.js`: `MOTOR.cosa({ cajas, colores, x, z, solido })` pone un objeto de cajas de colores, con luz, sombra y choque.
 

@@ -4,6 +4,8 @@ MOTOR.pieza('arranque', ['graficos', 'camara', 'jugadores']);
 const step = dt => MOTOR.avisar('paso', dt);
 let T0 = 0;
 function cuadro(ms) {
+  // tope de cuadros (motor/ahorro.js)
+  if (MOTOR.saltear && MOTOR.saltear(ms)) return void requestAnimationFrame(cuadro);
   const t = ms / 1000,
     dt = Math.min(0.15, T0 ? t - T0 : 0.016),
     n = Math.ceil(dt / 0.05), // si el aparato viene lento, varios pasos cortos: nadie se mueve en cámara lenta

@@ -15,6 +15,7 @@ const JUEGO = {
     'pantalla/interfaz', // *
     'motor/medidor',
     'motor/fluidez',
+    'motor/ahorro',
     'pantalla/ajustes',
 
     'mundo/hora', // *
