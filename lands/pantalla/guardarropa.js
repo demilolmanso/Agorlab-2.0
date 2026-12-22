@@ -2,7 +2,7 @@
 MOTOR.pieza('guardarropa', ['piel', 'interfaz']);
 
 MOTOR.estilo(`#sj{display:flex;gap:8px}#sj .b{flex:1}
-#sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow:auto;min-height:120px;padding:2px}.cs{position:relative}.cb{width:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px 8px;border:0;border-radius:8px;background:#ffffff14;color:#fff;font:600 12px system-ui,sans-serif;cursor:pointer}.cb:hover{background:#ffffff24}.cb[aria-pressed=true]{outline:2px solid #ffc56b}.cb canvas{height:80px;aspect-ratio:1/2;image-rendering:pixelated}.cb span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cb:focus-visible,.cx:focus-visible{outline:2px solid #fff}
+#sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow:auto;min-height:120px;padding:2px}.cs{position:relative}.cb{width:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px 8px;border:0;border-radius:8px;background:#ffffff14;color:#fff;font:600 12px system-ui,sans-serif;cursor:pointer}.cb:hover{background:#ffffff24}.cb[aria-pressed=true]{outline:2px solid #ffc56b}.cb canvas{width:48px;height:96px;flex:none;image-rendering:pixelated}.cb span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cb:focus-visible,.cx:focus-visible{outline:2px solid #fff}
 .cx{position:absolute;right:4px;top:4px;min-width:24px;height:24px;padding:0 6px;border:0;border-radius:6px;background:#0b0f16d0;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer}`);
 const FIJAS = SKINS;
 let MIAS = [];

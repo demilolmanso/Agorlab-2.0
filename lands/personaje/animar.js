@@ -117,5 +117,5 @@ function animar(dt) {
   AC.cy += (ch - AC.cy) * k2;
   AC.hp += ((ok ? clamp(P.pitch, -1, 1) : gesto ? 0.2 : 0) * (1 - mk) - 0.55 * mk - AC.hp) * k1;
   AC.cp += ((ok ? clamp(P.pitch * 0.18, -0.18, 0.2) : 0) - AC.cp) * k2;
-  AC.hr += ((ok ? 0.22 : 1) - AC.hr) * k2;
+  AC.hr += ((ok ? 0.22 : 1) * (1 - mk * 0.8) - AC.hr) * k2;
 }

@@ -179,16 +179,44 @@ const entre = (a, b, k) => {
 };
 
 // ---------- el personaje, visto de afuera ----------
+// El pecho se balancea con cada paso y al respirar. El objeto no: sigue al cuerpo despacio y los brazos compensan,
+// como cuando uno camina mirando algo. Si el cuerpo cambia de verdad (se agacha, corre inclinado), lo alcanza rápido
+function pulso(Qp, Jp) {
+  const B = [0, Math.sin((Math.PI - AC.by) / 2), 0, Math.cos((Math.PI - AC.by) / 2)],
+    X = qrot(B, 1, 0, 0),
+    Z = qrot(B, 0, 0, 1),
+    d = menos(Jp, [P.x, P.y + P.g, P.z]),
+    y = qrot(Qp, 0, 1, 0),
+    v = [dot(d, X), d[1], dot(d, Z), Math.atan2(dot(y, Z), y[1])],
+    t = performance.now(),
+    e = AC.firme;
+  if (!e || AC.lk < 0.05 || t - e.t > 500) AC.firme = { v, t };
+  else {
+    const dt = (t - e.t) / 1000;
+    e.t = t;
+    // v: costado, alto, adelante (metros) e inclinación (radianes). Los cambios chicos casi no se siguen
+    e.v = e.v.map(
+      (a, i) => a + (v[i] - a) * (1 - Math.exp(-dt * (0.5 + Math.max(0, Math.abs(v[i] - a) - (i > 2 ? 0.2 : 0.09)) * 60))),
+    );
+  }
+  const [a, b, c, g] = AC.firme.v,
+    s = Math.sin(g),
+    k = Math.cos(g);
+  return {
+    J: [P.x + X[0] * a + Z[0] * c, P.y + P.g + b, P.z + X[2] * a + Z[2] * c],
+    X,
+    Y: [Z[0] * s, k, Z[2] * s],
+    Z: [Z[0] * k, -s, Z[2] * k],
+  };
+}
 agarrar = (Q, J) => {
   const o = OBJETOS[AC.obj];
   if (!o || AC.lk < 0.002) return;
   const k = AC.lk * AC.lk * (3 - 2 * AC.lk),
-    X = qrot(Q[1], 1, 0, 0),
-    Y = qrot(Q[1], 0, 1, 0),
-    Z = qrot(Q[1], 0, 0, 1),
+    { J: pecho, X, Y, Z } = pulso(Q[1], J[1]),
     [alto, lejos] = o.lugar,
-    C = mas(mas(J[1], Y, (alto - 4 * (1 - k)) * PXL), Z, lejos * PXL),
-    ojos = mas(mas(J[1], Y, 11 * PXL), Z, 3 * PXL),
+    C = mas(mas(pecho, Y, (alto - 4 * (1 - k)) * PXL), Z, lejos * PXL),
+    ojos = mas(mas(pecho, Y, 11 * PXL), Z, 3 * PXL),
     N = norm(menos(ojos, C)),
     U = norm(mas(Y, N, -dot(Y, N))),
     R = cruz(U, N),

@@ -40,6 +40,60 @@ function apagarMic() {
   VOZ.sal.clear();
   pintarVoz();
 }
+// algunos teléfonos no pueden abrir el micrófono con los filtros de eco y ruido:
+// si falla así se prueba de maneras más simples, y al final con cada micrófono que haya
+const FILTROS = v => ({ echoCancellation: v, noiseSuppression: v, autoGainControl: v });
+async function abrirMic() {
+  const M = navigator.mediaDevices;
+  if (!M || !M.getUserMedia) throw Object.assign(new Error(), { name: 'SinAcceso' });
+  const formas = [FILTROS(true), true, FILTROS(false)];
+  let falla = null;
+  for (let i = 0; i < formas.length; i++) {
+    try {
+      return await M.getUserMedia({ audio: formas[i] });
+    } catch (e) {
+      // sin permiso, insistir no sirve
+      if (e.name === 'NotAllowedError' || e.name === 'SecurityError') throw e;
+      falla = e;
+    }
+    if (i === 2) {
+      const hay = await M.enumerateDevices().catch(() => []);
+      for (const d of hay)
+        if (d.kind === 'audioinput' && d.deviceId) formas.push({ deviceId: { exact: d.deviceId }, ...FILTROS(false) });
+    }
+    await new Promise(r => setTimeout(r, 250));
+  }
+  throw falla;
+}
+// cada falla tiene su arreglo: se dice cuál es en vez de culpar siempre al permiso
+async function porQueNoHayMic(e) {
+  const n = e && e.name,
+    pol = document.permissionsPolicy || document.featurePolicy;
+  if (/; wv\)|FBAN|FBAV|Instagram/.test(navigator.userAgent) && n !== 'NotReadableError')
+    return 'Esta app no presta el micrófono: abrí el link en Chrome.';
+  if (self !== top && pol && !pol.allowsFeature('microphone'))
+    return 'Acá adentro el micrófono está bloqueado: abrí el juego en su propia pestaña.';
+  if (n === 'SinAcceso')
+    return isSecureContext
+      ? 'Este navegador no sabe usar el micrófono: probá con Chrome.'
+      : 'Abierto así, el navegador no presta el micrófono: entrá desde la página web (https).';
+  if (n === 'NotFoundError') return 'No encuentro ningún micrófono en este aparato.';
+  if (n === 'NotAllowedError' || n === 'SecurityError') {
+    if (/system/i.test(e.message))
+      return 'Falta el permiso del teléfono: Ajustes, Aplicaciones, tu navegador, Permisos, Micrófono.';
+    if (/dismiss/i.test(e.message)) return 'Se cerró el pedido de permiso: tocá el micrófono otra vez y elegí Permitir.';
+    let da = '';
+    try {
+      da = (await navigator.permissions.query({ name: 'microphone' })).state;
+    } catch (_) {}
+    return da === 'granted'
+      ? 'La página tiene permiso, pero el navegador no: Ajustes del teléfono, Aplicaciones, tu navegador, Permisos, Micrófono.'
+      : 'El micrófono está bloqueado para esta página: tocá el icono al lado de la dirección, Permisos, Micrófono.';
+  }
+  if (n === 'NotReadableError' || n === 'AbortError')
+    return 'El micrófono está ocupado: cerrá llamadas, grabadoras u otras pestañas que lo usen y probá otra vez.';
+  return 'No pude prender el micrófono.';
+}
 async function voz() {
   if (!NET.on || VOZ.pide) return;
   if (VOZ.ctx) VOZ.ctx.resume();
@@ -50,24 +104,25 @@ async function voz() {
   }
   VOZ.pide = true;
   const p = NET.peer;
+  let m = null;
   try {
-    const m = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-    });
-    if (NET.peer !== p || !NET.on) {
-      for (const t of m.getTracks()) t.stop();
-      return;
-    }
-    VOZ.mic = m;
-    for (const j of JUG) if (j.red) llamar(j);
-    pintarVoz();
-    aviso('Micrófono prendido: te escuchan todos en la sala');
-  } catch (_) {
-    aviso('No pude usar el micrófono: revisá el permiso del navegador');
-    estado('No pude usar el micrófono: revisá el permiso del navegador.');
-  } finally {
-    VOZ.pide = false;
+    m = await abrirMic();
+  } catch (e) {
+    const t = await porQueNoHayMic(e);
+    aviso(t, 8000);
+    estado(t + ' [' + ((e && e.name) || 'error') + ']');
   }
+  VOZ.pide = false;
+  if (!m) return;
+  if (NET.peer !== p || !NET.on) {
+    for (const t of m.getTracks()) t.stop();
+    return;
+  }
+  VOZ.mic = m;
+  estado('');
+  pintarVoz();
+  aviso('Micrófono prendido: te escuchan todos en la sala');
+  for (const j of JUG) if (j.red) llamar(j);
 }
 
 // ---------- escuchar ----------

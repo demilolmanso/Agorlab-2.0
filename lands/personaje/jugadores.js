@@ -95,6 +95,7 @@ function nuevoJug(red) {
       lleva: null,
       lk: 0,
       objM: null,
+      firme: null,
       cro: false,
       by: p.yaw,
       ft: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1]),
