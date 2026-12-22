@@ -1,18 +1,26 @@
 // RAYOS: bruma y rayos de luz entre las nubes. Si se saca, el juego anda igual pero sin aire.
 MOTOR.pieza('rayos', ['graficos', 'hora', 'nubes']);
 
+// por modo de gráficos: [cuánta bruma, cuánto se marcan los rayos]
+const AIRE = [
+  [1, 1],
+  [1, 1],
+  [1.2, 2],
+  [1.2, 2],
+];
+
 // avanza por el aire desde el ojo hasta lo que se ve, sumando la luz que llega a cada punto
 const VOL_FS = `#version 300 es
-precision highp float;in vec2 vU;uniform sampler2D uD,uCS;uniform vec4 uCM;uniform vec3 uR,uU,uF,uEye,uSun,uSunK;uniform vec3 uVB,uVF,uVS;uniform float uVD,uDn,uHf;uniform vec2 uTan,uNF;out vec4 o;
+precision highp float;in vec2 vU;uniform sampler2D uD,uCS;uniform vec4 uCM;uniform vec3 uR,uU,uF,uEye,uSun,uSunK;uniform vec3 uVB,uVF,uVS;uniform float uVD,uDn,uHf,uRy;uniform vec2 uTan,uNF;out vec4 o;
 float bay(ivec2 c){int x=c.x&3,y=c.y&3,q=x^y;return (float(((q&1)<<3)|((y&1)<<2)|(q&2)|((y&2)>>1))+.5)/16.;}
 void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*uTan.y;float rl=length(r);vec3 d=r/rl;
  float z=texelFetch(uD,min(ivec2(gl_FragCoord.xy)*2,textureSize(uD,0)-1),0).r,L=z>=1.?1e5:uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x))*rl;
  if(d.y>.001)L=min(L,(${CLH}.-uEye.y)/d.y);L=min(L,2600.);
  float mu=dot(d,uSun),g=.62,ph=(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5);
- vec3 lit=mix(uVB,uVF,clamp(ph*.45,0.,1.)),shd=uVS;
+ vec3 lit=mix(uVB,uVF,clamp(ph*.45,0.,1.)),shd=uVS*(1.-(uRy-1.)*.28);
  float low=1.-smoothstep(.12,.55,uSun.y),fw=pow(max(mu,0.),3.),fl=.05+.07*low+fw*(.10+.06*low),T=1.,j=bay(ivec2(gl_FragCoord.xy)),prev=0.;vec3 S=vec3(0.);
  float NS=clamp(ceil(8.+L*.06),8.,${STEPS}.);for(int i=0;i<${STEPS};i++){if(float(i)>=NS)break;float a=(float(i)+1.)/NS;float t1=L*a*sqrt(a),dt=t1-prev,t=prev+dt*j;prev=t1;
-  vec3 w=uEye+d*t;float v=mix(fl,1.,textureLod(uCS,(w.xz-uSunK.xz*w.y-uCM.xy)*uCM.z+.5,.3+1.2*low+t/2200.).r);
+  vec3 w=uEye+d*t;float v=mix(fl,1.,clamp((textureLod(uCS,(w.xz-uSunK.xz*w.y-uCM.xy)*uCM.z+.5,.3+1.2*low/uRy+t/2200.).r-.68)*uRy+.68,0.,1.));
   float k=exp(-dt*DENS*(.55+.45*exp(-w.y/277.)));S+=T*(1.-k)*mix(shd,lit*(.84+.16*min(ph,1.6)),v);T*=k;}
  if(z>=1.){float sa=acos(clamp(mu,-1.,1.)),v=texture(uCS,(uEye.xz-uSunK.xz*uEye.y-uCM.xy)*uCM.z+.5).r;S+=(vec3(1.,.93,.74)*(1.-smoothstep(.020,.036,sa))*smoothstep(.25,.85,v)+uVF*(.30*exp(-sa*sa/.012)*mix(.45,1.,v)+.22*exp(-sa*sa/.07)*mix(1.,.5,v)))*uVD;}
  o=vec4(S*uHf,T);}`.replace('DENS', '(.00115*uDn)');
@@ -89,7 +97,10 @@ MOTOR.pase('rayos', 400, ({ eye, R, U, F, ty, asp, n, f }) => {
   gl.uniform3fv(u.uVB, VB);
   gl.uniform3fv(u.uVF, VF);
   gl.uniform3fv(u.uVS, VS);
-  gl.uniform1f(u.uDn, 1 - 0.4 * NIGHT);
+  // de noche queda como siempre, para no tapar las estrellas
+  const [bruma, rayos] = AIRE[AJ.gra].map(x => x + (1 - x) * NIGHT);
+  gl.uniform1f(u.uDn, bruma * (1 - 0.4 * NIGHT));
+  gl.uniform1f(u.uRy, rayos);
   gl.uniform1f(u.uVD, clamp((SUN[1] + 0.04) / 0.08, 0, 1));
   gl.uniform1i(u.uD, 6);
   gl.uniform3fv(u.uR, R);
