@@ -47,6 +47,7 @@ const JUEGO = {
     'red/red',
     'red/remotos',
     'red/voz',
+    'mundo/musica',
     'pantalla/guardarropa',
     'pantalla/telefono',
 

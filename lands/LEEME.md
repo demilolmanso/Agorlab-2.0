@@ -14,7 +14,7 @@ Motor de juegos en 3D para el navegador, hecho de piezas. Hoy trae un juego: **L
 |---|---|
 | `juego/` | Lo propio de este juego: nombre, velocidades, skins y **la lista de piezas que usa** |
 | `motor/` | El núcleo, los gráficos y el arranque |
-| `mundo/` | Hora, nubes, cielo, suelo, carretera y pasto |
+| `mundo/` | Hora, nubes, cielo, suelo, carretera, pasto y la música |
 | `personaje/` | Cuerpo, skins, caminata, animaciones y la lista de jugadores |
 | `controles/` | Cámara, teclado y mouse, táctil, joystick y gestos |
 | `pantalla/` | El teléfono del juego, menú y paneles, ajustes, guardarropa, rayos de luz y efecto de cine |
@@ -82,6 +82,8 @@ Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese ped
 **Cosas en las manos.** `personaje/sostener.js` dobla los brazos hasta el objeto (`doblarBrazo`), lo dibuja con la luz y la sombra del personaje y avisa a los demás. La forma se arma con `mallaCajas`: cajas de colores más un dibujo que brilla solo. `brazosEnMano` lo muestra en primera persona. El ejemplo es el celular, al final de `pantalla/telefono.js`.
 
 **Red.** El que crea la partida reparte los mensajes. Todo lo que llega hay que revisarlo antes de usarlo, porque lo manda otro aparato. `permiso` filtra en el que creó la partida; `revisar` lo corrige antes de repartirlo; `directo` reparte sin decir de quién vino. Para que alguien que entra tarde reciba un estado, escuchar `bienvenida`. Si cambia el formato de los mensajes, cambiar `sala` en `juego/juego.js`.
+
+**Música.** `mundo/musica.js` usa el reproductor oficial de YouTube, que solo anda desde una página web (https): ni como archivo suelto ni adentro de Claude. YouTube exige que el video se vea mientras suena y que mida al menos 200x200, por eso va en una esquina. El que creó la partida manda `['mu', video, segundo, sonando, vivo]` y los demás lo alcanzan si se corren más de 2,5 segundos. El reproductor (`#mv`) no se puede cambiar de lugar en el HTML, porque se recarga: se lo mueve con estilos.
 
 **Pruebas.** `node pruebas/quitar.js` (necesita Playwright) saca de a una cada pieza opcional, en compu y en celular liviano, y comprueba que el juego siga andando.
 
