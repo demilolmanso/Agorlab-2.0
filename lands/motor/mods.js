@@ -13,7 +13,7 @@ const MODS = {
   oferta: null, // en lo de otro: los mods de la partida que faltan
   borra: null,
 };
-const MOD_MAX = 1500000;
+const MOD_MAX = 20000000; // letras
 
 // ---------- huella: para saber si dos aparatos tienen exactamente el mismo mod (SHA-256) ----------
 function huella(t) {
@@ -70,6 +70,11 @@ const corto = (v, n) =>
     .replace(/[\u0000-\u001f]/g, ' ')
     .trim()
     .slice(0, n);
+const HUELLAS = new Map();
+const huellaDe = t => {
+  if (!HUELLAS.has(t)) HUELLAS.set(t, huella(t));
+  return HUELLAS.get(t);
+};
 const leidos = new Map();
 function leerMod(t) {
   if (!leidos.has(t)) leidos.set(t, leerModDe(t));
@@ -83,7 +88,7 @@ function leerModDe(t) {
   // copiado de un chat, a veces viene envuelto en ```
   const f = t.match(/^\s*```[^\n]*\n([\s\S]*?)\n```\s*$/);
   if (f) t = f[1];
-  if (t.length > MOD_MAX) return 'Es demasiado grande: hasta 1,5 MB.';
+  if (t.length > MOD_MAX) return 'Es demasiado grande: hasta 20 MB.';
   const d = {};
   for (const l of t.split('\n').slice(0, 40)) {
     const m = l.match(/^\s*\/\/\s*@([a-zñáéíóú]+)\s+(.+)$/i);
@@ -98,7 +103,13 @@ function leerModDe(t) {
     version: corto(d.version || '1', 12),
     autor: corto(d.autor, 30),
     descripcion: corto(d.descripcion || d.descripción, 200),
-    h: huella(t),
+    necesita: (d.necesita || '')
+      .split(/[\s,]+/)
+      .filter(Boolean)
+      .slice(0, 20),
+    motor: parseInt(d.motor) || 1,
+    pantalla: /^s[ií]/i.test(d.pantalla || ''),
+    h: huellaDe(t),
     t,
   };
 }
@@ -135,11 +146,55 @@ const contarFalla = (m, e) => {
   return corto((e && e.message) || e, 300) + (l ? ' (línea ' + l + ')' : '');
 };
 
+// ---------- dónde se guardan: los códigos en la base del navegador (entran cientos de MB) y la lista aparte ----------
+const base = (modo, fn) =>
+  new Promise((ok, no) => {
+    const r = indexedDB.open(JUEGO.clave + '-mods', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('m');
+    r.onerror = () => no(r.error);
+    r.onsuccess = () => {
+      const t = r.result.transaction('m', modo),
+        q = fn(t.objectStore('m')),
+        fin = f => () => {
+          r.result.close();
+          f();
+        };
+      t.oncomplete = fin(() => ok(q && q.result));
+      t.onabort = t.onerror = fin(() => no(t.error));
+    };
+  });
+async function guardarMods() {
+  const l = MODS.mios.map(x => ({ t: x.t, on: x.on, id: leerMod(x.t).id }));
+  try {
+    await base('readwrite', m => {
+      m.clear();
+      for (const x of l) m.put({ t: x.t, h: huellaDe(x.t) }, 'mod:' + x.id);
+    });
+    return poner('mods', JSON.stringify(l.map(({ id, on }) => ({ id, on }))));
+  } catch (_) {
+    // sin base (una ventana privada, por ejemplo): junto con lo demás, que es más chico
+    return poner('mods', JSON.stringify(l.map(({ t, on }) => ({ t, on }))));
+  }
+}
+async function traerMods() {
+  let l = [];
+  try {
+    l = JSON.parse(leer('mods') || '[]');
+  } catch (_) {}
+  for (const x of l) {
+    if (typeof x.t === 'string') MODS.mios.push({ t: x.t, on: !!x.on });
+    else if (x.id) {
+      const q = await base('readonly', m => m.get('mod:' + x.id)).catch(() => null);
+      if (!q) continue;
+      HUELLAS.set(q.t, q.h);
+      MODS.mios.push({ t: q.t, on: !!x.on });
+    }
+  }
+  vuelta.deBase = vuelta.mods === true;
+  if (vuelta.deBase) vuelta.mods = (await base('readonly', m => m.get('vuelta')).catch(() => null)) || [];
+}
+
 // ---------- cargarlos ----------
-try {
-  MODS.mios = JSON.parse(leer('mods') || '[]').filter(x => x && typeof x.t === 'string');
-} catch (_) {}
-const guardarMods = () => poner('mods', JSON.stringify(MODS.mios.map(({ t, on }) => ({ t, on }))));
 // lo que hay que recordar al recargar: queda solo en esta pestaña y se usa una vez
 const CLAVE_VUELTA = JUEGO.clave + '-vuelta';
 let vuelta = {};
@@ -147,13 +202,17 @@ try {
   vuelta = JSON.parse(sessionStorage.getItem(CLAVE_VUELTA) || '{}') || {};
   sessionStorage.removeItem(CLAVE_VUELTA);
 } catch (_) {}
-function recargar(mas = {}) {
+async function recargar(mas = {}) {
   con(JUG[0]);
+  const v = Object.assign({ x: P.x, z: P.z, yaw: P.yaw, wx: WR.x, wz: WR.z, hora: HOUR }, mas);
   try {
-    sessionStorage.setItem(
-      CLAVE_VUELTA,
-      JSON.stringify(Object.assign({ x: P.x, z: P.z, yaw: P.yaw, wx: WR.x, wz: WR.z, hora: HOUR }, mas)),
-    );
+    if (mas.mods) {
+      try {
+        await base('readwrite', m => m.put(mas.mods, 'vuelta'));
+        v.mods = true;
+      } catch (_) {}
+    }
+    sessionStorage.setItem(CLAVE_VUELTA, JSON.stringify(v));
   } catch (_) {
     if (mas.mods) return aviso('No hay lugar para guardar los mods de la partida', 6000);
   }
@@ -162,9 +221,12 @@ function recargar(mas = {}) {
 // saca todo lo que un mod llegó a enchufar
 function desenchufar(nombres) {
   const no = h => !nombres.includes(h.pieza);
-  for (const l of ['pases', 'teclas', 'mandos', 'luces', 'ajustes']) MOTOR[l] = MOTOR[l].filter(no);
+  for (const l of ['pases', 'teclas', 'mandos', 'luces', 'ajustes', 'vistas', 'shaders']) MOTOR[l] = MOTOR[l].filter(no);
   for (const k in MOTOR.eventos) MOTOR.eventos[k] = MOTOR.eventos[k].filter(no);
   for (const k in MOTOR.mensajes) if (!no(MOTOR.mensajes[k])) delete MOTOR.mensajes[k];
+  for (const q of MOTOR.reemplazos.filter(q => !no(q)).reverse()) q.volver();
+  MOTOR.reemplazos = MOTOR.reemplazos.filter(no);
+  for (const p of PROGS) p.rehacer();
 }
 function cargarMod(m) {
   MODS.puestos.push(m);
@@ -172,6 +234,12 @@ function cargarMod(m) {
     m.falla = 'Ya es parte del motor: este mod no hace falta.';
     return;
   }
+  if (m.motor > MOTOR.version) m.falla = 'Necesita una versión más nueva del juego.';
+  for (const n of m.necesita) {
+    const q = MODS.puestos.find(x => x.id === n);
+    if (q ? q.falla : !MOTOR.tiene(n)) m.falla = q ? `No anda porque falló "${q.nombre}".` : `Le falta otro mod: "${n}".`;
+  }
+  if (m.falla) return;
   const antes = MOTOR.piezas.length;
   MOTOR.actual = m.id;
   try {
@@ -203,7 +271,7 @@ addEventListener('unhandledrejection', e => {
 
 // si un mod cuelga el juego al abrir, la próxima vez arranca sin mods
 MODS.seguro = leer('mods-abriendo') === '1';
-{
+function cargarTodos() {
   const lista = new Map();
   if (!MODS.seguro) {
     for (const x of MODS.mios) {
@@ -215,9 +283,30 @@ MODS.seguro = leer('mods-abriendo') === '1';
       if (m.id) lista.set(m.id, Object.assign(m, { prestado: true }));
     }
   }
+  // alguno quiere calar la imagen (MOTOR.pantalla): eso se decide antes de prender los gráficos, así que hay que volver a empezar
+  if (!ALFA && [...lista.values()].some(m => m.pantalla)) {
+    try {
+      sessionStorage.setItem(JUEGO.clave + '-alfa', '1');
+      if (Object.keys(vuelta).length)
+        sessionStorage.setItem(CLAVE_VUELTA, JSON.stringify(Object.assign({}, vuelta, vuelta.deBase ? { mods: true } : {})));
+      location.reload();
+      return new Promise(() => {});
+    } catch (_) {
+      sessionStorage.removeItem(JUEGO.clave + '-alfa');
+    }
+  }
   if (lista.size) poner('mods-abriendo', '1');
-  for (const m of lista.values()) cargarMod(m);
+  // primero los que otros necesitan
+  const ya = new Set(),
+    cargar = m => {
+      if (ya.has(m.id)) return;
+      ya.add(m.id);
+      for (const n of m.necesita) if (lista.has(n)) cargar(lista.get(n));
+      cargarMod(m);
+    };
+  for (const m of lista.values()) cargar(m);
 }
+if ((leer('mods') || '[]') !== '[]' || vuelta.mods) MOTOR.esperas.push(traerMods().then(cargarTodos));
 let abierto = 0;
 const abrioBien = () => poner('mods-abriendo', null);
 if (MODS.seguro) abrioBien();
@@ -261,7 +350,7 @@ function revisarMod(t) {
   }
   return m;
 }
-function agregarMods(textos) {
+async function agregarMods(textos) {
   const bien = [],
     mal = [];
   for (const t of textos) {
@@ -274,10 +363,10 @@ function agregarMods(textos) {
       antes = MODS.mios.slice();
     if (i >= 0) MODS.mios[i] = { t: m.t, on: true };
     else MODS.mios.push({ t: m.t, on: true });
-    if (guardarMods()) bien.push(m.nombre);
+    if (await guardarMods()) bien.push(m.nombre);
     else {
       MODS.mios = antes;
-      guardarMods();
+      await guardarMods();
       mal.push('No hay lugar para guardar "' + m.nombre + '": borrá algún mod o alguna skin.');
     }
   }
@@ -397,7 +486,7 @@ MOTOR.mensaje(
     o.visto = performance.now();
     if (Object.keys(p).length < n) return MOTOR.pintar('mods');
     const todo = p.join('');
-    if (huella(todo) !== h) return sinMods('Un mod llegó dañado: salí y volvé a entrar a la partida.');
+    if (huellaDe(todo) !== h) return sinMods('Un mod llegó dañado: salí y volvé a entrar a la partida.');
     o.textos.set(h, todo);
     tenemosMods();
   },

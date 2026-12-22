@@ -9,7 +9,7 @@ function sh(t, s) {
   if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x));
   return x;
 }
-function prog(v, f) {
+function armarProg(v, f) {
   const p = gl.createProgram();
   gl.attachShader(p, sh(gl.VERTEX_SHADER, v));
   gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f));
@@ -22,6 +22,44 @@ function prog(v, f) {
     u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name);
   }
   return { p, u };
+}
+// un shader: { p: programa, u: uniforms }. Se compila recién cuando se usa, con los cambios que hayan pedido (MOTOR.shader)
+function prog(vs, fs, nombre = '') {
+  let hecho = null;
+  const armar = () => {
+    let texto = { vs, fs },
+      q = null;
+    for (const s of MOTOR.shaders) {
+      if (s.nombre !== '*' && s.nombre !== nombre) continue;
+      try {
+        const r = Object.assign({}, texto, s.fn(Object.assign({ nombre }, texto)));
+        if (r.vs === texto.vs && r.fs === texto.fs) continue;
+        q = armarProg(r.vs, r.fs);
+        texto = r;
+      } catch (e) {
+        if (s.fallo) continue;
+        s.fallo = true;
+        console.error(`"${s.pieza}" no pudo cambiar el shader "${nombre}"`, e);
+        if (MOTOR.alFallar) MOTOR.alFallar(s.pieza, new Error(`Shader "${nombre}": ${e.message}`));
+      }
+    }
+    return q || armarProg(vs, fs);
+  };
+  const o = {
+    nombre,
+    get p() {
+      return (hecho ||= armar()).p;
+    },
+    get u() {
+      return (hecho ||= armar()).u;
+    },
+    rehacer() {
+      if (hecho) gl.deleteProgram(hecho.p);
+      hecho = null;
+    },
+  };
+  PROGS.push(o);
+  return o;
 }
 function tex(unit, ifmt, w, h, fmt, type, data, filter) {
   const t = gl.createTexture();
@@ -180,6 +218,7 @@ function draw(t) {
     con(JUG[VI]);
     const v = armarVista(t, VI, VI && lado ? cv.width - bw : 0, n > 1 && !lado && !VI ? cv.height - bh : 0),
       l = MOTOR.pases;
+    if (!VI) MOTOR.ojo = v; // la última vista del jugador 1
     for (const h of l.slice()) {
       if (h.nombre) tick(h.nombre);
       MOTOR._correr(l, l.indexOf(h), [v]);
@@ -202,6 +241,7 @@ const P_COPIA = prog(
   VQ,
   `#version 300 es
 precision highp float;in vec2 vU;uniform sampler2D uC;out vec4 o;void main(){o=vec4(texture(uC,vU).rgb,1.);}`,
+  'copia',
 );
 MOTOR.pase('', 900, v => {
   if (v.mostrado) return;

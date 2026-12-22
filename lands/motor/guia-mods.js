@@ -4,7 +4,7 @@ MOTOR.pieza('guia-mods', []);
 
 MOTOR.guiaMods = String.raw`GUÍA PARA HACER UN MOD DE LANDS
 
-Lands es un juego 3D para el navegador (WebGL2, sin librerías): una carretera infinita entre pastizales, con personajes estilo Minecraft y partidas en línea de hasta 8. Un mod es UN SOLO archivo de texto con JavaScript, terminado en .landsmod. Se agrega desde el celular del juego (tecla H), app Mods. La persona que lo pide quizás no sepa programar: entregale el archivo completo y listo para usar, nunca pedazos.
+Lands es un juego 3D para el navegador (WebGL2, sin librerías): una carretera infinita entre pastizales, con personajes estilo Minecraft y partidas en línea de hasta 8. Un mod es UN SOLO archivo de texto con JavaScript, terminado en .landsmod, y puede cambiar cualquier parte del juego. Se agrega desde el celular del juego (tecla H), app Mods. La persona que lo pide quizás no sepa programar: entregale el archivo completo y listo para usar, nunca pedazos.
 
 == FORMA DEL ARCHIVO ==
 
@@ -19,10 +19,12 @@ Los renglones con @ van arriba de todo. @mod es obligatorio: minúsculas, númer
     MOTOR.pieza('conos', ['jugadores', 'interfaz', 'cosas']);
     // ...código...
 
+Renglones opcionales: "// @necesita otro-mod, otro-mas" (carga primero esos mods; lo que uno quiera prestarles a los demás lo deja en window.ALGO), "// @motor 2" (esta guía es del motor 2), "// @pantalla si" (para MOTOR.pantalla con cosas 3D adelante).
+
 - MOTOR.pieza(nombre, necesita): va primero, con el mismo nombre que @mod. "necesita" son las piezas del motor que usa.
 - Es un script común: no usar import, export ni await suelto. No hace falta nada más: el motor ya está cargado y sus nombres se usan directo (MOTOR, P, JUG, aviso...).
 - El código corre adentro de una función, así que sus const y function no chocan con nada.
-- Las imágenes y sonidos van adentro del archivo como texto (data:image/png;base64,...). El archivo entero puede medir hasta 1,5 MB.
+- Las imágenes y sonidos van adentro del archivo como texto (data:image/png;base64,...). El archivo entero puede medir hasta 20 MB. Para sonidos usar mp3 u ogg de baja calidad.
 - Se carga al abrir el juego. Al cambiarlo o apagarlo, el juego recarga: no hace falta código para "desinstalar".
 - Escribir los textos que ve el jugador en castellano rioplatense, cortos.
 
@@ -33,11 +35,11 @@ MOTOR.cuando('paso', dt => ..., 50)     el movimiento, en pasos cortos. El núme
 MOTOR.cuando('listo', () => ...)        cuando ya cargó todo
 Otros eventos: entraJugador(j), saleJugador(j), cambioSkin(j), red() (algo cambió en la partida), ajuste(id, valor), panel(id, abierto)
 
-MOTOR.tecla('KeyB', () => ...)          una tecla. Ocupadas: W A S D C R T F V G H J K M O, flechas, números, Espacio, Shift, Escape
+MOTOR.tecla('KeyB', () => ..., 50)      una tecla. Con un orden menor a 50 corre antes que las del motor, y si devuelve 'alto' no les llega: sirve para usar otra vez una ocupada. Ocupadas: W A S D C R T F V G H J K M O, flechas, números, Espacio, Shift, Escape
 K.KeyB                                  true mientras la tecla está apretada
 MOTOR.ayuda(130, 'B deja un cono')      renglón en la app Controles
 MOTOR.boton({ id, texto, orden: 75, tocar: () => ... })    botón en el inicio del celular del juego. Anda en compu y en teléfono
-if (MOTOR.tiene('tactil')) botonTactil('mibot', DIBUJO, 'Dejar un cono', fn)   icono suelto en la pantalla del teléfono. Hay que ubicarlo con MOTOR.estilo: '#bt #mibot{right:..;bottom:..}'. Abajo a la derecha ya hay 4: dejar libres los 320 px de abajo de ese borde
+if (MOTOR.tiene('tactil')) botonTactil('mibot', DIBUJO, 'Dejar un cono', fn)   icono suelto en la pantalla del teléfono. Hay que ubicarlo con MOTOR.estilo: '#bt #mibot{right:..;bottom:..}'. Abajo a la derecha ya hay cuatro, hasta unos 170 px de alto
 En un teléfono no hay teclado: todo lo que se hace con una tecla tiene que poder hacerse también con un botón.
 
 MOTOR.ajuste({ id, orden: 100, texto, tipo: 'si', original: true })                       opción en Ajustes; se lee como AJ.id
@@ -70,11 +72,23 @@ Mover a alguien: cambiar j.P.x y j.P.z, y solo si es JUG[0]. A los demás los mu
 Velocidades, en m/s: VEL.caminar, VEL.correr, VEL.agachado, VEL.rodar; VEL.salto es el alto del salto en metros. Se pueden cambiar.
 Para manejar de otra forma: MOTOR.mando((i, o, dt) => { if (i === 0) o.f = 1; }). o.f adelante/atrás (-1 a 1), o.s costado, o.run corre.
 Saltar: JUG[0].P.jq = true.
+Moverlo de una forma totalmente distinta (volar, manejar): JUG[0].paso = (j, dt) => { ... } reemplaza la caminata mientras esté puesta; undefined la devuelve. Ahí hay que mover P.x, P.y, P.z, poner P.vx, P.vy, P.vz, llamar a envolver() y acercar la cámara con CAM.c. mandos(0, dt) da lo que está apretando.
+
+La pose: MOTOR.cuando('pose', (j, T) => { if (sentados.has(j)) MOTOR.posar(T, POSE, k); }) corre en cada cuadro y con cada personaje, sobre la animación que ya tenía. k va de 0 (nada) a 1 (del todo): subirlo de a poco con dt para que entre suave. POSE son los huesos que se quieran, en grados [x, y, z], medidos en los ejes del cuerpo (no del hueso anterior):
+    { cadera, pecho, cabeza, brazoI, antebrazoI, brazoD, antebrazoD, piernaI, pantorrillaI, piernaD, pantorrillaD, pieI, pieD, baja: metros }
+  x negativo lleva la punta de abajo hacia adelante (brazo levantado al frente: [-90, 0, 0]). z positivo la lleva hacia la izquierda del personaje (brazo izquierdo abierto: [0, 0, 60]; derecho: [0, 0, -60]). Sentado en el piso: piernas y brazos adelante y baja: 0.62.
+  Las poses no viajan solas en línea: mandar un mensaje cuando empieza y otro cuando termina.
+
+Personajes que no son jugadores: const p = MOTOR.personaje({ skin: SKINS[1].u, x, z, nombre: 'Mercader' }). skin es una imagen de skin de Minecraft (data:image/png...). p.ir = { x, z, vel: 1.4 } lo hace caminar, p.alLlegar = () => ..., p.mirar = { x, z }, p.quitar(). Es un jugador más para todo lo de arriba (p.P, p.AC, 'pose'), pero no está en JUG sino en PNJ. En línea los crea cada aparato, y quien creó la partida manda a dónde van.
+
+La cámara: MOTOR.vista(c => { ... }) corre en cada cuadro antes de dibujar. Se suma a lo que ya trae: c.yaw, c.pitch, c.alabeo (inclinarse, + a la derecha), c.fov (grados), c.lejos (metros detrás), c.mover = [x, y, z] (metros), c.fondo (hasta dónde se dibuja, 1500 m). c.j es el jugador de esa vista: preguntar if (c.j !== JUG[0]) return.
 
 == EL MUNDO ==
 
 Unidades en metros. La carretera corre a lo largo de z, sin fin, y va de x = -7 a x = 7. Más allá hay pasto. Todo es plano, a altura 0.
 HOUR es la hora (0 a 24) y setHour(h) la cambia. NIGHT va de 0 (día) a 1 (noche).
+
+MOTOR.aplastar(x, z, radio, fuerza) aplasta el pasto en un círculo por unos segundos. x, z como JUG[0].P.x; fuerza de 0 a 1.
 
 Objetos 3D, hechos de cajas de colores. La luz del momento y la sombra en el piso se ponen solas:
 
@@ -89,12 +103,35 @@ Objetos 3D, hechos de cajas de colores. La luz del momento y la sombra en el pis
     const c = MOTOR.cosa({ malla, x: 3, z: -5, giro: 0, escala: 1, solido: true });
 
 - La malla se arma una sola vez, y se usa en todas las cosas iguales.
-- Después se cambian c.x, c.y, c.z, c.giro (radianes), c.escala, c.visible. c.quitar() la borra.
+- Un color con un cuarto valor en 1, [255, 200, 80, 1], brilla solo.
+- Otras formas: MOTOR.modelo({ puntos: [x, y, z, ...], uv: [u, v, ...], imagen: 'data:image/png;base64,...' }) da una malla con triángulos de a 3 puntos (en sentido antihorario mirados de afuera). Sin imagen, color: [r, g, b].
+- Después se cambian c.x, c.y, c.z, c.giro (radianes), c.cabeceo y c.vuelco (inclinarla), c.escala, c.visible. c.quitar() la borra.
 - solido: true hace que no se pueda atravesar. x, z son el lugar de verdad.
 - El estilo del juego es de píxeles y bloques: pocas cajas, colores algo apagados.
 - Hasta unas 100 cosas a la vista: hay teléfonos flojos.
 
+Luces: const f = MOTOR.foco({ x, y, z, color: [1, 0.6, 0.3], alcance: 9, fuerza: 1 }); se cambian f.fuerza, f.x..., f.quitar(). Se ven las 4 más cercanas. Se notan de noche.
+Partículas: MOTOR.chispas({ x, y, z, cuantas: 12, color: [255, 190, 90], color2: [200, 40, 20], vel: 3, dir: [0, 1, 0], abre: 0.6, vida: 0.8, tam: 0.07, peso: 9, roce: 1, disperso: 0.2, brilla: true }). abre: 0 derecho, 1 para todos lados. peso negativo sube (humo, fuego). brilla: false para polvo o tierra.
+Sonidos: const s = MOTOR.sonido('data:audio/mpeg;base64,...', { volumen: 1, repetir: false, velocidad: 1 }); con x, z y alcance: 30 suena desde ese lugar. s.volumen, s.parar(), s.alTerminar = () => .... MOTOR.audio() es el AudioContext, para sintetizar.
+HTML adentro del mundo: const p = MOTOR.pantalla({ html: '...', x, y: 2, z, giro, ancho: 6, alto: 3.4, px: 960 }), con y en el centro; p.el es el elemento (ahí puede ir un video o un iframe), p.quitar(). Se ve de un solo lado: el giro es hacia dónde mira, como el yaw de un jugador. Con "// @pantalla si", lo 3D que pasa adelante lo tapa bien. No recibe toques.
+
+Saber qué se mira: MOTOR.mirando(4) da la cosa que está en el centro de la vista a menos de 4 m del jugador, como { cosa, x, y, z, lejos }, o null. MOTOR.bajo(px, py, 20), la que está en ese punto de la ventana (para tocar o hacer clic; con el mouse atrapado usar mirando). MOTOR.enPantalla(x, y, z) da { x, y, lejos } en píxeles de la ventana, o null si queda atrás: sirve para poner un cartelito HTML encima de algo.
+
 Que el personaje lleve algo en las manos: MOTOR.objeto('caja', { malla, ancho: 0.4, lugar: [3, 6], manos: 0.5 }) y JUG[0].AC.lleva = 'caja' (null la suelta). Los demás lo ven solos. Ahí las cajas se arman con ancho total 1 y centradas en 0.
+
+== CAMBIAR EL MOTOR DESDE EL MOD ==
+
+Para lo que no tiene una función propia. Si el cambio falla, el motor sigue con lo de antes y la app Mods muestra el error.
+
+MOTOR.reemplazar('camara', antes => (...datos) => { ...; return antes(...datos); })
+  cambia cualquier función global del motor, en todos los lugares donde se usa. Útiles: mover(dt, i) (caminar), andar(dt, tx, tz, ex, ez), animar(dt), rodar(), camara() (cambiar de cámara), zoom(k), armarVista(t, vi, ox, oy), aviso(texto, ms), setHour(h), usarSkin(url, j).
+MOTOR.reemplazar('ruta', antes => v => { ... })
+  también cambia lo que se dibuja, por el nombre del pase: 'personajes', 'ruta', 'pasto', 'suelo', 'cielo', 'rayos', 'mezcla', 'cine', 'chispas'.
+MOTOR.pase('mio', 250, v => { ... })    dibujar algo propio con WebGL2 (gl). Entre 200 y 300 es la escena, con profundidad. v.VP es la matriz, v.eye el ojo, v.R, v.U, v.F los ejes. const S = prog(vs, fs) da S.p (programa) y S.u (uniforms); cargarLuz(S.u, v) carga cámara y luz. Las posiciones que se dibujan son x - WR.x, z - WR.z. Dejar BLEND apagado y depthMask(true) al terminar.
+MOTOR.shader('cielo', ({ vs, fs }) => ({ fs: fs.replace('...', '...') }))
+  cambia el texto de un shader. Nombres: cielo, mapa del cielo, suelo, carretera, pasto, personaje (también las cosas), sombra de nubes, rayos, mezcla, resplandor, desenfoque, cine. En gráficos livianos (casi todos los teléfonos) se usa el que se llama igual más " liviano", salvo mapa del cielo, sombra de nubes y desenfoque: hay que cambiar los dos. Para escribir el replace hace falta ver el shader: pedirle a la persona ese archivo.
+MOTOR.luz(u => { if (u.uMio) gl.uniform1f(u.uMio, valor); })    carga un uniform propio en los shaders que lo tengan.
+liviano() dice si está en gráficos livianos.
 
 == EN LÍNEA ==
 
@@ -113,7 +150,8 @@ Cuando alguien entra a una partida, recibe los mods de quien la creó, así que 
 
 - Nunca un bucle que espere (while hasta que pase algo): cuelga el juego. Contar tiempo con dt en 'cuadro'.
 - No crear mallas ni listas grandes en cada cuadro.
-- No tocar nombres del motor que no estén en esta guía.
+- Lo que está en esta guía no va a cambiar. Todo lo demás del motor también se puede leer y reemplazar, pero podría cambiar en otra versión: usarlo solo si no hay otra forma.
+- No inventar nombres: si algo no está en la guía y hace falta, pedirle a la persona el archivo del motor donde está (carpeta lands/ de su repo).
 - Si algo falla, la app Mods muestra el error y el renglón, con un botón para copiarlo.
 
 == EJEMPLO COMPLETO ==

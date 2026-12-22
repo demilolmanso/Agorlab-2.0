@@ -58,27 +58,57 @@ function camara() {
 MOTOR.tecla('KeyV', camara);
 MOTOR.ayuda(80, 'V cambia la cámara: atrás, de frente o primera persona');
 
+// Para que otra pieza mueva la cámara: MOTOR.vista(c => ...) en cada cuadro, antes de dibujar. Se puede cambiar:
+// c.yaw, c.pitch (radianes), c.alabeo (inclinarse, + a la derecha), c.fov (grados), c.lejos (metros detrás), c.mover ([x, y, z], metros),
+// c.cerca y c.fondo (desde dónde y hasta dónde se dibuja)
+// c.j es el jugador de esa vista
+MOTOR.vista = fn => MOTOR._sumar(MOTOR.vistas, { fn, orden: 50 });
 function armarVista(t, vi, ox, oy) {
-  const vY = CAM.fr ? P.yaw + Math.PI : P.yaw,
-    vP = CAM.fr ? -P.pitch : P.pitch,
+  const q = {
+    j: JUG[vi],
+    yaw: CAM.fr ? P.yaw + Math.PI : P.yaw,
+    pitch: CAM.fr ? -P.pitch : P.pitch,
+    alabeo: 0,
+    fov: (bw / bh < 0.75 ? 80 : bw / bh < 1.2 ? 72 : 65) + AJ.fov - 65,
+    lejos: CAM.c,
+    cerca: 0.1,
+    fondo: 1500,
+    mover: null,
+  };
+  const l = MOTOR.vistas;
+  for (let i = 0; i < l.length; i++) MOTOR._correr(l, i, [q]);
+  const vY = q.yaw,
+    vP = q.pitch,
     cp = Math.cos(vP),
     F = [Math.sin(vY) * cp, Math.sin(vP), -Math.cos(vY) * cp],
-    R = [Math.cos(vY), 0, Math.sin(vY)],
-    U = [R[1] * F[2] - R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1] - R[1] * F[0]];
-  let eye = [P.x, P.y + P.g + 1.65 + (AC.eb + (AC.ey - AC.eb) * 0.45) * clamp(1 - CAM.c, 0, 1), P.z];
-  if (CAM.c > 0.02) {
+    R0 = [Math.cos(vY), 0, Math.sin(vY)],
+    U0 = [-R0[2] * F[1], R0[2] * F[0] - R0[0] * F[2], R0[0] * F[1]];
+  let R = R0,
+    U = U0;
+  let eye = [P.x, P.y + P.g + 1.65 + (AC.eb + (AC.ey - AC.eb) * 0.45) * clamp(1 - q.lejos, 0, 1), P.z];
+  if (q.lejos > 0.02) {
     const lo = MUNDO.camaraMin(P.x, P.z),
-      cs = Math.min(1, CAM.c / 2) * 0.42,
+      cs = Math.min(1, q.lejos / 2) * 0.42,
       py = P.y + P.g + 1.52;
-    let cd = CAM.c;
+    let cd = q.lejos;
     if (F[1] > 0.01) cd = Math.min(cd, Math.max(1.05, (py - lo) / F[1]));
-    const w = Math.min(1, CAM.c);
+    const w = Math.min(1, q.lejos);
     eye = [P.x + (R[0] * cs - F[0] * cd) * 1, eye[1] * (1 - w) + (py - F[1] * cd) * w, P.z + (R[2] * cs - F[2] * cd) * 1];
   }
-  const ty = Math.tan((clamp((bw / bh < 0.75 ? 80 : bw / bh < 1.2 ? 72 : 65) + AJ.fov - 65, 40, 115) * Math.PI) / 360),
+  if (q.mover) {
+    eye = eye.map((v, i) => v + q.mover[i]);
+    eye[1] = Math.max(eye[1], MUNDO.camaraMin(eye[0], eye[2]));
+  }
+  if (q.alabeo) {
+    const c = Math.cos(q.alabeo),
+      s = Math.sin(q.alabeo);
+    R = R0.map((v, i) => v * c - U0[i] * s);
+    U = U0.map((v, i) => v * c + R0[i] * s);
+  }
+  const ty = Math.tan((clamp(q.fov, 40, 115) * Math.PI) / 360),
     asp = bw / bh,
-    n = 0.1,
-    f = 1500;
+    n = q.cerca,
+    f = q.fondo;
   const e = dot(R, eye),
     g = dot(U, eye),
     h = dot(F, eye),

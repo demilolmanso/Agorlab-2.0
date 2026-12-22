@@ -88,7 +88,7 @@ const vientos = u => {
 };
 MOTOR.pase('mapa del cielo', 120, ({ vi, eye }) => {
   if (!liviano() || vi) return;
-  P_MAPA ||= prog(VQ, FS_MAPA);
+  P_MAPA ||= prog(VQ, FS_MAPA, 'mapa del cielo');
   const nuevo = !CIE.m,
     ahora = performance.now();
   // tres mapas que se turnan: el que se dibuja, el actual y el anterior
@@ -113,7 +113,8 @@ MOTOR.pase('mapa del cielo', 120, ({ vi, eye }) => {
   gl.disable(gl.DEPTH_TEST);
   gl.bindVertexArray(VAO_PANTALLA);
   // el viento y la luz quedan fijos mientras se completa un mapa: si no, se verían las uniones
-  if (nuevo || !CIE.b) vientos(u);
+  if (nuevo || !CIE.b || CIE.prog !== P_MAPA.p) vientos(u);
+  CIE.prog = P_MAPA.p;
   const V = CIE.v;
   gl.uniform2f(u.uCO, V[0], V[1]);
   gl.uniform2f(u.uC2, V[2], V[3]);
@@ -146,8 +147,8 @@ MOTOR.pase('mapa del cielo', 120, ({ vi, eye }) => {
 });
 
 const PS = segunModo(
-  () => prog(VS_SKY, FS_SKY),
-  () => prog(VS_SKY, FS_CIELO_LIV),
+  () => prog(VS_SKY, FS_SKY, 'cielo'),
+  () => prog(VS_SKY, FS_CIELO_LIV, 'cielo liviano'),
 );
 MOTOR.pase('cielo', 300, ({ t, eye, R, U, F, ty, asp }) => {
   const { p, u } = PS();

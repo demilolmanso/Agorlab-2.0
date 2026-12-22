@@ -2,7 +2,7 @@
 // En la compu es un aparato 3D en tus manos: abrirlo pasa a primera persona y las apps se proyectan sobre su pantalla.
 // En el celular de verdad ocupa casi toda la pantalla. Los demás te ven sosteniéndolo.
 // Si se saca, vuelven la barra de arriba y los paneles sueltos.
-MOTOR.pieza('telefono', ['interfaz', 'hora', 'piel', 'camara', 'sostener']);
+MOTOR.pieza('telefono', ['interfaz', 'hora', 'piel', 'camara', 'sostener', 'pantallas']);
 
 MOTOR.estilo(`#tel{--fondo:#101b2c;--borde:#26395a;--hondo:#0b1422;--luz:#ffc56b;--fila:58px;position:fixed;z-index:4;left:0;top:0;width:773px;height:400px;transform-origin:0 0;visibility:hidden;color:#eef2f6;font-weight:500}
 #tp{position:absolute;inset:0;display:flex;overflow:hidden;background:var(--fondo)}
@@ -401,9 +401,7 @@ MOTOR.pase('', 205, v => {
 
 // pega el HTML sobre la pantalla del aparato
 function proyectar(v, C, X, Y, Z, A) {
-  const W = tel.offsetWidth,
-    H = tel.offsetHeight,
-    m = v.VP,
+  const m = v.VP,
     q = [];
   for (const [x, y] of [
     [-1, 1],
@@ -419,34 +417,7 @@ function proyectar(v, C, X, Y, Z, A) {
       (1 - (v.oy + (((m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w) * 0.5 + 0.5) * bh) / cv.height) * innerHeight,
     ]);
   }
-  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q,
-    sx = x0 - x1 + x2 - x3,
-    sy = y0 - y1 + y2 - y3,
-    dx1 = x1 - x2,
-    dx2 = x3 - x2,
-    dy1 = y1 - y2,
-    dy2 = y3 - y2,
-    den = dx1 * dy2 - dx2 * dy1,
-    g = (sx * dy2 - dx2 * sy) / den,
-    h = (dx1 * sy - sx * dy1) / den;
-  tel.style.transform = `matrix3d(${[
-    (x1 - x0 + g * x1) / W,
-    (y1 - y0 + g * y1) / W,
-    0,
-    g / W,
-    (x3 - x0 + h * x3) / H,
-    (y3 - y0 + h * y3) / H,
-    0,
-    h / H,
-    0,
-    0,
-    1,
-    0,
-    x0,
-    y0,
-    0,
-    1,
-  ].map(n => n.toFixed(8))})`;
+  pegarHTML(tel, q);
   tel.style.visibility = 'visible';
   TEL.hay = true;
 }

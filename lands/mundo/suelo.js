@@ -11,6 +11,8 @@ GLSL.bordePastoLiv = `float grassSh(highp vec3 w){highp float a=abs(w.x);if(a+ab
  for(int i=0;i<3;i++){float y=.1+float(i)*.2;highp float ax=abs(w.x+uSunK.x*y)+n;s+=smoothstep(-.02,.10,(.10*smoothstep(7.15,7.9,ax)+.44*smoothstep(7.1,9.4,ax))*k-y)*.2;}
  return exp(-s*min(length(vec3(uSunK.x,1.,uSunK.z)),5.)*3.2);}
 `;
+// visto desde lo alto, todo se pierde en la bruma antes de donde se termina el suelo (1200 m). Desde el piso no cambia nada
+GLSL.lejos = `if(uEye.y>8.)c=mix(c,hz(vW-uEye),smoothstep(480.,1130.,length(vW.xz-uEye.xz))*smoothstep(8.,60.,uEye.y));`;
 const GROUND_VS = `#version 300 es
 precision highp float;layout(location=0) in vec2 aP;uniform mat4 uVP;uniform vec2 uC;out vec3 vW;
 void main(){vW=vec3(aP.x*1200.+uC.x,-.02,aP.y*1200.+uC.y);gl_Position=uVP*vec4(vW,1.);}`;
@@ -27,7 +29,7 @@ ${GLSL.ruido}${GLSL.bordePasto}void main(){
  vec3 base=gc*(.92+grain*.16+g*g*.06);
  {float ax=abs(vW.x),n=vn(bp*.75);float dt=1.-smoothstep(7.5,8.5,ax+(n-.5)*1.1);base=mix(base,vec3(.42,.36,.27)*(.80+.35*vn(bp*2.)),dt);if(ax<7.)base=vec3(.29);}
  base*=chAo(vW);vec3 c=base*(uAmb+uSunC*chSh(vW)*mix(.55,1.,smoothstep(0.,.5,uSun.y))*mix(.3,1.,cloudSun(vW))*(abs(vW.x)<9.5&&dist<60.?mix(1.,grassSh(vW),smoothstep(60.,30.,dist)):mix(.45,.80,smoothstep(12.,34.,dist))))*mix(.9,.95,smoothstep(8.,40.,dist));
- float f=clamp((dist-24.)/(220.-24.),0.,1.);c=mix(c,hz(vW-uEye)*mix(1.,.86,f),f*.74);
+ /*FOCO c;base;vW*/float f=clamp((dist-24.)/(220.-24.),0.,1.);c=mix(c,hz(vW-uEye)*mix(1.,.86,f),f*.74);${GLSL.lejos}
  o=vec4(floor(clamp(c,0.,1.)*uLv+.5)/uLv,1.);}`;
 // liviano: dos franjas, una a cada lado de la ruta, así no hay que descartar píxeles abajo del asfalto
 const GROUND_VS_LIV = `#version 300 es
@@ -43,10 +45,10 @@ ${GLSL.aire}${GLSL.sombrasLiv}${GLSL.nubes}${GLSL.ruido}${GLSL.bordePastoLiv}voi
  if(ax<9.5){float n=vn(bp*.75);c=mix(c,vec3(.42,.36,.27)*(.80+.35*n),1.-smoothstep(7.5,8.5,ax+(n-.5)*1.1));if(dist<60.)sh=mix(1.,grassSh(vW),smoothstep(60.,30.,dist));}
  mediump float ch=1.;if(dist<30.){c*=chAo(vW);ch=chSh(vW);}
  c*=(uAmb+uSunC*(ch*mix(.55,1.,smoothstep(0.,.5,uSun.y))*mix(.3,1.,cloudSun(vW))*sh))*mix(.9,.95,smoothstep(8.,40.,dist));
- mediump float f=clamp((dist-24.)/196.,0.,1.);o=vec4(mix(c,hz(vW-uEye)*mix(1.,.86,f),f*.74),1.);}`;
+ /*FOCO c;gc;vW*/mediump float f=clamp((dist-24.)/196.,0.,1.);c=mix(c,hz(vW-uEye)*mix(1.,.86,f),f*.74);${GLSL.lejos}o=vec4(c,1.);}`;
 const PF = segunModo(
-    () => prog(GROUND_VS, GROUND_FS),
-    () => prog(GROUND_VS_LIV, GROUND_FS_LIV),
+    () => prog(GROUND_VS, GROUND_FS, 'suelo'),
+    () => prog(GROUND_VS_LIV, GROUND_FS_LIV, 'suelo liviano'),
   ),
   GVAO = vao([-1, -1, 1, -1, -1, 1, 1, 1], 2),
   GVAO_LIV = vao([-1, -1, -0.1, -1, -1, 1, -0.1, -1, -0.1, 1, -1, 1, 0.1, -1, 1, -1, 0.1, 1, 1, -1, 1, 1, 0.1, 1], 2);

@@ -115,7 +115,7 @@ function mallaCajas(cajas, pantalla, colores, dibujo) {
     gl.vertexAttribPointer(i, n, gl.FLOAT, false, 44, o);
   });
   const px = new Uint8Array(32 * 32 * 4);
-  colores.forEach((c, i) => px.set([...c, 255], i * 4));
+  colores.forEach(([r, g, b, brilla], i) => px.set([r, g, b, brilla ? 128 : 255], i * 4));
   // lo que brilla solo (la pantalla) va con media transparencia
   if (dibujo) for (let y = 0; y < 16; y++) for (let x = 0; x < 32; x++) px.set([...dibujo(x, y), 128], ((y + 8) * 32 + x) * 4);
   const tx = gl.createTexture();

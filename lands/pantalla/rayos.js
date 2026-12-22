@@ -15,7 +15,7 @@ precision highp float;in vec2 vU;uniform sampler2D uD,uCS;uniform vec4 uCM;unifo
 float bay(ivec2 c){int x=c.x&3,y=c.y&3,q=x^y;return (float(((q&1)<<3)|((y&1)<<2)|(q&2)|((y&2)>>1))+.5)/16.;}
 void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*uTan.y;float rl=length(r);vec3 d=r/rl;
  float z=texelFetch(uD,min(ivec2(gl_FragCoord.xy)*2,textureSize(uD,0)-1),0).r,L=z>=1.?1e5:uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x))*rl;
- if(d.y>.001)L=min(L,(${CLH}.-uEye.y)/d.y);L=min(L,2600.);
+ if(d.y>.001)L=min(L,(${CLH}.-uEye.y)/d.y);L=min(L,2600.);if(uEye.y>8.&&d.y<-.001)L=min(L,uEye.y/-d.y);
  float mu=dot(d,uSun),g=.62,ph=(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5);
  vec3 lit=mix(uVB,uVF,clamp(ph*.45,0.,1.)),shd=uVS*(1.-(uRy-1.)*.28);
  float low=1.-smoothstep(.12,.55,uSun.y),fw=pow(max(mu,0.),3.),fl=.05+.07*low+fw*(.10+.06*low),T=1.,j=bay(ivec2(gl_FragCoord.xy)),prev=0.;vec3 S=vec3(0.);
@@ -38,7 +38,7 @@ const VOL_FS_LIV = `#version 300 es
 precision highp float;in vec2 vU;uniform sampler2D uD,uCS;uniform vec4 uCM;uniform vec3 uR,uU,uF,uEye,uSun,uSunK;uniform vec3 uVB,uVF,uVS;uniform float uVD,uDn;uniform vec2 uTan,uNF;out vec4 o;
 void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*uTan.y;float rl=length(r);vec3 d=r/rl;
  float z=texelFetch(uD,min(ivec2(gl_FragCoord.xy)*4+2,textureSize(uD,0)-1),0).r,L=z>=1.?1e5:uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x))*rl;
- if(d.y>.001)L=min(L,(${CLH}.-uEye.y)/d.y);L=min(L,2600.);
+ if(d.y>.001)L=min(L,(${CLH}.-uEye.y)/d.y);L=min(L,2600.);if(uEye.y>8.&&d.y<-.001)L=min(L,uEye.y/-d.y);
  float mu=dot(d,uSun),ph=.6156/pow(1.3844-1.24*mu,1.5),low=1.-smoothstep(.12,.55,uSun.y),fw=pow(max(mu,0.),3.),fl=.05+.07*low+fw*(.10+.06*low),T=1.,prev=0.;
  vec3 lit=mix(uVB,uVF,clamp(ph*.45,0.,1.))*(.84+.16*min(ph,1.6)),S=vec3(0.);
  for(int i=0;i<12;i++){float a=(float(i)+1.)/12.,t1=L*a*sqrt(a),dt=t1-prev,t=prev+dt*.5;prev=t1;vec3 w=uEye+d*t;
@@ -69,12 +69,12 @@ const cargarAire = (u, { eye, R, U, F, ty, asp, n, f }) => {
   gl.uniform3f(u.uSD, dot(LD, R) / Math.max(z, 0.01) / (ty * asp), dot(LD, U) / Math.max(z, 0.01) / ty, z > 0.1 ? a : 0);
 };
 const PV = segunModo(
-    () => prog(VQ, VOL_FS),
-    () => prog(VQ, VOL_FS_LIV),
+    () => prog(VQ, VOL_FS, 'rayos'),
+    () => prog(VQ, VOL_FS_LIV, 'rayos liviano'),
   ),
   PM = segunModo(
-    () => prog(VQ, MIX_FS),
-    () => prog(VQ, MIX_FS_LIV),
+    () => prog(VQ, MIX_FS, 'mezcla'),
+    () => prog(VQ, MIX_FS_LIV, 'mezcla liviano'),
   );
 let VO = null,
   FI = null;
@@ -123,6 +123,7 @@ MOTOR.pase('mezcla', 410, v => {
   gl.viewport(0, 0, bw, bh);
   const { p, u } = PM();
   gl.useProgram(p);
+  luz(u);
   if (liviano()) cargarAire(u, v);
   gl.uniform1i(u.uC, v.imagen);
   gl.uniform1i(u.uD, 6);

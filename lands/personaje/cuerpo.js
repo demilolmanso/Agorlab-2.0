@@ -187,8 +187,9 @@ precision highp float;uniform mat4 uLD;${SKV}
 void main(){gl_Position=uLD*vec4(sk(vec4(aP,1.)),1.);}`,
   `#version 300 es
 precision highp float;void main(){}`,
+  'sombra de personajes',
 );
-const mkPJP = sombras =>
+const mkPJP = (sombras, nombre) =>
   prog(
     `#version 300 es
 precision highp float;uniform mat4 uVP;uniform vec3 uOf;${SKV}out vec3 vW,vN;out vec2 vT;
@@ -199,11 +200,12 @@ ${sombras}uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;
 void main(){vec4 k=texture(uSk,vT);if(k.a<.1)discard;vec3 n=normalize(vN);if(!gl_FrontFacing)n=dot(n,vW-uEye)>0.?-n:n;
  float cl=mix(.3,1.,texture(uCS,(vW.xz-uSunK.xz*vW.y-uCM.xy)*uCM.z+.5).r),d=dot(n,uSun),s=smoothstep(-.05,.65,d)*chSh(vW+n*.035);
  vec3 a=uAmb*(.90+.24*n.y)*mix(.78,1.,smoothstep(0.,.9,vW.y-uPp.y)),v=normalize(uEye-vW);float rim=pow(1.-max(dot(n,v),0.),3.)*max(dot(-v,uSun),0.);
- o=vec4(k.rgb*mix(a+uSunC*cl*(s*1.05+rim*.5),vec3(1.),uEm*step(k.a,.9)),1.);}`,
+ o=vec4(k.rgb*mix(a+uSunC*cl*(s*1.05+rim*.5),vec3(1.),uEm*step(k.a,.9)),1.);/*FOCO-N*/}`,
+    nombre,
   );
 const PJP = segunModo(
-  () => mkPJP(GLSL.sombras),
-  () => mkPJP(GLSL.sombrasLiv),
+  () => mkPJP(GLSL.sombras, 'personaje'),
+  () => mkPJP(GLSL.sombrasLiv, 'personaje liviano'),
 );
 
 // ---------- sombra: un mapa con 4 casilleros, para los 4 personajes más cercanos. Unidad 0 ----------
@@ -241,20 +243,22 @@ function sombras() {
   gl.enable(gl.DEPTH_TEST);
   gl.clear(gl.DEPTH_BUFFER_BIT);
   const cerca = j => (j === JUG[0] ? -1 : Math.hypot(j.P.x - JUG[0].P.x + dx_(j), j.P.z - JUG[0].P.z + dz_(j)));
+  const todos = TODOS();
   SOM =
-    JUG.length > 4
-      ? JUG.slice()
+    todos.length > 4
+      ? todos
+          .slice()
           .sort((a, b) => cerca(a) - cerca(b))
           .slice(0, 4)
-      : JUG;
-  for (const j of JUG)
+      : todos;
+  for (const j of todos)
     if (!SOM.includes(j)) {
       con(j);
-      huesos();
+      huesos(j);
     }
   SOM.forEach((j, i) => {
     con(j);
-    huesos();
+    huesos(j);
     gl.viewport(i * 256, 0, 256, 256);
     gl.useProgram(PJS.p);
     gl.uniformMatrix4fv(PJS.u.uLD, false, LDM);
@@ -269,6 +273,7 @@ MOTOR.cuando('saleJugador', () => (SOM = []));
 
 // ---------- huesos: de la pose (AC.pose) a la posición de cada pieza en el mundo (BN) ----------
 const TP = new Float32Array(47);
+TP.pies = new Float32Array(8);
 // otras piezas pueden acomodar los brazos (agarrar) y dibujar cosas junto con cada personaje (extraPJ)
 let agarrar = null;
 const extraPJ = [];
@@ -285,8 +290,9 @@ const ponerHueso = (B, q, Q, J, jx, jy, e = 1) => {
     B[o + 3] = J[i] - X[i] * jx * PXL - Y[i] * jy * PXL;
   }
 };
-function huesos() {
+function huesos(j) {
   TP.set(AC.pose);
+  TP.pies.set(AC.ft);
   const T = TP;
   if (AC.qb > 0.005) {
     const m = ANM[AC.cro ? 'crouch' : 'idle'],
@@ -314,6 +320,8 @@ function huesos() {
       for (let i = 0; i < 4; i++) T[k + i] = z[i] * L;
     }
   }
+  // acá cualquiera puede cambiar la pose de este cuadro: MOTOR.cuando('pose', (jugador, T) => MOTOR.posar(T, {...}))
+  if (MOTOR.eventos.pose) MOTOR.avisar('pose', j, T);
   const B = [0, Math.sin((Math.PI - AC.by) / 2), 0, Math.cos((Math.PI - AC.by) / 2)],
     Q = [],
     J = [],
@@ -352,7 +360,7 @@ function huesos() {
   J[10] = add(J[9], Q[9], 0, -6);
   for (let q = 0; q < 2; q++) {
     const k = q * 4,
-      f = AC.ft;
+      f = T.pies;
     Q[11 + q] = qmul(B, [f[k], f[k + 1], f[k + 2], f[k + 3]]);
     J[11 + q] = add(J[8 + q * 2], Q[8 + q * 2], 0, -4.5);
   }
@@ -380,6 +388,37 @@ function huesos() {
 }
 
 // ---------- dibujo ----------
+const HUESOS = {
+  cadera: 0,
+  pecho: 1,
+  cabeza: 2,
+  brazoI: 3,
+  antebrazoI: 4,
+  brazoD: 5,
+  antebrazoD: 6,
+  piernaI: 7,
+  pantorrillaI: 8,
+  piernaD: 9,
+  pantorrillaD: 10,
+};
+// posar(T, { brazoD: [x, y, z], ... , baja: metros }, k): cada hueso en grados, en los ejes del cuerpo (no del hueso anterior).
+// x+: la punta de abajo va hacia atrás. z+: hacia la izquierda del personaje. k: de 0 (nada) a 1 (del todo)
+MOTOR.posar = (T, pose, k = 1) => {
+  const poner = (A, i, g) => {
+    const [x, y, z] = g.map(v => (v * Math.PI) / 360),
+      q = qmul(qmul([0, Math.sin(y), 0, Math.cos(y)], [0, 0, Math.sin(z), Math.cos(z)]), [Math.sin(x), 0, 0, Math.cos(x)]),
+      s = A[i] * q[0] + A[i + 1] * q[1] + A[i + 2] * q[2] + A[i + 3] * q[3] < 0 ? -1 : 1;
+    let l = 0;
+    for (let n = 0; n < 4; n++) l += (A[i + n] = A[i + n] * (1 - k) + q[n] * s * k) ** 2;
+    l = 1 / Math.sqrt(l || 1);
+    for (let n = 0; n < 4; n++) A[i + n] *= l;
+  };
+  for (const h in pose)
+    if (h in HUESOS) poner(T, HUESOS[h] * 4, pose[h]);
+    else if (h === 'pieI') poner(T.pies, 0, pose[h]);
+    else if (h === 'pieD') poner(T.pies, 4, pose[h]);
+    else if (h === 'baja') T[45] -= pose[h] * k;
+};
 function verPJ(v, j) {
   const q = j.P;
   if (!q.sk || (j.P === P && CAM.c < 0.75)) return;
@@ -398,6 +437,6 @@ function verPJ(v, j) {
   gl.drawArrays(gl.TRIANGLES, 0, q.pj.n);
   for (const f of extraPJ) f(j, u, false);
 }
-MOTOR.pase('', 200, v => {
-  for (const j of JUG) verPJ(v, j);
+MOTOR.pase('personajes', 200, v => {
+  for (const j of TODOS()) verPJ(v, j);
 });

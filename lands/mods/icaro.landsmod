@@ -1,0 +1,542 @@
+// @mod icaro
+// @nombre Ícaro
+// @version 1
+// @autor Demián
+// @descripcion Volar. Doble Espacio (o doble toque) para despegar y para soltarte. Vas hacia donde mirás.
+
+MOTOR.pieza('icaro', ['jugadores', 'interfaz', 'andar', 'animar', 'camara']);
+
+const LENTO = 13, // m/s
+  RAPIDO = 75,
+  TECHO = 560, // las nubes están a 800
+  APENAS = 0.75; // a qué altura roza el piso cuando va rápido
+
+MOTOR.ajuste({
+  id: 'icaroCam',
+  orden: 101,
+  texto: 'Ícaro: cuánto se mueve la cámara',
+  tipo: 'rango',
+  min: 0,
+  max: 1.5,
+  paso: 0.1,
+  original: 1,
+  mostrar: v => Math.round(v * 100) + '%',
+});
+MOTOR.ajuste({
+  id: 'icaroVol',
+  orden: 102,
+  texto: 'Ícaro: volumen del viento',
+  tipo: 'rango',
+  min: 0,
+  max: 1,
+  paso: 0.05,
+  original: 0.5,
+  mostrar: v => Math.round(v * 100) + '%',
+});
+
+const suave = (dt, k) => 1 - Math.exp(-dt * k);
+// lo que cada uno lleva mientras vuela
+const nuevo = () => ({ t: Math.random() * 9, cae: false, turbo: 0, frente: 0, lado: 0, giro: 0, yaw0: null, sube: 0 });
+let yo = null; // null: en el piso
+const casa = JUG[0];
+
+// ---------- el cuerpo ----------
+// giros en los ejes del cuerpo. x: a la izquierda, y: arriba, z: adelante. gx(+) echa la punta de abajo hacia atrás
+const gx = a => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)],
+  gz = a => [0, 0, Math.sin(a / 2), Math.cos(a / 2)];
+function pose(E, dt) {
+  const v = [P.vx, P.vy, P.vz],
+    h = Math.hypot(v[0], v[2]),
+    sp = Math.hypot(h, v[1]),
+    fx = Math.sin(AC.by),
+    fz = -Math.cos(AC.by),
+    ad = v[0] * fx + v[2] * fz,
+    co = -v[0] * fz + v[2] * fx,
+    rap = clamp((sp - LENTO) / (RAPIDO - LENTO), 0, 1),
+    s = Math.sin(E.t * 1.7),
+    s2 = Math.sin(E.t * 1.1 + 1);
+  // cuánto se echa hacia adelante: flotando casi nada, a fondo casi acostado. Subiendo o bajando a pique se endereza
+  const plano = sp > 0.5 ? clamp(h / sp, 0, 1) : 1,
+    quiere = ad >= 0 ? Math.min(1.08, (Math.min(ad / LENTO, 1) * 0.42 + rap * 0.66) * plano) : Math.max(-0.3, ad / 30);
+  E.frente += (quiere - E.frente) * suave(dt, 4);
+  E.lado += (clamp(co / LENTO, -1, 1) * 0.3 + E.giro * 0.32 * (0.4 + rap) - E.lado) * suave(dt, 4);
+  const incl = qmul(gz(E.lado), gx(E.frente)),
+    f = rap,
+    cae = E.cae ? 1 : 0,
+    fl = 1 - f;
+  // pose de flotar, que se va estirando con la velocidad. Al caer, los brazos se van para arriba
+  const L = [
+    gx(-0.05 * fl), // cadera
+    gx(-0.06 * fl + 0.03 * s * fl), // pecho
+    [0, 0, 0, 1], // cabeza
+    qmul(gz(0.42 * fl + 0.2 + 0.07 * s + cae * 1.5), gx(0.22 + 0.5 * f)), // brazo izquierdo
+    qmul(gz(0.2 * fl + 0.12 + 0.05 * s + cae * 1.7), gx(-0.28 * fl + 0.42 * f)),
+    qmul(gz(-(0.42 * fl + 0.2 - 0.07 * s2) - cae * 1.4), gx(0.2 + 0.5 * f)), // brazo derecho
+    qmul(gz(-(0.2 * fl + 0.12 - 0.05 * s2) - cae * 1.6), gx(-0.3 * fl + 0.42 * f)),
+    qmul(gz(0.06), gx(-0.42 * fl + 0.05 * s2 + 0.02 * f)), // pierna izquierda, la rodilla más alta
+    qmul(gz(0.03), gx(0.5 * fl + 0.06 * s2 + 0.1 * f)),
+    qmul(gz(-0.06), gx(0.1 * fl - 0.05 * s + 0.08 * f)), // pierna derecha
+    qmul(gz(-0.04), gx(0.42 * fl - 0.05 * s + 0.2 * f)),
+  ];
+  const k = suave(dt, E.cae ? 7 : 6),
+    T = AC.pose,
+    mezcla = (A, i, q) => {
+      const g = A[i] * q[0] + A[i + 1] * q[1] + A[i + 2] * q[2] + A[i + 3] * q[3] < 0 ? -1 : 1;
+      let l = 0;
+      for (let n = 0; n < 4; n++) {
+        A[i + n] = A[i + n] * (1 - k) + q[n] * g * k;
+        l += A[i + n] ** 2;
+      }
+      l = 1 / Math.sqrt(l || 1);
+      for (let n = 0; n < 4; n++) A[i + n] *= l;
+    };
+  L.forEach((q, i) => mezcla(T, i * 4, qmul(incl, q)));
+  const pie = a => qmul(incl, gx(a)); // las puntas hacia abajo
+  mezcla(AC.ft, 0, pie(0.95));
+  mezcla(AC.ft, 4, pie(0.9));
+  const c = qrot(incl, 0, -0.55, 0); // se inclina desde el pecho, no desde los pies
+  [c[0], 1.23 + c[1] + (0.05 * s2 + 0.03) * fl, c[2]].forEach((q, i) => (T[44 + i] += (q - T[44 + i]) * k));
+  // la cabeza mira a donde va la cámara
+  AC.hy += (clamp(wrap(P.yaw - AC.by), -1.2, 1.2) * (1 - AC.lk) - AC.hy) * suave(dt, 12);
+  AC.hp += (clamp(P.pitch, -1, 1) * (1 - AC.lk) - 0.55 * AC.lk - AC.hp) * suave(dt, 12);
+  AC.cy += -AC.cy * suave(dt, 8);
+  AC.cp += -AC.cp * suave(dt, 8);
+  AC.hr += -AC.hr * suave(dt, 8);
+  AC.iw = AC.qb = 0;
+  AC.k = 'vuelo';
+  AC.emo = null;
+  AC.cro = AC.turn = AC.rev = false;
+  AC.ts = 0;
+  AC.eb += (AC.ey - AC.eb) * suave(dt, 5);
+  E.t += dt * (1 + f);
+}
+// gira el cuerpo hacia donde mira, y mide cuán rápido dobla
+function rumbo(E, dt) {
+  if (E.yaw0 === null) E.yaw0 = P.yaw;
+  const w = wrap(P.yaw - E.yaw0) / Math.max(dt, 1e-3);
+  E.yaw0 = P.yaw;
+  E.giro += (clamp(w, -3, 3) - E.giro) * suave(dt, 3.5);
+  AC.by = wrap(AC.by + wrap(P.yaw - AC.by) * suave(dt, 5));
+}
+
+// ---------- volar ----------
+function volar(j, dt) {
+  const E = yo,
+    o = mandos(0, dt),
+    l = Math.max(1, Math.hypot(o.f, o.s)),
+    f = o.f / l,
+    s = o.s / l,
+    cp = Math.cos(P.pitch),
+    sy = Math.sin(P.yaw),
+    cy = Math.cos(P.yaw),
+    fondo = o.run || o.vel >= VEL.correr;
+  P.jq = false;
+  P.g += -P.g * Math.min(1, dt * 14);
+  if (E.cae) {
+    // soltado: cae, y apenas se puede corregir
+    P.vx += (sy * f + cy * s) * 5 * dt - P.vx * 0.12 * dt;
+    P.vz += (-cy * f + sy * s) * 5 * dt - P.vz * 0.12 * dt;
+    P.vy = Math.max(P.vy - 17 * dt, -60);
+  } else {
+    const sube = (K.Space ? 1 : 0) - (K.KeyC ? 1 : 0),
+      d = [sy * cp * f + cy * s, Math.sin(P.pitch) * f, -cy * cp * f + sy * s],
+      va = Math.hypot(...d) > 0.05 || sube;
+    // a fondo no llega de golpe: el envión se va juntando
+    E.turbo += ((fondo && va ? 1 : 0) - E.turbo) * suave(dt, fondo ? 1.1 : 2.2);
+    const paso = o.vel && !fondo ? clamp(o.vel / (VEL.caminar + 2.1), 0, 1) : 1,
+      v = LENTO * paso + (RAPIDO - LENTO) * E.turbo,
+      k = suave(dt, va ? 2.1 : 1.35);
+    P.vx += (d[0] * v - P.vx) * k;
+    P.vz += (d[2] * v - P.vz) * k;
+    P.vy += (d[1] * v + sube * (6 + 26 * E.turbo) + E.sube - P.vy) * k;
+    E.sube *= 1 - suave(dt, 2.5);
+    if (P.y > TECHO - 60 && P.vy > 0) P.vy *= 1 - clamp((P.y - TECHO + 60) / 60, 0, 1) * suave(dt, 8);
+  }
+  P.x += P.vx * dt;
+  P.z += P.vz * dt;
+  P.y += P.vy * dt;
+  const h = Math.hypot(P.vx, P.vz);
+  if (!E.cae && h > LENTO * 0.9 && P.y < APENAS && P.vy > -h * 0.9) {
+    // rozando: se apoya en el aire y sigue
+    P.y += (APENAS - P.y) * suave(dt, 14);
+    P.vy = Math.max(P.vy, 0);
+  }
+  if (P.y <= 0.001) {
+    P.y = 0;
+    aterrizar(-P.vy);
+  }
+  envolver();
+  if (yo) {
+    rumbo(E, dt);
+    pose(E, dt);
+    P.y = Math.max(P.y, 0.002);
+  }
+  CAM.c += ((CAM.fp ? 0 : CAM.d) - CAM.c) * suave(dt, 9);
+}
+function despegar() {
+  if (AC.roll > 0) return;
+  const enAire = !!yo;
+  if (!yo) {
+    yo = nuevo();
+    AC.ff.set(AC.ft);
+    if (P.y < 0.3) {
+      viento(2.6, 1);
+      golpe = Math.max(golpe, 0.35);
+    }
+  }
+  yo.cae = false;
+  yo.sube = enAire ? 3 : 7;
+  P.y = Math.max(P.y, 0.05);
+  casa.paso = volar;
+  enviar(['icaro', 1]);
+  prenderViento();
+  contar();
+}
+function soltarse() {
+  if (yo) yo.cae = true;
+}
+function aterrizar(fuerza) {
+  const h = Math.hypot(P.vx, P.vz);
+  yo = null;
+  casa.paso = undefined;
+  P.y = P.vy = 0;
+  // el cuerpo vuelve a caminar desde esta pose
+  AC.rd = h > 1 ? Math.atan2(P.vx, -P.vz) : P.yaw;
+  AC.fin = true;
+  AC.hr = 0.22;
+  golpe = Math.max(golpe, clamp(fuerza / 22, 0.1, 1.3));
+  viento(1.4 + Math.min(3.4, fuerza * 0.16), 1);
+  if (h > 5 || fuerza > 14) {
+    if (h < 0.5) {
+      P.vx = Math.sin(P.yaw);
+      P.vz = -Math.cos(P.yaw);
+    }
+    rodar();
+  }
+  enviar(['icaro', 0]);
+}
+const alternar = () => {
+  con(JUG[0]);
+  !yo || yo.cae ? despegar() : soltarse();
+};
+
+// doble Espacio, doble toque o doble botón del joystick
+let antes = 0;
+function toque() {
+  const t = performance.now();
+  if (t - antes < 330) {
+    antes = 0;
+    alternar();
+  } else antes = t;
+}
+MOTOR.tecla('Space', toque);
+MOTOR.cuando('paso', () => casa.P.jq && !K.Space && toque(), 15);
+MOTOR.tecla('KeyX', alternar);
+
+let contado = false;
+function contar() {
+  if (contado) return;
+  contado = true;
+  aviso(
+    MOBILE
+      ? 'Vas hacia donde mirás. Palanca al borde: a fondo. Doble toque: soltarte'
+      : 'Vas hacia donde mirás. Shift a fondo, Espacio sube, C baja. Doble Espacio: soltarte',
+    7000,
+  );
+}
+
+// ---------- los demás ----------
+function volarOtro(j, dt) {
+  const E = (j.icaro ||= nuevo()),
+    N = j.N;
+  if (!N) return;
+  const v = N.v,
+    ed = Math.min(0.3, (performance.now() - N.t) / 1000),
+    e = [v[0] + v[3] * ed - P.x - WR.x, v[1] + v[4] * ed - P.y, v[2] + v[5] * ed - P.z - WR.z],
+    lejos = Math.hypot(...e) > 25,
+    k = lejos ? 1 : suave(dt, 9),
+    a = suave(dt, 10);
+  P.vx += (v[3] - P.vx) * a;
+  P.vy += (v[4] - P.vy) * a;
+  P.vz += (v[5] - P.vz) * a;
+  P.x += e[0] * k;
+  P.y = Math.max(0.002, P.y + e[1] * k);
+  P.z += e[2] * k;
+  P.yaw += wrap(v[6] - P.yaw) * suave(dt, 12);
+  P.pitch = clamp(P.pitch + (v[7] - P.pitch) * suave(dt, 12), -1.4, 1.4);
+  E.cae = v[4] < -16 && Math.hypot(v[3], v[5]) < -v[4] * 0.7;
+  P.jq = false;
+  envolver();
+  rumbo(E, dt);
+  pose(E, dt);
+}
+MOTOR.mensaje('icaro', (m, de) => {
+  const j = entra(de);
+  if (!j) return;
+  if (m[1] === 1 && j.paso !== volarOtro) {
+    j.pasoPiso = j.paso;
+    j.paso = volarOtro;
+  } else if (m[1] === 0 && j.paso === volarOtro) {
+    j.paso = j.pasoPiso;
+    j.icaro = null;
+    j.P.y = j.P.vy = 0;
+    j.AC.rd = j.P.yaw;
+    j.AC.fin = true;
+    j.AC.hr = 0.22;
+  }
+});
+MOTOR.cuando('conectado', () => yo && enviar(['icaro', 1]));
+MOTOR.cuando('bienvenida', (mandarle, id) => {
+  if (yo) mandarle(['icaro', 1]);
+  for (const j of JUG) if (j.red && j.id !== id && j.paso === volarOtro) mandarle(['@', j.id, ['icaro', 1]]);
+});
+
+// ---------- el pasto, con el viento de abajo ----------
+const viento = (radio, fuerza) => MOTOR.aplastar(casa.P.x, casa.P.z, radio, fuerza);
+MOTOR.cuando(
+  'paso',
+  () => {
+    for (const j of JUG) {
+      const q = j.P;
+      if (!(j === casa ? yo : j.paso === volarOtro) || q.y > 7) continue;
+      const sp = Math.hypot(q.vx, q.vz),
+        k = 1 - q.y / 7;
+      MOTOR.aplastar(
+        q.x + dx_(j),
+        q.z + dz_(j),
+        1.1 + q.y * 0.35 + (sp / RAPIDO) * 1.4,
+        k * (0.45 + 0.55 * Math.min(1, sp / 40)),
+      );
+    }
+  },
+  41,
+);
+
+// ---------- con un motor de antes ----------
+// lo que el motor nuevo ya trae y uno anterior no: se lo pone el mod, así anda igual en los dos
+const vista =
+  MOTOR.vista ||
+  (fn => {
+    const antes = armarVista;
+    armarVista = (t, vi, ox, oy) => {
+      const c = { j: JUG[vi], yaw: P.yaw, pitch: P.pitch, alabeo: 0, fov: AJ.fov, lejos: CAM.c, mover: null },
+        g = [P.yaw, P.pitch, AJ.fov, CAM.c];
+      fn(c);
+      [P.yaw, P.pitch, AJ.fov, CAM.c] = [c.yaw, c.pitch, c.fov, c.lejos];
+      const v = antes(t, vi, ox, oy);
+      [P.yaw, P.pitch, AJ.fov, CAM.c] = g;
+      if (c.mover) {
+        v.eye = v.eye.map((q, i) => q + c.mover[i]);
+        v.eye[1] = Math.max(v.eye[1], MUNDO.camaraMin(v.eye[0], v.eye[2]));
+      }
+      if (c.alabeo) {
+        const { R, U } = v,
+          k = Math.cos(c.alabeo),
+          s = Math.sin(c.alabeo);
+        v.R = R.map((q, i) => q * k - U[i] * s);
+        v.U = U.map((q, i) => q * k + R[i] * s);
+      }
+      const { R, U, F, eye, a, b, n, f } = v,
+        z = (f + n) / (n - f);
+      for (let i = 0; i < 3; i++) v.VP.set([R[i] * a, U[i] * b, -F[i] * z, F[i]], i * 4);
+      v.VP.set([-dot(R, eye) * a, -dot(U, eye) * b, dot(F, eye) * z + (2 * f * n) / (n - f), -dot(F, eye)], 12);
+      return v;
+    };
+  });
+MOTOR.aplastar ||= (x, z, radio, fuerza) => {
+  const { n, c } = TR,
+    r = radio / c,
+    l = Math.min(30, Math.ceil(r));
+  for (let dz = -l; dz <= l; dz++)
+    for (let dx = -l; dx <= l; dx++) {
+      const gx = Math.floor(x / c) + dx,
+        gz = Math.floor(z / c) + dz,
+        d = Math.hypot(gx + 0.5 - x / c, gz + 0.5 - z / c) / r;
+      if (d > 1) continue;
+      const k = (((gz % n) + n) % n) * n + (((gx % n) + n) % n);
+      TR.a[k] = Math.max(TR.a[k], Math.min(255, 255 * fuerza * (1 - d * d)));
+    }
+  TR.v = true;
+};
+// desde lo alto se vería dónde termina el suelo: una franja lo funde con la bruma
+if (!GLSL.lejos) {
+  const PB = prog(
+      `#version 300 es
+precision highp float;uniform mat4 uVP;uniform vec3 uEye;out vec3 vW;
+void main(){float a=float(gl_VertexID/2)*.1308997,r=(gl_VertexID&1)==0?380.:1750.;vW=vec3(uEye.x+cos(a)*r,0.,uEye.z+sin(a)*r);gl_Position=uVP*vec4(vW,1.);gl_Position.z-=.00015*gl_Position.w;}`,
+      `#version 300 es
+precision highp float;in vec3 vW;uniform vec3 uEye,uFogC;out vec4 o;
+${GLSL.aire}void main(){vec3 d=vW-uEye;o=vec4(hz(d),smoothstep(400.,1080.,length(d.xz))*smoothstep(8.,60.,uEye.y));}`,
+    ),
+    BV = gl.createVertexArray();
+  MOTOR.pase('', 240, v => {
+    if (v.eye[1] < 8) return;
+    gl.useProgram(PB.p);
+    cargarLuz(PB.u, v);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    gl.depthMask(false);
+    gl.bindVertexArray(BV);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 98);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  });
+}
+
+// ---------- la cámara ----------
+// lv: velocidad que la cámara ya alcanzó. Lo que le falta es cuánto se queda atrás
+const cam = { lv: [0, 0, 0], fov: 0, al: 0, lejos: 0, mov: [0, 0, 0], tx: 0, ty: 0, t: 0 };
+let golpe = 0;
+const ruido = (t, n) => Math.sin(t * 31.7 + n * 5) * 0.5 + Math.sin(t * 53.3 + n * 11) * 0.3 + Math.sin(t * 17.1 + n * 3) * 0.4;
+MOTOR.cuando('cuadro', dt => {
+  const q = casa.P,
+    v = yo ? [q.vx, q.vy, q.vz] : [0, 0, 0],
+    sp = Math.hypot(...v),
+    r = clamp((sp - 8) / (RAPIDO - 8), 0, 1),
+    A = AJ.icaroCam;
+  cam.t += dt;
+  golpe = Math.max(0, golpe - dt * 1.9);
+  const k = suave(dt, yo ? 2.4 : 5);
+  cam.lv = cam.lv.map((a, i) => a + (v[i] - a) * k);
+  const m = cam.lv.map((a, i) => (a - v[i]) * 0.075),
+    l = Math.hypot(...m),
+    tope = 2.6;
+  if (l > tope) for (let i = 0; i < 3; i++) m[i] *= tope / l;
+  cam.mov = cam.mov.map((a, i) => a + (m[i] - a) * suave(dt, 12));
+  cam.fov += (r ** 0.8 * 25 + (yo ? yo.turbo * (1 - r) * 9 : 0) - cam.fov) * suave(dt, 3.5);
+  cam.lejos += (r * 0.5 - cam.lejos) * suave(dt, 2.5);
+  // se inclina al doblar y al ir de costado
+  const co = v[0] * Math.cos(q.yaw) + v[2] * Math.sin(q.yaw);
+  cam.al += ((yo && !yo.cae ? clamp(yo.giro * (0.07 + r * 0.2) + (co / LENTO) * 0.05, -0.5, 0.5) : 0) - cam.al) * suave(dt, 4);
+  // tiembla: muy poco y recién a mucha velocidad, más si va rozando. Los golpes, fuerte y corto
+  const cerca = yo && q.y < 8 ? 1 - q.y / 8 : 0,
+    te = Math.max(0, r - 0.55) * 0.011 * (1 + cerca * 1.3) + golpe * golpe * 0.045;
+  cam.tx = ruido(cam.t, 1) * te * A;
+  cam.ty = ruido(cam.t, 2) * te * A;
+  sonar(sp, r, cerca);
+});
+vista(c => {
+  if (c.j !== casa) return;
+  const A = AJ.icaroCam,
+    dentro = clamp(c.lejos, 0, 1); // en primera persona casi no se atrasa
+  c.fov += cam.fov * A;
+  c.alabeo += cam.al * A;
+  c.yaw += cam.tx;
+  c.pitch = clamp(c.pitch + cam.ty, -1.5, 1.5);
+  c.lejos += cam.lejos * A * dentro;
+  if (Math.abs(cam.mov[0]) + Math.abs(cam.mov[1]) + Math.abs(cam.mov[2]) > 1e-4)
+    c.mover = cam.mov.map((v, i) => (c.mover ? c.mover[i] : 0) + v * A * (0.12 + 0.88 * dentro));
+});
+
+// ---------- rayitas de aire ----------
+const AIRE = prog(
+  `#version 300 es
+precision highp float;uniform mat4 uVP;uniform vec3 uE,uV;uniform float uK;out float vA;
+float h(float n){return fract(sin(n*91.345+7.1)*47453.5453);}
+void main(){float i=float(gl_InstanceID);vec3 B=vec3(32.,24.,32.),p=mod(vec3(h(i),h(i+.31),h(i+.67))*B-uE,B)-B*.5;
+ float d=length(p),s=float(gl_VertexID&1);vec3 w=uE+p-uV*s*(.018+.02*h(i+.9));
+ vA=uK*smoothstep(1.5,4.,d)*smoothstep(15.,8.,d)*(1.-s)*(.4+.6*h(i+.5));gl_Position=w.y<.05?vec4(2.,2.,2.,1.):uVP*vec4(w,1.);}`,
+  `#version 300 es
+precision highp float;in float vA;uniform vec3 uC;out vec4 o;void main(){o=vec4(uC,vA);}`,
+);
+const AV = gl.createVertexArray();
+MOTOR.pase('', 305, v => {
+  const q = JUG[0].P,
+    sp = Math.hypot(q.vx, q.vy, q.vz);
+  if (!yo || v.vi || sp < 26) return;
+  const { p, u } = AIRE;
+  gl.useProgram(p);
+  gl.uniformMatrix4fv(u.uVP, false, v.VP);
+  gl.uniform3fv(u.uE, v.eye);
+  gl.uniform3f(u.uV, q.vx, q.vy, q.vz);
+  gl.uniform1f(u.uK, clamp((sp - 26) / 40, 0, 1) * 0.8);
+  gl.uniform3f(u.uC, ...HOR.map(c => Math.min(1, c * 0.6 + 0.4 * (1 - NIGHT * 0.7))));
+  gl.enable(gl.BLEND);
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+  gl.depthMask(false);
+  gl.bindVertexArray(AV);
+  gl.drawArraysInstanced(gl.LINES, 0, 2, 130);
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+});
+
+// ---------- el sonido del viento ----------
+let S = null;
+function prenderViento() {
+  try {
+    if (!S) {
+      const C = new (window.AudioContext || window.webkitAudioContext)(),
+        n = C.sampleRate * 3,
+        b = C.createBuffer(1, n, C.sampleRate),
+        d = b.getChannelData(0);
+      let a = 0;
+      for (let i = 0; i < n; i++) {
+        a = a * 0.96 + (Math.random() * 2 - 1) * 0.04;
+        d[i] = a * 6;
+      }
+      // que no se note dónde empieza de nuevo
+      for (let i = 0; i < 4000; i++) d[i] = d[i] * (i / 4000) + d[n - 4000 + i] * (1 - i / 4000);
+      const s = C.createBufferSource(),
+        f = C.createBiquadFilter(),
+        g = C.createGain();
+      s.buffer = b;
+      s.loop = true;
+      s.loopEnd = (n - 4000) / C.sampleRate;
+      f.type = 'bandpass';
+      f.Q.value = 0.5;
+      g.gain.value = 0;
+      s.connect(f).connect(g).connect(C.destination);
+      s.start();
+      S = { C, f, g };
+    }
+    if (S.C.state === 'suspended') S.C.resume();
+  } catch (_) {
+    S = null;
+  }
+}
+function sonar(sp, r, cerca) {
+  if (!S || S.C.state !== 'running') return;
+  const t = S.C.currentTime,
+    raf = 0.85 + 0.15 * Math.sin(cam.t * 2.3) * Math.sin(cam.t * 1.1),
+    v = yo ? (0.05 + Math.min(1, sp / RAPIDO) ** 1.4 * 0.8 + cerca * r * 0.25) * raf : 0;
+  S.g.gain.setTargetAtTime(v * AJ.icaroVol, t, 0.12);
+  S.f.frequency.setTargetAtTime(180 + r * 900 + cerca * r * 500, t, 0.15);
+  if (!yo && S.g.gain.value < 0.001) S.C.suspend();
+}
+
+// ---------- botones ----------
+MOTOR.ayuda(41, 'Doble Espacio (o X): volar y soltarte', 'Doble toque: volar y soltarte');
+MOTOR.ayuda(42, 'Volando: Shift a fondo, Espacio sube, C baja', 'Volando: vas hacia donde mirás, palanca al borde a fondo');
+const bVolar = MOTOR.boton({ id: 'bIcaro', texto: 'Volar', orden: 76, tocar: alternar });
+let bAla = null;
+if (MOTOR.tiene('tactil')) {
+  MOTOR.estilo(
+    '#bt #bala{bottom:calc(32px + 144px*var(--tam,1) + env(safe-area-inset-bottom));right:calc(6px + env(safe-area-inset-right))}body.zurdo #bt #bala{right:auto;left:calc(6px + env(safe-area-inset-left))}body.ajustando #bala{visibility:hidden}',
+  );
+  bAla = botonAndando(
+    'bala',
+    [
+      '...........',
+      '.......####',
+      '....#######',
+      '..#######..',
+      '.######....',
+      '.#########.',
+      '.######....',
+      '.#######...',
+      '.####......',
+      '.##........',
+      '...........',
+    ],
+    'Volar',
+    alternar,
+  );
+}
+let como = null;
+MOTOR.cuando('cuadro', () => {
+  const v = !!yo && !yo.cae;
+  if (v === como) return;
+  como = v;
+  bVolar.textContent = v ? 'Soltarte' : 'Volar';
+  if (bAla) bAla.setAttribute('aria-pressed', String(v));
+});

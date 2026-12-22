@@ -20,7 +20,8 @@ function cartel(vi, VP, ox, oy) {
     w = bw * ex,
     h = bh * ey,
     v = L.style;
-  if (JUG.length < 2) {
+  const L_ = TODOS();
+  if (L_.length < 2) {
     if (L.firstChild) L.textContent = '';
     return;
   }
@@ -28,7 +29,7 @@ function cartel(vi, VP, ox, oy) {
   v.top = (cv.height - oy - bh) * ey + 'px';
   v.width = w + 'px';
   v.height = h + 'px';
-  while (L.children.length < JUG.length) {
+  while (L.children.length < L_.length) {
     const b = document.createElement('b');
     b.className = 'nt';
     b.hidden = true;
@@ -36,8 +37,8 @@ function cartel(vi, VP, ox, oy) {
   }
   for (let i = 0; i < L.children.length; i++) {
     const n = L.children[i],
-      o = JUG[i];
-    if (!o || i === vi || !o.P.sk) {
+      o = L_[i];
+    if (!o || i === vi || !o.P.sk || (o.pnj && !o.nom)) {
       n.hidden = true;
       continue;
     }
@@ -51,7 +52,7 @@ function cartel(vi, VP, ox, oy) {
       n.hidden = true;
       continue;
     }
-    const t = DIV ? NOM[i] || 'Jugador ' + (i + 1) : quien(o);
+    const t = DIV && !o.pnj ? NOM[i] || 'Jugador ' + (i + 1) : quien(o);
     if (n.textContent !== t) n.textContent = t;
     n.hidden = false;
     n.style.zIndex = 1000 - ((W * 8) | 0);

@@ -38,14 +38,17 @@ void main(){vec3 c=textureLod(uC,vU,0.).rgb;${aire ? 'c=conAire(c,vU);' : ''}
  vec2 v=(vU-.5)*vec2(1.05,1.15);float e=dot(v,v);g*=1.-.44*e*sqrt(sqrt(e));
  o=vec4(g+(fract(52.9829189*fract(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(.06711056,.00583715))))-.5)*3./255.,1.);}`;
 const PB = segunModo(
-    () => prog(VQ, BR_FS),
-    () => prog(VQ, BR_FS_LIV),
+    () => prog(VQ, BR_FS, 'resplandor'),
+    () => prog(VQ, BR_FS_LIV, 'resplandor liviano'),
   ),
   PX = segunModo(
-    () => prog(VQ, FIN_FS),
-    () => ({ con: MOTOR.tiene('rayos') && prog(VQ, finLiv(true)), sin: MOTOR.tiene('rayos') ? null : prog(VQ, finLiv(false)) }),
+    () => prog(VQ, FIN_FS, 'cine'),
+    () => ({
+      con: MOTOR.tiene('rayos') && prog(VQ, finLiv(true), 'cine liviano'),
+      sin: MOTOR.tiene('rayos') ? null : prog(VQ, finLiv(false), 'cine liviano'),
+    }),
   ),
-  PQ = prog(VQ, BX_FS);
+  PQ = prog(VQ, BX_FS, 'desenfoque');
 let BL = null,
   BX = null,
   turno = 0;
@@ -87,6 +90,7 @@ MOTOR.pase('cine', 500, v => {
   gl.viewport(ox, oy, bw, bh);
   ({ p, u } = liviano() ? PX().con || PX().sin : PX());
   gl.useProgram(p);
+  luz(u);
   if (v.aire) cargarAire(u, v);
   gl.uniform1i(u.uC, imagen);
   gl.uniform1i(u.uB, 12);

@@ -61,6 +61,9 @@ let AC = {
 AC.pose.set(AND.subarray(0, 47));
 AC.from.set(AC.pose);
 const JUG = [{ P, AC, BN, CAM, WR, LDM, url: null, id: 0, nom: '' }];
+// PNJ: personajes que no son jugadores (MOTOR.personaje, en pnj.js). TODOS: los dos juntos
+const PNJ = [],
+  TODOS = () => (PNJ.length ? JUG.concat(PNJ) : JUG);
 let DIV = false; // pantalla dividida
 const con = j => {
   ({ P, AC, BN, CAM, WR, LDM } = j);
@@ -68,7 +71,8 @@ const con = j => {
 // cuánto correr las cosas de j para verlas desde el jugador de turno
 const dx_ = j => j.WR.x - WR.x,
   dz_ = j => j.WR.z - WR.z;
-function nuevoJug(red) {
+// suelto: no entra en la lista
+function nuevoJug(red, suelto) {
   const a = JUG[0],
     s = a.P.x > 0 ? -2.2 : 2.2,
     p = Object.assign({}, a.P, {
@@ -115,7 +119,7 @@ function nuevoJug(red) {
     nom: '',
     buf: null,
   };
-  JUG.push(j);
+  if (!suelto) JUG.push(j);
   return j;
 }
 function sacarJug(j) {

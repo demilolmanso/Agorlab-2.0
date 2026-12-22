@@ -15,5 +15,9 @@ function cuadro(ms) {
   MOTOR.avisar('medir', ms, performance.now() - c0);
   requestAnimationFrame(cuadro);
 }
-MOTOR.avisar('listo');
-requestAnimationFrame(cuadro);
+const arrancar = () => {
+  MOTOR.avisar('listo');
+  requestAnimationFrame(cuadro);
+};
+// los mods pesados se leen aparte: si hay que esperarlos, se espera
+MOTOR.esperas.length ? Promise.allSettled(MOTOR.esperas).then(arrancar) : arrancar();

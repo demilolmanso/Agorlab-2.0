@@ -20,6 +20,7 @@ Motor de juegos en 3D para el navegador, hecho de piezas. Hoy trae un juego: **L
 | `pantalla/` | El teléfono del juego, menú y paneles, ajustes, guardarropa, rayos de luz y efecto de cine |
 | `red/` | Partidas en línea, nombres, chat de voz y pantalla dividida |
 | `lib/` | Código de otros (la caminata, con su licencia) |
+| `mods/` | Los mods hechos para este juego (no se cargan solos) |
 | `ejemplo/` | Una pieza y un mod chiquitos para copiar |
 
 ## Hacer otro juego
@@ -70,7 +71,7 @@ Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese ped
 
 **Orden de `paso`.** 10 hora, 20 jugadores, 40 huellas del pasto, 50 posición por red, 60 hora por red.
 
-**Orden de los pases.** 100 sombra de nubes, 110 carteles, 120 mapa del cielo (liviano), 150 empieza la escena, 200 personajes, 210 ruta, 220 pasto, 230 suelo, 300 cielo, 400 rayos, 410 mezcla, 500 cine, 900 copia final. Un objeto 3D nuevo va entre 200 y 300; 205 es el celular en primera persona. Un efecto de pantalla, entre 410 y 500: lee la unidad `v.imagen` y deja ahí la suya.
+**Orden de los pases.** 100 sombra de nubes, 110 carteles, 120 mapa del cielo (liviano), 150 empieza la escena, 200 personajes, 202 cosas, 204 chispas, 210 ruta, 220 pasto, 230 suelo, 300 cielo, 400 rayos, 410 mezcla, 500 cine, 900 copia final, 950 pantallas (calan la imagen). Un objeto 3D nuevo va entre 200 y 300; 205 es el celular en primera persona. Un efecto de pantalla, entre 410 y 500: lee la unidad `v.imagen` y deja ahí la suya.
 
 **Unidades de textura.** 0 sombra de personajes, 1 huellas, 2 ruido, 3 vacía, 4 sombra de nubes, 5 color de la escena, 6 profundidad, 7 rayos, 8 forma de las nubes, 11 mezcla, 12 y 13 cine, 14 skins. 9, 10 y 15 mapa del cielo en liviano. Libres: de la 16 a la 31.
 
@@ -86,9 +87,19 @@ Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese ped
 
 **Música.** `mundo/musica.js` usa el reproductor oficial de YouTube, que solo anda desde una página web (https): ni como archivo suelto ni adentro de Claude. El video se ve en la app; con el celular guardado queda solo el sonido. Las reglas de YouTube piden que el video esté a la vista: si algún día el juego se hace público, conviene revisarlo. El que creó la partida manda `['mu', video, segundo, sonando, vivo]` y los demás lo alcanzan si se corren (`alcanzar`). El reproductor (`#mv`) no se puede cambiar de lugar en el HTML, porque se recarga: se lo mueve con estilos.
 
-**Mods.** `motor/mods.js`. Un mod es una pieza en un archivo `.landsmod`: el mismo código, con unos renglones `// @mod`, `// @nombre`... arriba. Se agrega desde la app Mods, soltándolo en la ventana o pegando el código, y queda guardado en ese navegador. Se cargan después de todas las piezas y antes de `arranque`, cada uno adentro de una función. Si uno falla al cargar, se desenchufa y se anota el error; si cuelga el juego, la próxima vez arranca sin mods. En línea, el que creó la partida ofrece los suyos y el que entra decide: si acepta, los baja, recarga y vuelve a entrar. El ejemplo es `ejemplo/conos.landsmod`. La guía para hacerlos (la que copia el botón de la app) es `motor/guia-mods.js`: **si cambia algo que un mod puede usar, hay que cambiarla también**.
+**Mods.** `motor/mods.js`. Un mod es una pieza en un archivo `.landsmod`: el mismo código, con unos renglones `// @mod`, `// @nombre`... arriba. Se agrega desde la app Mods, soltándolo en la ventana o pegando el código, y queda guardado en ese navegador. Se cargan después de todas las piezas y antes del evento `listo`, cada uno adentro de una función. Si uno falla al cargar, se desenchufa y se anota el error; si cuelga el juego, la próxima vez arranca sin mods. En línea, el que creó la partida ofrece los suyos y el que entra decide: si acepta, los baja, recarga y vuelve a entrar. El ejemplo es `ejemplo/conos.landsmod`. La guía para hacerlos (la que copia el botón de la app) es `motor/guia-mods.js`: **si cambia algo que un mod puede usar, hay que cambiarla también**.
 
 **Pasar un mod al motor.** Guardarlo como `.js` en la carpeta que corresponda, sacarle los renglones `// @`, ponerle arriba el comentario de qué hace, y sumarlo a `piezas` en `juego/juego.js`. Como ya no va adentro de una función, revisar que sus nombres no choquen con los de otras piezas (si chocan, `quitar.js` lo muestra). Quien todavía tenga el mod puesto no se rompe: el juego ve que ya es del motor y lo saltea. Si sirve para otros mods, contarlo en la guía.
+
+**Cámara desde afuera.** `MOTOR.vista(c => ...)`, en `controles/camara.js`: cualquier pieza puede sumarle giro, inclinación, ángulo, distancia o corrimiento. **Pasto:** `MOTOR.aplastar(x, z, radio, fuerza)`.
+
+**Qué puede hacer un mod.** La idea es que casi nunca haga falta tocar el motor por un mod. Tiene todo lo de las piezas y además: `MOTOR.reemplazar(función o pase, antes => nueva)`, `MOTOR.shader(nombre, ({vs, fs}) => ...)`, `MOTOR.vista`, el evento `pose` con `MOTOR.posar`, `MOTOR.personaje` (`personaje/pnj.js`), `MOTOR.modelo`, `MOTOR.foco`, `MOTOR.chispas`, `MOTOR.sonido`, `MOTOR.pantalla`, `MOTOR.mirando`, y `// @necesita` para apoyarse en otros mods. Si un mod necesita algo que no se puede hacer así, se agrega **el enchufe general, no el caso puntual**, y se sube `MOTOR.version`. Lo que está en la guía de mods no se cambia ni se saca: hay mods que dependen de eso.
+
+**Shaders.** `prog(vs, fs, nombre)` compila recién al usarse, ya con los cambios de los mods; si un cambio no compila, queda el original. Las marcas `/*FOCO ...*/` son donde `mundo/focos.js` mete las luces sueltas, solo si alguien pone una.
+
+**Dónde se guardan los mods.** El código, en la base del navegador (IndexedDB, `ruta-mods`); la lista y si están prendidos, en `localStorage`. Si hay mods, el arranque los espera (`MOTOR.esperas`).
+
+**Mods que ya hay.** En `mods/`. `icaro.landsmod`: volar. Reemplaza `JUG[0].paso` mientras vuela, arma la pose en `AC.pose` y les avisa a los demás con el mensaje `icaro`. Etapas que faltan: las nubes desde arriba y el espacio.
 
 **Cosas en el mundo.** `mundo/cosas.js`: `MOTOR.cosa({ cajas, colores, x, z, solido })` pone un objeto de cajas de colores, con luz, sombra y choque.
 

@@ -4,12 +4,22 @@
 
 const $ = id => document.getElementById(id);
 const cv = $('c'),
-  gl = cv.getContext('webgl2', { antialias: false, alpha: false });
+  // con "alfa", una pieza o un mod puede calar la imagen para que se vea HTML atrás (MOTOR.pantalla). Lo prende la pieza "mods"
+  ALFA = (() => {
+    try {
+      return sessionStorage.getItem(JUEGO.clave + '-alfa') === '1';
+    } catch (_) {
+      return false;
+    }
+  })(),
+  gl = cv.getContext('webgl2', { antialias: false, alpha: ALFA });
 if (!gl) {
   document.body.insertAdjacentHTML('beforeend', '<p class="sin">Este navegador no tiene WebGL2</p>');
   throw new Error('sin WebGL2');
 }
 const MOBILE = matchMedia('(pointer:coarse)').matches;
+
+const PROGS = []; // todos los shaders
 
 // ---------- cuentas ----------
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -35,6 +45,7 @@ const qrot = (q, x, y, z) => {
 
 // ---------- enchufe de piezas ----------
 const MOTOR = {
+  version: 2, // sube cuando el motor suma algo que un mod puede necesitar ("// @motor 2")
   piezas: [],
   actual: 'núcleo',
   eventos: {},
@@ -45,6 +56,10 @@ const MOTOR = {
   mandos: [],
   luces: [],
   mensajes: {},
+  vistas: [],
+  shaders: [],
+  reemplazos: [],
+  esperas: [], // promesas que hay que esperar antes de arrancar
 
   // cada archivo se presenta con esto; "necesita" avisa clarito si falta algo en la lista del juego
   pieza(nombre, necesita = []) {
@@ -105,15 +120,16 @@ const MOTOR = {
     this._sumar(this.luces, { fn, orden: 50 });
   },
 
-  tecla(codigo, fn) {
-    this._sumar(this.teclas, { codigo, fn, orden: 50 });
+  // si fn devuelve 'alto', no le llega a los que siguen. Con orden menor a 50 se corre antes que las del motor
+  tecla(codigo, fn, orden = 50) {
+    this._sumar(this.teclas, { codigo, fn, orden });
   },
   ayuda(orden, compu, celu) {
     this.ayudas.push({ orden, compu, celu });
   },
   // de dónde salen las órdenes de caminar: fn(jugador, orden, dt) suma en orden.f, orden.s, orden.run, orden.vel
-  mando(fn) {
-    this._sumar(this.mandos, { fn, orden: 50 });
+  mando(fn, orden = 50) {
+    this._sumar(this.mandos, { fn, orden });
   },
 
   // ajustes que elige cada uno: quedan en AJ.nombre, guardados, y aparecen solos en el panel
@@ -133,6 +149,52 @@ const MOTOR = {
     const a = this.ajustes.find(x => x.id === id);
     if (a && a.alCambiar) a.alCambiar(v);
     this.avisar('ajuste', id, v);
+  },
+
+  // cambia cualquier función global del motor, o un pase por su nombre: reemplazar('armarVista', antes => (...datos) => ...)
+  // "antes" es la que estaba. Si la nueva falla, se usa la de antes; si falla siempre, queda la de antes
+  reemplazar(nombre, hacer) {
+    const pase = this.pases.find(p => p.nombre === nombre),
+      donde = pase || window,
+      cual = pase ? 'fn' : nombre,
+      antes = donde[cual],
+      pieza = this.actual;
+    if (typeof antes !== 'function') throw new Error(`No hay ninguna función ni pase que se llame "${nombre}"`);
+    const nueva = hacer(antes);
+    let fallas = 0;
+    donde[cual] = function (...datos) {
+      if (fallas > 30) return antes.apply(this, datos);
+      try {
+        return nueva.apply(this, datos);
+      } catch (e) {
+        if (!fallas++) {
+          console.error(`Falló el reemplazo de "${nombre}" de "${pieza}"`, e);
+          if (MOTOR.alFallar) MOTOR.alFallar(pieza, e);
+        }
+        return antes.apply(this, datos);
+      }
+    };
+    // también donde ya estaba enchufada: teclas, eventos, pases...
+    const cambiar = (de, a) => {
+      for (const l of [this.pases, this.teclas, this.mandos, this.luces, this.vistas, ...Object.values(this.eventos)])
+        for (const h of l) if (h.fn === de) h.fn = a;
+    };
+    const puesta = donde[cual];
+    if (!pase) cambiar(antes, puesta);
+    this.reemplazos.push({
+      pieza,
+      volver: () => {
+        donde[cual] = antes;
+        if (!pase) cambiar(puesta, antes);
+      },
+    });
+  },
+
+  // cambia un shader: shader('cielo', ({ vs, fs }) => ({ vs, fs: fs.replace(...) })). Los nombres están en LEEME.md; '*' son todos.
+  // Si el nuevo no compila, sigue el de antes. Los uniforms propios se cargan con MOTOR.luz(u => u.uMio && ...)
+  shader(nombre, fn) {
+    this.shaders.push({ nombre, fn, pieza: this.actual });
+    for (const p of PROGS) if (nombre === '*' || p.nombre === nombre) p.rehacer();
   },
 
   // mensajes entre jugadores: recibir(mensaje, deQuién). opciones.permiso(deQuién): si el que creó la partida lo acepta
@@ -192,7 +254,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   if (e.repeat || e.ctrlKey || e.metaKey) return;
   const l = MOTOR.teclas;
-  for (const h of l.slice()) if (h.codigo === e.code) MOTOR._correr(l, l.indexOf(h), [e]);
+  for (const h of l.slice()) if (h.codigo === e.code && MOTOR._correr(l, l.indexOf(h), [e]) === 'alto') break;
 });
 addEventListener('keyup', e => (K[e.code] = false));
 addEventListener('blur', () => {

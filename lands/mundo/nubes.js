@@ -118,7 +118,7 @@ float cPuff(vec2 m,float l){return textureLod(uNb,m/1700.,l+1.8).g*.62+textureLo
 void main(){vec2 w=(vU-.5)/uCM.z+uCM.xy+uOff,m=w+uSunK.xz*840.;float n=cBase(m,1.5)-(1.-cPuff(m,1.5))*.14-.605;
  vec2 r=(vU-.5)/uCM.z+uCM.xy+uOf2+uSunK.xz*2400.;float me=smoothstep(.42,.80,textureLod(uNb,r/3300.,2.).g)*smoothstep(.55,.85,textureLod(uNb,(r-uMo.xy*1.6)/31000.+.15,0.).r);
  o=vec4((1.-smoothstep(0.,.07,n))*(1.-.25*me));}`;
-const PC = prog(VQ, CS_FS);
+const PC = prog(VQ, CS_FS, 'sombra de nubes');
 let CMw = [1e9, 1e9],
   CM = [0, 0, 1 / CSW, 0],
   CSB = null,

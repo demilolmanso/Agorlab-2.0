@@ -30,6 +30,7 @@ const JUEGO = {
     'personaje/andar', // *
     'personaje/animar', // *
     'personaje/sostener',
+    'personaje/pnj',
 
     'controles/camara', // *
     'controles/teclado',
@@ -41,6 +42,9 @@ const JUEGO = {
     'mundo/carretera',
     'mundo/pasto',
     'mundo/cosas',
+    'mundo/focos',
+    'mundo/chispas',
+    'mundo/sonido',
 
     'red/multijugador',
     'red/nombres',
@@ -49,6 +53,7 @@ const JUEGO = {
     'red/remotos',
     'red/voz',
     'mundo/musica',
+    'pantalla/pantallas',
     'pantalla/guardarropa',
     'pantalla/telefono',
 

@@ -102,7 +102,7 @@ void main(){
     c += vC * ao * vec3(1., .9, .72) * k; }
   if (uHL.w > .01 && uHC < .5) c += vec3(1., .9, .7) * hlFog(uEye, vW) * .07 * uHL.w;
   if (uLp[0].w > 0.) c += vC * ao * lampL(vW, vec3(0., 1., 0.)) * (.6 + .4 * vH);
-  if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); f = floor(f * 6. + .5) / 6.; c = mix(c, hz(vW - uEye), f); }
+  /*FOCO c;vC*ao;vW*/if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); f = floor(f * 6. + .5) / 6.; c = mix(c, hz(vW - uEye), f); }
   c = floor(clamp(c, 0., 1.) * uLv + .5) / uLv;
   o = vec4(c, 1.);
 }`;
@@ -131,14 +131,14 @@ void main(){
  float vS=mix(.72,exp(-dy*len*den*1.45)*.88,smoothstep(30.,8.,dE));
  vec3 gg=mix(mix(vec3(.25,.38,.13),vec3(.35,.45,.16),n1),vec3(.56,.50,.26),dry*.85);gg=mix(vec3(dot(gg,vec3(.3,.59,.11))),gg,.80)*vec3(1.03,.97,.96)*(.9+sd*.2);
  float ao=mix(mix(.92,.66,fe*fl),1.06,smoothstep(0.,.85,t)),cl=textureLod(uCS,(bp-uSunK.xz*.05-uCM.xy)*uCM.z+.5,0.).r;
- vC=gg*ao*(uAmb+uSunC*mix(.55,1.,smoothstep(0.,.5,uSun.y))*chSh(p)*vS*1.12*mix(.3,1.,cl));
+ vC=gg*ao*(uAmb+uSunC*mix(.55,1.,smoothstep(0.,.5,uSun.y))*chSh(p)*vS*1.12*mix(.3,1.,cl));/*FOCO vC;gg*ao;p*/
  gl_Position=uVP*vec4(p,1.);
 }`;
 const GRASS_FS_LIV = `#version 300 es
 precision mediump float;in vec3 vC;out vec4 o;void main(){o=vec4(vC,1.);}`;
 const PG = segunModo(
-  () => prog(GRASS_VS(), GRASS_FS),
-  () => prog(GRASS_VS_LIV, GRASS_FS_LIV),
+  () => prog(GRASS_VS(), GRASS_FS, 'pasto'),
+  () => prog(GRASS_VS_LIV, GRASS_FS_LIV, 'pasto liviano'),
 );
 const CELL = 4,
   CN = Math.round(GR.N / 4);
@@ -233,7 +233,7 @@ MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
         dn = Math.hypot(nx, nz);
       if (dn > Rg) continue;
       const vz = dx * Fx + dy * Fy + dz * Fz,
-        vx = Math.abs(dx * R[0] + dz * R[2]),
+        vx = Math.abs(dx * R[0] + dy * R[1] + dz * R[2]),
         vy = Math.abs(dx * U[0] + dy * U[1] + dz * U[2]);
       if (vz < -rr || (vx - vz / a) / lx > rr || (vy - vz / b) / ly > rr) continue;
       TL.push([dn, i, j]);
@@ -270,7 +270,7 @@ function huellas(dt) {
   let vivo = 0;
   if (TR.v) for (let i = 0; i < A.length; i++) if (A[i]) vivo |= A[i] = A[i] > dec ? A[i] - dec : 0;
   let pisa = false;
-  for (const { P: q } of JUG)
+  for (const { P: q } of TODOS())
     if (q.y < 0.5 && Math.abs(q.x) > 6) {
       pisa = true;
       const rc = 0.7 / TR.c,
@@ -293,3 +293,21 @@ function huellas(dt) {
   gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, n, gl.RED, gl.UNSIGNED_BYTE, A);
 }
 MOTOR.cuando('paso', huellas, 40);
+// aplasta el pasto en un círculo: x, z relativos al jugador 1 (como P.x), radio en metros, fuerza de 0 a 1. Se levanta solo en unos segundos
+MOTOR.aplastar = (x, z, radio, fuerza) => {
+  const n = TR.n,
+    r = radio / TR.c,
+    cx = x / TR.c,
+    cz = z / TR.c,
+    l = Math.min(30, Math.ceil(r));
+  for (let dz = -l; dz <= l; dz++)
+    for (let dx = -l; dx <= l; dx++) {
+      const gx = Math.floor(cx) + dx,
+        gz = Math.floor(cz) + dz,
+        d = Math.hypot(gx + 0.5 - cx, gz + 0.5 - cz) / r;
+      if (d > 1) continue;
+      const k = (((gz % n) + n) % n) * n + (((gx % n) + n) % n);
+      TR.a[k] = Math.max(TR.a[k], Math.min(255, 255 * fuerza * (1 - d * d)));
+    }
+  TR.v = true;
+};
