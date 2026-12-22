@@ -83,7 +83,7 @@ Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese ped
 
 **Red.** El que crea la partida reparte los mensajes. Todo lo que llega hay que revisarlo antes de usarlo, porque lo manda otro aparato. `permiso` filtra en el que creó la partida; `revisar` lo corrige antes de repartirlo; `directo` reparte sin decir de quién vino. Para que alguien que entra tarde reciba un estado, escuchar `bienvenida`. Si cambia el formato de los mensajes, cambiar `sala` en `juego/juego.js`.
 
-**Música.** `mundo/musica.js` usa el reproductor oficial de YouTube, que solo anda desde una página web (https): ni como archivo suelto ni adentro de Claude. YouTube exige que el video se vea mientras suena y que mida al menos 200x200, por eso va en una esquina. El que creó la partida manda `['mu', video, segundo, sonando, vivo]` y los demás lo alcanzan si se corren más de 2,5 segundos. El reproductor (`#mv`) no se puede cambiar de lugar en el HTML, porque se recarga: se lo mueve con estilos.
+**Música.** `mundo/musica.js` usa el reproductor oficial de YouTube, que solo anda desde una página web (https): ni como archivo suelto ni adentro de Claude. El video se ve en la app; con el celular guardado queda solo el sonido. Las reglas de YouTube piden que el video esté a la vista: si algún día el juego se hace público, conviene revisarlo. El que creó la partida manda `['mu', video, segundo, sonando, vivo]` y los demás lo alcanzan si se corren (`alcanzar`). El reproductor (`#mv`) no se puede cambiar de lugar en el HTML, porque se recarga: se lo mueve con estilos.
 
 **Pruebas.** `node pruebas/quitar.js` (necesita Playwright) saca de a una cada pieza opcional, en compu y en celular liviano, y comprueba que el juego siga andando.
 

@@ -1,6 +1,6 @@
 // MÚSICA: la app donde se pega un link de YouTube y suena mientras jugás.
 // En una partida la pone el que la creó: a los demás les suena lo mismo, en el mismo punto. El volumen es de cada uno.
-// YouTube pide dos cosas para dejar usar su reproductor: que se vea mientras suena y que mida por lo menos 200x200.
+// El video se ve adentro de la app; con el celular guardado, o en otra app, queda solo el sonido.
 MOTOR.pieza('musica', ['interfaz', 'jugadores']);
 
 const MUS = {
@@ -11,12 +11,14 @@ const MUS = {
   listo: false,
   trabado: false, // el navegador no lo deja sonar hasta que se toque
   dicho: '', // el último título avisado
-  salto: 0,
+  salto: 0, // cuándo fue el último salto para alcanzar al que creó la partida
+  saltos: 0,
+  demora: 0,
   cambio: 0,
   aviso: 0,
   vol: clamp(+(leer('musica-vol') ?? 50) || 0, 0, 100),
 };
-const LADO = 200,
+const LADO = 200, // lo mínimo que pide YouTube para su reproductor
   ID_YT = /^[\w-]{11}$/,
   musicaMia = () => !NET.on || NET.host, // solo, o el que creó la partida
   hayMusica = () => !!(musicaMia() ? MUS.cual : MUS.jefe),
@@ -48,12 +50,11 @@ function leerLink(t) {
 }
 
 // ---------- el reproductor ----------
-MOTOR.estilo(`#mv{position:fixed;z-index:1;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:${LADO}px;height:${LADO}px;background:#000;box-shadow:0 0 0 3px #101b2c;pointer-events:none}#mv.toca{pointer-events:auto}#mv.app{z-index:5}#mv iframe{display:block;width:100%;height:100%;border:0}
-body.zurdo.tactil #mv:not(.app){left:auto;right:calc(12px + env(safe-area-inset-right))}
+MOTOR.estilo(`#mv{position:absolute;z-index:0;left:0;top:0;width:${LADO}px;height:${LADO}px;background:#000;visibility:visible;opacity:0;pointer-events:none}#mv.ve{opacity:1;pointer-events:auto}body>#mv{position:fixed;z-index:4}#mv iframe{display:block;width:100%;height:100%;border:0}
 #mf{display:flex;gap:8px}#mf input{flex:1;min-width:0;box-sizing:border-box;padding:9px 10px;border:0;border-radius:6px;background:#ffffff1f;color:#fff;font:500 14px system-ui,sans-serif}#mb{display:flex;flex-wrap:wrap;gap:8px}#mb .b{flex:1}
 #ml{display:flex;flex-direction:column;gap:6px}#ml input{width:100%;margin:0;height:28px;touch-action:none;accent-color:#ffc56b}#tel #ml input{appearance:none;-webkit-appearance:none;background:linear-gradient(var(--hondo),var(--hondo)) center/100% 10px no-repeat}
-#mn{overflow-wrap:anywhere}#mh{width:${LADO}px;height:${LADO}px;align-self:center}
-#tel.ancho #mus.con{display:grid;grid-template-columns:${LADO}px 1fr;align-content:start;align-items:start;gap:12px 20px}#tel.ancho #mus.con header{grid-column:1/-1}#tel.ancho #mus.con .sec{display:contents}#tel.ancho #mus.con #mh{grid-column:1;grid-row:2/span 7;align-self:start}#tel.ancho #mus.con .sec>:not(#mh){grid-column:2}`);
+#mn{overflow-wrap:anywhere}#mh{flex:none;height:${LADO}px;background:#000}
+#tel.ancho #mus.con{display:grid;grid-template-columns:minmax(${LADO}px,min(50%,356px)) minmax(0,1fr);align-content:start;align-items:start;gap:12px 20px}#tel.ancho #mus.con header{grid-column:1/-1}#tel.ancho #mus.con .sec{display:contents}#tel.ancho #mus.con #mh{grid-column:1;grid-row:2/span 7}#tel.ancho #mus.con .sec>:not(#mh){grid-column:2}`);
 
 let trayendo = null;
 const traerYT = () =>
@@ -110,7 +111,9 @@ async function ponerYT(que, seg = 0) {
     return;
   }
   if (MUS.turno !== turno) return;
-  MOTOR.html('<div id="mv"><div id="my"></div></div>');
+  // adentro del celular, así acompaña a la pantalla del aparato. No se lo puede mudar después: se recargaría
+  ($('ta') || document.body).append(MOTOR.html('<div id="mv"><div id="my"></div></div>'));
+  lugarMus();
   const vars = { autoplay: 1, playsinline: 1, rel: 0, fs: 0, disablekb: 1, origin: location.origin };
   if (que.l) Object.assign(vars, { listType: 'playlist', list: que.l });
   const yt = (MUS.yt = new YT.Player('my', {
@@ -183,7 +186,7 @@ function trabar() {
   if (MUS.trabado || !suenaMus()) return;
   MUS.trabado = true;
   aviso('Tocá la pantalla para que suene la música', 5000);
-  MOTOR.pintar('mus');
+  estadoMus('Si no suena, tocá el video.');
 }
 for (const ev of ['pointerup', 'keydown'])
   addEventListener(
@@ -260,9 +263,15 @@ MOTOR.mensaje(
     const a = MUS.jefe,
       j = (MUS.jefe = { v: m[1], t: m[2], on: !!m[3], vivo: !!m[4], en: performance.now() });
     if (!a || a.v !== j.v) {
+      MUS.saltos = 0;
       estadoMus('Cargando…');
       ponerYT({ v: j.v }, j.vivo ? 0 : j.t);
     } else if (a.on !== j.on && MUS.listo) j.on ? MUS.yt.playVideo() : MUS.yt.pauseVideo();
+    else if (j.on && MUS.listo && MUS.yt.getPlayerState() === 0 && j.t + 3 < MUS.yt.getDuration()) {
+      // a mí ya me había terminado, y el que creó la partida la empezó de nuevo
+      MUS.yt.seekTo(j.t + MUS.demora, true);
+      MUS.yt.playVideo();
+    }
     MOTOR.pintar('mus');
   },
   { permiso: () => false },
@@ -276,17 +285,22 @@ MOTOR.cuando('red', () => {
   if (musicaMia() ? MUS.jefe : MUS.cual) quitarMusica();
   MOTOR.pintar('mus');
 });
-// si me corrí del punto por donde va el que creó la partida (una propaganda, internet lento), lo alcanzo
+// si me corrí del punto por donde va el que creó la partida (una propaganda, internet lento), lo alcanzo.
+// Cada aparato demora distinto en saltar: con lo que faltó la vez anterior, la próxima apunta más adelante.
+// Después de varios intentos se conforma con estar cerca, así la música no se corta a cada rato
 function alcanzar() {
   const j = MUS.jefe;
   if (!j || !j.on || j.vivo || !MUS.listo || MUS.yt.getPlayerState() !== 1) return;
   const ya = performance.now(),
-    va = j.t + (ya - j.en) / 1000;
-  if (ya - MUS.salto < 9000 || Math.abs(MUS.yt.getCurrentTime() - va) < 2.5) return;
-  const dura = MUS.yt.getDuration();
-  if (dura && va > dura - 3) return;
+    va = j.t + (ya - j.en) / 1000,
+    falta = va - MUS.yt.getCurrentTime(),
+    dura = MUS.yt.getDuration();
+  if (ya - MUS.salto < 5000 || Math.abs(falta) < (MUS.saltos < 5 ? 0.35 : 2.5)) return;
+  if (dura && va > dura - 5) return;
+  if (MUS.saltos && Math.abs(falta) < 5) MUS.demora = clamp(MUS.demora + falta, 0, 5);
   MUS.salto = ya;
-  MUS.yt.seekTo(va, true);
+  MUS.saltos++;
+  MUS.yt.seekTo(va + MUS.demora, true);
 }
 let cadaMus = 0;
 MOTOR.cuando('cuadro', dt => {
@@ -303,22 +317,21 @@ MOTOR.cuando('cuadro', dt => {
   alcanzar();
 });
 
-// ---------- dónde se ve: en una esquina, y en el celular de verdad, adentro de la app ----------
+// ---------- dónde se ve: solo en la app ----------
 function lugarMus() {
   const m = $('mv');
   if (!m) return;
-  const abierta = PANELES.mus.abierto,
-    menu = MOTOR.menuAbierto ? MOTOR.menuAbierto() : abierta,
-    app = abierta && (MOBILE || !MOTOR.menuAbierto);
-  m.classList.toggle('app', app);
-  m.classList.toggle('toca', menu || MUS.trabado);
-  m.hidden = !app && !suenaMus();
-  if (app) {
-    const r = $('mh').getBoundingClientRect();
-    m.style.left = r.left + 'px';
-    m.style.top = r.top + 'px';
-    m.style.right = 'auto';
-  } else m.style.left = m.style.top = m.style.right = '';
+  const { el, abierto } = PANELES.mus,
+    h = $('mh'),
+    // mientras el celular 3D baja, se sigue viendo
+    baja = !abierto && el.classList.contains('ult') && !MOBILE && $('tel').style.visibility === 'visible';
+  m.classList.toggle('ve', abierto || baja);
+  if (!abierto || !h.offsetWidth) return;
+  const fuera = m.parentNode === document.body,
+    r = h.getBoundingClientRect();
+  m.style.left = (fuera ? r.left : h.offsetLeft) + 'px';
+  m.style.top = (fuera ? r.top : h.offsetTop - el.scrollTop) + 'px';
+  m.style.width = h.offsetWidth + 'px';
 }
 
 // ---------- la app ----------
@@ -359,8 +372,8 @@ function pintarMusica() {
   const mia = musicaMia(),
     hay = hayMusica(),
     t = textoMus || (hay && MUS.dicho ? '♪ ' + MUS.dicho : '');
-  PANELES.mus.el.classList.toggle('con', !!MUS.yt && (MOBILE || !MOTOR.menuAbierto));
-  $('mh').hidden = !MUS.yt || !(MOBILE || !MOTOR.menuAbierto);
+  PANELES.mus.el.classList.toggle('con', !!MUS.yt);
+  $('mh').hidden = !MUS.yt;
   $('mn').textContent = t;
   $('mn').hidden = !t;
   $('mf').hidden = !mia;
