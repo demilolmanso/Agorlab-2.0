@@ -1,0 +1,74 @@
+// RAYOS: bruma y rayos de luz entre las nubes. Si se saca, el juego anda igual pero sin aire.
+MOTOR.pieza('rayos', ['graficos', 'hora', 'nubes']);
+
+// avanza por el aire desde el ojo hasta lo que se ve, sumando la luz que llega a cada punto
+const VOL_FS = `#version 300 es
+precision highp float;in vec2 vU;uniform sampler2D uD,uCS;uniform vec4 uCM;uniform vec3 uR,uU,uF,uEye,uSun,uSunK;uniform vec3 uVB,uVF,uVS;uniform float uVD,uDn,uHf;uniform vec2 uTan,uNF;out vec4 o;
+float bay(ivec2 c){int x=c.x&3,y=c.y&3,q=x^y;return (float(((q&1)<<3)|((y&1)<<2)|(q&2)|((y&2)>>1))+.5)/16.;}
+void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*uTan.y;float rl=length(r);vec3 d=r/rl;
+ float z=texelFetch(uD,min(ivec2(gl_FragCoord.xy)*2,textureSize(uD,0)-1),0).r,L=z>=1.?1e5:uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x))*rl;
+ if(d.y>.001)L=min(L,(${CLH}.-uEye.y)/d.y);L=min(L,2600.);
+ float mu=dot(d,uSun),g=.62,ph=(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5);
+ vec3 lit=mix(uVB,uVF,clamp(ph*.45,0.,1.)),shd=uVS;
+ float low=1.-smoothstep(.12,.55,uSun.y),fw=pow(max(mu,0.),3.),fl=.05+.07*low+fw*(.10+.06*low),T=1.,j=bay(ivec2(gl_FragCoord.xy)),prev=0.;vec3 S=vec3(0.);
+ float NS=clamp(ceil(8.+L*.06),8.,${STEPS}.);for(int i=0;i<${STEPS};i++){if(float(i)>=NS)break;float a=(float(i)+1.)/NS;float t1=L*a*sqrt(a),dt=t1-prev,t=prev+dt*j;prev=t1;
+  vec3 w=uEye+d*t;float v=mix(fl,1.,textureLod(uCS,(w.xz-uSunK.xz*w.y-uCM.xy)*uCM.z+.5,.3+1.2*low+t/2200.).r);
+  float k=exp(-dt*DENS*(.55+.45*exp(-w.y/277.)));S+=T*(1.-k)*mix(shd,lit*(.84+.16*min(ph,1.6)),v);T*=k;}
+ if(z>=1.){float sa=acos(clamp(mu,-1.,1.)),v=texture(uCS,(uEye.xz-uSunK.xz*uEye.y-uCM.xy)*uCM.z+.5).r;S+=(vec3(1.,.93,.74)*(1.-smoothstep(.020,.036,sa))*smoothstep(.25,.85,v)+uVF*(.30*exp(-sa*sa/.012)*mix(.45,1.,v)+.22*exp(-sa*sa/.07)*mix(1.,.5,v)))*uVD;}
+ o=vec4(S*uHf,T);}`.replace('DENS', '(.00115*uDn)');
+// junta escena y aire; el filtro 4x4 borra el punteado sin pasarse de los bordes
+const MIX_FS = `#version 300 es
+precision highp float;in vec2 vU;uniform sampler2D uC,uD,uV;uniform vec2 uNF;out vec4 o;
+float lz(ivec2 c){float z=texelFetch(uD,clamp(c,ivec2(0),textureSize(uD,0)-1),0).r;return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
+void main(){ivec2 m=textureSize(uV,0)-1,b=(ivec2(gl_FragCoord.xy)-1)/2;float z0=lz(ivec2(gl_FragCoord.xy)),W=0.;vec4 A=vec4(0.);
+ vec4 zz=vec4(lz((b+ivec2(-1,-1))*2),lz((b+ivec2(2,-1))*2),lz((b+ivec2(-1,2))*2),lz((b+ivec2(2,2))*2));zz=abs(zz-z0);
+ if(max(max(zz.x,zz.y),max(zz.z,zz.w))<z0*.012){vec2 q=1./vec2(m+1),k=vec2(b)*q;A=textureLod(uV,k,0.)+textureLod(uV,k+vec2(2.,0.)*q,0.)+textureLod(uV,k+vec2(0.,2.)*q,0.)+textureLod(uV,k+vec2(2.,2.)*q,0.);W=4.;}
+ else for(int y=-1;y<3;y++)for(int x=-1;x<3;x++){ivec2 u=clamp(b+ivec2(x,y),ivec2(0),m);float w=1./(.02+abs(lz(u*2)-z0)/z0);A+=texelFetch(uV,u,0)*w;W+=w;}
+ A/=W;vec3 c=texture(uC,vU).rgb*A.a+A.rgb*2.;vec3 h=max(c-.82,0.);c=min(c,.82)+.18*(1.-exp(-h/.18));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;o=vec4(c,1.);}`;
+const PV = prog(VQ, VOL_FS),
+  PM = prog(VQ, MIX_FS);
+let VO = null,
+  FI = null;
+MOTOR.cuando('medidas', (w, h) => {
+  borrarLienzo(VO);
+  borrarLienzo(FI);
+  VO = target(7, Math.ceil(w / 2), Math.ceil(h / 2), gl.RGBA8, gl.RGBA, gl.LINEAR);
+  FI = target(11, w, h, gl.RGBA8, gl.RGBA, gl.LINEAR);
+});
+MOTOR.pase('rayos', 400, ({ eye, R, U, F, ty, asp, n, f }) => {
+  gl.disable(gl.DEPTH_TEST);
+  gl.bindVertexArray(VAO_PANTALLA);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, VO.f);
+  gl.viewport(0, 0, VO.w, VO.h);
+  const u = PV.u;
+  gl.useProgram(PV.p);
+  luz(u);
+  gl.uniform1f(u.uHf, 0.5);
+  gl.uniform3fv(u.uVB, VB);
+  gl.uniform3fv(u.uVF, VF);
+  gl.uniform3fv(u.uVS, VS);
+  gl.uniform1f(u.uDn, 1 - 0.4 * NIGHT);
+  gl.uniform1f(u.uVD, clamp((SUN[1] + 0.04) / 0.08, 0, 1));
+  gl.uniform1i(u.uD, 6);
+  gl.uniform3fv(u.uR, R);
+  gl.uniform3fv(u.uU, U);
+  gl.uniform3fv(u.uF, F);
+  gl.uniform3fv(u.uEye, eye);
+  gl.uniform3fv(u.uSun, LD);
+  gl.uniform2f(u.uTan, ty * asp, ty);
+  gl.uniform2f(u.uNF, n, f);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+});
+// junta la escena con el aire: desde acá la imagen es la de la unidad 11
+MOTOR.pase('mezcla', 410, v => {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, FI.f);
+  gl.viewport(0, 0, bw, bh);
+  const u = PM.u;
+  gl.useProgram(PM.p);
+  gl.uniform1i(u.uC, v.imagen);
+  gl.uniform1i(u.uD, 6);
+  gl.uniform1i(u.uV, 7);
+  gl.uniform2f(u.uNF, v.n, v.f);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  v.imagen = 11;
+});

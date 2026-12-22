@@ -1,0 +1,56 @@
+// EL JUEGO: su nombre, sus números y qué piezas usa. Para hacer otro juego, se copia la carpeta y se cambia esto.
+const JUEGO = {
+  titulo: 'Lands',
+  clave: 'ruta', // con qué nombre guarda cosas en el navegador: uno distinto por juego
+  sala: 'ruta-agorlab-v2-', // prefijo de las partidas en línea: uno distinto por juego
+  maxJugadores: 8,
+  inicio: { x: 2.5, z: 0 }, // dónde aparecés
+  hora: 17.2,
+  velocidad: { caminar: 1.45, correr: 7.6 },
+
+  // Las piezas, en orden. Para sacar una, se le pone // adelante. Las marcadas con * no se pueden sacar.
+  piezas: [
+    'motor/nucleo', // *
+    'motor/graficos', // *
+    'pantalla/interfaz', // *
+    'motor/medidor',
+    'pantalla/ajustes',
+
+    'mundo/hora', // *
+    'mundo/nubes', // *
+    'mundo/cielo',
+
+    'lib/locomocion', // *
+    'personaje/animaciones', // *
+    'personaje/cuerpo', // *
+    'personaje/jugadores', // *
+    'juego/skins', // *
+    'personaje/piel', // *
+    'personaje/andar', // *
+    'personaje/animar', // *
+
+    'controles/camara', // *
+    'controles/teclado',
+    'controles/tactil',
+    'controles/joystick',
+    'controles/gestos',
+
+    'mundo/suelo',
+    'mundo/carretera',
+    'mundo/pasto',
+
+    'red/multijugador',
+    'red/nombres',
+    'red/dividida',
+    'red/red',
+    'red/remotos',
+    'red/voz',
+    'pantalla/guardarropa',
+
+    'pantalla/rayos',
+    'pantalla/cine',
+
+    'motor/arranque', // * siempre última
+  ],
+};
+document.title = JUEGO.titulo;

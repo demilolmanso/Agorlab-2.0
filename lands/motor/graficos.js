@@ -1,0 +1,188 @@
+// GRÁFICOS: compilar shaders, texturas, y el bucle que dibuja cada cuadro pase por pase.
+// Da: prog, tex, vao, target, luz(u), GLSL (pedazos de shader para compartir), draw(t).
+MOTOR.pieza('graficos', ['nucleo']);
+
+function sh(t, s) {
+  const x = gl.createShader(t);
+  gl.shaderSource(x, s);
+  gl.compileShader(x);
+  if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x));
+  return x;
+}
+function prog(v, f) {
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, v));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f));
+  gl.bindAttribLocation(p, 0, 'aP');
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {};
+  for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
+    const a = gl.getActiveUniform(p, i);
+    u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name);
+  }
+  return { p, u };
+}
+function tex(unit, ifmt, w, h, fmt, type, data, filter) {
+  const t = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, data);
+  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, filter);
+  return t;
+}
+function vao(data, size) {
+  const v = gl.createVertexArray();
+  gl.bindVertexArray(v);
+  const b = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, size, gl.FLOAT, false, 0, 0);
+  return v;
+}
+function target(unit, w, h, ifmt, fmt, filter) {
+  const t = tex(unit, ifmt, w, h, fmt, gl.UNSIGNED_BYTE, null, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const f = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  return { t, f, w, h };
+}
+const VAO_PANTALLA = vao([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3); // un triángulo que tapa toda la pantalla
+
+// ---------- pedazos de shader que se incluyen con ${GLSL.nombre} ----------
+const VQ = `#version 300 es
+precision highp float;layout(location=0) in vec3 aP;out vec2 vU;void main(){vU=aP.xy*.5+.5;gl_Position=vec4(aP.xy,0.,1.);}`;
+const GLSL = {
+  // color del horizonte según para dónde se mire: hz(dirección). Pide el uniform uFogC
+  aire: `uniform vec3 uHorB;uniform vec2 uSH;vec3 hz(vec3 d){float a=dot(d.xz/max(length(d.xz),1e-4),uSH);return mix(uHorB,uFogC,smoothstep(-.7,1.,a));}
+`,
+  // sombra de los personajes: chSh(punto) y oscurecido bajo los pies: chAo(punto)
+  sombras: `uniform highp sampler2DShadow uShD;uniform mat4 uLD[4];uniform vec3 uPch[4],uDf[4];uniform int uNJ;
+float chS1(vec3 w,int i){vec3 u=(uLD[i]*vec4(w-uDf[i],1.)).xyz*.5+.5;if(u.x<.01||u.y<.01||u.z<0.||u.x>.99||u.y>.99||u.z>1.)return 1.;u.z-=.0007;u.x=(u.x+float(i))*.25;const float r=1.6/256.;
+ return mix(.05,1.,(texture(uShD,u)*2.+texture(uShD,u+vec3(r*.25,r*.4,0.))+texture(uShD,u+vec3(-r*.1,r,0.))+texture(uShD,u-vec3(r*.25,r*.4,0.))+texture(uShD,u+vec3(r*.1,-r,0.)))/6.);}
+float chSh(vec3 w){float s=chS1(w,0);for(int i=1;i<4;i++){if(i>=uNJ)break;s=min(s,chS1(w,i));}return s;}
+float chAo(vec3 w){float a=1.;for(int i=0;i<4;i++){if(i>=uNJ)break;vec2 d=w.xz-uPch[i].xy;a*=1.-.45*exp(-dot(d,d)*8.)*uPch[i].z;}return a;}
+`,
+  // sombra de las nubes: cloudSun(punto)
+  nubes: `uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;float cloudSun(vec3 w){return texture(uCS,(w.xz-uSunK.xz*w.y-uCM.xy)*uCM.z+.5).r;}
+`,
+  // ruido suave de 0 a 1. Pide el uniform uNz en la unidad 2
+  ruido: `uniform sampler2D uNz;float vn(vec2 p){return texture(uNz,p/64.).r;}
+`,
+};
+// carga en un shader todo lo que piden GLSL.aire, GLSL.sombras y GLSL.nubes
+const luz = u => {
+  const l = MOTOR.luces;
+  for (let i = 0; i < l.length; i++) MOTOR._correr(l, i, [u]);
+};
+
+const nz = new Uint8Array(4096);
+{
+  let q = 11;
+  for (let i = 0; i < 4096; i++) {
+    q = (q * 48271) % 2147483647;
+    nz[i] = q % 256;
+  }
+}
+tex(2, gl.R8, 64, 64, gl.RED, gl.UNSIGNED_BYTE, nz, gl.LINEAR);
+tex(3, gl.RGBA, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4), gl.NEAREST);
+
+// ---------- tamaño de la imagen: dibujada chica y agrandada en píxeles ----------
+const CALIDAD = [
+  [3.1, 0.55],
+  [2.2, 1],
+  [1.6, 1.35],
+]; // [tamaño del píxel, cantidad de detalle]
+MOTOR.ajuste({
+  id: 'cal',
+  orden: 40,
+  texto: 'Gráficos',
+  tipo: 'opciones',
+  opciones: ['Rápido', 'Normal', 'Detallado'],
+  original: 1,
+  alCambiar: () => fit(),
+});
+let bw = 2,
+  bh = 2,
+  SC = null;
+function fit() {
+  const d = Math.min(devicePixelRatio || 1, 3) / CALIDAD[AJ.cal][0];
+  cv.width = Math.max(2, Math.ceil(innerWidth * d));
+  cv.height = Math.max(2, Math.ceil(innerHeight * d));
+}
+addEventListener('resize', fit);
+fit();
+
+// lienzo de la escena: color en la unidad 5, profundidad en la 6. Las piezas arman los suyos en el evento "medidas"
+const borrarLienzo = q => {
+  if (q) {
+    gl.deleteTexture(q.t);
+    if (q.d) gl.deleteTexture(q.d);
+    gl.deleteFramebuffer(q.f);
+  }
+};
+function lienzos() {
+  if (SC && SC.w === bw && SC.h === bh) return;
+  borrarLienzo(SC);
+  SC = target(5, bw, bh, gl.RGBA8, gl.RGBA, gl.NEAREST);
+  SC.d = tex(6, gl.DEPTH_COMPONENT24, bw, bh, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, SC.d, 0);
+  MOTOR.avisar('medidas', bw, bh);
+}
+
+// ---------- un cuadro ----------
+// la pieza "camara" arma la vista (v) y acá se corren los pases en orden:
+// v = { t, vi, ox, oy, eye, R, U, F, ty, asp, a, b, n, f, VP, imagen, mostrado }
+let VI = 0;
+function draw(t) {
+  const n = DIV ? 2 : 1,
+    lado = cv.width >= cv.height;
+  bw = n > 1 && lado ? (cv.width - 1) >> 1 : cv.width;
+  bh = n > 1 && !lado ? (cv.height - 1) >> 1 : cv.height;
+  lienzos();
+  VI = 0;
+  tick('personajes');
+  MOTOR.avisar('sombras');
+  for (VI = 0; VI < n; VI++) {
+    con(JUG[VI]);
+    const v = armarVista(t, VI, VI && lado ? cv.width - bw : 0, n > 1 && !lado && !VI ? cv.height - bh : 0),
+      l = MOTOR.pases;
+    for (const h of l.slice()) {
+      if (h.nombre) tick(h.nombre);
+      MOTOR._correr(l, l.indexOf(h), [v]);
+    }
+  }
+  VI = 0;
+  con(JUG[0]);
+  gl.enable(gl.DEPTH_TEST);
+  tick();
+}
+// 150: a partir de acá se dibuja la escena
+MOTOR.pase('', 150, () => {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, SC.f);
+  gl.viewport(0, 0, bw, bh);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+});
+// 900: si ninguna pieza mostró la imagen final (como "cine"), se muestra tal cual
+const P_COPIA = prog(
+  VQ,
+  `#version 300 es
+precision highp float;in vec2 vU;uniform sampler2D uC;out vec4 o;void main(){o=vec4(texture(uC,vU).rgb,1.);}`,
+);
+MOTOR.pase('', 900, v => {
+  if (v.mostrado) return;
+  gl.disable(gl.DEPTH_TEST);
+  gl.bindVertexArray(VAO_PANTALLA);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(v.ox, v.oy, bw, bh);
+  gl.useProgram(P_COPIA.p);
+  gl.uniform1i(P_COPIA.u.uC, v.imagen);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+});

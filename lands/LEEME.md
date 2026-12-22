@@ -1,0 +1,80 @@
+# Motor de Demián
+
+Motor de juegos en 3D para el navegador, hecho de piezas. Hoy trae un juego: **Lands**.
+
+## Abrirlo
+
+- **En la compu:** abrir `index.html`. No hay que instalar ni armar nada.
+- **En una web** (GitHub Pages, Cloudflare): subir la carpeta tal cual está.
+- **En un solo archivo**, para mandarlo o ponerlo en Claude: `node armar.mjs`
+
+## Carpetas
+
+| Carpeta | Qué hay |
+|---|---|
+| `juego/` | Lo propio de este juego: nombre, velocidades, skins y **la lista de piezas que usa** |
+| `motor/` | El núcleo, los gráficos y el arranque |
+| `mundo/` | Hora, nubes, cielo, suelo, carretera y pasto |
+| `personaje/` | Cuerpo, skins, caminata, animaciones y la lista de jugadores |
+| `controles/` | Cámara, teclado y mouse, táctil, joystick y gestos |
+| `pantalla/` | Menú y paneles, ajustes, guardarropa, rayos de luz y efecto de cine |
+| `red/` | Partidas en línea, nombres, chat de voz y pantalla dividida |
+| `lib/` | Código de otros (la caminata, con su licencia) |
+| `ejemplo/` | Una pieza chiquita para copiar |
+
+## Hacer otro juego
+
+1. Copiar toda la carpeta.
+2. En `juego/juego.js`, cambiar `titulo`, `clave` y `sala`, y poner el nombre también arriba de `index.html`. Los dos últimos tienen que ser distintos en cada juego, para que no se mezclen las cosas guardadas ni las partidas.
+3. En la lista `piezas`, sacar las que no van (con `//` adelante) y agregar las nuevas.
+
+Una pieza hecha para un juego sirve en los demás: se copia el archivo y se suma a la lista.
+
+## Agregar una pieza
+
+Es un archivo `.js` nuevo más un renglón en la lista de `juego/juego.js`. No hace falta tocar los otros archivos. El molde está en `ejemplo/pieza-ejemplo.js`.
+
+| Para... | Se usa |
+|---|---|
+| Presentarse | `MOTOR.pieza('nombre', ['las que necesita'])` |
+| Hacer algo en cada cuadro | `MOTOR.cuando('paso', dt => ...)` |
+| Dibujar algo | `MOTOR.pase('nombre', orden, v => ...)` |
+| Usar una tecla | `MOTOR.tecla('KeyB', fn)` y `MOTOR.ayuda(orden, 'compu', 'celu')` |
+| Un botón en el menú | `MOTOR.boton({ id, texto, orden, tocar })` |
+| Un icono en el celular | `botonTactil(id, dibujo, etiqueta, fn)` |
+| Un ajuste | `MOTOR.ajuste({ id, orden, texto, tipo, original, ... })` y después `AJ.id` |
+| Un panel, o sumar algo a uno que ya está | `MOTOR.panel(id, {...})`, `MOTOR.seccion(panel, orden, html, pintar)` |
+| Mandar algo a los otros jugadores | `enviar(['tipo', ...])` y `MOTOR.mensaje('tipo', (m, de) => ...)` |
+| Otra forma de manejar | `MOTOR.mando((jugador, orden, dt) => ...)` |
+| Un mensajito en pantalla | `aviso('texto')` |
+| Guardar algo en el navegador | `poner('nombre', texto)` y `leer('nombre')` |
+| Estilos y HTML propios | `MOTOR.estilo(css)`, `MOTOR.html(html)` |
+| Un gesto nuevo | Un renglón al final de `GESTOS`, en `personaje/animaciones.js` |
+
+Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese pedazo y el juego sigue.
+
+## Datos para quien programa (persona o IA)
+
+**Cómo cargan.** Son scripts comunes, no módulos: comparten las variables globales y el orden de la lista importa. Al cargar, una pieza solo puede usar lo de las anteriores. Dentro de funciones puede usar cualquiera. Lo que dependa de que esté todo cargado va en `MOTOR.cuando('listo', ...)`. Los nombres globales no se pueden repetir entre piezas. Si algo es opcional, se pregunta con `MOTOR.tiene('pieza')`.
+
+**El jugador de turno.** `P` (lugar, velocidad, mirada), `AC` (cuerpo y animación), `CAM`, `BN` (huesos), `WR` (vueltas al mundo) y `LDM` (su sombra) son siempre del jugador que se está calculando. `con(j)` cambia de quién se trata. `JUG` es la lista; `JUG[0]` es el de este aparato. Posición real: `P.x + WR.x`, `P.z + WR.z`. Para dibujar cosas de otro desde el de turno, sumar `dx_(j)` y `dz_(j)`.
+
+**Eventos.** `listo`, `paso(dt)`, `cuadro(dt)`, `medidas(ancho, alto)`, `sombras`, `medir`, `ajuste(id, valor)`, `limpio(escondido)`, `dividida(si)`, `dividir`, `cambioSkin(j)`, `entraJugador(j)`, `saleJugador(j)`, `conectando`, `conexion(peer)`, `conectado`, `bienvenida(mandarle, id)`, `red`, `ficha(elemento, j)` (cada nombre de la lista), `panelMulti(abierto)`.
+
+**Orden de `paso`.** 10 hora, 20 jugadores, 40 huellas del pasto, 50 posición por red, 60 hora por red.
+
+**Orden de los pases.** 100 sombra de nubes, 110 carteles, 150 empieza la escena, 200 personajes, 210 ruta, 220 pasto, 230 suelo, 300 cielo, 400 rayos, 410 mezcla, 500 cine, 900 copia final. Un objeto 3D nuevo va entre 200 y 300. Un efecto de pantalla, entre 410 y 500: lee la unidad `v.imagen` y deja ahí la suya.
+
+**Unidades de textura.** 0 sombra de personajes, 1 huellas, 2 ruido, 3 vacía, 4 sombra de nubes, 5 color de la escena, 6 profundidad, 7 rayos, 8 forma de las nubes, 11 mezcla, 12 y 13 cine, 14 skins. Libres: 9, 10 y 15.
+
+**Shaders.** Incluir `${GLSL.aire}`, `${GLSL.sombras}`, `${GLSL.nubes}` y `${GLSL.ruido}` para tener la misma luz que todo lo demás, y llamar a `cargarLuz(u, v)` antes de dibujar. El molde más simple es `mundo/carretera.js`.
+
+**Red.** El que crea la partida reparte los mensajes. Todo lo que llega hay que revisarlo antes de usarlo, porque lo manda otro aparato. `permiso` filtra en el que creó la partida; `revisar` lo corrige antes de repartirlo; `directo` reparte sin decir de quién vino. Para que alguien que entra tarde reciba un estado, escuchar `bienvenida`. Si cambia el formato de los mensajes, cambiar `sala` en `juego/juego.js`.
+
+**Pruebas.** `node pruebas/quitar.js` (necesita Playwright) saca de a una cada pieza opcional y comprueba que el juego siga andando.
+
+## Créditos
+
+- Caminata: three-procedural-locomotion, de Pablo Mesquida (MIT), con partes de three.js (MIT).
+- Animaciones de rodar y gestos: Universal Animation Library, de Quaternius (CC0).
+- Conexión entre jugadores: PeerJS (MIT). QR: qrcode-generator (MIT). Se bajan de internet al usarlos.
