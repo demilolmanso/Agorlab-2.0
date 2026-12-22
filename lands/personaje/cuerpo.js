@@ -188,17 +188,22 @@ void main(){gl_Position=uLD*vec4(sk(vec4(aP,1.)),1.);}`,
   `#version 300 es
 precision highp float;void main(){}`,
 );
-const PJP = prog(
-  `#version 300 es
+const mkPJP = sombras =>
+  prog(
+    `#version 300 es
 precision highp float;uniform mat4 uVP;uniform vec3 uOf;${SKV}out vec3 vW,vN;out vec2 vT;
 void main(){vW=sk(vec4(aP,1.))+uOf;vN=sk(vec4(aN,0.));vT=aT;gl_Position=uVP*vec4(vW,1.);}`,
-  `#version 300 es
+    `#version 300 es
 precision highp float;precision highp sampler2D;in vec3 vW,vN;in vec2 vT;uniform sampler2D uSk;uniform vec3 uSun,uSunC,uAmb,uEye,uPp;out vec4 o;
-${GLSL.sombras}uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;
+${sombras}uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;
 void main(){vec4 k=texture(uSk,vT);if(k.a<.1)discard;vec3 n=normalize(vN);if(!gl_FrontFacing)n=dot(n,vW-uEye)>0.?-n:n;
  float cl=mix(.3,1.,texture(uCS,(vW.xz-uSunK.xz*vW.y-uCM.xy)*uCM.z+.5).r),d=dot(n,uSun),s=smoothstep(-.05,.65,d)*chSh(vW+n*.035);
  vec3 a=uAmb*(.90+.24*n.y)*mix(.78,1.,smoothstep(0.,.9,vW.y-uPp.y)),v=normalize(uEye-vW);float rim=pow(1.-max(dot(n,v),0.),3.)*max(dot(-v,uSun),0.);
  o=vec4(k.rgb*(a+uSunC*cl*(s*1.05+rim*.5)),1.);}`,
+  );
+const PJP = segunModo(
+  () => mkPJP(GLSL.sombras),
+  () => mkPJP(GLSL.sombrasLiv),
 );
 
 // ---------- sombra: un mapa con 4 casilleros, para los 4 personajes más cercanos. Unidad 0 ----------
@@ -371,10 +376,10 @@ function huesos() {
 function verPJ(v, j) {
   const q = j.P;
   if (!q.sk || (j.P === P && CAM.c < 0.75)) return;
-  const u = PJP.u,
+  const { p, u } = PJP(),
     ox = dx_(j),
     oz = dz_(j);
-  gl.useProgram(PJP.p);
+  gl.useProgram(p);
   cargarLuz(u, v);
   gl.activeTexture(gl.TEXTURE14);
   gl.bindTexture(gl.TEXTURE_2D, q.tx);

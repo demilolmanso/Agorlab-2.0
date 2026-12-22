@@ -22,31 +22,58 @@ const BX_FS = `#version 300 es
 precision highp float;in vec2 vU;uniform sampler2D uB;out vec4 o;
 vec3 bl(vec2 u,float l){vec2 p=exp2(l)*.75/vec2(textureSize(uB,0));return(textureLod(uB,u+p*vec2(.5,1.),l).rgb+textureLod(uB,u+p*vec2(-1.,.5),l).rgb+textureLod(uB,u+p*vec2(1.,-.5),l).rgb+textureLod(uB,u-p*vec2(.5,1.),l).rgb)*.25;}
 void main(){o=vec4((bl(vU,1.)*.30+bl(vU,2.)*.28+bl(vU,3.)*.26+bl(vU,4.)*.24+bl(vU,5.)*.20)*.78,1.);}`;
-const PB = prog(VQ, BR_FS),
-  PQ = prog(VQ, BX_FS),
-  PX = prog(VQ, FIN_FS);
+// ---------- liviano: en una sola pasada junta el aire, el resplandor y el color final ----------
+const BR_FS_LIV = `#version 300 es
+precision highp float;in vec2 vU;uniform sampler2D uC,uV;uniform float uTh,uAi;out vec4 o;
+void main(){vec2 p=2./vec2(textureSize(uC,0));vec4 A=uAi>.5?textureLod(uV,vU,0.):vec4(0.,0.,0.,1.);vec3 c=vec3(0.);
+ for(int i=0;i<4;i++){vec3 k=textureLod(uC,vU+(vec2(i&1,i>>1)*2.-1.)*p,0.).rgb*A.a+A.rgb*2.;vec3 h=max(k-.82,0.);k=min(k,.82)+.18*(1.-exp(-h/.18));c+=k*smoothstep(uTh,uTh+.09,dot(k,vec3(.3,.59,.11)));}o=vec4(c*.25,1.);}`;
+const finLiv = aire => `#version 300 es
+precision highp float;in vec2 vU;uniform sampler2D uC,uD,uB,uX;uniform vec2 uNF;uniform vec3 uSP,uTint;uniform float uT,uAs;out vec4 o;
+${aire ? GLSL.conAire : ''}float gh(vec2 p,vec2 c,float r){return 1.-smoothstep(0.,r,length(p-c));}
+void main(){vec3 c=textureLod(uC,vU,0.).rgb;${aire ? 'c=conAire(c,vU);' : ''}
+ mediump vec3 b=textureLod(uX,vU,0.).rgb*1.28205;c=1.-(1.-c)*(1.-clamp(b*mix(vec3(1.),uTint,.6)*.62,0.,1.));
+ if(uSP.z>0.){vec2 q=(vU-.5)*vec2(uAs,1.),k=(uSP.xy-.5)*vec2(uAs,1.);vec3 f=vec3(1.,.72,.42)*gh(q,-k*.45,.10)*.10+vec3(.55,.85,.62)*gh(q,-k*.85,.17)*.055+vec3(.55,.70,1.)*gh(q,k*.40,.05)*.07+uTint*exp(-abs(q.y-k.y)*70.)*exp(-abs(q.x-k.x)*2.6)*.16;
+  c=1.-(1.-c)*(1.-clamp(f*uSP.z*smoothstep(.02,.30,dot(textureLod(uB,uSP.xy,1.).rgb,vec3(.333))),0.,1.));}
+ mediump float Y=dot(c,vec3(.3,.59,.11));mediump vec3 g=c*mix(vec3(.93,.99,1.07),vec3(1.05,1.,.94),smoothstep(.15,.75,Y));g=mix(g,g*g*(3.-2.*g),.10);
+ vec2 v=(vU-.5)*vec2(1.05,1.15);float e=dot(v,v);g*=1.-.44*e*sqrt(sqrt(e));
+ o=vec4(g+(fract(52.9829189*fract(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(.06711056,.00583715))))-.5)*3./255.,1.);}`;
+const PB = segunModo(
+    () => prog(VQ, BR_FS),
+    () => prog(VQ, BR_FS_LIV),
+  ),
+  PX = segunModo(
+    () => prog(VQ, FIN_FS),
+    () => ({ con: MOTOR.tiene('rayos') && prog(VQ, finLiv(true)), sin: MOTOR.tiene('rayos') ? null : prog(VQ, finLiv(false)) }),
+  ),
+  PQ = prog(VQ, BX_FS);
 let BL = null,
-  BX = null;
+  BX = null,
+  turno = 0;
 MOTOR.cuando('medidas', (w, h) => {
   borrarLienzo(BL);
   borrarLienzo(BX);
-  w = Math.ceil(w / 4);
-  h = Math.ceil(h / 4);
+  const k = liviano() ? 8 : 4;
+  turno = 0;
+  w = Math.ceil(w / k);
+  h = Math.ceil(h / k);
   BX = target(13, w, h, gl.RGBA8, gl.RGBA, gl.LINEAR);
   BL = target(12, w, h, gl.RGBA8, gl.RGBA, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
 });
 MOTOR.pase('cine', 500, v => {
   const { t, ox, oy, R, U, F, ty, asp, n, f, imagen } = v;
-  let u;
+  let p, u;
   gl.disable(gl.DEPTH_TEST);
   gl.bindVertexArray(VAO_PANTALLA);
-  if (FX > 0.001) {
+  // en liviano, el resplandor se renueva cuadro por medio
+  if (FX > 0.001 && !(liviano() && !DIV && turno++ % 2)) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, BL.f);
     gl.viewport(0, 0, BL.w, BL.h);
-    u = PB.u;
-    gl.useProgram(PB.p);
+    ({ p, u } = PB());
+    gl.useProgram(p);
     gl.uniform1i(u.uC, imagen);
+    gl.uniform1i(u.uV, 7);
+    gl.uniform1f(u.uAi, v.aire ? 1 : 0);
     gl.uniform1f(u.uTh, 0.93 - 0.47 * NIGHT);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.activeTexture(gl.TEXTURE12);
@@ -58,8 +85,9 @@ MOTOR.pase('cine', 500, v => {
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(ox, oy, bw, bh);
-  u = PX.u;
-  gl.useProgram(PX.p);
+  ({ p, u } = liviano() ? PX().con || PX().sin : PX());
+  gl.useProgram(p);
+  if (v.aire) cargarAire(u, v);
   gl.uniform1i(u.uC, imagen);
   gl.uniform1i(u.uB, 12);
   gl.uniform1i(u.uX, 13);

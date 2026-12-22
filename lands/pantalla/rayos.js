@@ -25,23 +25,65 @@ void main(){ivec2 m=textureSize(uV,0)-1,b=(ivec2(gl_FragCoord.xy)-1)/2;float z0=
  if(max(max(zz.x,zz.y),max(zz.z,zz.w))<z0*.012){vec2 q=1./vec2(m+1),k=vec2(b)*q;A=textureLod(uV,k,0.)+textureLod(uV,k+vec2(2.,0.)*q,0.)+textureLod(uV,k+vec2(0.,2.)*q,0.)+textureLod(uV,k+vec2(2.,2.)*q,0.);W=4.;}
  else for(int y=-1;y<3;y++)for(int x=-1;x<3;x++){ivec2 u=clamp(b+ivec2(x,y),ivec2(0),m);float w=1./(.02+abs(lz(u*2)-z0)/z0);A+=texelFetch(uV,u,0)*w;W+=w;}
  A/=W;vec3 c=texture(uC,vU).rgb*A.a+A.rgb*2.;vec3 h=max(c-.82,0.);c=min(c,.82)+.18*(1.-exp(-h/.18));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;o=vec4(c,1.);}`;
-const PV = prog(VQ, VOL_FS),
-  PM = prog(VQ, MIX_FS);
+// ---------- liviano: a un cuarto de tamaño y con 12 pasos; el disco del sol se dibuja aparte, nítido ----------
+const VOL_FS_LIV = `#version 300 es
+precision highp float;in vec2 vU;uniform sampler2D uD,uCS;uniform vec4 uCM;uniform vec3 uR,uU,uF,uEye,uSun,uSunK;uniform vec3 uVB,uVF,uVS;uniform float uVD,uDn;uniform vec2 uTan,uNF;out vec4 o;
+void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*uTan.y;float rl=length(r);vec3 d=r/rl;
+ float z=texelFetch(uD,min(ivec2(gl_FragCoord.xy)*4+2,textureSize(uD,0)-1),0).r,L=z>=1.?1e5:uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x))*rl;
+ if(d.y>.001)L=min(L,(${CLH}.-uEye.y)/d.y);L=min(L,2600.);
+ float mu=dot(d,uSun),ph=.6156/pow(1.3844-1.24*mu,1.5),low=1.-smoothstep(.12,.55,uSun.y),fw=pow(max(mu,0.),3.),fl=.05+.07*low+fw*(.10+.06*low),T=1.,prev=0.;
+ vec3 lit=mix(uVB,uVF,clamp(ph*.45,0.,1.))*(.84+.16*min(ph,1.6)),S=vec3(0.);
+ for(int i=0;i<12;i++){float a=(float(i)+1.)/12.,t1=L*a*sqrt(a),dt=t1-prev,t=prev+dt*.5;prev=t1;vec3 w=uEye+d*t;
+  float v=mix(fl,1.,textureLod(uCS,(w.xz-uSunK.xz*w.y-uCM.xy)*uCM.z+.5,.6*low+dt/700.).r),k=exp(-dt*.00115*uDn*(.55+.45*exp(-w.y/277.)));S+=T*(1.-k)*mix(uVS,lit,v);T*=k;}
+ if(z>=1.){float sa=acos(clamp(mu,-1.,1.)),v=textureLod(uCS,(uEye.xz-uSunK.xz*uEye.y-uCM.xy)*uCM.z+.5,0.).r;S+=uVF*(.30*exp(-sa*sa/.012)*mix(.45,1.,v)+.22*exp(-sa*sa/.07)*mix(1.,.5,v))*uVD;}
+ o=vec4(S*.5,T);}`;
+// conAire(color, lugar): suma el aire respetando los bordes. Se usa al final, para no gastar otra pasada entera
+GLSL.conAire = `uniform sampler2D uV,uCS;uniform vec4 uCM;uniform vec3 uSD,uEye,uSunK;uniform vec2 uTan;float lz(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
+vec3 conAire(vec3 c,vec2 k){ivec2 m=textureSize(uV,0)-1,n=textureSize(uD,0)-1;float z=textureLod(uD,k,0.).r,z0=lz(z),W=0.;vec2 q=k*vec2(m+1)-.5,f=fract(q);ivec2 b=ivec2(floor(q));vec4 A=vec4(0.);
+ for(int i=0;i<4;i++){ivec2 e=ivec2(i&1,i>>1),u=clamp(b+e,ivec2(0),m);vec2 g=mix(1.-f,f,vec2(e));float w=g.x*g.y/(.02+abs(lz(texelFetch(uD,min(u*4+2,n),0).r)-z0)/z0)+1e-5;A+=texelFetch(uV,u,0)*w;W+=w;}
+ A/=W;c=c*A.a+A.rgb*2.;
+ if(z>=1.&&uSD.z>0.){float s=length((k*2.-1.-uSD.xy)*uTan);if(s<.036)c+=vec3(1.,.93,.74)*(1.-smoothstep(.020,.036,s))*smoothstep(.25,.85,textureLod(uCS,(uEye.xz-uSunK.xz*uEye.y-uCM.xy)*uCM.z+.5,0.).r)*uSD.z;}
+ vec3 h=max(c-.82,0.);return min(c,.82)+.18*(1.-exp(-h/.18));}
+`;
+const MIX_FS_LIV = `#version 300 es
+precision highp float;in vec2 vU;uniform sampler2D uC,uD;uniform vec2 uNF;out vec4 o;
+${GLSL.conAire}void main(){o=vec4(conAire(textureLod(uC,vU,0.).rgb,vU),1.);}`;
+// lo que pide conAire. El sol: dónde está en pantalla y si asoma
+const cargarAire = (u, { eye, R, U, F, ty, asp, n, f }) => {
+  luz(u);
+  gl.uniform3fv(u.uEye, eye);
+  gl.uniform1i(u.uD, 6);
+  gl.uniform1i(u.uV, 7);
+  gl.uniform2f(u.uNF, n, f);
+  gl.uniform2f(u.uTan, ty * asp, ty);
+  const z = dot(LD, F),
+    a = clamp((SUN[1] + 0.04) / 0.08, 0, 1);
+  gl.uniform3f(u.uSD, dot(LD, R) / Math.max(z, 0.01) / (ty * asp), dot(LD, U) / Math.max(z, 0.01) / ty, z > 0.1 ? a : 0);
+};
+const PV = segunModo(
+    () => prog(VQ, VOL_FS),
+    () => prog(VQ, VOL_FS_LIV),
+  ),
+  PM = segunModo(
+    () => prog(VQ, MIX_FS),
+    () => prog(VQ, MIX_FS_LIV),
+  );
 let VO = null,
   FI = null;
 MOTOR.cuando('medidas', (w, h) => {
   borrarLienzo(VO);
   borrarLienzo(FI);
-  VO = target(7, Math.ceil(w / 2), Math.ceil(h / 2), gl.RGBA8, gl.RGBA, gl.LINEAR);
-  FI = target(11, w, h, gl.RGBA8, gl.RGBA, gl.LINEAR);
+  const k = liviano() ? 4 : 2;
+  VO = target(7, Math.ceil(w / k), Math.ceil(h / k), gl.RGBA8, gl.RGBA, gl.LINEAR);
+  FI = liviano() && MOTOR.tiene('cine') ? null : target(11, w, h, gl.RGBA8, gl.RGBA, gl.LINEAR);
 });
 MOTOR.pase('rayos', 400, ({ eye, R, U, F, ty, asp, n, f }) => {
   gl.disable(gl.DEPTH_TEST);
   gl.bindVertexArray(VAO_PANTALLA);
   gl.bindFramebuffer(gl.FRAMEBUFFER, VO.f);
   gl.viewport(0, 0, VO.w, VO.h);
-  const u = PV.u;
-  gl.useProgram(PV.p);
+  const { p, u } = PV();
+  gl.useProgram(p);
   luz(u);
   gl.uniform1f(u.uHf, 0.5);
   gl.uniform3fv(u.uVB, VB);
@@ -61,10 +103,16 @@ MOTOR.pase('rayos', 400, ({ eye, R, U, F, ty, asp, n, f }) => {
 });
 // junta la escena con el aire: desde acá la imagen es la de la unidad 11
 MOTOR.pase('mezcla', 410, v => {
+  // en liviano lo junta "cine" en su misma pasada
+  if (!FI) {
+    v.aire = true;
+    return;
+  }
   gl.bindFramebuffer(gl.FRAMEBUFFER, FI.f);
   gl.viewport(0, 0, bw, bh);
-  const u = PM.u;
-  gl.useProgram(PM.p);
+  const { p, u } = PM();
+  gl.useProgram(p);
+  if (liviano()) cargarAire(u, v);
   gl.uniform1i(u.uC, v.imagen);
   gl.uniform1i(u.uD, 6);
   gl.uniform1i(u.uV, 7);

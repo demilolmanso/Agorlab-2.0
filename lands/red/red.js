@@ -65,6 +65,7 @@ function recibir(d, de) {
   if (!Array.isArray(m)) return;
   const tipo = typeof m[0] === 'string' && Object.hasOwn(MOTOR.mensajes, m[0]) ? MOTOR.mensajes[m[0]] : null;
   if (NET.host) {
+    if (m[0] === 'hola') return recibirA(NET.cs.get(de), de);
     if (!tipo || (tipo.permiso && !tipo.permiso(de))) return;
     if (tipo.revisar) m = tipo.revisar(m, de);
     atender(tipo, m, de);
@@ -106,6 +107,11 @@ const alCaer = (c, f) => {
       if (['failed', 'closed'].includes(c.peerConnection.iceConnectionState)) f();
     });
 };
+// cada pieza le cuenta al nuevo cómo está todo
+const recibirA = (c, id) => {
+  mandar(c, ['id', id]);
+  MOTOR.avisar('bienvenida', m => mandar(c, m), id);
+};
 // en el que creó: entra alguien
 function sumar(c) {
   let id = 1;
@@ -135,9 +141,7 @@ function sumar(c) {
     NET.on = NET.cs.size > 0;
     cambioRed();
   });
-  // cada pieza le cuenta al nuevo cómo está todo
-  mandar(c, ['id', id]);
-  MOTOR.avisar('bienvenida', m => mandar(c, m), id);
+  recibirA(c, id);
   entra(id);
   cambioRed();
 }
@@ -153,6 +157,14 @@ function enlazar(c) {
     cortar();
     aviso('Se terminó la partida: se fue quien la creó');
   });
+  // a veces el saludo se pierde justo al conectar: si no llegó mi número, lo vuelvo a pedir
+  let veces = 0;
+  const pedir = () => {
+    if (NET.c !== c || NET.yo || veces++ > 8) return;
+    if (veces > 1) mandar(c, ['hola']);
+    setTimeout(pedir, 600);
+  };
+  pedir();
   entra(0);
   estado('');
   PANELES.p2.cerrar();

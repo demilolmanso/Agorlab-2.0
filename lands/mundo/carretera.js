@@ -19,6 +19,17 @@ ${GLSL.aire}${GLSL.sombras}${GLSL.nubes}${GLSL.ruido}${GLSL.bordePasto}void main
  al*=chAo(vW);vec3 c=al*(uAmb+uSunC*chSh(vW)*g*mix(.3,1.,cloudSun(vW))*(dist<60.?mix(1.,grassSh(vW),smoothstep(60.,30.,dist)):1.))*.9;
  float f=clamp((dist-24.)/(220.-24.),0.,1.);c=mix(c,hz(vW-uEye)*mix(1.,.86,f),f*.74);
  c=clamp(c,0.,1.);float Y=dot(c,vec3(.299,.587,.114));o=vec4(floor(Y*uLv+.5)/uLv+floor((c-Y)*uLv+.5)/uLv,1.);}`;
+const ROAD_FS_LIV = `#version 300 es
+precision highp float;in vec3 vW,vN,vC;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;out vec4 o;
+${GLSL.aire}${GLSL.sombrasLiv}${GLSL.nubes}${GLSL.ruido}${GLSL.bordePastoLiv}void main(){
+ float dist=length(vW-uEye),ax=abs(vW.x);vec2 q=mod(vW.xz,4096.);mediump float big=vn(q*vec2(.25,.0625))*.6+.2,nr=0.;if(dist<14.)nr=(vn(q*9.)-.5)*(1.-smoothstep(3.,14.,dist));
+ mediump vec3 c;
+ if(vC.r<.5){mediump vec2 k=(vec2(ax)-vec2(2.3,4.5))/.45;mediump float l=(ax-3.4)*2.,w=max(0.,1.-k.x*k.x*.5)+max(0.,1.-k.y*k.y*.5);
+  c=vec3(.300,.296,.288)*(.88+big*.24+w*.06-max(0.,1.-l*l*.5)*.05)*(1.+nr*.36);
+  if(ax>5.7){float n=vn(q*.75),dt=max(smoothstep(6.2,7.05,ax+(n-.5)*.9)*.85,smoothstep(6.55,6.98,ax));c=mix(c,vec3(.42,.36,.27)*(.80+.35*n),dt);}
+ }else c=vec3(.80,.79,.75)*(.80+.24*vn(q*vec2(3.,1.5)))*(1.+min(nr,0.)*.5);
+ mediump float s=mix(.55,1.,smoothstep(0.,.5,uSun.y))*mix(.3,1.,cloudSun(vW));if(dist<60.)s*=mix(1.,grassSh(vW),smoothstep(60.,30.,dist));if(dist<30.){c*=chAo(vW);s*=chSh(vW);}
+ c*=(uAmb+uSunC*s)*.9;mediump float f=clamp((dist-24.)/196.,0.,1.);o=vec4(mix(c,hz(vW-uEye)*mix(1.,.86,f),f*.74),1.);}`;
 const ROAD = new Float32Array([
     0.14, 0.0, -4.9951, 0.0, 1.0, 0.0, 0.906, 0.906, 0.906, 0.14, 0.0, -9.9902, 0.0, 1.0, 0.0, 0.906, 0.906, 0.906, -0.14, 0.0,
     -9.9902, 0.0, 1.0, 0.0, 0.906, 0.906, 0.906, 0.14, 0.0, -4.9951, 0.0, 1.0, 0.0, 0.906, 0.906, 0.906, -0.14, 0.0, -9.9902, 0.0,
@@ -33,7 +44,10 @@ const ROAD = new Float32Array([
     0.0, 0.294, 0.294, 0.294, -7.0, 0.0, -0.0, -0.0, 1.0, 0.0, 0.294, 0.294, 0.294,
   ]),
   SEG = 9.990243902439024;
-const PR = prog(ROAD_VS, ROAD_FS),
+const PR = segunModo(
+    () => prog(ROAD_VS, ROAD_FS),
+    () => prog(ROAD_VS, ROAD_FS_LIV),
+  ),
   RVAO = gl.createVertexArray();
 gl.bindVertexArray(RVAO);
 {
@@ -46,8 +60,8 @@ gl.bindVertexArray(RVAO);
   }
 }
 MOTOR.pase('ruta', 210, v => {
-  const u = PR.u;
-  gl.useProgram(PR.p);
+  const { p, u } = PR();
+  gl.useProgram(p);
   cargarLuz(u, v);
   gl.uniform1i(u.uNz, 2);
   gl.uniform1f(u.uZ, (Math.floor(v.eye[2] / SEG) + 70) * SEG);

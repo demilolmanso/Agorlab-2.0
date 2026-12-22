@@ -45,6 +45,10 @@ const { chromium } = require('playwright'),
           'KeyH',
         ])
           dispatchEvent(new KeyboardEvent('keydown', { code: k }));
+        if (MOBILE) {
+          AJ.gra = 0;
+          fit();
+        }
         for (let i = 0; i < 40; i++) step(1 / 60);
         MOTOR.avisar('cuadro', 0.016);
         for (let i = 0; i < 9; i++) draw(5 + i);
@@ -85,7 +89,7 @@ const { chromium } = require('playwright'),
     .listen(9790, '127.0.0.1');
   await pr([]);
   await pr([], true);
-  for (const q of op) await pr([q]);
+  for (const q of op) for (const celu of [false, true]) await pr([q], celu);
   const red = op.filter(x => x.startsWith('red/'));
   await pr(red);
   await pr([
@@ -98,6 +102,7 @@ const { chromium } = require('playwright'),
     'controles/joystick',
   ]);
   await pr(op);
+  await pr(op, true);
   await pr(['controles/gestos'], true);
   await pr(red, true);
   await b.close();

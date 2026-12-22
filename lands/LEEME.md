@@ -51,6 +51,8 @@ Es un archivo `.js` nuevo más un renglón en la lista de `juego/juego.js`. No h
 | Estilos y HTML propios | `MOTOR.estilo(css)`, `MOTOR.html(html)` |
 | Un gesto nuevo | Un renglón al final de `GESTOS`, en `personaje/animaciones.js` |
 
+En el celular, tocar afuera de un panel lo cierra solo, y si no entra en la pantalla se desliza. No hay que hacer nada para eso.
+
 Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese pedazo y el juego sigue.
 
 ## Datos para quien programa (persona o IA)
@@ -63,15 +65,19 @@ Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese ped
 
 **Orden de `paso`.** 10 hora, 20 jugadores, 40 huellas del pasto, 50 posición por red, 60 hora por red.
 
-**Orden de los pases.** 100 sombra de nubes, 110 carteles, 150 empieza la escena, 200 personajes, 210 ruta, 220 pasto, 230 suelo, 300 cielo, 400 rayos, 410 mezcla, 500 cine, 900 copia final. Un objeto 3D nuevo va entre 200 y 300. Un efecto de pantalla, entre 410 y 500: lee la unidad `v.imagen` y deja ahí la suya.
+**Orden de los pases.** 100 sombra de nubes, 110 carteles, 120 mapa del cielo (liviano), 150 empieza la escena, 200 personajes, 210 ruta, 220 pasto, 230 suelo, 300 cielo, 400 rayos, 410 mezcla, 500 cine, 900 copia final. Un objeto 3D nuevo va entre 200 y 300. Un efecto de pantalla, entre 410 y 500: lee la unidad `v.imagen` y deja ahí la suya.
 
-**Unidades de textura.** 0 sombra de personajes, 1 huellas, 2 ruido, 3 vacía, 4 sombra de nubes, 5 color de la escena, 6 profundidad, 7 rayos, 8 forma de las nubes, 11 mezcla, 12 y 13 cine, 14 skins. Libres: 9, 10 y 15.
+**Unidades de textura.** 0 sombra de personajes, 1 huellas, 2 ruido, 3 vacía, 4 sombra de nubes, 5 color de la escena, 6 profundidad, 7 rayos, 8 forma de las nubes, 11 mezcla, 12 y 13 cine, 14 skins. 9, 10 y 15 mapa del cielo en liviano. Libres: de la 16 a la 31.
 
 **Shaders.** Incluir `${GLSL.aire}`, `${GLSL.sombras}`, `${GLSL.nubes}` y `${GLSL.ruido}` para tener la misma luz que todo lo demás, y llamar a `cargarLuz(u, v)` antes de dibujar. El molde más simple es `mundo/carretera.js`.
 
+**Modos de gráficos.** `AJ.gra`: 0 liviano, 1 rápido, 2 normal, 3 detallado. `liviano()` dice si está en liviano. Los celulares flojos (`FLOJO` en `motor/graficos.js`) arrancan en liviano, y `motor/fluidez.js` regula el tamaño del píxel. Una pieza que dibuja puede tener dos versiones: `const PR = segunModo(() => prog(...), () => prog(...))` y al dibujar `const { p, u } = PR()`. En la liviana: `GLSL.sombrasLiv` en vez de `GLSL.sombras`, nada de `discard`, pocas texturas por píxel, y no cambiar de lienzo entre los pases 150 y 300. En liviano no existe la unidad 11: el aire lo suma "cine" en su única pasada (`v.aire`).
+
+**Celulares viejos.** No usar `dvh` en los estilos: `var(--alto)` es el alto real de la pantalla.
+
 **Red.** El que crea la partida reparte los mensajes. Todo lo que llega hay que revisarlo antes de usarlo, porque lo manda otro aparato. `permiso` filtra en el que creó la partida; `revisar` lo corrige antes de repartirlo; `directo` reparte sin decir de quién vino. Para que alguien que entra tarde reciba un estado, escuchar `bienvenida`. Si cambia el formato de los mensajes, cambiar `sala` en `juego/juego.js`.
 
-**Pruebas.** `node pruebas/quitar.js` (necesita Playwright) saca de a una cada pieza opcional y comprueba que el juego siga andando.
+**Pruebas.** `node pruebas/quitar.js` (necesita Playwright) saca de a una cada pieza opcional, en compu y en celular liviano, y comprueba que el juego siga andando.
 
 ## Créditos
 

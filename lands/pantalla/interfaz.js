@@ -13,6 +13,14 @@ MOTOR.html = h => {
   return e;
 };
 
+// alto real de la pantalla. No se usa "dvh" porque los navegadores de celulares viejos no lo entienden
+const medirAlto = () => {
+  const w = window.visualViewport;
+  document.documentElement.style.setProperty('--alto', Math.round(w ? w.height * w.scale : innerHeight) + 'px');
+};
+for (const o of [window, window.visualViewport]) if (o) o.addEventListener('resize', medirAlto);
+medirAlto();
+
 MOTOR.estilo(`#h{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);color:#fff;background:#05090fb0;padding:8px 12px;border-radius:8px;text-align:center;pointer-events:none;transition:opacity .6s;width:max-content;max-width:90vw}
 #t{position:fixed;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;color:#fff;background:#05090fb0;padding:8px 12px;border-radius:8px;box-sizing:border-box;max-width:calc(100vw - 24px)}
 body.limpio #t,body.limpio #h{display:none}
@@ -23,10 +31,12 @@ body.limpio #t,body.limpio #h{display:none}
 .b[aria-pressed=true]{background:#ffc56b;color:#1a1206}
 .b.g{padding:11px 12px;background:#ffc56b;color:#1a1206}
 @media (max-width:560px){#t{flex-wrap:wrap;justify-content:center;width:calc(100vw - 24px)}}
-.pn{position:fixed;z-index:3;right:16px;top:50%;transform:translateY(-50%);width:min(312px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-sizing:border-box;padding:16px;border-radius:10px;background:#0b0f16f2;color:#fff;font-weight:500;line-height:1.45;display:flex;flex-direction:column;gap:12px}
-.pn header{display:flex;justify-content:space-between;align-items:center;font-size:16px}.pn p{margin:0;color:#c9d2de}.sec{display:contents}
-@media (max-width:560px){.pn{right:16px;top:auto;bottom:16px;transform:none;max-height:56dvh}}
-.pn.centro{right:auto;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(320px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;gap:10px}`);
+.pn{position:fixed;z-index:3;right:16px;top:50%;transform:translateY(-50%);width:min(312px,calc(100vw - 32px));max-height:calc(var(--alto) - 32px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:16px;border-radius:10px;background:#0b0f16f2;color:#fff;font-weight:500;line-height:1.45;display:flex;flex-direction:column;gap:12px}
+.pn header{display:flex;justify-content:space-between;align-items:center;font-size:16px;position:sticky;top:-16px;z-index:1;margin:-16px -16px -8px;padding:16px 16px 8px;background:#0b0f16}.pn p{margin:0;color:#c9d2de}.sec{display:contents}
+@media (max-width:560px){.pn{right:16px;top:auto;bottom:16px;transform:none;max-height:calc(var(--alto)*.56)}}
+.pn.centro{right:auto;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(320px,calc(100vw - 32px));max-height:calc(var(--alto) - 32px);gap:10px}
+.pn.mas::after{content:'';flex:none;position:sticky;bottom:-16px;height:40px;margin:-40px -16px -16px;pointer-events:none;background:linear-gradient(#0b0f1600,#0b0f16 75%)}
+.pn.mas::before{content:'';order:1;flex:none;position:sticky;bottom:-8px;z-index:1;align-self:center;width:9px;height:9px;margin:-22px 0 0;box-sizing:border-box;border:solid #ffc56b;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}`);
 
 const barra = MOTOR.html('<div id="t"></div>'),
   av = MOTOR.html('<div id="av" role="status"></div>'),
@@ -108,14 +118,34 @@ MOTOR.panel = (id, o = {}) => {
     },
     pintar() {
       for (const s of p.secciones) if (s.pintar) s.pintar();
+      if (!el.hidden) hayMas();
     },
   });
+  // una flechita abajo mientras quede algo sin ver
+  const hayMas = () => el.classList.toggle('mas', el.scrollHeight - el.scrollTop - el.clientHeight > 12);
+  el.addEventListener('scroll', hayMas, { passive: true });
+  addEventListener('resize', hayMas);
   el.querySelector('[data-cerrar]').addEventListener('click', () => p.cerrar());
   if (o.tecla) MOTOR.tecla(o.tecla, () => p.alternar());
   if (o.boton) MOTOR.boton({ id: o.boton, texto: o.titulo, orden: o.orden, tocar: () => p.alternar() });
   if (o.alTocarAfuera) cv.addEventListener('pointerdown', () => p.cerrar());
   return p;
 };
+// en el celular, tocar afuera cierra lo que esté abierto. Ese toque no salta ni mueve la cámara
+addEventListener(
+  'pointerdown',
+  e => {
+    if (!MOBILE || !e.target.closest || e.target.closest('.pn,#t,#bm')) return;
+    const l = Object.values(PANELES).filter(p => p.abierto);
+    if (!l.length) return;
+    if (e.target === cv) e.stopImmediatePropagation();
+    // si estaba escribiendo, el primer toque solo guarda el teclado
+    const a = document.activeElement;
+    if (a && escribiendo({ target: a })) a.blur();
+    else for (const p of l) p.cerrar();
+  },
+  true,
+);
 // un pedazo de panel. Así varias piezas pueden compartir el mismo sin conocerse
 MOTOR.seccion = (id, orden, html, pintar) => {
   const p = PANELES[id],

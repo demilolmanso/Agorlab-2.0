@@ -67,6 +67,12 @@ float chS1(vec3 w,int i){vec3 u=(uLD[i]*vec4(w-uDf[i],1.)).xyz*.5+.5;if(u.x<.01|
 float chSh(vec3 w){float s=chS1(w,0);for(int i=1;i<4;i++){if(i>=uNJ)break;s=min(s,chS1(w,i));}return s;}
 float chAo(vec3 w){float a=1.;for(int i=0;i<4;i++){if(i>=uNJ)break;vec2 d=w.xz-uPch[i].xy;a*=1.-.45*exp(-dot(d,d)*8.)*uPch[i].z;}return a;}
 `,
+  // lo mismo para el modo liviano: una sola muestra por personaje
+  sombrasLiv: `uniform highp sampler2DShadow uShD;uniform highp mat4 uLD[4];uniform highp vec3 uPch[4],uDf[4];uniform int uNJ;
+float chSh(highp vec3 w){float s=1.;for(int i=0;i<4;i++){if(i>=uNJ)break;highp vec3 u=(uLD[i]*vec4(w-uDf[i],1.)).xyz*.5+.5;
+ if(u.x>.01&&u.y>.01&&u.z>0.&&u.x<.99&&u.y<.99&&u.z<1.)s=min(s,mix(.05,1.,textureLod(uShD,vec3((u.x+float(i))*.25,u.y,u.z-.001),0.)));}return s;}
+float chAo(highp vec3 w){float a=1.;for(int i=0;i<4;i++){if(i>=uNJ)break;highp vec2 d=w.xz-uPch[i].xy;a*=1.-.45*max(0.,1.-dot(d,d)*4.)*uPch[i].z;}return a;}
+`,
   // sombra de las nubes: cloudSun(punto)
   nubes: `uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;float cloudSun(vec3 w){return texture(uCS,(w.xz-uSunK.xz*w.y-uCM.xy)*uCM.z+.5).r;}
 `,
@@ -93,24 +99,44 @@ tex(3, gl.RGBA, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4), gl.NEAREST);
 
 // ---------- tamaño de la imagen: dibujada chica y agrandada en píxeles ----------
 const CALIDAD = [
+  [3.1, 0.48, true],
   [3.1, 0.55],
   [2.2, 1],
   [1.6, 1.35],
-]; // [tamaño del píxel, cantidad de detalle]
+]; // [tamaño del píxel, cantidad de detalle, liviano]
+// celulares con placa muy chica o 2 GB de memoria (Moto E6 Play y parecidos): arrancan en liviano
+const FLOJO = (() => {
+  if (!MOBILE) return false;
+  const e = gl.getExtension('WEBGL_debug_renderer_info'),
+    r = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  return navigator.deviceMemory <= 2 || /GE8[0-3]\d\d|Mali-(4\d\d|T\d|G31)|Adreno[^\d]*(3\d\d|4\d\d|50\d)\b/i.test(r);
+})();
+// el ajuste se llamaba "cal" y no tenía liviano: se respeta lo que cada uno había elegido, salvo en los celulares flojos
+if (AJG.gra === undefined && AJG.cal !== undefined && !FLOJO) AJG.gra = AJG.cal + 1;
 MOTOR.ajuste({
-  id: 'cal',
+  id: 'gra',
   orden: 40,
   texto: 'Gráficos',
   tipo: 'opciones',
-  opciones: ['Rápido', 'Normal', 'Detallado'],
-  original: 1,
+  opciones: ['Liviano', 'Rápido', 'Normal', 'Detallado'],
+  original: FLOJO ? 0 : 2,
   alCambiar: () => fit(),
 });
+const liviano = () => !!CALIDAD[AJ.gra][2];
+// dos versiones de lo mismo, la normal y la liviana. Cada una se prepara recién cuando hace falta
+const segunModo = (normal, simple) => {
+  const h = [];
+  return () => {
+    const i = +liviano();
+    return h[i] || (h[i] = (i ? simple : normal)());
+  };
+};
 let bw = 2,
   bh = 2,
-  SC = null;
+  SC = null,
+  AFINE = 1; // en liviano, la pieza "fluidez" agranda o achica el píxel según cómo venga el aparato
 function fit() {
-  const d = Math.min(devicePixelRatio || 1, 3) / CALIDAD[AJ.cal][0];
+  const d = Math.min(devicePixelRatio || 1, 3) / (CALIDAD[AJ.gra][0] * (liviano() ? AFINE : 1));
   cv.width = Math.max(2, Math.ceil(innerWidth * d));
   cv.height = Math.max(2, Math.ceil(innerHeight * d));
 }
@@ -126,9 +152,10 @@ const borrarLienzo = q => {
   }
 };
 function lienzos() {
-  if (SC && SC.w === bw && SC.h === bh) return;
+  if (SC && SC.w === bw && SC.h === bh && SC.liv === liviano()) return;
   borrarLienzo(SC);
   SC = target(5, bw, bh, gl.RGBA8, gl.RGBA, gl.NEAREST);
+  SC.liv = liviano();
   SC.d = tex(6, gl.DEPTH_COMPONENT24, bw, bh, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);

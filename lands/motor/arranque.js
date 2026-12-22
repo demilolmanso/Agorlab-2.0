@@ -5,10 +5,11 @@ const step = dt => MOTOR.avisar('paso', dt);
 let T0 = 0;
 function cuadro(ms) {
   const t = ms / 1000,
-    dt = Math.min(0.05, T0 ? t - T0 : 0.016),
+    dt = Math.min(0.15, T0 ? t - T0 : 0.016),
+    n = Math.ceil(dt / 0.05), // si el aparato viene lento, varios pasos cortos: nadie se mueve en cámara lenta
     c0 = performance.now();
   T0 = t;
-  step(dt);
+  for (let i = 0; i < n; i++) step(dt / n);
   MOTOR.avisar('cuadro', dt);
   draw(t);
   MOTOR.avisar('medir', ms, performance.now() - c0);

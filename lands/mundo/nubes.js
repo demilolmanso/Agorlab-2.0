@@ -85,16 +85,22 @@ const mo = () => [CT * 4, -CT * 2.5, 0, 0.055 * Math.sin(CT / 1900) + 0.045 * Ma
     [41, 0.17],
   ].forEach(a => cells(...a));
   const eq = (F, o) => {
-    const so = Float32Array.from(F).sort();
-    const lo = so[0],
-      hi = so[N * N - 1],
-      H = new Float32Array(4097);
-    let k = 0;
-    for (let i = 0; i <= 4096; i++) {
-      const v = lo + ((hi - lo) * i) / 4096;
-      while (k < N * N && so[k] < v) k++;
-      H[i] = k / (N * N);
+    let lo = F[0],
+      hi = F[0];
+    for (let i = 1; i < N * N; i++) {
+      if (F[i] < lo) lo = F[i];
+      if (F[i] > hi) hi = F[i];
     }
+    // H[i]: qué parte de los valores queda por debajo del escalón i. Se cuentan por casillero, sin ordenarlos
+    const v = i => lo + ((hi - lo) * i) / 4096,
+      H = new Float32Array(4098);
+    for (let i = 0; i < N * N; i++) {
+      let k = Math.floor(((F[i] - lo) / (hi - lo)) * 4096) + 1;
+      while (k > 0 && v(k - 1) > F[i]) k--;
+      while (k <= 4096 && v(k) <= F[i]) k++;
+      H[k]++;
+    }
+    for (let i = 0, n = 0; i <= 4096; i++) H[i] = (n += H[i]) / (N * N);
     for (let i = 0; i < N * N; i++) px[i * 4 + o] = H[Math.round(((F[i] - lo) / (hi - lo)) * 4096)] * 255;
   };
   eq(A, 0);
@@ -118,10 +124,18 @@ let CMw = [1e9, 1e9],
   CSB = null,
   CSM = null;
 const CS_ = { t: -1, h: 0, b: 8 };
+let BANDAS = 8, // en cuántos cuadros se rehace
+  CADA = 250; // cada cuánto (ms)
 MOTOR.cuando('medidas', () => {
-  if (CSM) return;
+  const lado = liviano() ? 256 : CSN;
+  if (CSM && CSM.w === lado) return;
+  borrarLienzo(CSM);
+  borrarLienzo(CSB);
+  [BANDAS, CADA] = liviano() ? [16, 900] : [8, 250];
+  CS_.t = -1;
+  CS_.b = BANDAS;
   const m = () => {
-    const q = target(4, CSN, CSN, gl.R8, gl.RED, gl.LINEAR);
+    const q = target(4, lado, lado, gl.R8, gl.RED, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     return q;
   };
@@ -134,13 +148,14 @@ MOTOR.luz(u => {
   gl.uniform3fv(u.uSunK, SUNK);
 });
 
-// el mapa de sombra se rehace de a octavos, así nunca pesa de golpe
+// el mapa de sombra se rehace de a franjas, así nunca pesa de golpe
 MOTOR.pase('sombra de nubes', 100, ({ vi, eye }) => {
   CM = [CMw[0] - WR.x, CMw[1] - WR.z, 1 / CSW, 0];
-  const tq = CSW / CSN,
+  const lado = CSM.w,
+    tq = CSW / lado,
     cN = performance.now(),
     cF = !vi && (CS_.t < 0 || Math.hypot(eye[0] - CM[0], eye[2] - CM[1]) > 400 || Math.abs(HOUR - CS_.h) > 0.05);
-  if (cF || (!vi && CS_.b > 7 && cN - CS_.t > 250))
+  if (cF || (!vi && CS_.b >= BANDAS && cN - CS_.t > CADA))
     Object.assign(CS_, {
       t: cN,
       w: [WR.x, WR.z],
@@ -154,12 +169,12 @@ MOTOR.pase('sombra de nubes', 100, ({ vi, eye }) => {
     });
   gl.disable(gl.DEPTH_TEST);
   gl.bindVertexArray(VAO_PANTALLA);
-  if (!vi && CS_.b < 8) {
+  if (!vi && CS_.b < BANDAS) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, CSB.f);
-    gl.viewport(0, 0, CSN, CSN);
+    gl.viewport(0, 0, lado, lado);
     if (!cF) {
       gl.enable(gl.SCISSOR_TEST);
-      gl.scissor(0, (CS_.b * CSN) / 8, CSN, CSN / 8);
+      gl.scissor(0, (CS_.b * lado) / BANDAS, lado, lado / BANDAS);
     }
     const q = PC.u;
     gl.useProgram(PC.p);
@@ -171,8 +186,8 @@ MOTOR.pase('sombra de nubes', 100, ({ vi, eye }) => {
     gl.uniform1i(q.uNb, 8);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.SCISSOR_TEST);
-    CS_.b = cF ? 8 : CS_.b + 1;
-    if (CS_.b > 7) {
+    CS_.b = cF ? BANDAS : CS_.b + 1;
+    if (CS_.b >= BANDAS) {
       gl.activeTexture(gl.TEXTURE4);
       gl.bindTexture(gl.TEXTURE_2D, CSB.t);
       gl.generateMipmap(gl.TEXTURE_2D);

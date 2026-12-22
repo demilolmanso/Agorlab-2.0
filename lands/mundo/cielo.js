@@ -47,10 +47,111 @@ void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);
  if(d.y<0.)c=hr;
  oC=vec4(c,1.);}`;
 
-const PS = prog(VS_SKY, FS_SKY);
+// ---------- liviano ----------
+// Las nubes se dibujan de a franjas en un mapa de todo el cielo y se mezclan de a poco con el mapa anterior.
+// Guarda luz, bajas, medias y altas, sin color: así el color cambia al instante con la hora.
+const CIE = { w: 1024, h: 256, franjas: 32, b: 0, t: 0, dur: 1000, m: null };
+const FS_MAPA = `#version 300 es
+precision highp float;uniform vec2 uCO,uC2,uC3,uLt;uniform sampler2D uNb;in vec2 vU;out vec4 oC;
+uniform vec4 uMo;float cBase(vec2 m,float l){return textureLod(uNb,mat2(.8,.6,-.6,.8)*m/5400.,l).r*.80+textureLod(uNb,mat2(.35,.94,-.94,.35)*(m+uMo.xy)/23000.+.37,max(l-1.6,0.)).r*.34+uMo.w;}
+float cPuff(vec2 m,float l){return textureLod(uNb,m/1700.,l+1.8).g*.62+textureLod(uNb,mat2(.6,.8,-.8,.6)*(m+uMo.yx*.25)/640.+.21,l+3.2).g*.38;}
+void main(){float az=vU.x*6.2831853,el=pow(vU.y,1./.6)*1.5707963;vec3 d=vec3(cos(el)*cos(az),sin(el),cos(el)*sin(az));oC=vec4(0.);
+ vec2 b=d.xz/(max(d.y,.004)+.04*(1.-smoothstep(.03,.13,d.y)));float ft=max(length(dFdx(b)),length(dFdy(b)))*.35;if(d.y<.012)return;
+ vec2 E=uCO,sx=uLt,q=mat2(.83,.56,-.56,.83)*(b*7000.+uC3);float l=clamp(log2(ft*7000./9000.*512.),0.,5.);
+ q.y+=sin(q.x/14000.+sin(q.y/23000.)*1.4)*2600.+sin(q.x/5200.+q.y/19000.)*600.;float ci=textureLod(uNb,q*vec2(1./70000.,1./16000.),max(l,2.5)).r*.6+textureLod(uNb,q*vec2(1./42000.,1./6000.)+.4,max(l,2.5)).r*.4;
+ oC.a=smoothstep(.42,.90,ci)*smoothstep(.35,.75,textureLod(uNb,(q+uMo.yx*2.)/52000.+.6,0.).r);
+ q=b*2400.+uC2;l=clamp(log2(ft*2400./3000.*512.),0.,5.);float mk2=smoothstep(.55,.85,textureLod(uNb,(q-uMo.xy*1.6)/31000.+.15,0.).r);
+ oC.b=smoothstep(.42,.80,textureLod(uNb,q/3300.,l+1.).g*.7+textureLod(uNb,q/1250.+.3,l+2.).g*.3)*mk2;
+ l=clamp(log2(ft*800./5400.*512.),0.,4.5);float A=0.,S=0.;
+ for(int i=0;i<10;i++){float t=(float(i)+.5)/10.,H=800.*(1.+t*.29);vec2 m=b*H+E;
+  float n=cBase(m,l),th=.60+.17*t*t+.05*pow(1.-t,8.);if(n<=th){if(n<th-.12&&b.x*b.x+b.y*b.y<30.)i++;continue;}float pf=cPuff(m+vec2(t*260.,-t*190.),l),er=(1.-pf)*(.13+.13*t),x=n-th-er;if(x<=0.)continue;
+  float a=(1.-exp(-x*11.))*(1.-A),su=clamp((n-cBase(m+sx*420.,l))*3.2+(pf-cPuff(m+sx*110.,l))*.75,-.5,.6);
+  S+=a*clamp(.44+.50*t+su*.75-clamp(n-.66,0.,.4)*.9*(1.-t),0.,1.);A+=a;if(A>.97)break;}
+ oC.r=A>0.?S/A:.6;oC.g=min(A*1.03,1.);}`;
+const FS_CIELO_LIV =
+  FS_SKY.slice(0, FS_SKY.indexOf(' {vec2 b=d.xz/(max(d.y,.004)')).replace(
+    'in vec2 vU;',
+    'uniform sampler2D uMp,uMq;uniform float uMz;in vec2 vU;',
+  ) +
+  ` if(d.y>.012){float fd=smoothstep(.012,.12,d.y),sg=pow(max(dot(d,uSun),0.),8.)*(1.-uNight);vec2 k=vec2(atan(d.z,d.x)/6.2831853,pow(asin(min(d.y,1.))/1.5707963,.6));
+  vec4 m=mix(textureLod(uMq,k,0.),textureLod(uMp,k,0.),uMz);vec3 hi=mix(hr,uClC,.92);
+  c=mix(c,hi,m.a*.55*fd);c=mix(c,mix(hi,mix(hr,uClC,.6),m.b*.35),m.b*.6*fd);c=mix(c,mix(mix(uClD,uClC*1.04+sg*.12,m.r),hr,.34*(1.-smoothstep(.02,.35,d.y))),m.g*fd);}
+ else if(d.y<0.)c=hr;
+ oC=vec4(c,1.);}`;
+let P_MAPA = null;
+const vientos = u => {
+  gl.uniform4fv(u.uMo, mo());
+  gl.uniform1i(u.uNb, 8);
+  const l = Math.hypot(LD[0], LD[2]) || 1,
+    w = 1 - Math.max(0, LD[1]) * 0.5;
+  gl.uniform2f(u.uLt, (LD[0] / l) * w, (LD[2] / l) * w);
+};
+MOTOR.pase('mapa del cielo', 120, ({ vi, eye }) => {
+  if (!liviano() || vi) return;
+  P_MAPA ||= prog(VQ, FS_MAPA);
+  const nuevo = !CIE.m,
+    ahora = performance.now();
+  // tres mapas que se turnan: el que se dibuja, el actual y el anterior
+  if (nuevo)
+    CIE.m = [0, 1, 2].map(() => {
+      const q = target(15, CIE.w, CIE.h, gl.RGBA8, gl.RGBA, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      return q;
+    });
+  const u = P_MAPA.u,
+    alto = CIE.h / CIE.franjas;
+  if (nuevo || !CIE.b)
+    CIE.v = [
+      eye[0] + WR.x + CT * 3.6,
+      eye[2] + WR.z + CT * 1.4,
+      eye[0] + WR.x + CT * 8,
+      eye[2] + WR.z - CT * 1.5,
+      eye[0] + WR.x + CT * 18,
+      eye[2] + WR.z + CT * 9,
+    ];
+  gl.useProgram(P_MAPA.p);
+  gl.disable(gl.DEPTH_TEST);
+  gl.bindVertexArray(VAO_PANTALLA);
+  // el viento y la luz quedan fijos mientras se completa un mapa: si no, se verían las uniones
+  if (nuevo || !CIE.b) vientos(u);
+  const V = CIE.v;
+  gl.uniform2f(u.uCO, V[0], V[1]);
+  gl.uniform2f(u.uC2, V[2], V[3]);
+  gl.uniform2f(u.uC3, V[4], V[5]);
+  gl.viewport(0, 0, CIE.w, CIE.h);
+  if (!nuevo) {
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, CIE.b * alto, CIE.w, alto);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, CIE.m[2].f);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.disable(gl.SCISSOR_TEST);
+  if (nuevo || ++CIE.b >= CIE.franjas) {
+    CIE.b = 0;
+    CIE.m.unshift(CIE.m.pop());
+    CIE.dur = nuevo ? 1 : clamp(ahora - CIE.t, 200, 4000);
+    CIE.t = ahora;
+    if (nuevo) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, CIE.m[1].f);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    for (const [n, q] of [
+      [9, CIE.m[0]],
+      [10, CIE.m[1]],
+    ]) {
+      gl.activeTexture(gl.TEXTURE0 + n);
+      gl.bindTexture(gl.TEXTURE_2D, q.t);
+    }
+  }
+});
+
+const PS = segunModo(
+  () => prog(VS_SKY, FS_SKY),
+  () => prog(VS_SKY, FS_CIELO_LIV),
+);
 MOTOR.pase('cielo', 300, ({ t, eye, R, U, F, ty, asp }) => {
-  const u = PS.u;
-  gl.useProgram(PS.p);
+  const { p, u } = PS();
+  gl.useProgram(p);
   luz(u);
   gl.uniform3fv(u.uR, R);
   gl.uniform3fv(u.uU, U);
@@ -68,16 +169,15 @@ MOTOR.pase('cielo', 300, ({ t, eye, R, U, F, ty, asp }) => {
   gl.uniform2f(u.uCO, eye[0] + WR.x + CT * 3.6, eye[2] + WR.z + CT * 1.4);
   gl.uniform2f(u.uC2, eye[0] + WR.x + CT * 8, eye[2] + WR.z - CT * 1.5);
   gl.uniform2f(u.uC3, eye[0] + WR.x + CT * 18, eye[2] + WR.z + CT * 9);
-  gl.uniform4fv(u.uMo, mo());
-  gl.uniform1i(u.uNb, 8);
+  vientos(u);
   gl.uniform3fv(
     u.uClD,
     CLC.map((v, i) => v * [0.6, 0.645, 0.7][i] * 0.72 + HORB[i] * 0.24),
   );
-  {
-    const l = Math.hypot(LD[0], LD[2]) || 1,
-      w = 1 - Math.max(0, LD[1]) * 0.5;
-    gl.uniform2f(u.uLt, (LD[0] / l) * w, (LD[2] / l) * w);
+  if (liviano()) {
+    gl.uniform1i(u.uMp, 9);
+    gl.uniform1i(u.uMq, 10);
+    gl.uniform1f(u.uMz, clamp((performance.now() - CIE.t) / CIE.dur, 0, 1));
   }
   if (u.uStar) gl.uniform1i(u.uStar, 3);
   gl.bindVertexArray(VAO_PANTALLA);
