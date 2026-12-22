@@ -17,7 +17,7 @@ Motor de juegos en 3D para el navegador, hecho de piezas. Hoy trae un juego: **L
 | `mundo/` | Hora, nubes, cielo, suelo, carretera y pasto |
 | `personaje/` | Cuerpo, skins, caminata, animaciones y la lista de jugadores |
 | `controles/` | Cámara, teclado y mouse, táctil, joystick y gestos |
-| `pantalla/` | Menú y paneles, ajustes, guardarropa, rayos de luz y efecto de cine |
+| `pantalla/` | El teléfono del juego, menú y paneles, ajustes, guardarropa, rayos de luz y efecto de cine |
 | `red/` | Partidas en línea, nombres, chat de voz y pantalla dividida |
 | `lib/` | Código de otros (la caminata, con su licencia) |
 | `ejemplo/` | Una pieza chiquita para copiar |
@@ -40,18 +40,22 @@ Es un archivo `.js` nuevo más un renglón en la lista de `juego/juego.js`. No h
 | Hacer algo en cada cuadro | `MOTOR.cuando('paso', dt => ...)` |
 | Dibujar algo | `MOTOR.pase('nombre', orden, v => ...)` |
 | Usar una tecla | `MOTOR.tecla('KeyB', fn)` y `MOTOR.ayuda(orden, 'compu', 'celu')` |
-| Un botón en el menú | `MOTOR.boton({ id, texto, orden, tocar })` |
+| Un botón suelto, en el inicio del teléfono | `MOTOR.boton({ id, texto, orden, tocar })` |
 | Un icono en el celular | `botonTactil(id, dibujo, etiqueta, fn)`. Si se usa mientras caminás, `botonAndando(...)` |
 | Un ajuste | `MOTOR.ajuste({ id, orden, texto, tipo, original, ... })` y después `AJ.id` |
-| Un panel, o sumar algo a uno que ya está | `MOTOR.panel(id, {...})`, `MOTOR.seccion(panel, orden, html, pintar)` |
+| Una app en el teléfono | `MOTOR.panel(id, { titulo, icono, orden, tecla })` y adentro `MOTOR.seccion(id, orden, html, pintar)` |
+| Sumar algo a una app que ya está | `MOTOR.seccion(id, orden, html, pintar)` |
 | Mandar algo a los otros jugadores | `enviar(['tipo', ...])` y `MOTOR.mensaje('tipo', (m, de) => ...)` |
 | Otra forma de manejar | `MOTOR.mando((jugador, orden, dt) => ...)` |
 | Un mensajito en pantalla | `aviso('texto')` |
+| Que el personaje lleve algo en las manos | `MOTOR.objeto('nombre', { malla, ancho, lugar, manos })` y `AC.lleva = 'nombre'` (o `null`) |
 | Guardar algo en el navegador | `poner('nombre', texto)` y `leer('nombre')` |
 | Estilos y HTML propios | `MOTOR.estilo(css)`, `MOTOR.html(html)` |
 | Un gesto nuevo | Un renglón al final de `GESTOS`, en `personaje/animaciones.js` |
 
 En el celular, tocar afuera de un panel lo cierra solo, y si no entra en la pantalla se desliza. No hay que hacer nada para eso.
+
+**El teléfono.** Todos los menús viven en `pantalla/telefono.js`. No hace falta tocarlo: cada `MOTOR.panel` aparece solo como app. `icono` son 11 filas de 11 letras, `#` pinta y `.` no. En la compu es un aparato 3D: al abrirlo se pasa a primera persona y el HTML se proyecta sobre su pantalla (`proyectar`). Si se saca la pieza, vuelven la barra de arriba y los paneles sueltos.
 
 Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese pedazo y el juego sigue.
 
@@ -61,11 +65,11 @@ Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese ped
 
 **El jugador de turno.** `P` (lugar, velocidad, mirada), `AC` (cuerpo y animación), `CAM`, `BN` (huesos), `WR` (vueltas al mundo) y `LDM` (su sombra) son siempre del jugador que se está calculando. `con(j)` cambia de quién se trata. `JUG` es la lista; `JUG[0]` es el de este aparato. Posición real: `P.x + WR.x`, `P.z + WR.z`. Para dibujar cosas de otro desde el de turno, sumar `dx_(j)` y `dz_(j)`.
 
-**Eventos.** `listo`, `paso(dt)`, `cuadro(dt)`, `medidas(ancho, alto)`, `sombras`, `medir`, `ajuste(id, valor)`, `limpio(escondido)`, `dividida(si)`, `dividir`, `cambioSkin(j)`, `entraJugador(j)`, `saleJugador(j)`, `conectando`, `conexion(peer)`, `conectado`, `bienvenida(mandarle, id)`, `red`, `ficha(elemento, j)` (cada nombre de la lista), `panelMulti(abierto)`.
+**Eventos.** `listo`, `paso(dt)`, `cuadro(dt)`, `medidas(ancho, alto)`, `sombras`, `medir`, `ajuste(id, valor)`, `limpio(escondido)`, `panel(id, abierto)`, `dividida(si)`, `dividir`, `cambioSkin(j)`, `entraJugador(j)`, `saleJugador(j)`, `conectando`, `conexion(peer)`, `conectado`, `bienvenida(mandarle, id)`, `red`, `ficha(elemento, j)` (cada nombre de la lista), `panelMulti(abierto)`.
 
 **Orden de `paso`.** 10 hora, 20 jugadores, 40 huellas del pasto, 50 posición por red, 60 hora por red.
 
-**Orden de los pases.** 100 sombra de nubes, 110 carteles, 120 mapa del cielo (liviano), 150 empieza la escena, 200 personajes, 210 ruta, 220 pasto, 230 suelo, 300 cielo, 400 rayos, 410 mezcla, 500 cine, 900 copia final. Un objeto 3D nuevo va entre 200 y 300. Un efecto de pantalla, entre 410 y 500: lee la unidad `v.imagen` y deja ahí la suya.
+**Orden de los pases.** 100 sombra de nubes, 110 carteles, 120 mapa del cielo (liviano), 150 empieza la escena, 200 personajes, 210 ruta, 220 pasto, 230 suelo, 300 cielo, 400 rayos, 410 mezcla, 500 cine, 900 copia final. Un objeto 3D nuevo va entre 200 y 300; 205 es el celular en primera persona. Un efecto de pantalla, entre 410 y 500: lee la unidad `v.imagen` y deja ahí la suya.
 
 **Unidades de textura.** 0 sombra de personajes, 1 huellas, 2 ruido, 3 vacía, 4 sombra de nubes, 5 color de la escena, 6 profundidad, 7 rayos, 8 forma de las nubes, 11 mezcla, 12 y 13 cine, 14 skins. 9, 10 y 15 mapa del cielo en liviano. Libres: de la 16 a la 31.
 
@@ -74,6 +78,8 @@ Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese ped
 **Modos de gráficos.** `AJ.gra`: 0 liviano, 1 rápido, 2 normal, 3 detallado. `liviano()` dice si está en liviano. Los celulares flojos (`FLOJO` en `motor/graficos.js`) arrancan en liviano, y `motor/fluidez.js` regula el tamaño del píxel. Una pieza que dibuja puede tener dos versiones: `const PR = segunModo(() => prog(...), () => prog(...))` y al dibujar `const { p, u } = PR()`. En la liviana: `GLSL.sombrasLiv` en vez de `GLSL.sombras`, nada de `discard`, pocas texturas por píxel, y no cambiar de lienzo entre los pases 150 y 300. En liviano no existe la unidad 11: el aire lo suma "cine" en su única pasada (`v.aire`).
 
 **Celulares viejos.** No usar `dvh` en los estilos: `var(--alto)` es el alto real de la pantalla.
+
+**Cosas en las manos.** `personaje/sostener.js` dobla los brazos hasta el objeto (`doblarBrazo`), lo dibuja con la luz y la sombra del personaje y avisa a los demás. La forma se arma con `mallaCajas`: cajas de colores más un dibujo que brilla solo. `brazosEnMano` lo muestra en primera persona. El ejemplo es el celular, al final de `pantalla/telefono.js`.
 
 **Red.** El que crea la partida reparte los mensajes. Todo lo que llega hay que revisarlo antes de usarlo, porque lo manda otro aparato. `permiso` filtra en el que creó la partida; `revisar` lo corrige antes de repartirlo; `directo` reparte sin decir de quién vino. Para que alguien que entra tarde reciba un estado, escuchar `bienvenida`. Si cambia el formato de los mensajes, cambiar `sala` en `juego/juego.js`.
 

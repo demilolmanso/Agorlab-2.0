@@ -42,8 +42,11 @@ function vestir(id, q, callado) {
     () => {
       if (!callado) {
         aviso(x.n + ' puesta' + (q ? ' en el jugador 2' : ''));
-        if (j.CAM.fp) j.CAM.fp = false;
-        j.CAM.fr = true;
+        // de frente, para verla. Con el celular en la mano no: ya se ve en los brazos
+        if (!(MOTOR.menuAbierto && MOTOR.menuAbierto())) {
+          j.CAM.fp = false;
+          j.CAM.fr = true;
+        }
       }
     },
     e => {
@@ -129,6 +132,19 @@ const panelSk = MOTOR.panel('sk', {
   tecla: 'KeyK',
   boton: 'hs',
   orden: 50,
+  icono: [
+    '..##...##..',
+    '.####.####.',
+    '###########',
+    '###########',
+    '##.#####.##',
+    '...#####...',
+    '...#####...',
+    '...#####...',
+    '...#####...',
+    '...#####...',
+    '...........',
+  ],
   alTocarAfuera: true,
   alAbrir: q => {
     skP = q === 1 ? 1 : 0;

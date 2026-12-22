@@ -29,6 +29,7 @@ const JUEGO = {
     'personaje/piel', // *
     'personaje/andar', // *
     'personaje/animar', // *
+    'personaje/sostener',
 
     'controles/camara', // *
     'controles/teclado',
@@ -47,6 +48,7 @@ const JUEGO = {
     'red/remotos',
     'red/voz',
     'pantalla/guardarropa',
+    'pantalla/telefono',
 
     'pantalla/rayos',
     'pantalla/cine',

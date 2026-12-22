@@ -194,12 +194,12 @@ const mkPJP = sombras =>
 precision highp float;uniform mat4 uVP;uniform vec3 uOf;${SKV}out vec3 vW,vN;out vec2 vT;
 void main(){vW=sk(vec4(aP,1.))+uOf;vN=sk(vec4(aN,0.));vT=aT;gl_Position=uVP*vec4(vW,1.);}`,
     `#version 300 es
-precision highp float;precision highp sampler2D;in vec3 vW,vN;in vec2 vT;uniform sampler2D uSk;uniform vec3 uSun,uSunC,uAmb,uEye,uPp;out vec4 o;
+precision highp float;precision highp sampler2D;in vec3 vW,vN;in vec2 vT;uniform sampler2D uSk;uniform vec3 uSun,uSunC,uAmb,uEye,uPp;uniform float uEm;out vec4 o;
 ${sombras}uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;
 void main(){vec4 k=texture(uSk,vT);if(k.a<.1)discard;vec3 n=normalize(vN);if(!gl_FrontFacing)n=dot(n,vW-uEye)>0.?-n:n;
  float cl=mix(.3,1.,texture(uCS,(vW.xz-uSunK.xz*vW.y-uCM.xy)*uCM.z+.5).r),d=dot(n,uSun),s=smoothstep(-.05,.65,d)*chSh(vW+n*.035);
  vec3 a=uAmb*(.90+.24*n.y)*mix(.78,1.,smoothstep(0.,.9,vW.y-uPp.y)),v=normalize(uEye-vW);float rim=pow(1.-max(dot(n,v),0.),3.)*max(dot(-v,uSun),0.);
- o=vec4(k.rgb*(a+uSunC*cl*(s*1.05+rim*.5)),1.);}`,
+ o=vec4(k.rgb*mix(a+uSunC*cl*(s*1.05+rim*.5),vec3(1.),uEm*step(k.a,.9)),1.);}`,
   );
 const PJP = segunModo(
   () => mkPJP(GLSL.sombras),
@@ -261,6 +261,7 @@ function sombras() {
     gl.uniform4fv(PJS.u.uBn, BN);
     gl.bindVertexArray(P.pj.v);
     gl.drawArrays(gl.TRIANGLES, 0, P.pj.base);
+    for (const f of extraPJ) f(j, PJS.u, true);
   });
 }
 MOTOR.cuando('sombras', sombras);
@@ -268,6 +269,22 @@ MOTOR.cuando('saleJugador', () => (SOM = []));
 
 // ---------- huesos: de la pose (AC.pose) a la posición de cada pieza en el mundo (BN) ----------
 const TP = new Float32Array(47);
+// otras piezas pueden acomodar los brazos (agarrar) y dibujar cosas junto con cada personaje (extraPJ)
+let agarrar = null;
+const extraPJ = [];
+// B[q]: la pieza q, con su articulación (jx, jy en píxeles de la skin) puesta en J y girada Q. e: escala
+const ponerHueso = (B, q, Q, J, jx, jy, e = 1) => {
+  const X = qrot(Q, e, 0, 0),
+    Y = qrot(Q, 0, e, 0),
+    Z = qrot(Q, 0, 0, e);
+  for (let i = 0; i < 3; i++) {
+    const o = q * 12 + i * 4;
+    B[o] = X[i];
+    B[o + 1] = Y[i];
+    B[o + 2] = Z[i];
+    B[o + 3] = J[i] - X[i] * jx * PXL - Y[i] * jy * PXL;
+  }
+};
 function huesos() {
   TP.set(AC.pose);
   const T = TP;
@@ -325,8 +342,9 @@ function huesos() {
   J[1] = add(J[0], Q[0], 0, 6);
   J[2] = add(J[1], Q[1], 0, 6);
   J[3] = add(J[1], Q[1], P.pj.ax, 4);
-  J[4] = add(J[3], Q[3], 0, -4);
   J[5] = add(J[1], Q[1], -P.pj.ax, 4);
+  if (agarrar) agarrar(Q, J);
+  J[4] = add(J[3], Q[3], 0, -4);
   J[6] = add(J[5], Q[5], 0, -4);
   J[7] = add(J[0], Q[0], 2, 0);
   J[8] = add(J[7], Q[7], 0, -6);
@@ -339,18 +357,7 @@ function huesos() {
     J[11 + q] = add(J[8 + q * 2], Q[8 + q * 2], 0, -4.5);
   }
   for (let q = 0; q < 13; q++) {
-    const X = qrot(Q[q], 1, 0, 0),
-      Y = qrot(Q[q], 0, 1, 0),
-      Z = qrot(Q[q], 0, 0, 1),
-      jx = (q > 2 && q < 7 ? (q < 5 ? P.pj.ax : -P.pj.ax) : JR[q][0]) * PXL,
-      jy = JR[q][1] * PXL;
-    for (let i = 0; i < 3; i++) {
-      const o = q * 12 + i * 4;
-      BN[o] = X[i];
-      BN[o + 1] = Y[i];
-      BN[o + 2] = Z[i];
-      BN[o + 3] = J[q][i] - X[i] * jx - Y[i] * jy;
-    }
+    ponerHueso(BN, q, Q[q], J[q], q > 2 && q < 7 ? (q < 5 ? P.pj.ax : -P.pj.ax) : JR[q][0], JR[q][1]);
   }
   AC.ey = BN[2 * 12 + 5] * 28 * PXL + BN[2 * 12 + 7] - P.y - P.g - 28 * PXL;
   // cámara de la sombra: mira al personaje desde el sol (o la luna)
@@ -389,6 +396,7 @@ function verPJ(v, j) {
   gl.uniform3f(u.uPp, q.x + ox, q.y + q.g, q.z + oz);
   gl.bindVertexArray(q.pj.v);
   gl.drawArrays(gl.TRIANGLES, 0, q.pj.n);
+  for (const f of extraPJ) f(j, u, false);
 }
 MOTOR.pase('', 200, v => {
   for (const j of JUG) verPJ(v, j);

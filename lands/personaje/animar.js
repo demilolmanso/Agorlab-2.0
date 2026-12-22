@@ -111,9 +111,11 @@ function animar(dt) {
     k1 = 1 - Math.exp(-dt * 18),
     k2 = 1 - Math.exp(-dt * 10);
   const ch = ok ? clamp(rel * 0.42, -0.8, 0.8) : 0;
-  AC.hy += ((ok ? rel : 0) - AC.hy) * k1;
+  // si tiene algo en las manos, lo mira
+  const mk = AC.lk;
+  AC.hy += ((ok ? rel : 0) * (1 - mk) - AC.hy) * k1;
   AC.cy += (ch - AC.cy) * k2;
-  AC.hp += ((ok ? clamp(P.pitch, -1, 1) : gesto ? 0.2 : 0) - AC.hp) * k1;
+  AC.hp += ((ok ? clamp(P.pitch, -1, 1) : gesto ? 0.2 : 0) * (1 - mk) - 0.55 * mk - AC.hp) * k1;
   AC.cp += ((ok ? clamp(P.pitch * 0.18, -0.18, 0.2) : 0) - AC.cp) * k2;
   AC.hr += ((ok ? 0.22 : 1) - AC.hr) * k2;
 }

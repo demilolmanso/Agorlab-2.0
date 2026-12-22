@@ -32,6 +32,8 @@ let AC = {
     hp: 0,
     emo: null,
     roll: 0,
+    lleva: null, // qué tiene en las manos, y cuánto falta para que lo tenga del todo
+    lk: 0,
     land: 0,
     cro: false,
     rd: 0,
@@ -90,6 +92,9 @@ function nuevoJug(red) {
       from: AND.slice(0, 47),
       emo: null,
       roll: 0,
+      lleva: null,
+      lk: 0,
+      objM: null,
       cro: false,
       by: p.yaw,
       ft: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1]),

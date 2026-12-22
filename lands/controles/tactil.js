@@ -1,5 +1,5 @@
 // TÁCTIL: controles del celular. Un lado camina, el otro mira, toque corto salta, dos dedos hacen zoom.
-// Da: botonTactil(...) para sumar un icono, dibujarIcono(filas) y el estado de los dedos (joy, look).
+// Da: botonTactil(...) para sumar un icono y el estado de los dedos (joy, look).
 MOTOR.pieza('tactil', ['andar', 'camara', 'interfaz']);
 
 document.body.classList.toggle('tactil', MOBILE);
@@ -186,19 +186,6 @@ body.tactil #h{bottom:auto;top:calc(58px + env(safe-area-inset-top));left:12px;t
 body.tactil #av{top:calc(60px + env(safe-area-inset-top))}`);
 
 // ---------- iconos: dibujados píxel por píxel, con su sombrita como el texto de Minecraft ----------
-const dibujarIcono = filas => {
-  let a = '';
-  filas.forEach((f, y) => {
-    for (let x = 0; x < f.length; x++)
-      if (f[x] === '#') {
-        let w = 1;
-        while (f[x + w] === '#') w++;
-        a += `M${x} ${y}h${w}v1h-${w}z`;
-        x += w;
-      }
-  });
-  return `<svg viewBox="0 0 13 13" aria-hidden="true"><path d="${a}" transform="translate(1.7 1.7)" fill="#000" fill-opacity=".5"/><path d="${a}" transform="translate(1 1)" fill="currentColor"/></svg>`;
-};
 const ICO = {
   menu: ['', '###########', '###########', '', '', '###########', '###########', '', '', '###########', '###########'],
   cam: [
@@ -268,6 +255,7 @@ const botonAndando = (id, filas, etiqueta, tocar) => {
 };
 botonAndando('bv', ICO.cam, 'Cambiar la cámara', () => camara());
 const bM = botonTactil('bm', ICO.menu, 'Menú', () => {
+  if (MOTOR.menu) return MOTOR.menu();
   for (const k in PANELES) PANELES[k].cerrar();
   limpiar();
 });

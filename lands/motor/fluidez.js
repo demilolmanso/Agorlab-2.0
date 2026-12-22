@@ -38,5 +38,11 @@ MOTOR.cuando('medir', ms => {
   }
   if (Math.abs(a - AFINE) < 0.02) return;
   AFINE = a;
+  FLU.pide = true;
+});
+// se cambia justo antes de dibujar: si no, la pantalla queda negra un instante
+MOTOR.cuando('cuadro', () => {
+  if (!FLU.pide) return;
+  FLU.pide = false;
   fit();
 });
