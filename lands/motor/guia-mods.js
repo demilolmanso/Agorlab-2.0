@@ -80,6 +80,8 @@ La pose: MOTOR.cuando('pose', (j, T) => { if (sentados.has(j)) MOTOR.posar(T, PO
   Las poses no viajan solas en línea: mandar un mensaje cuando empieza y otro cuando termina.
 
 Personajes que no son jugadores: const p = MOTOR.personaje({ skin: SKINS[1].u, x, z, nombre: 'Mercader' }). skin es una imagen de skin de Minecraft (data:image/png...). p.ir = { x, z, vel: 1.4 } lo hace caminar, p.alLlegar = () => ..., p.mirar = { x, z }, p.quitar(). Es un jugador más para todo lo de arriba (p.P, p.AC, 'pose'), pero no está en JUG sino en PNJ. En línea los crea cada aparato, y quien creó la partida manda a dónde van.
+Volar: ICARO.volando dice si el jugador de este aparato está en el aire, ICARO.sePuede si está permitido, y ICARO.permitir(false) lo apaga para toda la partida (solo si la creó él), por ejemplo para una carrera.
+El clima: CLIMA.cielo dice cuál está puesto ('despejado', 'pocas', 'parcial', 'nublado', 'cubierto', 'tormenta' o 'electrica'), CLIMA.tormenta y CLIMA.lluvia van de 0 a 1, CLIMA.elegir('tormenta') lo cambia (en línea solo puede quien creó la partida) y CLIMA.rayo(x, z) tira un rayo ahí.
 Personajes VRM: VRM.lista() da los guardados en este navegador ([{ id, n, foto }]), VRM.poner(p, id) se lo pone a un jugador o a un personaje de MOTOR.personaje, y VRM.sacar(p) lo deja con su skin. BN sigue valiendo igual con un VRM puesto.
 
 La cámara: MOTOR.vista(c => { ... }) corre en cada cuadro antes de dibujar. Se suma a lo que ya trae: c.yaw, c.pitch, c.alabeo (inclinarse, + a la derecha), c.fov (grados), c.lejos (metros detrás), c.mover = [x, y, z] (metros), c.fondo (hasta dónde se dibuja, 1500 m). c.j es el jugador de esa vista: preguntar if (c.j !== JUG[0]) return.

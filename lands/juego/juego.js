@@ -66,6 +66,8 @@ const JUEGO = {
 
     'pantalla/rayos',
     'pantalla/cine',
+    'mundo/clima',
+    'personaje/icaro',
 
     'motor/guia-mods',
     'motor/mods',

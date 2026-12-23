@@ -14,8 +14,8 @@ Motor de juegos en 3D para el navegador, hecho de piezas. Hoy trae un juego: **L
 |---|---|
 | `juego/` | Lo propio de este juego: nombre, velocidades, skins y **la lista de piezas que usa** |
 | `motor/` | El núcleo, los gráficos, los mods y el arranque |
-| `mundo/` | Hora, nubes, cielo, suelo, carretera, pasto, objetos sueltos y la música |
-| `personaje/` | Cuerpo, skins, personajes VRM, caminata, animaciones y la lista de jugadores |
+| `mundo/` | Hora, nubes, cielo, clima, suelo, carretera, pasto, objetos sueltos y la música |
+| `personaje/` | Cuerpo, skins, personajes VRM, Ícaro (volar), caminata, animaciones y la lista de jugadores |
 | `controles/` | Cámara, teclado y mouse, táctil, joystick y gestos |
 | `pantalla/` | El teléfono del juego, menú y paneles, ajustes, guardarropa, creador de personajes, rayos de luz y efecto de cine |
 | `red/` | Partidas en línea, nombres, chat de voz y pantalla dividida |
@@ -28,6 +28,16 @@ Motor de juegos en 3D para el navegador, hecho de piezas. Hoy trae un juego: **L
 Son una skin más, y se pueden sacar enteros de la lista de piezas sin que cambie nada del resto. `personaje/vrm` abre el archivo y lo cocina a un formato propio liviano. `personaje/vrm-cuerpo` le copia los giros de `BN` a sus huesos después de `sombras()` y lo dibuja en lugar del muñeco (reemplaza `verPJ` y `brazosEnMano`). `pantalla/vrm-guardarropa` los guarda en el navegador (IndexedDB `ruta-vrm`) y los suma a Skins. `red/vrm-red` los manda en línea por pedazos (`vrm`, `vrm?`, `vrmd`).
 
 El creador son `personaje/vrm-piezas` (catálogo, `reunir`, `recortar`, `combinar`) y `pantalla/creador`. Las piezas son del proyecto CharacterStudio (M3), del repo `memelotsqui/character-assets`: se bajan de GitHub cuando alguien las usa y no hay ninguna copiada acá.
+
+## Clima
+
+La pieza `mundo/clima`. Mientras no se elige nada, el cielo es el de siempre, píxel por píxel. Siete cielos, de despejado a tormenta eléctrica, y lluvia (`window.CLIMA`). Las gotas las mueve la placa: tres cajas alrededor de la cámara que se repiten. Tapa los colores que deja `setHour`, suma `uNub` (cantidad de nubes) a los shaders del cielo, dibuja un techo de nubes con volumen visto desde abajo, moja la ruta (`MOJADO`: charcos y velo de agua; `ESP`: el espejo, cielo y personajes dibujados dados vuelta a mitad de tamaño) y, si está Ícaro, cambia la forma de sus nubes con volumen. Con "parcialmente nublado" y desde el piso da lo mismo que sin la pieza.
+
+## Ícaro
+
+La pieza `personaje/icaro`: volar. Reemplaza `JUG[0].paso` mientras vuela, arma la pose en `AC.pose` y les avisa a los demás con el mensaje `icaro`. Las nubes con volumen son su pase `nubes` (405), que reemplaza a las pintadas al pasar los 420 m. Recorren un punto de cada cuatro por cuadro y completan con el anterior (`nubesJuntar`). Llegar al piso a más de 38 m/s es el aterrizaje de superhéroe (`impacto`): pose, marca, onda (pase 415) y sonido. Pasando los 2000 m, el pase `planeta` (302) reemplaza de a poco al mundo plano, y desde los 3800 no se dibuja nada más del fondo (`enEspacio`, `vacio`, `planeta`).
+
+El vuelo se permite o no con el ajuste `vuelo` ("Se puede volar"). En línea manda el de quien creó la partida, con el mensaje `vuelo`. `window.ICARO` = { volando, sePuede, permitir(sí o no) } para los mods.
 
 ## Hacer otro juego
 
@@ -109,7 +119,7 @@ Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese ped
 
 **Dónde se guardan los mods.** El código, en la base del navegador (IndexedDB, `ruta-mods`); la lista y si están prendidos, en `localStorage`. Si hay mods, el arranque los espera (`MOTOR.esperas`).
 
-**Mods que ya hay.** En `mods/`. `icaro.landsmod`: volar. Reemplaza `JUG[0].paso` mientras vuela, arma la pose en `AC.pose` y les avisa a los demás con el mensaje `icaro`. Las nubes con volumen son su pase `nubes` (405), que reemplaza a las pintadas al pasar los 420 m. Recorren un punto de cada cuatro por cuadro y completan con el anterior (`nubesJuntar`). Llegar al piso a más de 38 m/s es el aterrizaje de superhéroe (`impacto`): pose, marca, onda (pase 415) y sonido. Pasando los 2000 m, el pase `planeta` (302) reemplaza de a poco al mundo plano, y desde los 3800 no se dibuja nada más del fondo (`enEspacio`, `vacio`, `planeta`).
+**Mods.** Cada uno es un archivo suelto que se agrega desde la app Mods del juego. Clima, Ícaro y los personajes VRM empezaron así y hoy son piezas del motor.
 
 **Cosas en el mundo.** `mundo/cosas.js`: `MOTOR.cosa({ cajas, colores, x, z, solido })` pone un objeto de cajas de colores, con luz, sombra y choque.
 
