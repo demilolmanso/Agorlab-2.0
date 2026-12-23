@@ -15,9 +15,42 @@ const lisa = c => {
   return t;
 };
 const BLANCA = lisa([255, 255, 255, 255]);
+// todos quedan tan altos como el muñeco de bloques (32 píxeles de skin), vengan con la altura que vengan.
+// Se hace al abrirlo, así también vale para los que ya estaban guardados y los que llegan de otros jugadores
+function emparejar(c, verts) {
+  const cab = c.huesos.findIndex(h => h[1] === COD.head),
+    y = c.huesos[cab][3],
+    d = new DataView(verts.buffer, verts.byteOffset, verts.byteLength);
+  // la coronilla: lo más alto que va pegado a la cabeza, sin dejarse engañar por orejas, moños o sombreros
+  let top = 0;
+  for (let i = 0; i < c.nv; i++) {
+    const o = i * VERT;
+    if (d.getUint8(o + 16) === cab && d.getUint8(o + 20) > 127) top = Math.max(top, (d.getInt16(o + 2, true) / 32767) * c.ep);
+  }
+  const e = (32 * PXL) / clamp(top, y * 1.1, y * 1.24),
+    por = (l, a, z) => {
+      for (let i = a; i < z; i++) l[i] *= e;
+    };
+  if (!(e > 0.2 && e < 5)) return 1;
+  c.ep *= e;
+  c.eg *= e;
+  for (const h of c.huesos) por(h, 2, 5);
+  for (const p of c.planta) por(p, 0, 6);
+  for (const r of c.resortes) {
+    por(r, 1, 8);
+    r[9] *= e;
+  }
+  for (const q of c.choques) {
+    por(q.a, 0, 3);
+    if (q.z) por(q.z, 0, 3);
+    q.r *= e;
+  }
+  return e;
+}
 async function armarModelo(id, datos, hechas = []) {
   const { c, verts, ind, tex } = await abrirCocido(datos),
-    m = { id, c, n: c.n, nb: c.huesos.length, ti: c.ti === 4 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, tex: [] };
+    agranda = emparejar(c, verts),
+    m = { agranda, id, c, n: c.n, nb: c.huesos.length, ti: c.ti === 4 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, tex: [] };
   // texturas primero: así el muñeco aparece entero
   const tope = MOBILE ? 256 : 512;
   for (const b of tex) {
@@ -699,7 +732,7 @@ MOTOR.reemplazar('brazosEnMano', antes => (v, o, M, manos, hombros, pulgares, ej
     MANOSV.esc = new Float32Array(m.nb);
   }
   const C = MANOSV,
-    e = 0.74;
+    e = 0.74 / m.agranda; // las manos, del mismo tamaño que antes de emparejar la altura
   // todo el cuerpo se achica a un punto, menos los dos brazos
   C.esc.fill(0);
   C.D.fill(0);
