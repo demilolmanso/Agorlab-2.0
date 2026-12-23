@@ -35,7 +35,7 @@ MOTOR.cuando('paso', dt => ..., 50)     el movimiento, en pasos cortos. El núme
 MOTOR.cuando('listo', () => ...)        cuando ya cargó todo
 Otros eventos: entraJugador(j), saleJugador(j), cambioSkin(j), red() (algo cambió en la partida), ajuste(id, valor), panel(id, abierto)
 
-MOTOR.tecla('KeyB', () => ..., 50)      una tecla. Con un orden menor a 50 corre antes que las del motor, y si devuelve 'alto' no les llega: sirve para usar otra vez una ocupada. Ocupadas: W A S D C R T F V G H J K M O, flechas, números, Espacio, Shift, Escape
+MOTOR.tecla('KeyB', () => ..., 50)      una tecla. Con un orden menor a 50 corre antes que las del motor, y si devuelve 'alto' no les llega: sirve para usar otra vez una ocupada. Ocupadas: W A S D C R T F V G H J K M O, flechas, números, Espacio, Shift, Escape. La E está reservada para interactuar con cosas: no usarla
 K.KeyB                                  true mientras la tecla está apretada
 MOTOR.ayuda(130, 'B deja un cono')      renglón en la app Controles
 MOTOR.boton({ id, texto, orden: 75, tocar: () => ... })    botón en el inicio del celular del juego. Anda en compu y en teléfono
@@ -80,6 +80,7 @@ La pose: MOTOR.cuando('pose', (j, T) => { if (sentados.has(j)) MOTOR.posar(T, PO
   Las poses no viajan solas en línea: mandar un mensaje cuando empieza y otro cuando termina.
 
 Personajes que no son jugadores: const p = MOTOR.personaje({ skin: SKINS[1].u, x, z, nombre: 'Mercader' }). skin es una imagen de skin de Minecraft (data:image/png...). p.ir = { x, z, vel: 1.4 } lo hace caminar, p.alLlegar = () => ..., p.mirar = { x, z }, p.quitar(). Es un jugador más para todo lo de arriba (p.P, p.AC, 'pose'), pero no está en JUG sino en PNJ. En línea los crea cada aparato, y quien creó la partida manda a dónde van.
+Personajes VRM: VRM.lista() da los guardados en este navegador ([{ id, n, foto }]), VRM.poner(p, id) se lo pone a un jugador o a un personaje de MOTOR.personaje, y VRM.sacar(p) lo deja con su skin. BN sigue valiendo igual con un VRM puesto.
 
 La cámara: MOTOR.vista(c => { ... }) corre en cada cuadro antes de dibujar. Se suma a lo que ya trae: c.yaw, c.pitch, c.alabeo (inclinarse, + a la derecha), c.fov (grados), c.lejos (metros detrás), c.mover = [x, y, z] (metros), c.fondo (hasta dónde se dibuja, 1500 m). c.j es el jugador de esa vista: preguntar if (c.j !== JUG[0]) return.
 
@@ -145,6 +146,11 @@ Cuando alguien entra a una partida, recibe los mods de quien la creó, así que 
 - Revisar siempre lo que llega antes de usarlo (Number.isFinite, largo de los textos).
 - El que entra tarde no sabe lo que pasó antes. Quien creó la partida se lo cuenta: MOTOR.cuando('bienvenida', mandarle => { for (const c of conos) mandarle(['conos', c.x, c.z]); });
 - NET.on: hay partida. NET.host: este aparato la creó. Lo que se decide por azar (dónde aparece algo) lo decide NET.host, o el que juega solo, y se lo manda a los demás.
+
+== PODERES Y PERSONAJES (mods "vida" y "npc") ==
+
+Para que un mod de poderes lastime: if (window.VIDA) VIDA.danar(j, cuanto, { de: quienLoHizo, empuje: [vx, vz], derriba: true }). Llamarlo en todos los aparatos; solo cuenta entre los que tienen el modo survival. Para lo que quema de a poco: cuanto * dt y continuo: true.
+Para que los personajes del mod "npc" lo puedan usar: (window.PODERES ||= []).push({ id, nombre, tipo: 'ataque', lejos: [5, 70], llena: 2, usar(j, { nid, color }) {...}, soltar(j) {...}, fase: j => 0, cortar(j) {...} }). fase da 0 (nada), 1 (cargando) o 2 (saliendo). Mientras dura, el personaje apunta con j.P.yaw y j.P.pitch. En línea lo maneja quien creó la partida: mandar nid en el mensaje, y del otro lado NPC.conNumero(nid) da el personaje.
 
 == CUIDADOS ==
 

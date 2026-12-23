@@ -231,7 +231,8 @@ function desenchufar(nombres) {
 function cargarMod(m) {
   MODS.puestos.push(m);
   if (MOTOR.tiene(m.id)) {
-    m.falla = 'Ya es parte del motor: este mod no hace falta.';
+    m.falla = 'Ahora ya viene con el juego: este mod no hace falta, lo podés borrar.';
+    m.sobra = true;
     return;
   }
   if (m.motor > MOTOR.version) m.falla = 'Necesita una versión más nueva del juego.';
@@ -330,7 +331,7 @@ MOTOR.cuando(
     } else if (vuelta.app) PANELES.mods.abrir();
     if (MODS.seguro) aviso('La última vez no llegó a abrir: arranqué sin mods. Fijate en la app Mods', 8000);
     else if (vuelta.dicho) aviso(vuelta.dicho, 4000);
-    const mal = MODS.puestos.find(m => m.falla);
+    const mal = MODS.puestos.find(m => m.falla && !m.sobra);
     if (mal) aviso('El mod ' + mal.nombre + ' no anduvo: mirá la app Mods', 6000);
   },
   97,

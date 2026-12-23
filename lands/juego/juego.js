@@ -31,6 +31,8 @@ const JUEGO = {
     'personaje/andar', // *
     'personaje/animar', // *
     'personaje/sostener',
+    'personaje/vrm',
+    'personaje/vrm-cuerpo',
     'personaje/pnj',
 
     'controles/camara', // *
@@ -56,6 +58,10 @@ const JUEGO = {
     'mundo/musica',
     'pantalla/pantallas',
     'pantalla/guardarropa',
+    'pantalla/vrm-guardarropa',
+    'personaje/vrm-piezas',
+    'pantalla/creador',
+    'red/vrm-red',
     'pantalla/telefono',
 
     'pantalla/rayos',

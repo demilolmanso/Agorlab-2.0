@@ -1,6 +1,6 @@
 // @mod icaro
 // @nombre Ícaro
-// @version 6
+// @version 8
 // @autor Demián
 // @descripcion Volar. Doble Espacio (o doble toque) para despegar y para soltarte. Vas hacia donde mirás, hasta arriba de las nubes, y más.
 // @motor 2
@@ -364,6 +364,14 @@ MOTOR.mensaje('icaro', (m, de) => {
     j.AC.hr = 0.22;
     if (m[1] === 4) impacto(j, clamp(+m[2] / 100 || 0, 0.15, 1));
   }
+});
+// para que lo usen los personajes del mod "npc": los mueve hacia j.N.v, como a los jugadores de otro aparato
+(window.PODERES ||= []).push({
+  id: 'icaro',
+  nombre: 'Volar',
+  tipo: 'vuelo',
+  paso: volarOtro,
+  bajar: j => (j.icaro = null),
 });
 MOTOR.cuando('conectado', () => yo && enviar(['icaro', miEstado()]));
 MOTOR.cuando('bienvenida', (mandarle, id) => {
@@ -796,7 +804,7 @@ MOTOR.pase('nubes', 405, v => {
 // ---------- el espacio ----------
 // Pasando los 2000 m el suelo plano le deja el lugar a un planeta de verdad: se va curvando a medida que subís,
 // el cielo se pone negro y salen las estrellas. Es todo un solo dibujo de fondo; lo de cerca se ve como siempre.
-// La carretera le da la vuelta entera, y de noche se prende.
+// La carretera se ve al subir y se pierde de vista antes de llegar al espacio.
 const enEspacio = y => paso01(2000, 3800, y), // cuánto reemplaza el planeta al mundo plano
   vacio = y => paso01(2600, 11000, y), // de 0 (aire) a 1 (espacio)
   planeta = y => {
@@ -861,10 +869,10 @@ void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);flo
   float f2=F2(v),c2=smoothstep(.44,.73,f2),z2=F2(v+so);
   float x=smoothstep(.04,.34,e),nu=mix(c1,c2,x),li=mix(clamp(.94+(f1-z1)*1.6*ras,.70,1.12),clamp(.93+(f2-z2)*1.7,.70,1.10),x),som=1.-mix(mix(.38,smoothstep(.62,.80,z1),ras)*.45,smoothstep(.44,.73,z2)*.45,x);
   vec3 sue=mix(gc*(uAmb+uSunC*.62*som),gc*(ti*1.12*som+no),smoothstep(0.,.35,e)),bl=mix(uClC*li,vec3(.92,.94,.97)*li*(ti+no*2.2),smoothstep(0.,.35,e));
-  // la carretera, un hilo que le da la vuelta al planeta
-  float dx=abs(m.x-uRu),fr=t*R*uA.w/max(ct,.32)*.6,an=max(7.,fr*.75),rl=1.-smoothstep(an*.7,an*1.25,dx),pu=textureLod(uNb,vec2(m.y/max(fr*52.,900.),.37),0.).r;
+  // la carretera, un hilo que se pierde con la altura
+  float dx=abs(m.x-uRu),fr=t*R*uA.w/max(ct,.32)*.6,an=max(7.,fr*.75),rl=1.-smoothstep(an*.7,an*1.25,dx);
   sue=mix(sue,vec3(.66,.64,.60)*(ti+no*2.),rl*.85*(1.-smoothstep(.0,.16,e)));
-  k=mix(sue,bl,nu*.95);k+=vec3(1.,.70,.34)*(rl*smoothstep(.36,.62,pu)*.6+exp(-dx/(fr*1.6+60.))*smoothstep(.42,.62,pu)*.10)*(1.-smoothstep(.0,.35,di))*(1.-nu*.85)*smoothstep(.15,.5,e);
+  k=mix(sue,bl,nu*.95);
   // el aire: poco mirando derecho, mucho hacia el borde
   float ai=1.-exp(-mix(.55,.15,smoothstep(0.,.32,e))/max(ct,.035));vec3 az=mix(vec3(.95,.45,.20),mix(vec3(.34,.56,.98),vec3(.66,.83,1.),ai*ai),smoothstep(-.02,.30,nl))*smoothstep(-.16,.26,nl)+vec3(.012,.026,.07);
   k=mix(k,mix(hr,az,smoothstep(0.,.45,e)),ai);}

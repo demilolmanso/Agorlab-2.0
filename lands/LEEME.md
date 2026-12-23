@@ -15,13 +15,19 @@ Motor de juegos en 3D para el navegador, hecho de piezas. Hoy trae un juego: **L
 | `juego/` | Lo propio de este juego: nombre, velocidades, skins y **la lista de piezas que usa** |
 | `motor/` | El núcleo, los gráficos, los mods y el arranque |
 | `mundo/` | Hora, nubes, cielo, suelo, carretera, pasto, objetos sueltos y la música |
-| `personaje/` | Cuerpo, skins, caminata, animaciones y la lista de jugadores |
+| `personaje/` | Cuerpo, skins, personajes VRM, caminata, animaciones y la lista de jugadores |
 | `controles/` | Cámara, teclado y mouse, táctil, joystick y gestos |
-| `pantalla/` | El teléfono del juego, menú y paneles, ajustes, guardarropa, rayos de luz y efecto de cine |
+| `pantalla/` | El teléfono del juego, menú y paneles, ajustes, guardarropa, creador de personajes, rayos de luz y efecto de cine |
 | `red/` | Partidas en línea, nombres, chat de voz y pantalla dividida |
 | `lib/` | Código de otros (la caminata, con su licencia) |
 | `mods/` | Los mods hechos para este juego (no se cargan solos) |
 | `ejemplo/` | Una pieza y un mod chiquitos para copiar |
+
+## Personajes VRM
+
+Son una skin más, y se pueden sacar enteros de la lista de piezas sin que cambie nada del resto. `personaje/vrm` abre el archivo y lo cocina a un formato propio liviano. `personaje/vrm-cuerpo` le copia los giros de `BN` a sus huesos después de `sombras()` y lo dibuja en lugar del muñeco (reemplaza `verPJ` y `brazosEnMano`). `pantalla/vrm-guardarropa` los guarda en el navegador (IndexedDB `ruta-vrm`) y los suma a Skins. `red/vrm-red` los manda en línea por pedazos (`vrm`, `vrm?`, `vrmd`).
+
+El creador son `personaje/vrm-piezas` (catálogo, `reunir`, `recortar`, `combinar`) y `pantalla/creador`. Las piezas son del proyecto CharacterStudio (M3), del repo `memelotsqui/character-assets`: se bajan de GitHub cuando alguien las usa y no hay ninguna copiada acá.
 
 ## Hacer otro juego
 
