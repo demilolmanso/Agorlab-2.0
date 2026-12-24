@@ -33,6 +33,10 @@ El creador son `personaje/vrm-piezas` (catálogo, `reunir`, `recortar`, `combina
 
 La pieza `mundo/clima`. Mientras no se elige nada, el cielo es el de siempre, píxel por píxel. Siete cielos, de despejado a tormenta eléctrica, y lluvia (`window.CLIMA`). Las gotas las mueve la placa: tres cajas alrededor de la cámara que se repiten. Tapa los colores que deja `setHour`, suma `uNub` (cantidad de nubes) a los shaders del cielo, dibuja un techo de nubes con volumen visto desde abajo, moja la ruta (`MOJADO`: charcos y velo de agua; `ESP`: el espejo, cielo y personajes dibujados dados vuelta a mitad de tamaño) y, si está Ícaro, cambia la forma de sus nubes con volumen. Con "parcialmente nublado" y desde el piso da lo mismo que sin la pieza.
 
+## Cuadros de los personajes
+
+La pieza `personaje/cuadros`: animación por pasos. Los personajes cambian de pose 6, 8 o 12 veces por segundo y el mundo, la cámara y los controles siguen fluidos. No toca las animaciones: guarda el resultado de `huesos` (y el de `posarVRM`) y lo repite hasta el dibujo siguiente, llevado a donde está el personaje. Con cada orden nueva (arrancar, saltar, pegar, girar) el dibujo se adelanta, para que los controles no parezcan lentos. En primera persona y con algo en la mano va fluido. Ajuste `cuadrosPJ`; en Automático va fluido salvo que un mod pida otra cosa (`window.CUADROS`).
+
 ## Ícaro
 
 La pieza `personaje/icaro`: volar. Reemplaza `JUG[0].paso` mientras vuela, arma la pose en `AC.pose` y les avisa a los demás con el mensaje `icaro`. Las nubes con volumen son su pase `nubes` (405), que reemplaza a las pintadas al pasar los 420 m. Recorren un punto de cada cuatro por cuadro y completan con el anterior (`nubesJuntar`). Llegar al piso a más de 38 m/s es el aterrizaje de superhéroe (`impacto`): pose, marca, onda (pase 415) y sonido. Pasando los 2000 m, el pase `planeta` (302) reemplaza de a poco al mundo plano, y desde los 3800 no se dibuja nada más del fondo (`enEspacio`, `vacio`, `planeta`).

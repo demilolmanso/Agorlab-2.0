@@ -68,6 +68,7 @@ const JUEGO = {
     'pantalla/cine',
     'mundo/clima',
     'personaje/icaro',
+    'personaje/cuadros',
 
     'motor/guia-mods',
     'motor/mods',
