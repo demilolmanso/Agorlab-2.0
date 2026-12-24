@@ -1496,6 +1496,14 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
     }
     return r;
   }
+  // por dónde se puede salir del agua yendo para ese lado
+  function bordeDe(w, a, salta) {
+    for (const o of w ? SOBRE : []) {
+      const b = o.borde && o.borde(w.x, w.z, Math.sin(a), -Math.cos(a), w.s, salta);
+      if (b) return b;
+    }
+    return null;
+  }
   const duenio = j => SOBRE.find(o => o.manda && o.manda(j));
   const pileCerca = (x, z) => SOBRE.some(o => o.cerca && o.cerca(x, z));
   // la superficie del agua en un lugar, sea el mar o una pileta
@@ -1685,12 +1693,12 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
       w = donde(j);
     if (!w || !E) return salirNadando(j);
     const fondo = o.run || o.vel >= VEL.correr,
-      arr = P.jq || K.Space ? 1 : 0,
+      arr = P.jq || K.Space || E.salta ? 1 : 0,
       aba = K.KeyC || bajaDedo ? 1 : 0,
       cp = Math.cos(P.pitch),
       sy = Math.sin(P.yaw),
       cy = Math.cos(P.yaw);
-    P.jq = false;
+    P.jq = E.salta = false;
     let y = q.g + P.y;
     const sup = w.s - FLOTA; // dónde van los pies flotando
     // se hunde si mira bien para abajo mientras avanza, o con C; vuelve a flotar al llegar arriba
@@ -1730,53 +1738,140 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
     if (w.hondo < SOLTAR && w.media < NADA) return salirNadando(j);
     // por una escalerita, o con Espacio contra el borde, se sale
     if (SOBRE.length && !(E.t < 0.6) && (arr || f > 0.3) && !(E.hundido && w.s - y > 2.2)) {
-      const a = Math.atan2(d[0], -d[2]),
-        m = va ? a : P.yaw;
-      for (const o of SOBRE) {
-        const b = o.borde && o.borde(w.x, w.z, Math.sin(m), -Math.cos(m), w.s, !!arr);
-        if (b) return trepar(j, b, y);
-      }
+      const b = bordeDe(w, va ? Math.atan2(d[0], -d[2]) : P.yaw, !!arr);
+      if (b) return trepar(j, b, y);
     }
     rumboNadar(E, dt, va ? (f < -0.3 ? P.yaw : Math.atan2(d[0], -d[2])) : P.yaw);
     poseNadar(E, dt, w);
     CAM.c += ((CAM.fp ? 0 : CAM.d) - CAM.c) * suave(dt, 9);
   }
   // ---------- subir por una escalerita o apoyándose en un borde ----------
+  // Las manos y los pies se apoyan de verdad: se dice dónde va cada uno y de ahí salen los codos y las rodillas.
+  // Todo se mide de costado: f es para adelante (0 en el borde, o en los travesaños) y u para arriba (0 donde se termina parado).
   // b: { x, z, g (a dónde llegan los pies), px, pz (por dónde sube), mano (1 si es una escalerita) }
+  const PIERNA = 6 * PXL, // el muslo, y también la pantorrilla con el pie
+    BRAZO = 4 * PXL, // del hombro al codo
+    MANO = 6 * PXL, // del codo a la mano
+    PARADO = 12 * PXL; // a qué altura va la cadera
+  // de una articulación a donde tiene que llegar la punta. dobla: 1 rodilla para adelante, -1 codo para atrás. Da los dos ángulos
+  function doblar(f, u, a, b, dobla) {
+    const d = clamp(Math.hypot(f, u), Math.abs(a - b) + 0.02, a + b - 0.002),
+      r = Math.atan2(-f, -u) - dobla * Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)),
+      l = Math.hypot(f, u) || 1;
+    return [r, Math.atan2(-((f * d) / l + a * Math.sin(r)), -((u * d) / l + a * Math.cos(r)))];
+  }
+  // [momento, valores...]: entre uno y otro va suave
+  const entreCuadros = (L, k) => {
+    let i = 1;
+    while (i < L.length - 1 && L[i][0] < k) i++;
+    const [A, B] = [L[i - 1], L[i]],
+      s = sua(A[0], B[0], k);
+    return A.slice(1).map((v, n) => v + (B[n + 1] - v) * s);
+  };
+  // salir por un borde: se agarra, empuja hasta sacar la panza, sube una rodilla, después la otra pierna, y se para.
+  // cadera adelante, cadera arriba, inclinado
+  const SALIR = [
+    [0, -0.42, -0.78, 0.1],
+    [0.2, -0.33, -0.74, 0.12],
+    [0.46, -0.2, -0.06, 0.72],
+    [0.64, 0, 0.24, 1.02],
+    [0.82, 0.24, 0.4, 0.75],
+    [1, 0.45, PARADO, 0],
+  ];
   function trepar(j, b, y0 = de(j).g + j.P.y) {
     const q = de(j),
       nadaba = !!q.nada,
-      alto = Math.max(0, b.g - y0);
+      l = Math.hypot(b.x - b.px, b.z - b.pz) || 1;
     q.nada = null;
     q.trepa = {
       t: 0,
-      sube: b.mano ? 0.25 + alto * 0.62 : 0.25 + alto * 0.2,
+      dura: b.mano ? Math.max(0.3, (b.g - y0) / 1.5) : 1.35,
       x: P.x + WR.x,
       z: P.z + WR.z,
       y: y0,
       b,
+      df: (b.x - b.px) / l,
+      dz: (b.z - b.pz) / l,
+      l,
       yaw: Math.atan2(b.x - b.px, -(b.z - b.pz)),
+      de: Float32Array.from(AC.pose), // cómo estaba, para no saltar de una pose a otra
+      pies: Float32Array.from(AC.ft),
     };
     P.vx = P.vy = P.vz = 0;
     AC.cro = false;
     AC.emo = null;
     j.paso = trepando;
-    if (nadaba) enviar(['playa-n', 0]);
-    if (nadaba) gotas(P.x + WR.x, superficie(P.x + WR.x, P.z + WR.z), P.z + WR.z, 14, 1.8, 0.5);
+    if (nadaba) {
+      const x = P.x + WR.x,
+        z = P.z + WR.z;
+      enviar(['playa-n', 0]);
+      gotas(x, superficie(x, z), z, 14, 1.8, 0.5);
+      empujar(x, z, x, z, 0.5, -0.08, 0, 0.5, 0.4);
+    }
   }
+  // en la escalerita, a qué altura tiene cada mano o pie: agarra un travesaño, lo deja pasar y busca el de dos más arriba
+  const TRAV = 0.29;
+  const travesanio = (alto, par) => {
+    const k = (alto + 0.22) / (2 * TRAV) + par / 2,
+      n = Math.floor(k),
+      m = sua(0.55, 1, k - n);
+    return [-0.22 + 2 * TRAV * (n - par / 2 + m), Math.sin(m * Math.PI)];
+  };
   function trepando(j, dt) {
     const q = de(j),
       E = q.trepa;
     if (!E) return void (j.paso = undefined);
     E.t += dt;
     const { b } = E,
-      k = clamp(E.t / E.sube, 0, 1),
-      e = clamp((E.t - E.sube) / 0.34, 0, 1),
-      pega = sua(0, 0.35, k),
-      y = E.y + (b.g - E.y) * (b.mano ? k : sua(0, 1, k)),
-      s = sua(0, 1, e);
-    P.x = E.x + (b.px - E.x) * pega + (b.x - b.px) * s - WR.x;
-    P.z = E.z + (b.pz - E.z) * pega + (b.z - b.pz) * s - WR.z;
+      FIN = b.mano ? 0.62 : 0, // de la escalerita al piso
+      k = clamp(E.t / E.dura, 0, 1),
+      e = FIN ? clamp((E.t - E.dura) / FIN, 0, 1) : 0;
+    let f, u, incl, y, manos, pies, suelta; // manos y pies: [adelante, arriba] de cada lado
+    if (b.mano) {
+      // el cuerpo queda a un brazo de los travesaños
+      const s = sua(0.1, 1, e);
+      y = E.y + (b.g - E.y) * k;
+      const pie = y - b.g;
+      f = -0.3 + (E.l - 0.02) * s;
+      u = pie + PARADO - 0.05 + 0.05 * s + 0.05 * Math.sin(Math.PI * e);
+      incl = 0.12 * (1 - s) + 0.22 * Math.sin(Math.PI * e);
+      suelta = sua(0.35, 0.8, e);
+      const m = [0, 1].map(i => travesanio(pie + 1.28, i)),
+        p = [1, 0].map(i => travesanio(pie + 0.2, i));
+      manos = m.map(([h, l]) => [-0.02 - 0.12 * l, Math.min(h, 0.72)]);
+      pies = p.map(([h, l]) => [-0.05 - 0.14 * l, Math.min(h, 0)]);
+      if (e > 0) {
+        const fin = f0 => (f0 + E.l - 0.32) * 1;
+        const a = sua(0, 0.45, e),
+          c = sua(0.4, 0.9, e);
+        pies[0] = [pies[0][0] + (fin(-0.06) - pies[0][0]) * a, pies[0][1] * (1 - a) + 0.16 * Math.sin(Math.PI * a)];
+        pies[1] = [pies[1][0] + (fin(0.06) - pies[1][0]) * c, pies[1][1] * (1 - c) + 0.16 * Math.sin(Math.PI * c)];
+      }
+    } else {
+      [f, u, incl] = entreCuadros(SALIR, k);
+      y = E.y + (b.g - E.y) * sua(0.12, 0.85, k);
+      suelta = sua(0.74, 0.9, k);
+      manos = [
+        [0.2, 0],
+        [0.24, 0],
+      ];
+      // las piernas cuelgan y patean; después una rodilla arriba, y la otra
+      const a = sua(0.5, 0.66, k),
+        c = sua(0.68, 0.86, k),
+        pat = Math.sin(E.t * 13) * 0.09 * (1 - sua(0.3, 0.55, k)),
+        cuelga = d => [f - 0.12 + d, u - PARADO * 0.93];
+      const [A, C] = [cuelga(pat), cuelga(-pat - 0.06)];
+      pies = [
+        [A[0] + (0.38 - A[0]) * a, A[1] * (1 - a) + 0.12 * Math.sin(Math.PI * a)],
+        [C[0] + (0.5 - C[0]) * c, C[1] * (1 - c) + 0.2 * Math.sin(Math.PI * c)],
+      ];
+    }
+    const entra = sua(0, b.mano ? 0.3 : 0.24, E.t),
+      F = b.mano ? f + 0.3 : f + 0.34, // desde (px, pz)
+      ox = b.px + E.df * F,
+      oz = b.pz + E.dz * F;
+    P.x = E.x + (ox - E.x) * entra - WR.x;
+    P.z = E.z + (oz - E.z) * entra - WR.z;
     P.vx = P.vy = P.vz = 0;
     q.g = P.g = y;
     P.y = 0;
@@ -1784,39 +1879,48 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
     P.jq = false;
     envolver();
     AC.by = wrap(AC.by + wrap(E.yaw - AC.by) * suave(dt, 12));
-    // una mano y la otra pierna, y después se cambia
-    const m = Math.sin((y - E.y) * 5.2),
-      sb = 1 - s,
-      c = b.mano ? 1 : 0,
-      T = AC.pose,
+    // del dibujo de costado a los huesos
+    const lomo = incl * 0.8,
+      hf = f + 6 * PXL * Math.sin(lomo) + 4 * PXL * Math.sin(incl),
+      hu = u + 6 * PXL * Math.cos(lomo) + 4 * PXL * Math.cos(incl),
+      brazo = ([mf, mu], s) => {
+        const [r, l] = doblar(mf - hf, mu - hu, BRAZO, MANO, -1),
+          z = 0.09 * s;
+        return [qmul(gz(z), gx(r * (1 - suelta) - 0.1 * suelta)), qmul(gz(z), gx(l * (1 - suelta) - 0.25 * suelta))];
+      },
+      pierna = ([pf, pu]) => doblar(pf - f, pu - u, PIERNA, PIERNA, 1).map(gx),
       L = [
-        gx(0.12 * sb),
-        gx(0.1 * sb),
-        gx(-0.25 * sb),
-        gx((c ? -2.35 + 0.45 * m : -1.1 + 0.9 * k) * sb),
-        gx((c ? -2.75 + 0.2 * m : -0.9 + 0.8 * k) * sb),
-        gx((c ? -2.35 - 0.45 * m : -1.1 + 0.9 * k) * sb),
-        gx((c ? -2.75 - 0.2 * m : -0.9 + 0.8 * k) * sb),
-        gx((c ? -0.75 - 0.5 * m : -0.2 - 1.1 * sua(0.4, 1, k)) * sb),
-        gx((c ? 0.35 - 0.35 * m : 0.5) * sb),
-        gx((c ? -0.75 + 0.5 * m : 0.1) * sb),
-        gx((c ? 0.35 + 0.35 * m : 0.3) * sb),
+        gx(lomo),
+        gx(incl),
+        [0, 0, 0, 1],
+        ...brazo(manos[0], 1),
+        ...brazo(manos[1], -1),
+        ...pierna(pies[0]),
+        ...pierna(pies[1]),
       ],
-      r = suave(dt, 14);
-    L.forEach((Q, i) => {
-      let l = 0;
-      const g = T[i * 4] * Q[0] + T[i * 4 + 1] * Q[1] + T[i * 4 + 2] * Q[2] + T[i * 4 + 3] * Q[3] < 0 ? -1 : 1;
-      for (let n = 0; n < 4; n++) l += (T[i * 4 + n] = T[i * 4 + n] * (1 - r) + Q[n] * g * r) ** 2;
-      l = 1 / Math.sqrt(l || 1);
-      for (let n = 0; n < 4; n++) T[i * 4 + n] *= l;
-    });
-    [0, 1.23, 0].forEach((v, i) => (T[44 + i] += (v - T[44 + i]) * r));
+      T = AC.pose,
+      mezcla = (A, i, D, Q) => {
+        const g = D[i] * Q[0] + D[i + 1] * Q[1] + D[i + 2] * Q[2] + D[i + 3] * Q[3] < 0 ? -1 : 1;
+        let l = 0;
+        for (let n = 0; n < 4; n++) l += (A[i + n] = D[i + n] * (1 - entra) + Q[n] * g * entra) ** 2;
+        l = 1 / Math.sqrt(l || 1);
+        for (let n = 0; n < 4; n++) A[i + n] *= l;
+      };
+    L.forEach((Q, i) => mezcla(T, i * 4, E.de, Q));
+    // el pie apoyado va plano; el que cuelga, en punta
+    pies.forEach((p, i) => mezcla(AC.ft, i * 4, E.pies, gx(0.9 * sua(-0.1, -0.45, b.mano ? 0 : p[1]))));
+    [0, u + b.g - y, 0].forEach((v, i) => (T[44 + i] = E.de[44 + i] * (1 - entra) + v * entra));
     AC.k = 'trepa';
+    const r = suave(dt, 14);
     AC.hy += -AC.hy * r;
     AC.hp += -AC.hp * r;
+    AC.hr += -AC.hr * r;
+    AC.cy += -AC.cy * r;
+    AC.cp += -AC.cp * r;
+    AC.iw = AC.qb = 0;
     AC.ts = 0;
     CAM.c += ((CAM.fp ? 0 : CAM.d) - CAM.c) * suave(dt, 9);
-    if (e < 1) return;
+    if (E.t < E.dura + FIN) return;
     q.trepa = null;
     j.paso = undefined;
     q.g = P.g = b.g;
@@ -1977,6 +2081,25 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
     o.run = false;
     o.vel = v;
   }, 90);
+  // un toque muy corto de Espacio llega por acá: tampoco cuenta para levantar vuelo
+  MOTOR.cuando(
+    'paso',
+    () => {
+      const q = de(casa);
+      if (!casa.P.jq || !(q.trepa || (q.nada && bordeDe(donde(casa), casa.P.yaw, true)))) return;
+      casa.P.jq = false;
+      if (q.nada) q.nada.salta = true;
+    },
+    14,
+  );
+  // con qué altura terminó de moverse cada uno, antes de que otros la toquen
+  MOTOR.cuando(
+    'paso',
+    () => {
+      if (SOBRE.length) for (const j of [...JUG, ...PNJ]) de(j).y0 = j.P.y;
+    },
+    24,
+  );
   // ---------- después de moverse: a qué altura está el piso ----------
   MOTOR.cuando(
     'paso',
@@ -1986,6 +2109,12 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
           q = de(j),
           w = donde(j),
           mio = j === casa;
+        // si otro le cambió la forma de moverse (levantó vuelo, se sentó), ya no está nadando ni trepando
+        if (mio && q.trepa && j.paso !== trepando) q.trepa = null;
+        if (mio && q.nada && j.paso !== nadar && (!w || !vuela(j))) {
+          q.nada = null;
+          enviar(['playa-n', 0]);
+        }
         if (!w) {
           // la primera vez afuera de la arena, los pies vuelven al piso de siempre
           if (q.g) q.g = 0;
@@ -2002,8 +2131,12 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
           continue;
         }
         // con algo construido cerca, a qué altura se pisa ya lo resolvió quien lo construyó
-        if (due) q.g = p.g;
+        // (también si no lo avisó pero le movió la altura: contarla dos veces lo haría salir volando)
+        if (due || (SOBRE.length && p.y !== q.y0)) q.g = p.g;
         const vu = vuela(j);
+        // levantó vuelo con agua encima: sale de abajo, no aparece arriba
+        if (vu && !q.vuela && !q.nada && q.g + p.y < w.s - 0.2 && w.media > 0.3) ((q.sale = true), (q.t = 0));
+        q.vuela = vu;
         if (q.nada) {
           if (mio && vu) {
             // salió volando desde el agua
@@ -2025,11 +2158,12 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
           cae = due && due.caida ? due.caida(j) : 0; // bajó de un borde: viene cayendo
         if (vu) {
           // volando, el agua cuenta como piso: se la puede rozar
-          if (q.sale && (y > w.s + 0.15 || (q.t += dt) > 3)) {
+          if (q.sale && (y > w.s + 0.15 || (q.t += dt) > 6)) {
             q.sale = false;
             if (y > w.s) chapuzon(w.x, w.z, 0.6);
           }
-          if (!q.sale) g = suelo + Math.max(0, w.s - suelo) * sua(0.3, NADA, w.media);
+          if (q.sale) p.vy = Math.max(p.vy, 8);
+          else g = suelo + Math.max(0, w.s - suelo) * sua(0.3, NADA, w.media);
         }
         const aire = p.y > 0.05 || vu;
         if (aire) {
@@ -2066,6 +2200,8 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
     26,
   );
   MOTOR.tecla('KeyC', () => (de(casa).nada ? 'alto' : undefined), 40);
+  // contra un borde, Espacio es para salir: que apretarlo dos veces no levante vuelo
+  MOTOR.tecla('Space', () => (de(casa).trepa || (de(casa).nada && bordeDe(donde(casa), P.yaw, true)) ? 'alto' : undefined), 40);
   MOTOR.tecla('KeyR', () => (de(casa).nada ? 'alto' : undefined), 40);
 
   // ---------- lo que cada uno le hace al agua: nadando, caminando o con el viento de volar cerca ----------
@@ -2518,6 +2654,8 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
       trepar(j, b, j.P.g + j.P.y);
     },
     trepa: j => !!de(j).trepa,
+    // ¿este paso la altura la puso el agua? (nadando o trepando; al levantar vuelo ya no)
+    lleva: j => j.paso === nadar || j.paso === nadarOtro || j.paso === trepando,
     superficie,
     glsl: { forma: FORMA, hondo: HONDO },
   };
