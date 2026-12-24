@@ -681,7 +681,10 @@ void main(){vec2 k=vU*2.-1.;vec3 c=uF+uR*k.x*uTan.x+uU*k.y*uTan.y;float cl=lengt
    // el pasto de la orilla también se refleja
    float so=(7.35-ax)/max(R.x*sign(m.x),1e-3),al=so*R.y;if(R.x*sign(m.x)>0.)re=mix(re,uPa,smoothstep(.62,.30,al+(textureLod(uNb,vec2(p.z+R.z*so+uW.y,m.x)/1.7,1.5+log2(max(t,1.))*.9).g-.5)*.35)*.85);
    float wet=uM.x*bo;A=mix(1.,mix(.62,.42,ch),wet);B=re*wet*mix(min(F*1.7+.035,.74),min(F*1.6+.085,.92),ch);
-  }else if(p.y<.1&&abs(L-t)<1.6+t*.1)A=1.-.16*uM.x;}
+  }else{
+   // el pasto mojado, un poco más oscuro. Se mira dónde está de verdad cada punto: en el asfalto no hay pasto, y lo que sobresale (el
+   // cuerpo de los personajes) se va aclarando de a poco, para que no quede cortado por una línea
+   vec3 q=uOj+d*L;A=1.-.16*uM.x*smoothstep(6.85,7.25,abs(q.x+uW.x))*smoothstep(1.35,.7,q.y)*step(abs(L-t),1.6+t*.1);}}
  // el velo: mantos de agua que corren con el viento
  float az=atan(d.z,d.x)*.15915494,ma=textureLod(uNb,vec2(az*5.+uM.z*.012,.4+uM.z*.05+d.y*.2),3.).r,di=z<1.?min(L,2500.):d.y<0.?min(-uOj.y/d.y,2500.):2500.*exp(-d.y*13.);
  float f=(1.-exp(-di*.0027*(.55+.9*ma)))*uM.w*(z<1.?1.:mix(1.,.62,smoothstep(0.,.07,d.y)));vec3 V=mix(uVe,uHb,.30*cla*cla)*(1.-.42*smoothstep(.02,-.35,d.y)*smoothstep(12.,160.,uOj.y));o=vec4(B*(1.-f)+V*f,A*(1.-f));}`,
