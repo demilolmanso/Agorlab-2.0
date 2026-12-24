@@ -24,14 +24,15 @@ void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*uTan.y;float rl=lengt
   float k=exp(-dt*DENS*(.55+.45*exp(-w.y/277.)));S+=T*(1.-k)*mix(shd,lit*(.84+.16*min(ph,1.6)),v);T*=k;}
  if(z>=1.){float sa=acos(clamp(mu,-1.,1.)),v=texture(uCS,(uEye.xz-uSunK.xz*uEye.y-uCM.xy)*uCM.z+.5).r;S+=(vec3(1.,.93,.74)*(1.-smoothstep(.020,.036,sa))*smoothstep(.25,.85,v)+uVF*(.30*exp(-sa*sa/.012)*mix(.45,1.,v)+.22*exp(-sa*sa/.07)*mix(1.,.5,v)))*uVD;}
  o=vec4(S*uHf,T);}`.replace('DENS', '(.00115*uDn)');
-// junta escena y aire; el filtro 4x4 borra el punteado sin pasarse de los bordes
+// junta escena y aire; el filtro 4x4 borra el punteado sin pasarse de los bordes.
+// Lo que está a otra distancia (r > .3) casi no cuenta: si no, abajo del agua queda un halo claro al lado de las cosas finas
 const MIX_FS = `#version 300 es
 precision highp float;in vec2 vU;uniform sampler2D uC,uD,uV;uniform vec2 uNF;out vec4 o;
 float lz(ivec2 c){float z=texelFetch(uD,clamp(c,ivec2(0),textureSize(uD,0)-1),0).r;return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
 void main(){ivec2 m=textureSize(uV,0)-1,b=(ivec2(gl_FragCoord.xy)-1)/2;float z0=lz(ivec2(gl_FragCoord.xy)),W=0.;vec4 A=vec4(0.);
  vec4 zz=vec4(lz((b+ivec2(-1,-1))*2),lz((b+ivec2(2,-1))*2),lz((b+ivec2(-1,2))*2),lz((b+ivec2(2,2))*2));zz=abs(zz-z0);
  if(max(max(zz.x,zz.y),max(zz.z,zz.w))<z0*.012){vec2 q=1./vec2(m+1),k=vec2(b)*q;A=textureLod(uV,k,0.)+textureLod(uV,k+vec2(2.,0.)*q,0.)+textureLod(uV,k+vec2(0.,2.)*q,0.)+textureLod(uV,k+vec2(2.,2.)*q,0.);W=4.;}
- else for(int y=-1;y<3;y++)for(int x=-1;x<3;x++){ivec2 u=clamp(b+ivec2(x,y),ivec2(0),m);float w=1./(.02+abs(lz(u*2)-z0)/z0);A+=texelFetch(uV,u,0)*w;W+=w;}
+ else for(int y=-1;y<3;y++)for(int x=-1;x<3;x++){ivec2 u=clamp(b+ivec2(x,y),ivec2(0),m);float r=abs(lz(u*2)-z0)/z0,w=(r>.3?.03:1.)/(.02+r);A+=texelFetch(uV,u,0)*w;W+=w;}
  A/=W;vec3 c=texture(uC,vU).rgb*A.a+A.rgb*2.;vec3 h=max(c-.82,0.);c=min(c,.82)+.18*(1.-exp(-h/.18));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;o=vec4(c,1.);}`;
 // ---------- liviano: a un cuarto de tamaño y con 12 pasos; el disco del sol se dibuja aparte, nítido ----------
 const VOL_FS_LIV = `#version 300 es
@@ -48,7 +49,9 @@ void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*uTan.y;float rl=lengt
 // conAire(color, lugar): suma el aire respetando los bordes. Se usa al final, para no gastar otra pasada entera
 GLSL.conAire = `uniform sampler2D uV,uCS;uniform vec4 uCM;uniform vec3 uSD,uEye,uSunK;uniform vec2 uTan;float lz(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
 vec3 conAire(vec3 c,vec2 k){ivec2 m=textureSize(uV,0)-1,n=textureSize(uD,0)-1;float z=textureLod(uD,k,0.).r,z0=lz(z),W=0.;vec2 q=k*vec2(m+1)-.5,f=fract(q);ivec2 b=ivec2(floor(q));vec4 A=vec4(0.);
- for(int i=0;i<4;i++){ivec2 e=ivec2(i&1,i>>1),u=clamp(b+e,ivec2(0),m);vec2 g=mix(1.-f,f,vec2(e));float w=g.x*g.y/(.02+abs(lz(texelFetch(uD,min(u*4+2,n),0).r)-z0)/z0)+1e-5;A+=texelFetch(uV,u,0)*w;W+=w;}
+ for(int i=0;i<4;i++){ivec2 e=ivec2(i&1,i>>1),u=clamp(b+e,ivec2(0),m);vec2 g=mix(1.-f,f,vec2(e));float r=abs(lz(texelFetch(uD,min(u*4+2,n),0).r)-z0)/z0,w=(g.x*g.y+.01)*(r>.3?.03:1.)/(.02+r)+1e-5;A+=texelFetch(uV,u,0)*w;W+=w;}
+ // ninguno de los cuatro era de lo mismo: se busca un poco más lejos
+ if(W<.2)for(int i=0;i<16;i++){ivec2 u=clamp(b+ivec2(i&3,i>>2)-1,ivec2(0),m);float r=abs(lz(texelFetch(uD,min(u*4+2,n),0).r)-z0)/z0,w=r>.3?0.:1./(.02+r);A+=texelFetch(uV,u,0)*w;W+=w;}
  A/=W;c=c*A.a+A.rgb*2.;
  if(z>=1.&&uSD.z>0.){float s=length((k*2.-1.-uSD.xy)*uTan);if(s<.036)c+=vec3(1.,.93,.74)*(1.-smoothstep(.020,.036,s))*smoothstep(.25,.85,textureLod(uCS,(uEye.xz-uSunK.xz*uEye.y-uCM.xy)*uCM.z+.5,0.).r)*uSD.z;}
  vec3 h=max(c-.82,0.);return min(c,.82)+.18*(1.-exp(-h/.18));}

@@ -52,6 +52,7 @@ La pieza `mundo/playa`: el mar al costado de la ruta. Todo sale de `costa(x, z)`
 - **Pisadas y mojado.** Un mapa de 32 m (`HU`): hundido, mojado y borde. `q.mt` y `q.mh` dicen cuánto y hasta dónde está mojado cada uno.
 - **Nadar.** `nadar` reemplaza `JUG[0].paso` mientras no se hace pie; los demás se enteran por `playa-n`. El piso bajo la arena se pone en `P.g`, en el orden 26 de `paso`.
 - **Construir en la arena y el agua.** `AGUA.sumar` deja que un mod diga qué se pisa y dónde hay otra agua (piletas: pase 240.5, con el mismo dibujo del mar pero quieto). `AGUA.allanar` empareja la arena en rectángulos (`terreno` y `plTerr`). `trepar` es la salida por una escalerita o un borde.
+- **Cuartos secos abajo del mar.** Un mod los declara con `secos` (cajas) y con `seco: true` en `en`. Los shaders los reciben en `uSl` y `uSm`: `plSeco` dice si un punto está adentro y `plSale` cuánto camina una mirada por adentro antes de salir al agua. Con eso no se dibuja mar, bruma ni tinte adentro. Una sola parte decide la altura de cada jugador: con algo construido cerca, el mod (`manda`); nadando o trepando, la playa (`lleva`).
 - **En línea** la acomoda quien creó la partida (mensaje `playa`).
 
 `window.AGUA` es lo que usan los mods.
