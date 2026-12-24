@@ -69,6 +69,7 @@ const JUEGO = {
     'mundo/clima',
     'personaje/icaro',
     'personaje/cuadros',
+    'mundo/playa',
 
     'motor/guia-mods',
     'motor/mods',

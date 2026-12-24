@@ -14,7 +14,7 @@ Motor de juegos en 3D para el navegador, hecho de piezas. Hoy trae un juego: **L
 |---|---|
 | `juego/` | Lo propio de este juego: nombre, velocidades, skins y **la lista de piezas que usa** |
 | `motor/` | El núcleo, los gráficos, los mods y el arranque |
-| `mundo/` | Hora, nubes, cielo, clima, suelo, carretera, pasto, objetos sueltos y la música |
+| `mundo/` | Hora, nubes, cielo, clima, suelo, carretera, pasto, playa, objetos sueltos y la música |
 | `personaje/` | Cuerpo, skins, personajes VRM, Ícaro (volar), caminata, animaciones y la lista de jugadores |
 | `controles/` | Cámara, teclado y mouse, táctil, joystick y gestos |
 | `pantalla/` | El teléfono del juego, menú y paneles, ajustes, guardarropa, creador de personajes, rayos de luz y efecto de cine |
@@ -42,6 +42,18 @@ La pieza `personaje/cuadros`: animación por pasos. Los personajes cambian de po
 La pieza `personaje/icaro`: volar. Reemplaza `JUG[0].paso` mientras vuela, arma la pose en `AC.pose` y les avisa a los demás con el mensaje `icaro`. Las nubes con volumen son su pase `nubes` (405), que reemplaza a las pintadas al pasar los 420 m. Recorren un punto de cada cuatro por cuadro y completan con el anterior (`nubesJuntar`). Llegar al piso a más de 38 m/s es el aterrizaje de superhéroe (`impacto`): pose, marca, onda (pase 415) y sonido. Pasando los 2000 m, el pase `planeta` (302) reemplaza de a poco al mundo plano, y desde los 3800 no se dibuja nada más del fondo (`enEspacio`, `vacio`, `planeta`).
 
 El vuelo se permite o no con el ajuste `vuelo` ("Se puede volar"). En línea manda el de quien creó la partida, con el mensaje `vuelo`. `window.ICARO` = { volando, sePuede, permitir(sí o no) } para los mods.
+
+## Playa
+
+La pieza `mundo/playa`: el mar al costado de la ruta. Todo sale de `costa(x, z)`, los metros hasta la orilla (positivo adentro del mar): de ahí salen `terreno` (la arena y el fondo), `alturaAgua` (las olas) y sus copias para la placa, `FORMA` y `OLAS`. Las dos tienen que dar lo mismo, porque una mueve a los personajes y la otra dibuja. Para que la costa venga de un mapa alcanza con cambiar `costa` y `plCosta`.
+
+- **Dibujo.** Arena y mar son una rueda de casilleros alrededor de la cámara (pases 231 y 240). El suelo de siempre se corta donde empieza la arena. En la compu, el mar copia lo ya dibujado (`copiar`) para reflejarlo y torcer lo de abajo. Bajo el agua reemplaza el pase `rayos`. También pone los océanos en el planeta de Ícaro.
+- **El agua que reacciona.** Una simulación de ondas de 64 m (`SI`) y un mapa de espuma de 512 m (`ES`), que se mueven con el jugador 1 y solo corren si alguien tocó el agua hace poco. Se les pega con `empujar`. Las coronas y paredes de agua son `tela`; las gotas y burbujas, `gotas` y `burbujas`. `chapuzon(x, z, f)` hace todo junto.
+- **Pisadas y mojado.** Un mapa de 32 m (`HU`): hundido, mojado y borde. `q.mt` y `q.mh` dicen cuánto y hasta dónde está mojado cada uno.
+- **Nadar.** `nadar` reemplaza `JUG[0].paso` mientras no se hace pie; los demás se enteran por `playa-n`. El piso bajo la arena se pone en `P.g`, en el orden 26 de `paso`.
+- **En línea** la acomoda quien creó la partida (mensaje `playa`).
+
+`window.AGUA` es lo que usan los mods.
 
 ## Hacer otro juego
 
@@ -123,7 +135,7 @@ Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese ped
 
 **Dónde se guardan los mods.** El código, en la base del navegador (IndexedDB, `ruta-mods`); la lista y si están prendidos, en `localStorage`. Si hay mods, el arranque los espera (`MOTOR.esperas`).
 
-**Mods.** Cada uno es un archivo suelto que se agrega desde la app Mods del juego. Clima, Ícaro y los personajes VRM empezaron así y hoy son piezas del motor.
+**Mods.** Cada uno es un archivo suelto que se agrega desde la app Mods del juego. Clima, Ícaro, los personajes VRM y la playa empezaron así y hoy son piezas del motor.
 
 **Cosas en el mundo.** `mundo/cosas.js`: `MOTOR.cosa({ cajas, colores, x, z, solido })` pone un objeto de cajas de colores, con luz, sombra y choque.
 

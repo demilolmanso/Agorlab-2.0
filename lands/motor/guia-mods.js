@@ -89,7 +89,8 @@ La cámara: MOTOR.vista(c => { ... }) corre en cada cuadro antes de dibujar. Se 
 
 == EL MUNDO ==
 
-Unidades en metros. La carretera corre a lo largo de z, sin fin, y va de x = -7 a x = 7. Más allá hay pasto. Todo es plano, a altura 0.
+Unidades en metros. La carretera corre a lo largo de z, sin fin, y va de x = -7 a x = 7. Más allá hay pasto. Todo es plano, a altura 0, menos la playa.
+La playa y el mar (con "// @motor 4"): AGUA.costa(x, z) dice a cuántos metros está la orilla (positivo: adentro del mar; de -56 a 0: arena; menos que eso: pasto). AGUA.piso(x, z) es la altura del suelo, que en la arena baja hasta el agua, y AGUA.altura(x, z) la del agua en ese momento, con olas (null si ahí no hay). AGUA.nada(j) dice si alguien nada. AGUA.chapuzon(x, z, fuerza) hace una salpicadura, de 0 a 1. x, z son el lugar de verdad. A un jugador en la arena, j.P.g le da la altura del piso y j.P.y es desde ahí.
 HOUR es la hora (0 a 24) y setHour(h) la cambia. NIGHT va de 0 (día) a 1 (noche).
 
 MOTOR.aplastar(x, z, radio, fuerza) aplasta el pasto en un círculo por unos segundos. x, z como JUG[0].P.x; fuerza de 0 a 1.
