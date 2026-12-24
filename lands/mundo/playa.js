@@ -52,12 +52,39 @@ MOTOR.pieza('playa', [
   const vaiven = z => 15 * Math.sin(z * DOS4 * 5 + 0.6) + 7 * Math.sin(z * DOS4 * 13 + 2) + 2.4 * Math.sin(z * DOS4 * 41 + 4);
   const costa = (x, z) => CFG.lado * x - CFG.lejos + vaiven(z);
   // el piso: del pasto a la arena, un médano bajito, y de ahí va bajando hasta el fondo
-  function terreno(d, z) {
+  function terreno0(d, z) {
     if (d <= -ANCHO) return 0;
     if (d > 0) return NIVEL - 14 * (1 - Math.exp(-Math.pow(d / 140, 1.06))) + 0.35 * Math.exp(-(((d - 34) / 9) ** 2));
     const t = 1 + d / ANCHO,
       lomo = 0.55 + 0.45 * Math.sin(z * DOS4 * 67 + 1) * Math.sin(z * DOS4 * 29);
     return NIVEL * Math.pow(t, 1.7) + 1.15 * Math.exp(-(((d + 41) / 6.5) ** 2)) * lomo;
+  }
+  // Donde alguien allanó para construir, la arena queda pareja a la altura del pasto, y alrededor hace una pendiente hasta donde estaba.
+  // Son rectángulos [x0, z0, x1, z1], en el lugar de verdad
+  const TALUD = 0.45,
+    N_LL = MOBILE ? 8 : 16, // cuántos ve la placa a la vez: los más cercanos
+    LL_T = 16;
+  let LLANOS = [];
+  const LL_C = new Map(); // "cx|cz" -> los que llegan a ese casillero
+  function allanar(lista) {
+    LLANOS = lista.map(q => q.slice(0, 4));
+    LL_C.clear();
+    for (const q of LLANOS)
+      for (let i = Math.floor((q[0] - 14) / LL_T); i <= Math.floor((q[2] + 14) / LL_T); i++)
+        for (let k = Math.floor((q[1] - 14) / LL_T); k <= Math.floor((q[3] + 14) / LL_T); k++) {
+          const c = i + '|' + k;
+          (LL_C.get(c) || LL_C.set(c, []).get(c)).push(q);
+        }
+  }
+  function terreno(d, z) {
+    const h = terreno0(d, z);
+    if (!LL_C.size || d <= -ANCHO || d > 90) return h;
+    const x = CFG.lado * (d + CFG.lejos - vaiven(z)),
+      l = LL_C.get(Math.floor(x / LL_T) + '|' + Math.floor(z / LL_T));
+    if (!l) return h;
+    let D = 1e9;
+    for (const q of l) D = Math.min(D, Math.hypot(Math.max(q[0] - x, x - q[2], 0), Math.max(q[1] - z, z - q[3], 0)));
+    return clamp(h, -D * TALUD, D * TALUD);
   }
   // olas de mar abierto: [vueltas en 4096 m a lo ancho, a lo largo, alto, fase]
   const MAR = [
@@ -110,18 +137,20 @@ MOTOR.pieza('playa', [
         y += (m.lejos ? FU * sua(30, 260, d) : abierto) * m.h * Math.sin(m.kx * CFG.lado * x + m.kz * z + m.w * t + m.f);
     if (d < 5) {
       const X = orilla(z, t);
-      if (X > 0.05 && d > -X) y = Math.max(y, terreno(d, z) + 0.13 * Math.sqrt(clamp(1 + d / X, 0, 1)) * Math.min(1, X / 3));
+      if (X > 0.05 && d > -X) y = Math.max(y, terreno0(d, z) + 0.13 * Math.sqrt(clamp(1 + d / X, 0, 1)) * Math.min(1, X / 3));
     }
     return y;
   }
   // ---------- lo mismo, para la placa ----------
   // uMr: dónde está la orilla (en el lugar del jugador), de qué lado, ancho, nivel. uMt: fase de las olas, fuerza, reloj, 1 si el ojo está abajo
   const g1 = v => (Number.isInteger(v) ? v + '.' : String(v));
-  const FORMA = `uniform highp vec4 uMr,uMt;uniform highp float uMf[5];
+  const FORMA = `uniform highp vec4 uMr,uMt;uniform highp float uMf[5];uniform highp vec4 uPlA[${N_LL}];uniform highp float uPlN;
 highp float plZ(highp float s){return 15.*sin(s*${DOS4 * 5}+.6)+7.*sin(s*${DOS4 * 13}+2.)+2.4*sin(s*${DOS4 * 41}+4.);}
 highp float plCosta(highp vec2 w){return clamp(uMr.y*(w.x-uMr.x),-30000.,30000.)+plZ(w.y);}
-highp float plTerr(highp float d,highp float s){if(d<=-uMr.z)return 0.;if(d>0.)return uMr.w-14.*(1.-exp(-pow(d/140.,1.06)))+.35*exp(-(d-34.)*(d-34.)/81.);
+highp float plTerr0(highp float d,highp float s){if(d<=-uMr.z)return 0.;if(d>0.)return uMr.w-14.*(1.-exp(-pow(d/140.,1.06)))+.35*exp(-(d-34.)*(d-34.)/81.);
  float t=1.+d/uMr.z,l=.55+.45*sin(s*${DOS4 * 67}+1.)*sin(s*${DOS4 * 29});return uMr.w*pow(t,1.7)+1.15*exp(-(d+41.)*(d+41.)/42.25)*l;}
+highp float plTerr(highp float d,highp float s){highp float h=plTerr0(d,s);if(uPlN<.5||d<=-uMr.z||d>90.)return h;highp vec2 p=vec2(uMr.x+uMr.y*(d-plZ(s)),s);highp float D=1e6;
+ for(int i=0;i<${N_LL};i++){if(float(i)>=uPlN)break;highp vec4 r=uPlA[i];highp vec2 q=max(max(r.xy-p,p-r.zw),0.);D=min(D,dot(q,q));}D=sqrt(D)*${TALUD};return clamp(h,-D,D);}
 `;
   const OLAS = `float plAz(float n,float s){return fract(sin(n*12.9898+s*78.233)*43.5453);}
 highp float plDes(highp float s){return .32*sin(s*${DOS4 * 17})+.16*sin(s*${DOS4 * 43}+1.3);}
@@ -229,8 +258,13 @@ void main(){vec2 u=vU+vec2(sin(vU.y*12.566+1.),cos(vU.x*12.566))*.018+vec2(sin(v
   const U_MR = new Float32Array(4),
     U_MT = new Float32Array(4),
     U_MF = new Float32Array(5),
+    U_PA = new Float32Array(N_LL * 4),
     AG = { come: [0, 0, 0], color: [0, 0, 0] };
+  let nLlanos = 0;
   let ojoAbajo = 0,
+    ojoPile = null, // la superficie de la pileta en la que está metido el ojo
+    hayPile = false, // ¿hay una pileta cerca?
+    hayAgua = false,
     hayMar = false; // ¿está cerca como para dibujarlo?
   MOTOR.luz(u => {
     if (u.uOl) gl.uniform1i(u.uOl, U_OL);
@@ -240,6 +274,8 @@ void main(){vec2 u=vU+vec2(sin(vU.y*12.566+1.),cos(vU.x*12.566))*.018+vec2(sin(v
     gl.uniform4fv(u.uMr, U_MR);
     if (u.uMt) gl.uniform4fv(u.uMt, U_MT);
     if (u.uMf) gl.uniform1fv(u.uMf, U_MF);
+    if (u.uPlN) gl.uniform1f(u.uPlN, nLlanos);
+    if (u.uPlA && nLlanos) gl.uniform4fv(u.uPlA, U_PA);
   });
   // visto desde el espacio, el planeta también tiene este mar: la misma orilla abajo tuyo, y costas más grandes a lo lejos
   MOTOR.luz(u => {
@@ -270,7 +306,8 @@ void main(){vec2 u=vU+vec2(sin(vU.y*12.566+1.),cos(vU.x*12.566))*.018+vec2(sin(v
   });
   // lo que está abajo del agua, visto desde arriba: el agua se va comiendo el color (primero el rojo) y pone el suyo
   const HONDO = `uniform highp vec3 uMc,uMd;
-vec3 plHondo(vec3 c,highp vec3 w,highp vec3 ojo){highp float h=uMr.w-w.y;if(h<=0.||uMt.w>.5)return c;highp vec3 v=normalize(w-ojo);float q=1.-(1.-v.y*v.y)/1.777,p=h/sqrt(max(q,.05));vec3 T=exp(-(p+h*.7)*uMc);return c*T+uMd*mix(vec3(1.),vec3(.45,.44,.80),smoothstep(3.5,13.,h))*(1.-exp(-p*(uMc.g+uMc.b)*.9));}
+vec3 plHondoA(vec3 c,highp vec3 w,highp vec3 ojo,highp float nv){highp float h=nv-w.y;if(h<=0.||uMt.w>.5)return c;highp vec3 v=normalize(w-ojo);float q=1.-(1.-v.y*v.y)/1.777,p=h/sqrt(max(q,.05));vec3 T=exp(-(p+h*.7)*uMc);return c*T+uMd*mix(vec3(1.),vec3(.45,.44,.80),smoothstep(3.5,13.,h))*(1.-exp(-p*(uMc.g+uMc.b)*.9));}
+vec3 plHondo(vec3 c,highp vec3 w,highp vec3 ojo){return plHondoA(c,w,ojo,uMr.w);}
 `;
   const meter = (t, de, a) => {
     if (typeof de === 'string' ? !t.includes(de) : !de.test(t))
@@ -321,7 +358,7 @@ float plMata(vec2 q,float d){return vn(q*.109375)*.30+vn(q*.53125)*.42+vn(q*1.70
       fs: meter(
         meter(fs, 'void main(){', () => FORMA + HONDO + MOJAGL + 'void main(){'),
         '/*FOCO-N*/',
-        () => '/*FOCO-N*/o.rgb=plHondo(plMoja(o.rgb,vW,vN,vT),vW,uEye);',
+        () => '/*FOCO-N*/o.rgb=plHondoA(plMoja(o.rgb,vW,vN,vT),vW,uEye,plNiv());',
       ),
     }));
 
@@ -334,7 +371,9 @@ float plFoam(float cu,float en){float u=1.-cu;return smoothstep(u,u+.16+cu*.25,e
   // Él suma lo suyo recién cuando hay algo construido, así que esto va después
   let destapada = false;
   MOTOR.cuando('cuadro', () => {
-    if (destapada || !window.CONSTRUIR || !MOTOR.shaders.some(s => s.pieza === 'construir' && s.nombre === '*')) return;
+    // desde la versión 9 lo resuelve él
+    if (destapada || !window.CONSTRUIR || CONSTRUIR.mar || !MOTOR.shaders.some(s => s.pieza === 'construir' && s.nombre === '*'))
+      return;
     destapada = true;
     const era = MOTOR.actual,
       destapar = t => {
@@ -406,7 +445,7 @@ void main(){float d=plCosta(vW.xz);if(d<-uMr.z-6.)discard;
  float m=1.-smoothstep(-.13,.05,plMata(bp,d)+(n3-.5)*.07);
  // inclinación: la del terreno y las arruguitas que hace el viento
  float e=max(.3,dist*.02),gx=(plTerr(d+e,vW.z)-plTerr(d-e,vW.z))/(2.*e)*uMr.y,gz=(plTerr(d,vW.z+e)-plTerr(d,vW.z-e))/(2.*e);
- vec3 O=plOrilla(vW.z);float seco=smoothstep(O.y-.5,O.y+3.4+n1*2.,-d+(n1-.5)*3.6+(n2-.5)*1.6);
+ vec3 O=plOrilla(vW.z);if(uPlN>.5)O.xy-=smoothstep(.03,.22,y-plTerr0(d,vW.z))*40.;float seco=smoothstep(O.y-.5,O.y+3.4+n1*2.,-d+(n1-.5)*3.6+(n2-.5)*1.6);
  ${liv ? '' : 'float ru=cos(bp.x*17.+bp.y*4.+n2*9.+n1*21.)*cerca*seco*m*smoothstep(.35,.65,n1+.12);gx-=ru*.11;gx+=(n3-.5)*.10*cerca;'}
  vec4 hp=vec4(0.);if(uHc.z>.5&&dist<30.){vec2 k=abs(vW.xz-uHc.xy);float b=(1.-smoothstep(14.,15.8,max(k.x,k.y)))*(1.-smoothstep(18.,30.,dist));if(b>0.){highp vec2 q=vW.xz/${L_HU}.;const float t=${(1.4 / N_HU).toFixed(6)};hp=textureLod(uHu,vec3(q,0.),0.)*b;vec2 a=textureLod(uHu,vec3(q+vec2(t,0.),0.),0.).rb-textureLod(uHu,vec3(q-vec2(t,0.),0.),0.).rb,c=textureLod(uHu,vec3(q+vec2(0.,t),0.),0.).rb-textureLod(uHu,vec3(q-vec2(0.,t),0.),0.).rb;vec2 h=vec2(-.055,.026)*b/(2.*t*${L_HU}.)*(1.-smoothstep(.1,.5,uMr.w-y));gx+=dot(a,h);gz+=dot(c,h);}}
  vec3 n=normalize(vec3(-gx,1.,-gz));
@@ -453,24 +492,29 @@ vec3 plCielo(vec3 r,float bo){r.y=max(r.y,.001);vec3 h=hz(r),c=mix(h,uTop,clamp(
  }
  return c;}
 `;
-  const MAR_FS = liv => `#version 300 es
-precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;in vec2 vI;in float vR;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform sampler2DArray uOl;uniform float uGk,uLl;uniform vec4 uAn[8];uniform vec3 uMv;out vec4 o;${liv ? '' : 'uniform highp mat4 uVP;uniform sampler2DArray uCo;uniform highp sampler2DArray uCz;uniform highp vec4 uVi;'}
+  // pil: la misma agua, pero quieta y a la altura que sea, para una pileta
+  const MAR_FS = (liv, pil) => `#version 300 es
+precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;in vec2 vI;in float vR;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform sampler2DArray uOl;uniform float uGk,uLl;uniform vec4 uAn[8];uniform vec3 uMv;out vec4 o;${pil ? 'uniform highp vec3 uOf;' : ''}${liv ? '' : 'uniform highp mat4 uVP;uniform sampler2DArray uCo;uniform highp sampler2DArray uCz;uniform highp vec4 uVi;'}
 ${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${GLSL.ruido}${FORMA}${OLAS}${HONDO}${REFLEJO(liv)}${ENCAJE}${SIMGL}${SIMFS}
 ${liv ? '' : 'float plLin(highp float z){return z>=1.?1e5:uVi.z*uVi.w/(uVi.w-z*(uVi.w-uVi.z));}\n'}vec4 ol(vec2 p,float b){return texture(uOl,vec3(p,0.),b);}
-void main(){vec2 vK=vI;float d=plCosta(vW.xz);if(d<-20.)discard;bool ab=uMt.w>.5;float dist=length(vW-uEye),e,y=plAgua(d,vW.xz,e),co=y-plTerr(d,vW.z);if(co<.004)discard;
+void main(){${
+    pil
+      ? 'vec2 vK=vec2(0.);float d=300.,dist=length(vW-uEye),e=0.,co=1.6;bool ab=uEye.y<vW.y;highp float Y0=vW.y;'
+      : 'vec2 vK=vI;float d=plCosta(vW.xz);if(d<-20.)discard;bool ab=uMt.w>.5;float dist=length(vW-uEye),e,y=plAgua(d,vW.xz,e),co=y-plTerr(d,vW.z);if(co<.004)discard;highp float Y0=uMr.w;'
+  }
  vec3 v=(uEye-vW)/dist;vec2 w=vW.xz;
  // olitas de tres tamaños. De lejos se promedian solas, y lo que se pierde en forma se gana en brillo desparramado
  vec4 a=ol(w/16.,0.),b=ol(mat2(.6,.8,-.8,.6)*w/5.1+.31,0.);vec2 s=(a.rg-.5)*.62+(mat2(.6,-.8,.8,.6)*(b.rg-.5))*.40;float al=a.b;
  ${liv ? '' : 'vec4 g=ol(mat2(.94,.34,-.34,.94)*w/83.+.17,0.);s+=(mat2(.94,-.34,.34,.94)*(g.rg-.5))*.55;al=al*.6+g.b*.4;'}
  float somero=smoothstep(.0,1.6,co);s*=mix(.35,1.,somero)*mix(.75,1.3,min(uMt.y*.55,1.));
  // ráfagas: manchas rugosas que corren, y otras casi lisas
- float gu=textureLod(uNb,w/1024.+vec2(uMt.z*-.004*uMr.y,uMt.z*.0015),2.).r*.6+textureLod(uNb,w.yx/256.+vec2(uMt.z*.004,0.),2.).r*.4;gu=smoothstep(.36,.64,gu);s*=mix(1.,mix(.50,1.40,gu),smoothstep(10.,50.,d));
+ float gu=textureLod(uNb,w/1024.+vec2(uMt.z*-.004*uMr.y,uMt.z*.0015),2.).r*.6+textureLod(uNb,w.yx/256.+vec2(uMt.z*.004,0.),2.).r*.4;gu=smoothstep(.36,.64,gu);s*=mix(1.,mix(.50,1.40,gu),smoothstep(10.,50.,d));${pil ? 's*=.20;' : ''}
  if(uLl>.02){vec2 q=w*3.2,i=floor(q);float t=uMt.z*2.4+plAz(i.x*7.+i.y*13.,3.)*9.,j=fract(t),r=length(fract(q)-.5);s+=(fract(q)-.5)/(r+.01)*sin((r-j*.5)*34.)*exp(-pow((r-j*.5)*9.,2.))*(1.-j)*uLl*.5*(1.-smoothstep(8.,24.,dist));}
  float an=0.;${FINO ? '' : 'for(int i=0;i<8;i++){vec4 q=uAn[i];if(q.w<=0.)continue;vec2 r=w-q.xy;float l=length(r),x=l-q.z*2.2,k=q.w*exp(-x*x*2.5)*exp(-q.z*.9);s+=r/(l+.05)*sin(x*7.)*k*.55;an+=q.w*exp(-q.z*1.3)*(1.-smoothstep(.2+q.z*1.6,.6+q.z*1.9,l));}'}
  vec4 si=plSi(w);an+=si.w;vK+=si.yz*mix(1.,.5,smoothstep(20.,60.,dist));float baja=1./(1.+dist*dist*.00002);vec3 n=normalize(vec3(-vK.x-s.x*baja,1.,-vK.y-s.y*baja));
  float sol=chSh(vW)*mix(.3,1.,cloudSun(vW));vec3 luz=uAmb+uSunC*sol*mix(.55,1.,smoothstep(0.,.5,uSun.y));
  // espuma: la de la ola que rompió, la de las crestas y la de los chapuzones, siempre como un encaje
- float bo=smoothstep(10.,260.,dist),en=plEnc(w+s*.7),cr=smoothstep(.28,.95,(vW.y-uMr.w)/max(uMt.y,.3)+(al-.5)*.5)*smoothstep(1.0,1.9,uMt.y)*smoothstep(26.,70.,d)*(1.-smoothstep(200.,600.,dist));
+ float bo=smoothstep(10.,260.,dist),en=plEnc(w+s*.7),cr=smoothstep(.28,.95,(vW.y-Y0)/max(uMt.y,.3)+(al-.5)*.5)*smoothstep(1.0,1.9,uMt.y)*smoothstep(26.,70.,d)*(1.-smoothstep(200.,600.,dist));
  float n1p=vn(w*.19+7.),cu=clamp(e*mix(.46,.80*(.75+.35*n1p),smoothstep(0.,8.,d))+(1.-exp(-an*1.15))*.86+cr*.50+(1.-smoothstep(.02,.22,co))*.20*(1.-bo)*smoothstep(2.,6.,d),0.,1.),es=plFoam(cu,en);
  if(ab){ // desde abajo: por arriba se ve el cielo apretado en un círculo; más al costado, el agua se refleja a sí misma
   vec3 m=-n,r=refract(-v,m,1.333);vec3 c=uMd*1.15;if(dot(r,r)>.01){float F=pow(1.-max(dot(v,m),0.),5.);r.y=abs(r.y);vec3 k=plCielo(r,.6);float so=pow(max(dot(r,uSun),0.),60.)*sol;c=mix(k*vec3(.80,.97,1.)+uSunC*so*1.4,c,clamp(F*8.,0.,1.));}
@@ -489,7 +533,7 @@ void main(){vec2 vK=vI;float d=plCosta(vW.xz);if(d<-20.)discard;bool ab=uMt.w>.5
  // el sol en el agua
  float ro=mix(${liv ? '.20' : '.13'},.25,bo),a2=ro*ro*ro*ro,nh=max(dot(normalize(v+uSun),n),0.),D=a2/(3.14159*pow(nh*nh*(a2-1.)+1.,2.)),vh=max(dot(v,normalize(v+uSun)),0.),sp=min(D*.25*(.02+.98*pow(1.-vh,5.))/max(nv,.10),6.)*sol*step(.0,uSun.y);
  // la luz que atraviesa la cresta antes de romper
- float tr=clamp((vW.y-uMr.w)*1.5,0.,1.)*pow(max(dot(-v,normalize(uSun+vec3(0.,.2,0.))),0.),3.)*.9+clamp((vW.y-uMr.w)*.55,0.,.35);
+ float tr=clamp((vW.y-Y0)*1.5,0.,1.)*pow(max(dot(-v,normalize(uSun+vec3(0.,.2,0.))),0.),3.)*.9+clamp((vW.y-Y0)*.55,0.,.35);
  float A=clamp(F*smoothstep(0.,.10,co),0.,1.);vec3 c=re*A+uSunC*sp*smoothstep(0.,.1,co);float op=A;
  float tu=tr*(1.-A)*.65;c+=(uMd*1.9+vec3(.0,.06,.05))*luz*tu;op+=tu;
  vec3 fc=vec3(.95,.97,.97)*luz*.86*(.80+.20*smoothstep(.3,.8,en));float ea=es*mix(.94,.75,bo)*smoothstep(.0,.07,co);c=c*(1.-ea)+fc*ea;op=op*(1.-ea)+ea;
@@ -499,13 +543,31 @@ void main(){vec2 vK=vI;float d=plCosta(vW.xz);if(d<-20.)discard;bool ab=uMt.w>.5
    liv
      ? ''
      : `// lo de abajo se ve a través del agua, y el agua lo tuerce
- if(uVi.x>0.&&dist<90.){vec2 q=gl_FragCoord.xy/uVi.xy;float ab2=1.-smoothstep(55.,90.,dist),gr=max(plLin(textureLod(uCz,vec3(q,0.),0.).r)-zs,0.);vec2 k=(n.xz-vec2(0.))*mat2(uVP[0].x,uVP[2].x,uVP[0].y,uVP[2].y);vec2 e=clamp(q+k*.085*smoothstep(0.,2.2,gr)/(1.+dist*.09),.001,.999);if(plLin(textureLod(uCz,vec3(e,0.),0.).r)<zs)e=q;c+=textureLod(uCo,vec3(e,0.),0.).rgb*(1.-op)*ab2;op+=(1.-op)*ab2;}`
+ if(uVi.x>0.&&dist<90.${pil ? '&&uOf.y<.05' : ''}){vec2 q=gl_FragCoord.xy/uVi.xy;float ab2=1.-smoothstep(55.,90.,dist),gr=max(plLin(textureLod(uCz,vec3(q,0.),0.).r)-zs,0.);vec2 k=(n.xz-vec2(0.))*mat2(uVP[0].x,uVP[2].x,uVP[0].y,uVP[2].y);vec2 e=clamp(q+k*.085*smoothstep(0.,2.2,gr)/(1.+dist*.09),.001,.999);if(plLin(textureLod(uCz,vec3(e,0.),0.).r)<zs)e=q;c+=textureLod(uCo,vec3(e,0.),0.).rgb*(1.-op)*ab2;op+=(1.-op)*ab2;}`
  }
+ ${pil ? '// de lejos no se ve el pozo: se dibuja una tapa del color del agua\n if(uOf.y>.05){c+=(vec3(.10,.40,.47)*luz*.62+uMd*.35)*(1.-op);op=1.;}' : ''}
  o=vec4(c,op);}`;
   const P_MAR = segunModo(
     () => prog(MAR_VS(), MAR_FS(false), 'playa mar'),
     () => prog(MAR_VS(), MAR_FS(true), 'playa mar liviano'),
   );
+  const PILETA_VS = () => `#version 300 es
+precision highp float;precision highp sampler2DArray;layout(location=0) in vec3 aP;uniform mat4 uVP;uniform highp vec3 uOf,uEye;${SIMGL}out vec3 vW;out vec2 vI;out float vR;
+void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.);vR=length(p-uEye);vW=p;gl_Position=uVP*vec4(p,1.);}`;
+  const P_PILETA = segunModo(
+    () => prog(PILETA_VS(), MAR_FS(false, true), 'playa pileta'),
+    () => prog(PILETA_VS(), MAR_FS(true, true), 'playa pileta liviano'),
+  );
+  // el agua de una pileta es siempre clarita
+  const PILE = { come: [0.24, 0.036, 0.024], color: [0.035, 0.42, 0.5] };
+  const aguaDePileta = u => {
+    if (u.uMc) gl.uniform3fv(u.uMc, PILE.come);
+    if (u.uMd)
+      gl.uniform3fv(
+        u.uMd,
+        PILE.color.map((q, i) => q * (AMB[i] * 0.75 + SUNC[i] * 0.55 * Math.min(1, Math.max(LD[1], 0.1) * 1.6 + 0.25))),
+      );
+  };
   const ANILLOS = [], // chapuzones: { x, z, t, f }
     U_AN = new Float32Array(32);
   const crece = y => 1 + Math.max(0, y - 60) / 260;
@@ -525,7 +587,28 @@ void main(){vec2 vK=vI;float d=plCosta(vW.xz);if(d<-20.)discard;bool ab=uMt.w>.5
     U_MT[0] = ((VEL_OLA * t) / LARGO_OLA) % 64;
     U_MT[1] = FU;
     U_MT[2] = t % 1000;
-    ojoAbajo = d > -20 && v.eye[1] < alturaAgua(d, x, z, t) - 0.02 && v.eye[1] > terreno(d, z) - 0.5 ? 1 : 0;
+    hayPile = pileCerca(x, z);
+    hayAgua = hayMar || hayPile;
+    ojoPile = null;
+    if (hayPile) {
+      const r = encima(x, z, v.eye[1]);
+      if (r && r.s !== undefined && v.eye[1] < r.s - 0.01 && v.eye[1] > r.g - 0.3) ojoPile = r.s;
+    }
+    ojoAbajo =
+      ojoPile !== null || (d > -20 && v.eye[1] < alturaAgua(d, x, z, t) - 0.02 && v.eye[1] > terreno(d, z) - 0.5) ? 1 : 0;
+    // lo allanado que está más cerca de quien mira
+    nLlanos = 0;
+    if (LLANOS.length && hayMar) {
+      const l =
+        LLANOS.length <= N_LL
+          ? LLANOS
+          : LLANOS.map(q => [Math.hypot(Math.max(q[0] - x, x - q[2], 0), Math.max(q[1] - z, z - q[3], 0)), q])
+              .sort((a, b) => a[0] - b[0])
+              .slice(0, N_LL)
+              .map(q => q[1]);
+      nLlanos = l.length;
+      l.forEach((q, i) => U_PA.set([q[0] - WR.x, q[1] - WR.z, q[2] - WR.x, q[3] - WR.z], i * 4));
+    }
     U_MT[3] = ojoAbajo;
     MAR.forEach((m, i) => (U_MF[i] = (m.w * t + m.f + m.kx * CFG.lado * WR.x) % TAU));
     const q = AGUAS[CFG.agua],
@@ -537,7 +620,7 @@ void main(){vec2 vK=vI;float d=plCosta(vW.xz);if(d<-20.)discard;bool ab=uMt.w>.5
         (q.color[i] + ([0.085, 0.165, 0.16][i] - q.color[i]) * to * 0.75) *
         (AMB[i] * 0.75 + SUNC[i] * 0.55 * Math.min(1, y * 1.6 + 0.25));
     }
-    if (hayMar && olCuadro !== performance.now()) {
+    if (hayAgua && olCuadro !== performance.now()) {
       olCuadro = performance.now();
       hacerOlitas(t);
     }
@@ -597,10 +680,45 @@ void main(){vec2 vK=vI;float d=plCosta(vW.xz);if(d<-20.)discard;bool ab=uMt.w>.5
     const { p, u } = P_MAR(),
       r = RUEDAS();
     gl.useProgram(p);
+    cargarMar(u, v, copia);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(-1, -2);
+    gl.bindVertexArray(r.v);
+    gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, 0);
+    gl.polygonOffset(0, 0);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
+  });
+  // las piletas: { v: vao, n: puntos, of: [x, y, z] }
+  MOTOR.pase('playa piletas', 240.5, v => {
+    if (!hayPile) return;
+    const l = SOBRE.flatMap(o => (o.mallas && o.mallas(v)) || []);
+    if (!l.length) return;
+    const copia = !liviano();
+    if (copia) copiar();
+    const { p, u } = P_PILETA();
+    gl.useProgram(p);
+    cargarMar(u, v, copia);
+    aguaDePileta(u);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    gl.disable(gl.CULL_FACE);
+    for (const q of l) {
+      gl.uniform3fv(u.uOf, q.of);
+      gl.bindVertexArray(q.v);
+      gl.drawArrays(gl.TRIANGLES, 0, q.n);
+    }
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
+  });
+  function cargarMar(u, v, copia) {
     cargarLuz(u, v);
     vientos(u);
     gl.uniform1i(u.uNz, 2);
-    gl.uniform1f(u.uFar, lejosDe(v));
+    if (u.uFar) gl.uniform1f(u.uFar, lejosDe(v));
     gl.uniform1f(u.uGk, crece(v.eye[1]));
     gl.uniform1f(u.uLl, window.CLIMA ? CLIMA.lluvia : 0);
     if (u.uVi) {
@@ -620,31 +738,21 @@ void main(){vec2 vK=vI;float d=plCosta(vW.xz);if(d<-20.)discard;bool ab=uMt.w>.5
     }
     U_AN.fill(0);
     ANILLOS.slice(-8).forEach((a, i) => U_AN.set([a.x - WR.x, a.z - WR.z, a.t, a.f], i * 4));
-    gl.uniform4fv(u.uAn, U_AN);
-    gl.enable(gl.BLEND);
-    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-    gl.enable(gl.POLYGON_OFFSET_FILL);
-    gl.polygonOffset(-1, -2);
-    gl.bindVertexArray(r.v);
-    gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, 0);
-    gl.polygonOffset(0, 0);
-    gl.disable(gl.POLYGON_OFFSET_FILL);
-    gl.disable(gl.BLEND);
-    gl.bindVertexArray(null);
-  });
+    if (u.uAn) gl.uniform4fv(u.uAn, U_AN);
+  }
   // ---------- bucear: el agua tiene cuerpo, y el sol entra en rayos ----------
   const P_BUCEO = prog(
     VQ,
     `#version 300 es
-precision highp float;precision highp sampler2DArray;in vec2 vU;uniform sampler2D uD;uniform sampler2DArray uOl;uniform vec3 uR,uU,uF,uEye,uSun,uSunC;uniform vec2 uTan,uNF;uniform highp vec3 uMc,uMd;out vec4 o;
+precision highp float;precision highp sampler2DArray;in vec2 vU;uniform sampler2D uD;uniform sampler2DArray uOl;uniform vec3 uR,uU,uF,uEye,uSun,uSunC;uniform vec2 uTan,uNF;uniform highp vec3 uMc,uMd;uniform highp float uNiv;out vec4 o;
 ${GLSL.nubes}${FORMA}void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*uTan.y;float rl=length(r);vec3 d=r/rl;float z=textureLod(uD,vU,0.).r,L=z>=1.?200.:min(uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x))*rl,200.);
  float k=(uMc.g+uMc.b)*.62+.012,T=exp(-L*k),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),S=0.,M=min(L,22.);
- for(int i=0;i<9;i++){float t=M*(float(i)+j)/9.;vec3 w=uEye+d*t;float h=max(uMr.w-w.y,0.);vec2 p=w.xz+uSunK.xz*h;S+=pow(textureLod(uOl,vec3(p/9.,0.),2.5).a*2.1,3.)*exp(-t*k-h*.10)*M/9.;}
- float h=max(uMr.w-uEye.y,0.),ha=1./(1.+.10*h),fo=.75+.55*d.y;vec3 c=uMd*(1.-T)*ha*max(fo,.2)*1.25+uSunC*S*.020*(.35+2.2*pow(max(dot(d,uSun),0.),5.))*mix(.3,1.,cloudSun(uEye))*uMd*4.;o=vec4(c*.5,T);}`,
+ for(int i=0;i<9;i++){float t=M*(float(i)+j)/9.;vec3 w=uEye+d*t;float h=max(uNiv-w.y,0.);vec2 p=w.xz+uSunK.xz*h;S+=pow(textureLod(uOl,vec3(p/9.,0.),2.5).a*2.1,3.)*exp(-t*k-h*.10)*M/9.;}
+ float h=max(uNiv-uEye.y,0.),ha=1./(1.+.10*h),fo=.75+.55*d.y;vec3 c=uMd*(1.-T)*ha*max(fo,.2)*1.25+uSunC*S*.020*(.35+2.2*pow(max(dot(d,uSun),0.),5.))*mix(.3,1.,cloudSun(uEye))*uMd*4.;o=vec4(c*.5,T);}`,
     'playa bucear',
   );
   MOTOR.reemplazar('rayos', antes => v => {
-    if (!ojoAbajo || !hayMar) return antes(v);
+    if (!ojoAbajo || !hayAgua) return antes(v);
     gl.disable(gl.DEPTH_TEST);
     gl.bindVertexArray(VAO_PANTALLA);
     gl.bindFramebuffer(gl.FRAMEBUFFER, VO.f);
@@ -652,6 +760,8 @@ ${GLSL.nubes}${FORMA}void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*
     const { p, u } = P_BUCEO;
     gl.useProgram(p);
     luz(u);
+    gl.uniform1f(u.uNiv, ojoPile ?? NIVEL);
+    if (ojoPile !== null) aguaDePileta(u);
     gl.uniform1i(u.uD, 6);
     gl.uniform3fv(u.uR, v.R);
     gl.uniform3fv(u.uU, v.U);
@@ -705,7 +815,7 @@ ${GLSL.nubes}${FORMA}void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*
     activa = 16;
   };
   const SIM_FS = ancha => `#version 300 es
-precision highp float;precision highp sampler2DArray;uniform sampler2DArray uAn1;uniform vec2 uCm,uMov,uCr;uniform vec4 uEa[${MAX_EM}],uEb[${MAX_EM}];uniform float uEn[${MAX_EM}];uniform int uNe;out vec4 o;
+precision highp float;precision highp sampler2DArray;uniform sampler2DArray uAn1;uniform vec2 uCm,uMov,uCr;uniform float uPil;uniform vec4 uEa[${MAX_EM}],uEb[${MAX_EM}];uniform float uEn[${MAX_EM}];uniform int uNe;out vec4 o;
 ${FORMA}const float L=${ancha ? L_ES : L_SI}.;const int N=${ancha ? N_ES : N_SI};
 vec4 le(ivec2 p){return texelFetch(uAn1,ivec3(p&(N-1),0),0);}
 void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec2 m=gl_FragCoord.xy*L/float(N),d=m-uCm;d-=L*floor(d/L+.5);vec2 v=abs(d+uMov);
@@ -715,7 +825,7 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec2 m=gl_FragCoord.xy*L/float(N),d=m
      ? 'if(max(v.x,v.y)<L*.49){vec4 q=le(i+ivec2(1,0))+le(i-ivec2(1,0))+le(i+ivec2(0,1))+le(i-ivec2(0,1));s=mix(s,q*.25,.006);}float mz=.55+.9*fract(sin(dot(floor(m/1.7),vec2(12.9898,78.233)))*43758.5453);s.b=max(0.,s.b*(1.-.0022*mz)-.0012*mz);'
      : `float bo=max(abs(d.x),abs(d.y));if(max(v.x,v.y)<L*.5-.5){vec4 q=le(i+ivec2(1,0))+le(i-ivec2(1,0))+le(i+ivec2(0,1))+le(i-ivec2(0,1)),r=le(i+ivec2(1,1))+le(i-ivec2(1,1))+le(i+ivec2(-1,1))+le(i-ivec2(-1,1));vec4 p=q*.2+r*.05;
   s.g+=(p.r-s.r)*.30;s.g*=.9935;s.g=mix(s.g,p.g,.012);s.r+=s.g;s.r*=.9985;s.b=max(0.,mix(s.b,p.b,.02)*.989-.0012);s.b+=smoothstep(.035,.10,abs(s.g))*.05;}
- float hondo=uMr.w-plTerr(plCosta(uCr+d),uCr.y+d.y);s.rg*=smoothstep(-.05,.35,hondo)*(1.-smoothstep(L*.40,L*.5,bo)*.25);`
+ float hondo=uMr.w-plTerr(plCosta(uCr+d),uCr.y+d.y);s.rg*=max(smoothstep(-.05,.35,hondo),uPil)*(1.-smoothstep(L*.40,L*.5,bo)*.25);`
  }
  for(int k=0;k<${MAX_EM};k++){if(k>=uNe)break;vec2 a=uEa[k].xy,b=uEa[k].zw-a,q=d-a;float t=clamp(dot(q,b)/max(dot(b,b),1e-6),0.,1.),l=length(q-b*t),r=uEb[k].x;
   ${ancha ? 'float w=max(uEn[k],.9);s.b=max(s.b,uEb[k].w*(1.-smoothstep(w*.35,w*1.15,l)));' : 'float g=exp(-l*l/(r*r)),an=(1.-1.0*l*l/(r*r))*g;s.r+=uEb[k].y*an;s.g+=uEb[k].z*an;s.b=max(s.b,min(uEb[k].w,1.6)*(1.-smoothstep(uEn[k]*.5,uEn[k],l)));'}
@@ -743,6 +853,7 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec2 m=gl_FragCoord.xy*L/float(N),d=m
     gl.uniform2f(P_.u.uCm, mod(x, L), mod(z, L));
     gl.uniform2f(P_.u.uMov, S.lleno ? clamp(x - S.c[0], -9e5, 9e5) : 9e5, S.lleno ? clamp(z - S.c[1], -9e5, 9e5) : 9e5);
     gl.uniform2f(P_.u.uCr, x - WR.x, z - WR.z);
+    if (P_.u.uPil) gl.uniform1f(P_.u.uPil, pileCerca(x, z) && costa(x, z) < 4 ? 1 : 0);
     lista = lista.slice(-MAX_EM);
     lista.forEach((e, i) => {
       U_EA.set([e[0] - x, e[1] - z, e[2] - x, e[3] - z], i * 4);
@@ -767,7 +878,7 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec2 m=gl_FragCoord.xy*L/float(N),d=m
     tSim = Math.min(tSim + dt * 60, 4);
   });
   MOTOR.pase('', 104.5, v => {
-    if (!FINO || v.vi || !hayMar) return;
+    if (!FINO || v.vi || !hayAgua) return;
     if (activa <= 0) {
       if (SI.lleno) SI.lleno = ES.lleno = false;
       return;
@@ -865,7 +976,7 @@ void main(){vec3 a=texture(uOl,vec3(vU*.23,1.)).xyw,b=texture(uOl,vec3(mat2(.8,.
   );
   // después del cielo: si no, el cielo las taparía
   MOTOR.pase('playa telas', 303.6, v => {
-    if (!hayMar || (!CORONAS.length && !SURCOS.size)) return;
+    if (!hayAgua || (!CORONAS.length && !SURCOS.size)) return;
     laN = laI = 0;
     for (const c of CORONAS) {
       const x = c.x - WR.x,
@@ -1051,7 +1162,8 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec2 m=gl_FragCoord.xy*L/float(N),d=m
   });
   // ---------- quién está mojado: hasta qué altura del cuerpo, y cuánto le falta para secarse ----------
   const U_MJA = new Float32Array(16),
-    U_MJH = new Float32Array(4);
+    U_MJH = new Float32Array(4),
+    U_MJN = new Float32Array(4);
   let arenaMoja = 0; // la arena entera, por la lluvia
   MOTOR.luz(u => {
     if (u.uHu) {
@@ -1066,11 +1178,14 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec2 m=gl_FragCoord.xy*L/float(N),d=m
       if (!q || !(q.mt > 0.01)) return;
       U_MJA.set([j.P.x + j.WR.x - WR.x, j.P.y + j.P.g, j.P.z + j.WR.z - WR.z, q.mt], i * 4);
       U_MJH[i] = q.mh;
+      U_MJN[i] = q.nivel ?? NIVEL;
     });
     gl.uniform4fv(u.uMja, U_MJA);
     gl.uniform1fv(u.uMjh, U_MJH);
+    if (u.uMjn) gl.uniform1fv(u.uMjn, U_MJN);
   });
-  const MOJAGL = `uniform highp vec4 uMja[4];uniform highp float uMjh[4];
+  const MOJAGL = `uniform highp vec4 uMja[4];uniform highp float uMjh[4],uMjn[4];
+highp float plNiv(){for(int i=0;i<4;i++)if(uMja[i].w>.01&&distance(uPp,uMja[i].xyz)<.8)return uMjn[i];return uMr.w;}
 vec3 plMoja(vec3 c,highp vec3 w,vec3 n0,vec2 t){for(int i=0;i<4;i++){float m=uMja[i].w;if(m<=.01||distance(uPp,uMja[i].xyz)>.8)continue;highp float y=w.y-uPp.y;
  m*=1.-smoothstep(uMjh[i]-.10,uMjh[i]+.06,y+.05*sin(t.x*190.)*sin(t.y*170.+2.));vec3 v=normalize(uEye-w),n=normalize(n0);if(dot(n,v)<0.)n=-n;
  c*=mix(1.,.56,m);c+=m*(uSunC*pow(max(dot(n,normalize(v+uSun)),0.),60.)*.45+uAmb*(.02+.34*pow(1.-max(dot(n,v),0.),4.)));}return c;}
@@ -1207,6 +1322,7 @@ vec3 plMoja(vec3 c,highp vec3 w,vec3 n0,vec2 t){for(int i=0;i<4;i++){float m=uMj
   // n gotas que salen de un punto. fuerza: m/s para arriba; abre: cuánto se desparraman; ancho: de qué radio salen
   function gotas(x, y, z, n, fuerza, abre, dir, ancho = abre * 0.5) {
     n = Math.round(n * (MOBILE ? 0.8 : 1.9));
+    const niv = hayPile ? Math.max(superficie(x, z), NIVEL) : undefined;
     for (let i = 0; i < n && GOTAS.length < G_MAX; i++) {
       const a = Math.random() * TAU,
         r = Math.sqrt(Math.random()),
@@ -1224,12 +1340,14 @@ vec3 plMoja(vec3 c,highp vec3 w,vec3 n0,vec2 t){for(int i=0;i<4;i++){float m=uMj
           ? (0.14 + 0.22 * Math.random()) * Math.min(5, 0.6 + fuerza / 4)
           : 0.012 + Math.random() ** 3 * 0.045 + fuerza * 0.0012,
         f: nube ? 0.07 : 0.8,
+        niv,
         peso: nube ? 6 : 10,
       });
     }
   }
   // aire que quedó abajo del agua, y sube
   function burbujas(x, y, z, n, ancho, baja) {
+    const niv = hayPile ? Math.max(superficie(x, z), NIVEL) : undefined;
     for (let i = 0; i < n && GOTAS.length < G_MAX; i++) {
       const q = [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5];
       GOTAS.push({
@@ -1244,6 +1362,7 @@ vec3 plMoja(vec3 c,highp vec3 w,vec3 n0,vec2 t){for(int i=0;i<4;i++){float m=uMj
         tam: 0.012 + Math.random() ** 3 * 0.07,
         f: 0.5,
         peso: 0,
+        niv,
         sube: 0.7 + Math.random() * 1.6,
         fase: Math.random() * 9,
       });
@@ -1325,7 +1444,7 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
       g.x += g.vx * dt;
       g.y += g.vy * dt;
       g.z += g.vz * dt;
-      if (g.t > g.vida || (g.sube ? g.y > NIVEL - 0.05 : g.vy < 0 && g.y < NIVEL - 0.3)) {
+      if (g.t > g.vida || (g.sube ? g.y > (g.niv ?? NIVEL) - 0.05 : g.vy < 0 && g.y < (g.niv ?? NIVEL) - 0.3)) {
         GOTAS[i] = GOTAS[GOTAS.length - 1];
         GOTAS.pop();
       }
@@ -1339,7 +1458,7 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
   const fuerzaDe = v => clamp(Math.log2(1 + Math.max(0, v) / 6) / 6, 0.08, 1);
   let sacude = 0; // cuánto tiembla la cámara
   function chapuzon(x, z, f, dir) {
-    const y = alturaAgua(costa(x, z), x, z, ahora()),
+    const y = superficie(x, z),
       F = f * f;
     if (!FINO) anillo(x, z, 0.4 + 0.6 * f);
     CORONAS.push({ x, z, y: y - 0.05, t: 0, f, giro: Math.random() * TAU });
@@ -1367,16 +1486,37 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
     if (!q) ESTADOS.set(j, (q = { g: 0, nada: null, adentro: false, sale: false, paso: 0, vuela: false }));
     return q;
   };
+  // Lo que otros mods ponen en el agua o arriba de ella (un muelle, una pileta). Ver AGUA.sumar
+  const SOBRE = [];
+  function encima(x, z, y) {
+    let r = null;
+    for (const o of SOBRE) {
+      const q = o.en(x, z, y);
+      if (q) r = r ? { ...r, ...q } : q;
+    }
+    return r;
+  }
+  const duenio = j => SOBRE.find(o => o.manda && o.manda(j));
+  const pileCerca = (x, z) => SOBRE.some(o => o.cerca && o.cerca(x, z));
+  // la superficie del agua en un lugar, sea el mar o una pileta
+  function superficie(x, z) {
+    const r = SOBRE.length ? encima(x, z, 0) : null;
+    if (r && r.s !== undefined) return r.s;
+    const d = costa(x, z);
+    return d > -12 ? alturaAgua(d, x, z, ahora()) : -99;
+  }
   const vuela = j => (j === casa ? !!(window.ICARO && ICARO.volando) : !!j.icaro);
   // el agua que hay en el lugar de alguien
   function donde(j) {
     const x = j.P.x + j.WR.x,
       z = j.P.z + j.WR.z,
-      d = costa(x, z);
-    if (d <= -ANCHO) return null;
-    const g = terreno(d, z),
-      s = d > -12 ? alturaAgua(d, x, z, ahora()) : -99;
-    return { x, z, d, g, s, hondo: Math.max(0, s - g), media: NIVEL - g };
+      d = costa(x, z),
+      r = SOBRE.length ? encima(x, z, (j.P.g || 0) + j.P.y) : null,
+      pile = !!r && r.s !== undefined; // una pileta: agua quieta, a su propia altura
+    if (d <= -ANCHO && !pile) return null;
+    const g = r && r.g !== undefined ? r.g : terreno(d, z),
+      s = pile ? r.s : d > -12 ? alturaAgua(d, x, z, ahora()) : -99;
+    return { x, z, d: pile ? 300 : d, g, s, hondo: Math.max(0, s - g), media: (pile ? s : NIVEL) - g, pile };
   }
   const nuevaNada = () => ({
     t: 0,
@@ -1564,9 +1704,11 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
       k = suave(dt, va ? 2.6 : 1.5);
     P.vx += (d[0] * v - P.vx) * k;
     P.vz += (d[2] * v - P.vz) * k;
+    // el que cayó al agua sale solo a la superficie, salvo que siga para abajo
+    if (E.sube && (!E.hundido || aba || (f > 0.3 && P.pitch < -0.42))) E.sube = false;
     if (E.hundido) {
       // adentro: el cuerpo quiere subir, apenas
-      const vy = d[1] * v + (arr - aba) * (fondo ? 3.4 : 2) + (va || aba ? 0 : 0.35);
+      const vy = d[1] * v + (arr - aba) * (fondo ? 3.4 : 2) + (aba ? 0 : E.sube ? 1.7 : va ? 0 : 0.35);
       P.vy += (vy - P.vy) * suave(dt, P.vy < -5 ? 2.4 : 2.2);
     } else {
       if (y > w.s + 0.1) P.vy -= 14 * dt;
@@ -1586,9 +1728,100 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
     q.g = P.g = w.g;
     envolver();
     if (w.hondo < SOLTAR && w.media < NADA) return salirNadando(j);
+    // por una escalerita, o con Espacio contra el borde, se sale
+    if (SOBRE.length && !(E.t < 0.6) && (arr || f > 0.3) && !(E.hundido && w.s - y > 2.2)) {
+      const a = Math.atan2(d[0], -d[2]),
+        m = va ? a : P.yaw;
+      for (const o of SOBRE) {
+        const b = o.borde && o.borde(w.x, w.z, Math.sin(m), -Math.cos(m), w.s, !!arr);
+        if (b) return trepar(j, b, y);
+      }
+    }
     rumboNadar(E, dt, va ? (f < -0.3 ? P.yaw : Math.atan2(d[0], -d[2])) : P.yaw);
     poseNadar(E, dt, w);
     CAM.c += ((CAM.fp ? 0 : CAM.d) - CAM.c) * suave(dt, 9);
+  }
+  // ---------- subir por una escalerita o apoyándose en un borde ----------
+  // b: { x, z, g (a dónde llegan los pies), px, pz (por dónde sube), mano (1 si es una escalerita) }
+  function trepar(j, b, y0 = de(j).g + j.P.y) {
+    const q = de(j),
+      nadaba = !!q.nada,
+      alto = Math.max(0, b.g - y0);
+    q.nada = null;
+    q.trepa = {
+      t: 0,
+      sube: b.mano ? 0.25 + alto * 0.62 : 0.25 + alto * 0.2,
+      x: P.x + WR.x,
+      z: P.z + WR.z,
+      y: y0,
+      b,
+      yaw: Math.atan2(b.x - b.px, -(b.z - b.pz)),
+    };
+    P.vx = P.vy = P.vz = 0;
+    AC.cro = false;
+    AC.emo = null;
+    j.paso = trepando;
+    if (nadaba) enviar(['playa-n', 0]);
+    if (nadaba) gotas(P.x + WR.x, superficie(P.x + WR.x, P.z + WR.z), P.z + WR.z, 14, 1.8, 0.5);
+  }
+  function trepando(j, dt) {
+    const q = de(j),
+      E = q.trepa;
+    if (!E) return void (j.paso = undefined);
+    E.t += dt;
+    const { b } = E,
+      k = clamp(E.t / E.sube, 0, 1),
+      e = clamp((E.t - E.sube) / 0.34, 0, 1),
+      pega = sua(0, 0.35, k),
+      y = E.y + (b.g - E.y) * (b.mano ? k : sua(0, 1, k)),
+      s = sua(0, 1, e);
+    P.x = E.x + (b.px - E.x) * pega + (b.x - b.px) * s - WR.x;
+    P.z = E.z + (b.pz - E.z) * pega + (b.z - b.pz) * s - WR.z;
+    P.vx = P.vy = P.vz = 0;
+    q.g = P.g = y;
+    P.y = 0;
+    mandos(0, dt);
+    P.jq = false;
+    envolver();
+    AC.by = wrap(AC.by + wrap(E.yaw - AC.by) * suave(dt, 12));
+    // una mano y la otra pierna, y después se cambia
+    const m = Math.sin((y - E.y) * 5.2),
+      sb = 1 - s,
+      c = b.mano ? 1 : 0,
+      T = AC.pose,
+      L = [
+        gx(0.12 * sb),
+        gx(0.1 * sb),
+        gx(-0.25 * sb),
+        gx((c ? -2.35 + 0.45 * m : -1.1 + 0.9 * k) * sb),
+        gx((c ? -2.75 + 0.2 * m : -0.9 + 0.8 * k) * sb),
+        gx((c ? -2.35 - 0.45 * m : -1.1 + 0.9 * k) * sb),
+        gx((c ? -2.75 - 0.2 * m : -0.9 + 0.8 * k) * sb),
+        gx((c ? -0.75 - 0.5 * m : -0.2 - 1.1 * sua(0.4, 1, k)) * sb),
+        gx((c ? 0.35 - 0.35 * m : 0.5) * sb),
+        gx((c ? -0.75 + 0.5 * m : 0.1) * sb),
+        gx((c ? 0.35 + 0.35 * m : 0.3) * sb),
+      ],
+      r = suave(dt, 14);
+    L.forEach((Q, i) => {
+      let l = 0;
+      const g = T[i * 4] * Q[0] + T[i * 4 + 1] * Q[1] + T[i * 4 + 2] * Q[2] + T[i * 4 + 3] * Q[3] < 0 ? -1 : 1;
+      for (let n = 0; n < 4; n++) l += (T[i * 4 + n] = T[i * 4 + n] * (1 - r) + Q[n] * g * r) ** 2;
+      l = 1 / Math.sqrt(l || 1);
+      for (let n = 0; n < 4; n++) T[i * 4 + n] *= l;
+    });
+    [0, 1.23, 0].forEach((v, i) => (T[44 + i] += (v - T[44 + i]) * r));
+    AC.k = 'trepa';
+    AC.hy += -AC.hy * r;
+    AC.hp += -AC.hp * r;
+    AC.ts = 0;
+    CAM.c += ((CAM.fp ? 0 : CAM.d) - CAM.c) * suave(dt, 9);
+    if (e < 1) return;
+    q.trepa = null;
+    j.paso = undefined;
+    q.g = P.g = b.g;
+    AC.rd = E.yaw;
+    AC.fin = true;
   }
   function entrarNadando(j, vy = 0) {
     const q = de(j);
@@ -1597,7 +1830,7 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
     AC.ff.set(AC.ft);
     AC.roll = 0;
     AC.cro = false;
-    q.nada.hundido = vy < -4;
+    q.nada.hundido = q.nada.sube = vy < -4;
     j.paso = nadar;
     enviar(['playa-n', 1, Math.round((q.golpe || 0) * 100)]);
     q.golpe = 0;
@@ -1761,11 +1994,15 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
           continue;
         }
         // si está parado en algo construido, manda eso
-        if (p.g > 0.05) {
+        const due = SOBRE.length ? duenio(j) : null;
+        q.nivel = w.pile ? w.s : undefined;
+        if ((p.g > 0.05 && !due) || q.trepa) {
           q.g = p.g;
           q.moja = 0;
           continue;
         }
+        // con algo construido cerca, a qué altura se pisa ya lo resolvió quien lo construyó
+        if (due) q.g = p.g;
         const vu = vuela(j);
         if (q.nada) {
           if (mio && vu) {
@@ -1777,20 +2014,22 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
             enviar(['playa-n', 0]);
             chapuzon(w.x, w.z, 0.45);
           } else {
-            p.g = q.g = w.g;
+            if (!due) p.g = q.g = w.g;
             q.moja = w.hondo;
             continue;
           }
         }
         const y = q.g + p.y;
-        let g = w.g;
+        let g = due ? p.g : w.g;
+        const suelo = g,
+          cae = due && due.caida ? due.caida(j) : 0; // bajó de un borde: viene cayendo
         if (vu) {
           // volando, el agua cuenta como piso: se la puede rozar
           if (q.sale && (y > w.s + 0.15 || (q.t += dt) > 3)) {
             q.sale = false;
             if (y > w.s) chapuzon(w.x, w.z, 0.6);
           }
-          if (!q.sale) g = w.g + Math.max(0, w.s - w.g) * sua(0.3, NADA, w.media);
+          if (!q.sale) g = suelo + Math.max(0, w.s - suelo) * sua(0.3, NADA, w.media);
         }
         const aire = p.y > 0.05 || vu;
         if (aire) {
@@ -1803,9 +2042,11 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
         q.moja = vu ? 0 : Math.max(0, w.s - g - (aire ? p.y : 0));
         if (mio && !vu && !j.paso && w.hondo > NADA && w.media > SOLTAR && w.s - g - p.y > 1.15) {
           con(j);
-          if (p.vy < -2.5) chapuzon(w.x, w.z, (q.golpe = fuerzaDe(-p.vy)));
+          const vy = Math.min(p.vy, -cae);
+          if (vy < -2.5) chapuzon(w.x, w.z, (q.golpe = fuerzaDe(-vy)));
           P.y = Math.max(0, p.y);
-          entrarNadando(j, p.vy);
+          entrarNadando(j, vy);
+          P.vy = vy;
         }
         // salpicar caminando por lo playito
         const v = Math.hypot(p.vx, p.vz);
@@ -1832,7 +2073,7 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
   MOTOR.cuando('cuadro', dt => {
     dt = Math.min(dt, 0.1);
     ROCE *= Math.exp(-dt * 6);
-    if (!hayMar) return;
+    if (!hayAgua) return;
     for (const j of JUG) {
       const p = j.P,
         q = de(j),
@@ -1965,10 +2206,12 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
       const X = x + WR.x,
         Z = z + WR.z,
         d = costa(X, Z);
+      const q = de(casa),
+        r = SOBRE.length ? encima(X, Z, casa.P.g + casa.P.y) : null;
+      if (r && r.s !== undefined) return Math.max(r.g + 0.25, q.nada && q.nada.hundido ? -99 : r.s + 0.28);
       if (d <= -ANCHO + 4) return antes(x, z);
-      const g = terreno(d, Z),
-        q = de(casa);
-      if (casa.P.g > 0.05) return antes(x, z);
+      const g = r && r.g !== undefined ? r.g : terreno(d, Z);
+      if (casa.P.g > 0.05 && !SOBRE.length) return antes(x, z);
       // flotando o parado, no se mete abajo del agua sola; buceando, sí
       const s = d > -12 ? alturaAgua(d, X, Z, ahora()) : -99;
       return Math.max(g + 0.25, q.nada && q.nada.hundido ? -99 : q.sale ? -99 : s + 0.28);
@@ -2245,7 +2488,9 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
 
   // para otros mods: a cuánto está la orilla, qué altura tienen el piso y el agua, y si alguien nada
   window.AGUA = {
-    version: 1,
+    version: 2,
+    ancho: ANCHO,
+    nivel: NIVEL,
     costa,
     piso: (x, z) => terreno(costa(x, z), z),
     altura: (x, z) => {
@@ -2258,5 +2503,22 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
       return !!ojoAbajo;
     },
     config: () => ({ ...CFG }),
+    // rectángulos [x0, z0, x1, z1] donde la arena se empareja a la altura del pasto. Reemplaza a los de antes
+    allanar,
+    natural: (x, z) => terreno0(costa(x, z), z),
+    // Algo que un mod pone en el agua o arriba de ella:
+    //   en(x, z, y)   null, o { g, s }: a qué altura se pisa viniendo con los pies en y, y, si ahí hay una pileta, la altura de su agua
+    //   manda(j)      true si a ese jugador ya le resuelve el piso el mod (lo deja en j.P.g); caida(j): a cuánto viene cayendo
+    //   cerca(x, z)   true si hay alguna pileta cerca; mallas(v): lo que hay que dibujar de ellas, [{ v: vao de triángulos, n, of }]
+    //   borde(x, z, dx, dz, s, salta)   por dónde se puede salir del agua, o null. Ver trepar
+    sumar: o => SOBRE.push(o),
+    trepar: (j, b) => {
+      if (j !== casa || de(j).trepa) return;
+      con(j);
+      trepar(j, b, j.P.g + j.P.y);
+    },
+    trepa: j => !!de(j).trepa,
+    superficie,
+    glsl: { forma: FORMA, hondo: HONDO },
   };
 })();

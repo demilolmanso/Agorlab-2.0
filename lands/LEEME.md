@@ -51,6 +51,7 @@ La pieza `mundo/playa`: el mar al costado de la ruta. Todo sale de `costa(x, z)`
 - **El agua que reacciona.** Una simulación de ondas de 64 m (`SI`) y un mapa de espuma de 512 m (`ES`), que se mueven con el jugador 1 y solo corren si alguien tocó el agua hace poco. Se les pega con `empujar`. Las coronas y paredes de agua son `tela`; las gotas y burbujas, `gotas` y `burbujas`. `chapuzon(x, z, f)` hace todo junto.
 - **Pisadas y mojado.** Un mapa de 32 m (`HU`): hundido, mojado y borde. `q.mt` y `q.mh` dicen cuánto y hasta dónde está mojado cada uno.
 - **Nadar.** `nadar` reemplaza `JUG[0].paso` mientras no se hace pie; los demás se enteran por `playa-n`. El piso bajo la arena se pone en `P.g`, en el orden 26 de `paso`.
+- **Construir en la arena y el agua.** `AGUA.sumar` deja que un mod diga qué se pisa y dónde hay otra agua (piletas: pase 240.5, con el mismo dibujo del mar pero quieto). `AGUA.allanar` empareja la arena en rectángulos (`terreno` y `plTerr`). `trepar` es la salida por una escalerita o un borde.
 - **En línea** la acomoda quien creó la partida (mensaje `playa`).
 
 `window.AGUA` es lo que usan los mods.

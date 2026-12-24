@@ -79,7 +79,7 @@ const qrot = (q, x, y, z) => {
 
 // ---------- enchufe de piezas ----------
 const MOTOR = {
-  version: 4, // sube cuando el motor suma algo que un mod puede necesitar ("// @motor 2")
+  version: 5, // sube cuando el motor suma algo que un mod puede necesitar ("// @motor 2")
   piezas: [],
   actual: 'núcleo',
   eventos: {},
