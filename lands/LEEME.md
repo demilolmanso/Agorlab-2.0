@@ -20,7 +20,7 @@ Motor de juegos en 3D para el navegador, hecho de piezas. Hoy trae un juego: **L
 | `pantalla/` | El teléfono del juego, menú y paneles, ajustes, guardarropa, creador de personajes, rayos de luz y efecto de cine |
 | `red/` | Partidas en línea, nombres, chat de voz y pantalla dividida |
 | `lib/` | Código de otros (la caminata, con su licencia) |
-| `mods/` | Los mods hechos para este juego (no se cargan solos) |
+| `mods/` | Los mods hechos para este juego (no se cargan solos ni se publican solos en el catálogo) |
 | `ejemplo/` | Una pieza y un mod chiquitos para copiar |
 
 ## Personajes VRM
@@ -55,6 +55,10 @@ La pieza `mundo/playa`: el mar al costado de la ruta. Todo sale de `costa(x, z)`
 - **En línea** la acomoda quien creó la partida (mensaje `playa`).
 
 `window.AGUA` es lo que usan los mods.
+
+## Catálogo de mods
+
+La pieza `motor/catalogo` suma a la app Mods los mods publicados en Firebase (proyecto `lands-f3fb5`, Firestore). Todos los ven y los descargan sin cuenta; subir y borrar puede solo el administrador, que entra con Google desde "Administrar". El permiso lo dan las reglas de `firestore.rules`: si se cambian, hay que publicarlas también en la consola de Firebase. Cada mod es un documento de `mods` con sus datos, y su código va aparte en `partes`, en pedazos de menos de 1 MB. Sin internet, el juego y los mods ya puestos andan igual. Para poder entrar con Google, el dominio de la página tiene que estar en los dominios autorizados de Firebase.
 
 ## Hacer otro juego
 

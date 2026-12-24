@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Proyecto lands-f3fb5. Si se cambia algo acá, hay que publicarlo también en la consola de Firebase (Firestore, Reglas).
+    function esAdmin() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'cepedademian2005@gmail.com';
+    }
+
+    // El catálogo: todos lo ven y descargan, solo el administrador sube, cambia o borra.
+    match /mods/{mod} {
+      allow read: if true;
+      allow write: if esAdmin();
+
+      // El código de cada mod, en partes de menos de 1 MB.
+      match /partes/{parte} {
+        allow read: if true;
+        allow write: if esAdmin();
+      }
+    }
+  }
+}
