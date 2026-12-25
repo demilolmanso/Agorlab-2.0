@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 12
+// @version 13
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -826,6 +826,8 @@ function pescar(dt) {
 function sacarPez() {
   const e = CANAS.get(casa),
     [p, kg] = VOY.que;
+  // MOTOR.cuando('pesca-esfuerzo', kilos => ...): 0 es un tiro
+  MOTOR.avisar('pesca-esfuerzo', kg);
   if (e.fase === 'pelea' && e.va) [e.x, e.z] = e.va;
   enviar(['pesca', 'saca', p.id, kg, num(e.x), num(e.z)]);
   traer(casa, p.id, kg);
@@ -882,6 +884,8 @@ function apretar() {
     return true;
   }
   if (e.fase !== 'nada' || casa.paso || AGUA.nada(casa) || !dondeCae(8)) return false;
+  // otro mod puede decir que no le dan las fuerzas: PESCA.sinFuerza = () => true
+  if (window.PESCA.sinFuerza?.()) return (suena('sordo', 0.5), true);
   // con el balde en la mano, primero lo deja al lado. Sin balde se puede tirar igual, pero no hay dónde poner lo que salga
   if ((MANOS.get(casa) || []).some(q => q && q[0] === 'balde')) apoyar();
   e.carga = 0.001;
@@ -902,6 +906,7 @@ function soltar() {
   }
   tirar(casa, ...d);
   enviar(['pesca', 'tira', ...d]);
+  MOTOR.avisar('pesca-esfuerzo', 0);
   suena('tira', 0.4 + 0.5 * k);
 }
 

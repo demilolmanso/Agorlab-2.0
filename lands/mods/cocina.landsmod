@@ -1,6 +1,6 @@
 // @mod cocina
 // @nombre Cocina
-// @version 7
+// @version 8
 // @autor Demián
 // @descripcion Complemento de Construir y de Pesca. Prendé la cocina y poné una sartén arriba, o hacé brasas en la parrilla. Los pescados se cocinan de verdad: los das vuelta, los sacás cuando están dorados, los servís en un plato y los comés.
 // @necesita construir, pesca
@@ -987,6 +987,14 @@ function morder(p) {
   COMEN.set(casa, 0.75);
   enviar(['cocina-come']);
   C.suena?.('mastica', 0.9);
+  // MOTOR.cuando('cocina-bocado', ({ kg, bien, modo, pez, estado }) => ...): kg es lo que tenía ese bocado; bien, de 0 a 1, qué tan a punto estaba
+  MOTOR.avisar('cocina-bocado', {
+    kg: p.q[1] * (p.r - (r > 0.05 ? r : 0)),
+    bien: clamp(1.25 - Math.max(Math.abs(p.c[0] - 1.05), Math.abs(p.c[1] - 1.05)), 0, 1),
+    modo: p.m,
+    pez: p.q[0],
+    estado: window.PESCA.frescura ? window.PESCA.estado(p.q) : 'fresco',
+  });
   if (r > 0.05) return r;
   // el recetario: qué se comió y cómo salió
   const c = p.q[0] + '|' + p.m,

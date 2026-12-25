@@ -276,6 +276,7 @@ MOTOR.cuando(
       DIA.gente = Math.max(1, d.gente | 0);
       if (typeof d.cama === 'string') DIA.cama = d.cama;
       leerCuenta(d.cuenta);
+      leerEnergia(d.energia);
       setHour(Number.isFinite(d.hora) ? d.hora : 7);
       antesH = HOUR;
       document.body.classList.add('progre');

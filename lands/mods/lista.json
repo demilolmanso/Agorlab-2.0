@@ -12,7 +12,7 @@
   {
     "id": "cocina",
     "nombre": "Cocina",
-    "version": "7",
+    "version": "8",
     "autor": "Demián",
     "descripcion": "Complemento de Construir y de Pesca. Prendé la cocina y poné una sartén arriba, o hacé brasas en la parrilla. Los pescados se cocinan de verdad: los das vuelta, los sacás cuando están dorados, los ser",
     "necesita": [
@@ -20,7 +20,7 @@
       "pesca"
     ],
     "motor": 6,
-    "h": "0667425829ca749552148d1870d164d4ca69e7d91ce0368d60056cd8132e849a"
+    "h": "b2443782790358cd7433761c82f35be9be2f9a080e3f281c778912ce7d55bc45"
   },
   {
     "id": "construir",
@@ -47,19 +47,19 @@
   {
     "id": "pesca",
     "nombre": "Pesca",
-    "version": "12",
+    "version": "13",
     "autor": "Demián",
     "descripcion": "Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortá",
     "necesita": [
       "construir"
     ],
     "motor": 6,
-    "h": "af834e0f7f1cdc45e3e7bef0cbf4d273430f855f37ad504d59a4452ea5c52841"
+    "h": "5b8b67b20cd6d6ee7814ab1fb24cc8b5d1fceb84ef5d71867765acdcac9e63f2"
   },
   {
     "id": "progresion",
     "nombre": "Progresión",
-    "version": "3",
+    "version": "4",
     "autor": "Demián",
     "descripcion": "Varias partidas, libres o de progresión, con una pantalla para elegirlas al abrir el juego. En progresión empezás en una carpa al lado de la ruta, sin nada: el día dura 24 minutos y se guarda cuando t",
     "necesita": [
@@ -68,7 +68,7 @@
       "cocina"
     ],
     "motor": 6,
-    "h": "ca97cc4c9c9a92a7dec623a164b654f7a8bcfee685a3d797238c09213e6da095"
+    "h": "0c7dd3fe36f8e760fda6623dbf1b95a12ba6a73669eef0158dd2060acd2e7b92"
   },
   {
     "id": "waypoints",

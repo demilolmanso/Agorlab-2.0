@@ -122,6 +122,8 @@ function cobrarObra(cambios) {
     }
   if (n > CUENTA.cred) return 'Sale ' + creditos(n) + ' y tenés ' + creditos(CUENTA.cred);
   pedir('obra', n, inv);
+  // levantar una casa cansa
+  cansar(Math.min(6, cambios.filter(q => q[2]).length * 0.12));
   return true;
 }
 C.caja = {
