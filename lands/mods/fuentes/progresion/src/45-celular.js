@@ -27,7 +27,7 @@ function verApps() {
 }
 MOTOR.cuando('panel', () => verApps());
 MOTOR.cuando('red', () => verApps());
-let appsT = 0;
+let appsT = 9; // la primera vez, enseguida
 MOTOR.cuando('cuadro', dt => {
   if ((appsT += dt) < 1.2) return;
   appsT = 0;

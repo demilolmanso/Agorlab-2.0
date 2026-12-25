@@ -45,7 +45,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - **Plata.** Se llama créditos. La camioneta voladora pasa a las 12 y a las 20 y se lleva el pescado fresco del baúl, crudo o bien cocinado. Cocinar es para vender más caro: hasta la mitad más. Se cobra a la mañana. Lo que se compra llega en una caja al otro día. Lo que se construye se paga, y al sacarlo se devuelve todo.
 - **Trampas.** Pescan solas lo mismo que uno, algo cada 3 horas del juego, y lo que cae queda vivo. Van enganchadas al borde de cualquier piso que esté arriba del agua, que es lo que justifica hacer un muelle: cuanto más hondo, más grandes y más caros. Tope de 10. El precio, 1.200, lo elegí yo: a ajustar cuando juegue.
 - **El muelle** es el que ya trae Construir. No agregar otro.
-- **Energía.** Una sola cosa para hambre y cansancio. No va en pantalla.
+- **Sin energía.** Se sacó entera: le resultó poco intuitiva y poco cómoda. Nadie se cansa ni tiene que comer. Cocinar sirve para vender más caro. No volver a ponerla.
 - **En progresión no se vuela**, y las apps del celular aparecen cuando hacen falta. Mensajes solo si hay alguien conectado. Skins siempre está.
 - **Pique:** de 5 a 30 segundos en progresión, como en Minecraft (antes, 15 a 60). En libre queda como estaba.
 - **En el menú principal el mundo no anda de fondo.**
@@ -60,6 +60,9 @@ Nadie está trabajando. Todo lo hecho está subido y no quedó nada por la mitad
 ## Pendiente
 
 Lo que Demián ya dijo que quiere. El orden lo dice él.
+
+- **El teléfono en progresión**, a terminar de definir con él: que tenga solo la hora, la Tienda, Pesca y Música. Falta decidir dónde van Ajustes, Multijugador, Skins, Construir y salir de la partida. La guía sería un librito.
+- **Cocinar más intuitivo**, por color, sonido y humo, sin carteles: se charló, falta su sí.
 
 1. **Ahumador.** El pescado ahumado vale bastante más que el crudo; se habló del triple. La idea de fondo: que lo que se compra haga ganar más, y que con el tiempo se pueda hacer mucha plata rápido.
 2. **Barquito y redes.** Más adelante: navegar y traer decenas de peces de una.
@@ -82,7 +85,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 - Nada de lo último se probó en un teléfono de verdad: solo con la pantalla de uno simulada.
 - No se escuchó ningún sonido: se sabe que suenan, no cómo.
-- Los precios y el ritmo de la energía son una primera propuesta, a ajustar cuando él juegue varios días.
+- Los precios son una primera propuesta, a ajustar cuando él juegue varios días.
 - En el planeta, dos jugadores justo a los dos lados de la "costura" (a 20 km del campamento) no se ven entre sí.
 - Del motor, sin tocar: en un planeta, si se cae volando justo donde estaba la carretera (x cerca de 0), el pozo y el polvo salen grises, de asfalto (`personaje/icaro.js`, `calle`).
 - Falta averiguar la licencia del modelo del salmón, del que salen 5 de los 10 peces.
@@ -91,6 +94,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 Lo más nuevo arriba. Una línea por tanda.
 
+- **25/12/2026** — Progresión 11: se sacó la energía.
 - **25/12/2026** — Progresión 10 y Pesca 17: trampas, y el pescado cocinado vale más.
 - **25/12/2026** — Progresión 9: el pique tarda de 5 a 30 segundos.
 - **25/12/2026** — Progresión 8: ya no tiembla todo al pararse en los médanos (era del motor, se arregló desde el mod en `46-piso.js`); la carretera ya no se ve desde el aire ni en el fondo del celular.

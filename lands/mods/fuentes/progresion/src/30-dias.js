@@ -173,14 +173,12 @@ function amanecer() {
     }
   setHour(6);
   antesH = 6;
-  dormirRepone();
   cobrarElDia();
   traerRamas();
   guardarDia();
 }
 function despertar() {
   paso_ = 0;
-  dormirRepone();
   DUERMEN.clear();
   if (casa.paso === acostado) casa.paso = undefined;
   C.ocupado = false;
@@ -196,7 +194,7 @@ function despertar() {
 function guardarDia() {
   if (visita() || PRESTADO || ACTUAL?.modo !== 'progresion') return;
   DEL_DIA.set('construir-mundo', C.exportar());
-  DEL_DIA.set('progresion-mundo', JSON.stringify({ dia: DIA.n, hora: num(HOUR), cama: DIA.cama, gente: DIA.gente, cuenta: CUENTA, energia: guardarEnergia() }));
+  DEL_DIA.set('progresion-mundo', JSON.stringify({ dia: DIA.n, hora: num(HOUR), cama: DIA.cama, gente: DIA.gente, cuenta: CUENTA }));
   try {
     for (const [k, v] of DEL_DIA) v === null ? sacarDeVerdad.call(localStorage, PRE + k) : ponerDeVerdad.call(localStorage, PRE + k, v);
   } catch (_) {
@@ -285,8 +283,6 @@ MOTOR.mensaje(
     if (!REMOTO.prog) document.body.classList.remove('progre');
     INICIO.cerrar();
     if (REMOTO.prog) {
-      EN.v = DORMIDO;
-      enviar(['progresion-soy', C.carnet]);
     }
     MOTOR.pintar('partidas');
   },

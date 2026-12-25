@@ -11,7 +11,6 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `menu.js` | La pantalla de inicio, que el mundo no ande de fondo, crear una partida y volver |
 | `plata.js` | Baúl, camioneta, créditos, Tienda, cajas, conservadora |
 | `baul.js` | Sacar y tirar cosas, en compu y en celular |
-| `energia.js` | De a dos: cansarse, quedarse en cero y volver a entrar |
 | `de-a-dos.js` | Entrar a la partida de otro, dormir juntos, irse y volver |
 | `clima.js` | Que amanezca despejado, de a dos |
 | `vuelta-al-mundo.js` | Dar la vuelta al planeta, los polos y otras costas |
