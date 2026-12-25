@@ -25,12 +25,12 @@
   {
     "id": "construir",
     "nombre": "Construir",
-    "version": "22",
+    "version": "23",
     "autor": "Demián",
     "descripcion": "Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre",
     "necesita": [],
     "motor": 6,
-    "h": "0195d3a1805b37dca352e49e2ec80146bd5b21fac01e86b35f122411d4b55438"
+    "h": "b1ebae8bc4b429bcc44d47fe3cfed43394feb4e1f87962506ff2235d9b29f901"
   },
   {
     "id": "electrical",
@@ -47,14 +47,14 @@
   {
     "id": "pesca",
     "nombre": "Pesca",
-    "version": "9",
+    "version": "10",
     "autor": "Demián",
     "descripcion": "Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortá",
     "necesita": [
       "construir"
     ],
     "motor": 6,
-    "h": "9a6563b2a9533a561413ad0ae11f487d411da71ff89a4fa2d8fffe33777d5b98"
+    "h": "d4268d684ceacb8e17778df8f2d12b7dbacd1e2ade64fba93ef2c27e1db7f0d5"
   },
   {
     "id": "waypoints",
