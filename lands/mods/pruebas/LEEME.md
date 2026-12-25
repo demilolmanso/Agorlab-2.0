@@ -15,6 +15,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `de-a-dos.js` | Entrar a la partida de otro, dormir juntos, irse y volver |
 | `clima.js` | Que amanezca despejado, de a dos |
 | `vuelta-al-mundo.js` | Dar la vuelta al planeta, los polos y otras costas |
+| `trampas.js`, `trampas-de-a-dos.js` | Engancharlas, que pesquen, vaciarlas con el balde, dormir y volver |
 | `tiembla.js` | Que nada se sacuda solo al aparecer, quieto y caminando |
 | `espacio.js` | Subir volando y ver el planeta |
 

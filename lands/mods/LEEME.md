@@ -97,3 +97,10 @@ Progresión 7: cada día empieza despejado (`despejar`, en `30-dias.js`). El cli
 En la pantalla de inicio el mundo no se dibuja ni se mueve (`MOTOR.saltear`): se prende al elegir la partida.
 
 Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho en cada una, también en las de las manos. Se toca dos veces y se destruye. Un balde lleno primero se vacía.
+
+### Progresión 10: las trampas
+
+- `35-trampas.js`. Qué cae y cuánto pesa está en `loQueCae(hondura)`: los mismos pescados y precios que la caña, y con la hondura crece el peso. Lo cuenta quien creó la partida (`pescarSolas`), también mientras se duerme.
+- Cuánto falta para la próxima está en `CUENTA.tr`. Lo de adentro, en Pesca, como un baúl más.
+- `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
+- `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.

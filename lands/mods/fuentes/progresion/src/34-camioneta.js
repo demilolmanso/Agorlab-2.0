@@ -163,7 +163,11 @@ MOTOR.cuando('cuadro', dt => {
 });
 // ---------- lo que se lleva ----------
 // los créditos de un pescado: su precio por kilo, a escala de lo que cuestan las cosas
-const valeCred = q => Math.max(1, Math.round((T.PEZ.get(q[0]).vale * q[1]) / 40));
+// Bien cocinado, hasta la mitad más: cuenta el lado que salió peor
+const crudoVende = q => !(q[5] + q[6] > 0.6),
+  cocidoVende = q => Math.min(q[5], q[6]) > 0.55 && Math.max(q[5], q[6]) <= 2 && !(q[8] < 1),
+  masPorCocido = q => (cocidoVende(q) ? 1 + 0.5 * clamp(1.25 - Math.max(Math.abs(q[5] - 1.05), Math.abs(q[6] - 1.05)), 0, 1) : 1);
+const valeCred = q => Math.max(1, Math.round((T.PEZ.get(q[0]).vale * q[1] * masPorCocido(q)) / 40));
 function vender() {
   const P_ = window.PESCA;
   let n = 0,
@@ -171,8 +175,8 @@ function vender() {
   for (const b of C.muebles().filter(m => m.mueble === 'progresion:baul')) {
     const queda_ = [];
     for (const q of P_.adentro(b.clave)) {
-      // solo crudo y fresco. Si apenas tocó el fuego todavía es crudo: la misma cuenta que usa Pesca para el nombre
-      if (P_.estado(q) !== 'fresco' || q[5] + q[6] > 0.6) queda_.push(q);
+      // fresco, y crudo o bien cocinado: ni quemado, ni a medias, ni mordido. Si apenas tocó el fuego todavía es crudo: la misma cuenta que usa Pesca para el nombre
+      if (P_.estado(q) !== 'fresco' || !(crudoVende(q) || cocidoVende(q))) queda_.push(q);
       else ((n += 1), (c += valeCred(q)));
     }
     if (n) P_.poner(b.clave, queda_);

@@ -198,13 +198,14 @@ function dibujar(dt) {
     PARTES[m.mueble](m).forEach((p, i) => {
       let c = v.cosas[i];
       if (!p) return c && (c.visible = false);
-      const [q, px = 0, py = 0, pz = 0, g = 0, cab = 0] = p;
+      const [q, px = 0, py = 0, pz = 0, g = 0, cab = 0, esc = 1] = p;
       c ||= v.cosas[i] = MOTOR.cosa({ malla: q, sombra: !i && m.mueble !== 'progresion:atado' });
       c.malla = q;
       c.visible = true;
       [c.x, c.y, c.z] = alMundo(m, px, py, pz);
       c.giro = m.giro + g;
       c.cabeceo = cab;
+      c.escala = esc;
     });
     if (m.mueble === 'progresion:fogon') arder(m, v, dt, lejos);
   }

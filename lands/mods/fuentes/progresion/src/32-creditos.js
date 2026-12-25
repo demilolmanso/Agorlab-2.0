@@ -9,6 +9,7 @@ const CUENTA = {
   pide: [], // lo comprado, que llega mañana
   inv: {}, // muebles sin poner: id -> cuántos
   cajas: {}, // cajas sin abrir: clave -> qué trae
+  tr: {}, // cada trampa puesta: clave -> cuánto hace que no cae nada, en centésimas de hora
 };
 const creditos = n => Math.round(n).toLocaleString('es-AR') + (Math.round(n) === 1 ? ' crédito' : ' créditos');
 function leerCuenta(q) {
@@ -24,6 +25,7 @@ function leerCuenta(q) {
     pide: Array.isArray(q.pide) ? q.pide.filter(t => typeof t === 'string').slice(0, 200) : [],
     inv: Object.fromEntries(Object.entries(textos(q.inv)).map(([k, v]) => [k, n(v)])),
     cajas: Object.fromEntries(Object.entries(textos(q.cajas)).filter(([, v]) => typeof v === 'string')),
+    tr: Object.fromEntries(Object.entries(textos(q.tr)).map(([k, v]) => [k, n(v)])),
   });
   MOTOR.pintar('tienda');
 }
@@ -35,6 +37,7 @@ const ficha = id => C.ficha('mueble', id);
 // ---------- cuánto sale cada cosa ----------
 const PRECIOS = {
     'progresion:conservadora': 360,
+    'progresion:trampa': 1200,
     'pesca:cuchillo': 110,
     'pesca:tabla': 80,
     'cocina:sarten': 140,
@@ -74,6 +77,7 @@ const PRECIOS = {
   // lo que se lleva en la mano sale de la caja a la mano; lo demás, a Construir
   DE_MANO = {
     'progresion:conservadora': 'conservadora',
+    'progresion:trampa': 'trampa',
     'pesca:cuchillo': 'cuchillo',
     'pesca:tabla': 'tabla',
     'cocina:sarten': 'sarten',
@@ -106,7 +110,7 @@ function cobrarObra(cambios) {
     n += valorObra(k, b) - valorObra(k, a);
     if (k[0] !== 'm') continue;
     if (a && !b) {
-      if (/^progresion:(caja|leno|atado)$/.test(a[0])) return a[0] === 'progresion:caja' ? 'Primero abrila' : 'Eso se agarra con la mano';
+      if (/^progresion:(caja|leno|atado|trampa|trampapuesta)$/.test(a[0])) return a[0] === 'progresion:caja' ? 'Primero abrila' : 'Eso se agarra con la mano';
       if (window.PESCA.adentro(k).length) return 'Tiene cosas adentro: vacialo primero';
     }
     for (const [q, s] of [
@@ -150,7 +154,7 @@ C.caja = {
 const PEDIDOS = {
   compra(id) {
     const f = typeof id === 'string' && ficha(id);
-    if (!f || !seVende(f) || precio(id) > CUENTA.cred || CUENTA.pide.length > 150) return;
+    if (!f || !seVende(f) || precio(id) > CUENTA.cred || CUENTA.pide.length > 150 || noEntranMas(id)) return;
     CUENTA.cred -= precio(id);
     CUENTA.pide.push(id);
   },
@@ -313,10 +317,10 @@ function llegaron() {
 }
 
 // ---------- la Tienda, en el celular ----------
-const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!conservadora))/;
+const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!conservadora|trampa$))/;
 const seVende = f => !!f && !NO_SE_VENDE.test(f.id) && !enElMomento(f);
 const SECCIONES = [
-  ['Para empezar', ['progresion:conservadora', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:cana', 'cama1']],
+  ['Para empezar', ['progresion:conservadora', 'progresion:trampa', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:cana', 'cama1']],
 ];
 let TI = { sec: 0, ver: null };
 function secciones() {
@@ -342,16 +346,64 @@ MOTOR.panel('tienda', {
 });
 // las fotos se sacan de a poco: si falta alguna, se vuelve a pintar
 let fotosFaltan = 0;
-const DIBUJADAS = new Map();
+const DIBUJADAS = new Map(),
+  noEntranMas = id => id === 'progresion:trampa' && cuantasTrampas() >= TRAMPA.tope,
+  QUE_HACE = {
+    'progresion:conservadora': 'El pescado crudo dura fresco un día y medio. Se lleva en la mano. ',
+    'progresion:trampa':
+      'Pesca sola: algo cada tres horas, y queda vivo adentro. Se engancha al borde de un muelle o de cualquier piso que esté arriba del agua. Cuanto más hondo, más grande lo que saca. ',
+  };
 function fotoDe(id) {
   // lo que dibuja este mod se retrata con su malla de verdad
   if (id === 'progresion:conservadora') {
     if (!DIBUJADAS.has(id)) DIBUJADAS.set(id, CONSERV_FOTO);
     return DIBUJADAS.get(id);
   }
+  if (id === 'progresion:trampa') {
+    if (!DIBUJADAS.has(id)) DIBUJADAS.set(id, fotoTrampa());
+    return DIBUJADAS.get(id);
+  }
   const f = C.foto(id);
   if (!f) fotosFaltan++;
   return f;
+}
+function fotoTrampa() {
+  const c = document.createElement('canvas'),
+    g = c.getContext('2d'),
+    // tres cuartos: x para el costado, y para arriba, z para adelante
+    p = (x, y, z) => [80 + x * 92 - z * 44, 74 - y * 92 + x * 14 + z * 30],
+    raya = (a, b, col, w) => {
+      g.strokeStyle = col;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(...p(...a));
+      g.lineTo(...p(...b));
+      g.stroke();
+    };
+  c.width = 160;
+  c.height = 120;
+  g.lineCap = 'round';
+  const X = 0.55,
+    H = 0.5,
+    Z = 0.36;
+  for (const [z, col] of [
+    [-Z, '#6f777b'],
+    [Z, '#a3abaf'],
+  ]) {
+    for (let i = 1; i < 11; i++) raya([-X + i * 0.1, 0, z], [-X + i * 0.1, H, z], col, 1);
+    for (let i = 1; i < 5; i++) raya([-X, i * 0.1, z], [X, i * 0.1, z], col, 1);
+  }
+  for (let i = 1; i < 11; i++) raya([-X + i * 0.1, H, -Z], [-X + i * 0.1, H, Z], '#949ca0', 1);
+  for (const y of [0, H])
+    for (const s of [-1, 1]) {
+      raya([-X, y, s * Z], [X, y, s * Z], '#3f474a', 4);
+      raya([s * X, y, -Z], [s * X, y, Z], '#3f474a', 4);
+    }
+  for (const a of [-1, 1]) for (const b of [-1, 1]) raya([a * X, 0, b * Z], [a * X, H, b * Z], '#3f474a', 4);
+  raya([-0.12, H, 0], [-0.08, H + 0.16, 0], '#c9b48a', 4);
+  raya([0.12, H, 0], [0.08, H + 0.16, 0], '#c9b48a', 4);
+  raya([-0.08, H + 0.16, 0], [0.08, H + 0.16, 0], '#c9b48a', 4);
+  return c.toDataURL();
 }
 // dibujada a mano, como las demás fotos: de tres cuartos y sobre nada
 const CONSERV_FOTO = (() => {
@@ -381,7 +433,7 @@ MOTOR.seccion('tienda', 10, '<div id="tiCab"><b id="tiC"></b><p id="tiP"></p></d
   if (progresion()) {
     if (v[0]) t.push(`Hoy vendiste ${v[0]} ${v[0] > 1 ? 'pescados' : 'pescado'}: mañana cobrás ${creditos(v[1])}.`);
     else if (CUENTA.ayer[0]) t.push(`Ayer vendiste ${CUENTA.ayer[0]} ${CUENTA.ayer[0] > 1 ? 'pescados' : 'pescado'} y cobraste ${creditos(CUENTA.ayer[1])}.`);
-    else t.push('Dejá pescado fresco en el baúl. La camioneta pasa al mediodía y a las ocho de la noche.');
+    else t.push('Dejá pescado fresco en el baúl: bien cocinado vale hasta la mitad más. La camioneta pasa al mediodía y a las ocho de la noche.');
     if (CUENTA.pide.length) t.push('Mañana llega: ' + CUENTA.pide.map(id => ficha(id)?.nombre || '').join(', ') + '.');
   } else t.push('En una partida libre ponés lo que quieras desde Construir, sin pagar.');
   $('tiP').textContent = t.join(' ');
@@ -423,8 +475,9 @@ function verCosa(V, id) {
     i = nodo('i'),
     s = fotoDe(id),
     q = nodo('div', 'f'),
-    alcanza = precio(id) <= CUENTA.cred,
-    b = nodo('button', 'b g', alcanza ? 'Comprar por ' + creditos(precio(id)) : 'Te faltan ' + creditos(precio(id) - CUENTA.cred), () => {
+    tope = noEntranMas(id),
+    alcanza = precio(id) <= CUENTA.cred && !tope,
+    b = nodo('button', 'b g', tope ? 'Ya tenés ' + TRAMPA.tope : alcanza ? 'Comprar por ' + creditos(precio(id)) : 'Te faltan ' + creditos(precio(id) - CUENTA.cred), () => {
       pedir('compra', id);
       suena('interruptor', 0.7);
       TI.ver = null;
@@ -438,7 +491,7 @@ function verCosa(V, id) {
   c.append(i, d);
   d.append(
     nodo('b', '', f.nombre),
-    nodo('p', '', (id === 'progresion:conservadora' ? 'El pescado crudo dura fresco un día y medio. Se lleva en la mano. ' : '') + 'Llega mañana en una caja, al lado del baúl. ' + (DE_MANO[id] ? 'Al abrirla la tenés en la mano.' : 'Al abrirla la ponés desde Construir.')),
+    nodo('p', '', (QUE_HACE[id] || '') + 'Llega mañana en una caja, al lado del baúl. ' + (DE_MANO[id] ? 'Al abrirla la tenés en la mano.' : 'Al abrirla la ponés desde Construir.')),
   );
   V.replaceChildren(c, q);
 }

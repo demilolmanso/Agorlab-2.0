@@ -7,6 +7,7 @@ let vive = 0;
 function pasarElTiempo(h) {
   if (!(h > 0)) return;
   window.PESCA.pasarHoras(h);
+  pescarSolas(h);
   if (NET.host && paso_) enviar(['progresion-horas', num(h)]);
 }
 MOTOR.mensaje('progresion-horas', m => m[1] > 0 && m[1] < 25 && window.PESCA.pasarHoras(m[1]), { permiso: () => false });
@@ -255,6 +256,7 @@ MOTOR.cuando('cuadro', dt => {
   if (progresion() && (JUGANDO || visita()) && !paso_ && (vive += dt) > 30) {
     vive -= 30;
     window.PESCA.pasarHoras(0.5);
+    pescarSolas(0.5);
   }
   dibujar(dt);
   reloj(dt);

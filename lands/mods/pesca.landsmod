@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 16
+// @version 17
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -146,6 +146,7 @@ window.PESCA = {
   adentro: k => dentro(k).slice(),
   poner: (k, l) => ponerDentro(k, l),
   abrir: m => abrirVentana(m),
+  //   soloSacar: true si uno no puede meter nada (una trampa)
   // PESCA.frescura = true prende que los pescados se pasen. Fresco, pasado (se come, no se vende) y podrido (nada)
   // PESCA.pasarHoras(h)  las horas del juego que pasaron. Cada aparato hace la misma cuenta
   // PESCA.estado(pescado) -> 'fresco', 'pasado' o 'podrido'
@@ -3021,6 +3022,9 @@ const esFrio = m => m.mueble === 'pesca:freezer' || !!HELADERAS[m.mueble],
   ];
 // por qué no se puede guardar eso ahí, o '' si se puede
 function porQueNo(m, q) {
+  // de una trampa solo se saca, y con un balde se saca de a muchos
+  if (HELADERAS[m.mueble]?.soloSacar)
+    return q[0] !== 'balde' ? 'Acá no se guarda' : loDe(m).length ? '' : 'No hay nada para pasar';
   if (loDe(m).length >= lugares(m)) return 'No hay más lugar';
   if (esFrio(m)) {
     if (q[0] === 'pez') return pesa(m.clave) + q[2][1] > cabeEn(m.mueble) ? 'Pesa demasiado' : '';
@@ -3047,10 +3051,31 @@ function volcar(m, de) {
   ponerDentro(m.clave, A);
   for (let i = 0; i < Math.min(n, 4); i++) suena('carne', 0.8, 0.12 + i * 0.13);
 }
+// al revés: de la trampa al balde, los más pesados primero
+function pasarAlBalde(m, a) {
+  const D = dentro(m.clave)
+      .slice()
+      .sort((p, q) => q[1] - p[1]),
+    B = dentro(a).slice(),
+    quedan = [];
+  let kg = B.reduce((s, q) => s + q[1], 0),
+    n = 0;
+  for (const q of D)
+    if (!B.length || kg + q[1] <= BALDE) {
+      B.push(q);
+      kg += q[1];
+      n++;
+    } else quedan.push(q);
+  if (!n) return golpe(0.05);
+  ponerDentro(m.clave, quedan);
+  ponerDentro(a, B);
+  for (let i = 0; i < Math.min(n, 4); i++) suena('carne', 0.8, 0.12 + i * 0.13);
+}
 function guardarDeMano(m, mano) {
   const h = (MANOS.get(casa) || []).slice(),
     q = h[mano];
   if (!q || porQueNo(m, q)) return golpe(0.04);
+  if (HELADERAS[m.mueble]?.soloSacar) return pasarAlBalde(m, q[1]);
   if (esFrio(m) && q[0] === 'balde') return volcar(m, q[1]);
   h[mano] = 0;
   if (esFrio(m) && q[0] === 'pez') ponerDentro(m.clave, [...dentro(m.clave), corta(q[2])]);
@@ -3245,16 +3270,21 @@ function pintarVentana() {
   V_HUE.scrollTop = y;
   V_P.classList.toggle('llena', !manoLibre());
   V_P.textContent = !manoLibre()
-    ? 'Tenés las dos manos ocupadas: para sacar algo, primero guardá lo de una mano.'
-    : l.length
-      ? 'Tocá algo para agarrarlo. Lo que tenés en las manos, tocalo para guardarlo.'
-      : 'Lo que tenés en las manos, tocalo para guardarlo.';
+    ? HELADERAS[m.mueble]?.soloSacar
+      ? 'Tenés las dos manos ocupadas. Con un balde, tocalo y se pasa todo.'
+      : 'Tenés las dos manos ocupadas: para sacar algo, primero guardá lo de una mano.'
+    : HELADERAS[m.mueble]?.soloSacar
+      ? 'Tocá algo para agarrarlo. Con un balde en la mano, tocalo y se pasa todo.'
+      : l.length
+        ? 'Tocá algo para agarrarlo. Lo que tenés en las manos, tocalo para guardarlo.'
+        : 'Lo que tenés en las manos, tocalo para guardarlo.';
   V_MAN.replaceChildren(
     ...[0, 1].map(i =>
       h[i]
         ? casilla(
             h[i],
-            porQueNo(m, h[i]) || (esFrio(m) && h[i][0] === 'balde' ? 'Volcar adentro' : ''),
+            porQueNo(m, h[i]) ||
+              (HELADERAS[m.mueble]?.soloSacar ? 'Pasar al balde' : esFrio(m) && h[i][0] === 'balde' ? 'Volcar adentro' : ''),
             () => guardarDeMano(m, i),
             () => tirarDeMano(i, h[i]),
           )
