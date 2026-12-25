@@ -354,6 +354,8 @@ function armarMuebles(T) {
   const P = [];
   for (const m of T.muebles) {
     if (!m.def) continue;
+    // suelto: lo dibuja el mod que lo trajo. De acá salen la foto, la sombra del pie y cómo se ve al ponerlo
+    const suelto = m.def.suelto;
     let marcas = 0;
     const muro = muroDe(m.v[8]);
     if (muro) {
@@ -372,7 +374,7 @@ function armarMuebles(T) {
       T.sucioM = true;
       continue;
     }
-    T.datos.push(...copias);
+    if (!suelto) T.datos.push(...copias);
     const c = m.def.caja,
       t = TRONCO[m.def.id];
     if (c && (m.def.en === 'p' || m.def.en === 's') && c[2] <= 0.25 && t !== 0)

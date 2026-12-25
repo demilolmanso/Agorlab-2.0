@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 25
+// @version 26
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -4661,6 +4661,8 @@ function armarMuebles(T) {
   const P = [];
   for (const m of T.muebles) {
     if (!m.def) continue;
+    // suelto: lo dibuja el mod que lo trajo. De acá salen la foto, la sombra del pie y cómo se ve al ponerlo
+    const suelto = m.def.suelto;
     let marcas = 0;
     const muro = muroDe(m.v[8]);
     if (muro) {
@@ -4693,7 +4695,7 @@ function armarMuebles(T) {
       T.sucioM = true;
       continue;
     }
-    T.datos.push(...copias);
+    if (!suelto) T.datos.push(...copias);
     const c = m.def.caja,
       t = TRONCO[m.def.id];
     if (c && (m.def.en === 'p' || m.def.en === 's') && c[2] <= 0.25 && t !== 0)
@@ -8987,6 +8989,41 @@ function tallerDeSonido(sr) {
           v * 0.5,
           0.0004,
         );
+      return d;
+    },
+    // un balde o una batea de plástico: hueco y corto
+    plastico: () => {
+      const d = nada(0.4);
+      vibra(
+        d,
+        0.002,
+        [
+          [176, 0.6, 0.035],
+          [312, 0.5, 0.03],
+          [505, 0.3, 0.022],
+          [890, 0.14, 0.012],
+        ],
+        0.5,
+        0.002,
+      );
+      toque(d, 0.002, 1900, 0.7);
+      vibra(
+        d,
+        0.055 + az() * 0.008,
+        [
+          [240, 0.4, 0.022],
+          [430, 0.25, 0.016],
+        ],
+        0.16,
+        0.002,
+      );
+      return d;
+    },
+    // la rueda de goma sobre la tierra
+    rueda: () => {
+      const d = nada(0.6);
+      soplo(d, 0, 0.5, t => joroba(t) * (0.7 + 0.3 * Math.random()), 90, 520, 0.9);
+      granos(d, 0.05, 0.35, 6, 900, 0.16);
       return d;
     },
     cuchillo: () => {
@@ -14201,7 +14238,7 @@ MUEBLES:
     CONSTRUIR.mueble({ id: 'cartel', nombre: 'Cartel de neón', categoria: 'deco', en: 'w', colores: ['#f472b6'], luz: 0, colorLuz: '#f472b6',
       partes: [[0, 1.6, 0, 1.2, 0.4, 0.05, '#1f2937'], [0, 1.6, 0.03, 1, 0.08, 0.02, 'c', true]] });
   partes: cajas [x, y, z, ancho, alto, fondo, color, brilla], con y = 0 en el piso y el frente hacia +z. brilla: true, o 'pantalla' para una pantalla animada.
-  Para otras formas: modelo: { puntos: [x, y, z, ...] de a triángulos, colores: [uno por triángulo] }.
+  Para otras formas: modelo: { puntos: [x, y, z, ...] de a triángulos, colores: [uno por triángulo] }. Con suelto: true, ya puesto no se dibuja: lo dibuja el mod con MOTOR.cosa.
   en: 'p' en el piso, 'w' colgado de la pared (la espalda en -z, y la altura va en las partes), 't' del cielorraso (que está a 2.8), 's' apoyado sobre otro mueble, 'a' chato, se camina por encima.
   sup: 0.75 deja apoyar cosas encima a esa altura. asiento: 0.45 deja sentarse. luz: altura de la lámpara (se prende sola de noche; colorLuz, fuerza, alcance). pasa: true no choca.
   pantalla: { x, y, z, ancho } (con prende: 'tele') la vuelve una pantalla de verdad: se le puede poner un video de YouTube desde la app Tele. Es el centro del vidrio, 16 a 9, mirando a +z; poné ahí una parte que brilla 'pantalla'.

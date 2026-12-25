@@ -52,6 +52,8 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - **En el menú principal el mundo no anda de fondo.**
 - La camioneta que vuela es una pista de lo que viene: el espacio.
 - Los muebles de guardar son blancos con celeste, medio futuristas. Nada de cofres de madera.
+- Contenedores: todos los que quiera, en fila, y la camioneta pasa de uno en uno.
+- La carretilla es de plástico gris oscuro, 800 créditos, cuatro baldes.
 
 ## Ahora mismo
 
@@ -79,6 +81,8 @@ Descartado: la verdulería atendida por un amigo. No volver a proponerla.
 
 Él nota que el juego anda cada vez más lento (25/12/2026). Falta averiguar si es a medida que se juega o con cada versión. Medido sin placa de video: lo que más cuesta es el pasto, y los mods casi nada. Aligerarlo es tocar el motor: esperar su sí.
 
+Mandó el medidor de su compu en Liviano: 14 a 30 cuadros, con la imagen en 360 x 203; se van en sombra de nubes (7 a 11 ms), arena y mar (hasta 10 cada uno) y pasto (4 a 6). En compu, Liviano solo achica la imagen: usa los mismos dibujos pesados. Los livianos de verdad se prenden solo en celulares (`CALIDAD`, en `motor/graficos.js`: falta el `true`). Probado sin placa de video prendiéndolos en compu: de 136 a 80 ms por cuadro en el mar y de 132 a 79 en el pasto, y se ve casi igual. El comentario de ahí avisa que prepararlos de golpe podía voltear una placa floja; ya hay vuelta atrás automática. Se le propuso, falta su sí.
+
 Ideas que se charlaron y **no** confirmó: juntar almejas y caracoles en la orilla a la mañana; ver los planetas de las otras partidas en el cielo de noche.
 
 Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esperar y vender. Falta que haya varias cosas para hacer a la vez. Los precios de venta quedan como están hasta ver cómo se siente con las trampas.
@@ -96,6 +100,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 Lo más nuevo arriba. Una línea por tanda.
 
+- **25/12/2026** — Progresión 14, Pesca 19 y Construir 26: carretilla, balde nuevo, y contenedores sin tope, en fila, con la camioneta parando en cada uno.
 - **25/12/2026** — Progresión 13 y Pesca 18: el contenedor de 2.200 que reemplaza al baúl, y el baúl del comienzo más futurista. De paso: quien entraba a veces veía vacíos los muebles.
 - **25/12/2026** — Progresión 12: la pausa, y el celular con lo justo.
 - **25/12/2026** — Progresión 11: se sacó la energía.

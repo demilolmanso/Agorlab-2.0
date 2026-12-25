@@ -82,6 +82,10 @@ function tallerDeSonido(sr) {
       for (const [t, v] of [[0.09, 0.3], [0.15, 0.16], [0.185, 0.08]]) vibra(d, t + az() * 0.008, [[1730, 0.3, 0.05], [2890, 0.3, 0.04], [4620, 0.15, 0.025]], v * 0.5, 0.0004);
       return d;
     },
+    // un balde o una batea de plástico: hueco y corto
+    plastico: () => { const d = nada(0.4); vibra(d, 0.002, [[176, 0.6, 0.035], [312, 0.5, 0.03], [505, 0.3, 0.022], [890, 0.14, 0.012]], 0.5, 0.002); toque(d, 0.002, 1900, 0.7); vibra(d, 0.055 + az() * 0.008, [[240, 0.4, 0.022], [430, 0.25, 0.016]], 0.16, 0.002); return d; },
+    // la rueda de goma sobre la tierra
+    rueda: () => { const d = nada(0.6); soplo(d, 0, 0.5, t => joroba(t) * (0.7 + 0.3 * Math.random()), 90, 520, 0.9); granos(d, 0.05, 0.35, 6, 900, 0.16); return d; },
     cuchillo: () => { const d = nada(0.5); vibra(d, 0.002, [[2860, 0.2, 0.08], [4730, 0.25, 0.06], [7350, 0.14, 0.04], [1540, 0.1, 0.03]], 0.3, 0.0004); madera(d, 0.004, 0.45, 1.25); return d; },
     carne: () => { const d = nada(0.3); carne(d, 0.002); return d; },
     // agarrar algo: la mano y la ropa

@@ -97,7 +97,7 @@ MUEBLES:
     CONSTRUIR.mueble({ id: 'cartel', nombre: 'Cartel de neón', categoria: 'deco', en: 'w', colores: ['#f472b6'], luz: 0, colorLuz: '#f472b6',
       partes: [[0, 1.6, 0, 1.2, 0.4, 0.05, '#1f2937'], [0, 1.6, 0.03, 1, 0.08, 0.02, 'c', true]] });
   partes: cajas [x, y, z, ancho, alto, fondo, color, brilla], con y = 0 en el piso y el frente hacia +z. brilla: true, o 'pantalla' para una pantalla animada.
-  Para otras formas: modelo: { puntos: [x, y, z, ...] de a triángulos, colores: [uno por triángulo] }.
+  Para otras formas: modelo: { puntos: [x, y, z, ...] de a triángulos, colores: [uno por triángulo] }. Con suelto: true, ya puesto no se dibuja: lo dibuja el mod con MOTOR.cosa.
   en: 'p' en el piso, 'w' colgado de la pared (la espalda en -z, y la altura va en las partes), 't' del cielorraso (que está a 2.8), 's' apoyado sobre otro mueble, 'a' chato, se camina por encima.
   sup: 0.75 deja apoyar cosas encima a esa altura. asiento: 0.45 deja sentarse. luz: altura de la lámpara (se prende sola de noche; colorLuz, fuerza, alcance). pasa: true no choca.
   pantalla: { x, y, z, ancho } (con prende: 'tele') la vuelve una pantalla de verdad: se le puede poner un video de YouTube desde la app Tele. Es el centro del vidrio, 16 a 9, mirando a +z; poné ahí una parte que brilla 'pantalla'.

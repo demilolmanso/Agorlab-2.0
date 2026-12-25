@@ -177,5 +177,8 @@ im=Image.fromarray(np.clip(A,0,255).astype('uint8'));q=io.BytesIO();im.save(q,'W
 def b64(l):
     u=np.array(l,float);u[:,:3]*=10000;u[:,3:]*=30000;return base64.b64encode(np.clip(np.round(u),-32767,32767).astype('<i2').tobytes()).decode()
 AQ=os.path.dirname(os.path.abspath(__file__))
-json.dump({'im':'data:image/webp;base64,'+base64.b64encode(q.getvalue()).decode(),'t':{'cuerpo':b64(cuerpo),'tapa':b64(tapa),'luz':b64(luz),'baul':b64(bc),'baultapa':b64(bt)}},open(AQ+'/contenedor.json','w'))
+# un color por triángulo, para verlo mientras se lo pone desde Construir
+px=np.asarray(im).astype(float)
+def tonos(l): return base64.b64encode(bytes(int(c) for i in range(0,len(l),3) for c in np.mean([px[int(sum(k*l[i+j][4] for j,k in enumerate(w))*L)%L,int(sum(k*l[i+j][3] for j,k in enumerate(w))*L)%L] for w in ((.6,.2,.2),(.2,.6,.2),(.2,.2,.6),(.34,.33,.33))],0))).decode()
+json.dump({'c':{'cuerpo':tonos(cuerpo),'tapa':tonos(tapa)},'im':'data:image/webp;base64,'+base64.b64encode(q.getvalue()).decode(),'t':{'cuerpo':b64(cuerpo),'tapa':b64(tapa),'luz':b64(luz),'baul':b64(bc),'baultapa':b64(bt)}},open(AQ+'/contenedor.json','w'))
 im.save('/tmp/contenedor.png');print({n:len(l)//3 for n,l in (('cuerpo',cuerpo),('tapa',tapa),('luz',luz))},os.path.getsize(AQ+'/contenedor.json')//1024,'KB','bisagra',round(zb,4),round(yb,4),'medidas',round(2*W,2),round(yb+al,2),round(2*B,2))

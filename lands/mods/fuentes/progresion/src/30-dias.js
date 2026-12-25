@@ -1,7 +1,6 @@
 
 // ==================== 3. los días, y dormir ====================
 const DIA = { n: 1, cama: 'm|carpa', gente: 1 };
-const VENDE_H = 4 / 60; // cuatro segundos después de que baja
 // lo que pasó mientras uno dormía se le cuenta a los demás; despierto, cada uno lleva la misma cuenta
 let vive = 0;
 function pasarElTiempo(h) {
@@ -158,11 +157,16 @@ function amanecer() {
   // la camioneta pasa igual mientras uno duerme: se lleva lo que a esa hora siga fresco
   let ya = 0;
   for (const p of PASADAS) {
-    const falta = p + VENDE_H - HOUR;
-    if (HOUR < 6 || falta <= 0) continue;
+    // los que ya cargó mientras uno estaba despierto, no
+    const l = cargas(p).filter(([h]) => h > HOUR);
+    if (HOUR < 6 || !l.length) continue;
+    const falta = Math.max(ya, l[0][0] - HOUR);
     pasarElTiempo(falta - ya);
     ya = falta;
-    vender();
+    vender(
+      l.map(q => q[1]),
+      p,
+    );
   }
   pasarElTiempo(horas - ya);
   // el fuego se consume solo
@@ -230,7 +234,16 @@ function reloj(dt) {
     MOTOR.pintar('partidas');
   }
   // la camioneta ya cargó
-  if (JUGANDO && !paso_) for (const p of PASADAS) if (antesH < p + VENDE_H && HOUR >= p + VENDE_H && HOUR < p + 1) vender();
+  if (JUGANDO && !paso_) 
+    for (const p of PASADAS)
+      if (HOUR >= p && HOUR < p + 6 && HOUR - antesH < 1 && HOUR > antesH) {
+        const l = cargas(p).filter(([h]) => antesH < h && HOUR >= h);
+        if (l.length)
+          vender(
+            l.map(q => q[1]),
+            p,
+          );
+      }
   antesH = HOUR;
   if ((relojT += dt) > 5) {
     relojT = 0;

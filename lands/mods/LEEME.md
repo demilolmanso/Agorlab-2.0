@@ -73,6 +73,7 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Fogón, baúl y leñera de Progresión: Bamboo Survival Base, muestra gratis, de Nusa Forge. Se puede usar en juegos, pero **no repartir sus archivos sueltos**.
 - La camioneta: PSX Style Cars, de GGBot, licencia CC0 (https://ggbot.itch.io/psx-style-cars), con pintura propia. De ahí sale también el ruido del motor.
 - El contenedor y el baúl del comienzo: hechos con `fuentes/progresion/horno/contenedor.py`, que toma las proporciones y la curva de la tapa del contenedor de Retro PSX Street Furniture, de Kkryy, licencia CC0 (https://kkryy.itch.io/streetfurniture). La pintura es propia.
+- La carretilla: **3D Models by PensamientoAzul** (https://pensamientoazul.itch.io), licencia CC BY 4.0: hay que nombrarlo siempre, y no repartir sus archivos sueltos. `fuentes/pesca-herramientas.py` le cambia las medidas, la alivia, la pinta de nuevo y la mete en `pesca.landsmod`, junto con el balde, que es propio. El fbx no está en el repositorio.
 - Los demás peces se hicieron estirando y repintando esos dos.
 
 ### Progresión 5: el celular y el vuelo
@@ -105,6 +106,13 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 - Cuánto falta para la próxima está en `CUENTA.tr`. Lo de adentro, en Pesca, como un baúl más.
 - `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
 - `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.
+
+### Progresión 14, Pesca 19 y Construir 26: la carretilla y los contenedores en fila
+
+- **Carretilla**, 800 créditos: lo mismo que un balde, con 60 kilos (`CUBOS`, en Pesca). Llega en una caja y sale a las manos. Va siempre en el primer lugar de `MANOS` y ocupa las dos manos; lo que se lleve en el otro viaja arriba. Con la caña arriba, tocar el agua la apoya y deja la caña lista. La E la suelta. Un balde lleno se vuelca adentro con la E.
+- **Balde** nuevo: plástico blanco y celeste, con textura.
+- **Contenedores** sin tope. El primero reemplaza al baúl; los demás amanecen en fila al lado (`ponerEnFila`). La camioneta para en cada uno (`filaDe`, `cargas`), unos seis segundos, y vende lo de ese. A los que se llevan a otro lugar desde Construir no llega.
+- Construir: un mueble con `suelto: true` no se dibuja ya puesto, lo dibuja el mod que lo trajo. Hay sonidos nuevos: `plastico` y `rueda`.
 
 ### Progresión 13: el contenedor
 

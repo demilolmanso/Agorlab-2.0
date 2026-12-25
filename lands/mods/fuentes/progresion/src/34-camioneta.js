@@ -1,10 +1,33 @@
 
 // ==================== la camioneta ====================
-// Baja del cielo al mediodía y a las ocho de la noche, junta lo fresco del baúl y se va para arriba. Dónde está sale de la hora, así
+// Baja del cielo al mediodía y a las ocho de la noche, junta lo fresco del baúl y se va para arriba. Si hay más contenedores en la fila, para en cada uno. Dónde está sale de la hora, así
 // todos la ven igual sin contarse nada. Vuela con las ruedas acostadas, tirando para abajo
 /*CAMIONETA*/
 const PASADAS = [12, 20],
-  QUEDA_S = 9; // segundos parada
+  QUEDA_S = 9, // segundos parada, si hay uno solo
+  CARGA_S = 4, // a los cuántos segundos de frenar ya cargó
+  TRAMO_S = 1.4; // lo que tarda en correrse hasta el siguiente
+// cuánto le dedica a cada uno, y cuánto está abajo en total
+const cadaUno = n => Math.min(6, 240 / n),
+  abajoS = n => QUEDA_S + (n - 1) * cadaUno(n);
+// el del campamento y los que siguen en la fila, en orden. Los que se llevaron a otro lado son para guardar: ahí no llega
+function filaDe(l) {
+  const b = elBaul(l);
+  if (!b) return [];
+  return l
+    .filter(esBaul)
+    .map(m => [m, ...aLaFila(b, m)])
+    .filter(([m, x, z]) => m === b || (Math.abs(z) < 2.5 && x < 6 && x > -400 && Math.abs(m.y - b.y) < 2.5))
+    .sort((p, q) => q[1] - p[1])
+    .map(q => q[0]);
+}
+const aLaFila = (b, m) => {
+  const s = Math.sin(b.giro),
+    c = Math.cos(b.giro),
+    x = m.x - b.x,
+    z = m.z - b.z;
+  return [x * c - z * s, x * s + z * c];
+};
 const camionetaDe = (n, id) =>
   malla(id, () => {
     const I = new Int16Array(Uint8Array.from(atob(CAMIONETA[n]), c => c.charCodeAt(0)).buffer),
@@ -44,13 +67,26 @@ const RUEDAS = [
     [1.28, -1.96],
     [-1.28, -1.96],
   ],
-  VAN = { cosas: null, foco: null, motor: null, antes: null, abrio: false };
+  VAN = { cosas: null, foco: null, motor: null, antes: null, abrio: -1 };
 const bez = (P, u) => [0, 1, 2].map(i => P[0][i] * (1 - u) ** 3 + 3 * P[1][i] * (1 - u) ** 2 * u + 3 * P[2][i] * (1 - u) * u * u + P[3][i] * u ** 3);
 // s: segundos desde que llega (negativo: viene). null si no está
-function dondeVa(s, b) {
-  if (s < -15 || s > QUEDA_S + 16) return null;
-  const [x, , z] = alMundo(b, 0, 0, 3.9),
-    y = Math.max(AGUA.piso(x, z), AGUA.nivel) + 0.95,
+function dondeVa(s, fila) {
+  const n = fila.length,
+    queda = abajoS(n);
+  if (s < -15 || s > queda + 16) return null;
+  // en cuál está, y si ya se está corriendo hasta el que sigue
+  const T_ = cadaUno(n),
+    i = clamp(Math.floor(s / T_), 0, n - 1),
+    k = i < n - 1 && s > 0 ? clamp((s - i * T_ - (T_ - TRAMO_S)) / TRAMO_S, 0, 1) : 0,
+    e = k * k * (3 - 2 * k),
+    b = fila[i],
+    lugar = m => {
+      const [x, , z] = alMundo(m, 0, 0, 3.9);
+      return [x, Math.max(AGUA.piso(x, z), AGUA.nivel) + 0.95, z];
+    },
+    p0 = lugar(b),
+    p1 = k ? lugar(fila[i + 1]) : p0,
+    [x, y, z] = p0.map((q, e_) => q + (p1[e_] - q) * e),
     // de costado al baúl, a lo largo de la orilla
     a = b.giro - Math.PI / 2,
     F = [Math.sin(a), Math.cos(a)],
@@ -58,25 +94,27 @@ function dondeVa(s, b) {
     en = (f, l, h) => [x + F[0] * f + A[0] * l, y + h, z + F[1] * f + A[1] * l];
   const viene = [en(-150, 60, 120), en(-80, 16, 46), en(-20, 1, 3), en(0, 0, 0)],
     va = [en(0, 0, 0), en(16, 0, 3), en(80, 18, 46), en(170, 70, 190)],
-    [P, u] = s < 0 ? [viene, 1 - (-s / 15) ** 2.1] : s > QUEDA_S ? [va, ((s - QUEDA_S) / 16) ** 2.1] : [viene, 1],
+    [P, u] = s < 0 ? [viene, 1 - (-s / 15) ** 2.1] : s > queda ? [va, ((s - queda) / 16) ** 2.1] : [viene, 1],
     p = bez(P, u),
     q = bez(P, Math.min(1, u + 0.004)),
     r = bez(P, Math.max(0, u - 0.004)),
     d = [q[0] - r[0], q[1] - r[1], q[2] - r[2]],
     h = Math.hypot(d[0], d[2]) || 1;
-  return { p, giro: s >= 0 && s <= QUEDA_S ? a : Math.atan2(d[0], d[2]), cab: s >= 0 && s <= QUEDA_S ? 0 : -Math.atan2(d[1], h) * 0.45, cerca: Math.max(0, 1 - (p[1] - y) / 7) };
+  const abajo = s >= 0 && s <= queda;
+  return { p, i, b, corre: k > 0 && k < 1, abajo, va: s - i * T_, giro: abajo ? a : Math.atan2(d[0], d[2]), cab: abajo ? Math.sin(k * Math.PI * 2) * 0.05 : -Math.atan2(d[1], h) * 0.45, cerca: Math.max(0, 1 - (p[1] - y) / 7) };
 }
-const segundosDe = h => PASADAS.map(q => (h - q) * 60).find(s => s >= -15 && s <= QUEDA_S + 16);
+const segundosDe = (h, n) => PASADAS.map(q => (h - q) * 60).find(s => s >= -15 && s <= abajoS(n) + 16);
 function moverCamioneta(dt) {
-  const s = progresion() && (JUGANDO || visita()) ? segundosDe(HOUR) : undefined,
-    b = s !== undefined && DE_ACA.find(esBaul),
-    w = b && dondeVa(s, b);
+  const hoy = progresion() && (JUGANDO || visita()) && segundosDe(HOUR, 400) !== undefined,
+    fila = hoy ? filaDe(DE_ACA) : [],
+    s = fila.length ? segundosDe(HOUR, fila.length) : undefined,
+    w = s !== undefined && dondeVa(s, fila);
   if (!w) {
     if (VAN.cosas) {
       for (const c of VAN.cosas) c.quitar();
       VAN.foco.quitar();
       VAN.motor?.parar();
-      Object.assign(VAN, { cosas: null, foco: null, motor: null, abrio: false });
+      Object.assign(VAN, { cosas: null, foco: null, motor: null, abrio: -1 });
     }
     return;
   }
@@ -92,7 +130,7 @@ function moverCamioneta(dt) {
     } catch (_) {}
   }
   const t = performance.now() / 1000,
-    quieta = s > 0 && s < QUEDA_S,
+    quieta = w.abajo && s > 0 && !w.corre,
     y = w.p[1] + Math.sin(t * 1.9) * 0.05,
     ladeo = quieta ? Math.sin(t * 1.3) * 0.012 : 0,
     q = qmul(qmul([0, Math.sin(w.giro / 2), 0, Math.cos(w.giro / 2)], [Math.sin(w.cab / 2), 0, 0, Math.cos(w.cab / 2)]), [0, 0, Math.sin(ladeo / 2), Math.cos(ladeo / 2)]),
@@ -121,13 +159,13 @@ function moverCamioneta(dt) {
     lejos = Math.hypot(w.p[0] - j.x - casa.WR.x, w.p[1] - j.y, w.p[2] - j.z - casa.WR.z);
   if (VAN.motor) {
     VAN.motor.volumen = 0.5 * clamp(1 - lejos / 210, 0, 1) ** 1.7;
-    VAN.motor.velocidad = s > QUEDA_S ? 1.15 : quieta ? 0.8 : 0.95;
+    VAN.motor.velocidad = s > 0 && !w.abajo ? 1.15 : quieta ? 0.8 : 0.95;
   }
   soplar(clamp(1 - lejos / 90, 0, 1) ** 2 * (quieta ? 0.55 : 1));
   // la tapa se levanta sola mientras carga
-  if (quieta && s > 1.2 && !VAN.abrio) {
-    VAN.abrio = true;
-    MOTOR.mensajes['pesca-tapa']?.recibir(['pesca-tapa', b.clave, 4, -1]);
+  if (quieta && w.va > 1.2 && VAN.abrio !== w.i) {
+    VAN.abrio = w.i;
+    MOTOR.mensajes['pesca-tapa']?.recibir(['pesca-tapa', w.b.clave, Math.min(4, cadaUno(fila.length) - 1.6), -1]);
   }
 }
 // el aire de las cuatro ruedas: un soplido parejo, sin nota
@@ -168,22 +206,34 @@ const crudoVende = q => !(q[5] + q[6] > 0.6),
   cocidoVende = q => Math.min(q[5], q[6]) > 0.55 && Math.max(q[5], q[6]) <= 2 && !(q[8] < 1),
   masPorCocido = q => (cocidoVende(q) ? 1 + 0.5 * clamp(1.25 - Math.max(Math.abs(q[5] - 1.05), Math.abs(q[6] - 1.05)), 0, 1) : 1);
 const valeCred = q => Math.max(1, Math.round((T.PEZ.get(q[0]).vale * q[1] * masPorCocido(q)) / 40));
-function vender() {
+// cuando ya cargó de cada uno, en horas del juego: [[a qué hora, el contenedor], ...]
+const cargas = p => {
+  const f = filaDe(C.muebles());
+  return f.map((b, i) => [p + (i * cadaUno(f.length) + Math.min(CARGA_S, cadaUno(f.length) * 0.66)) / 60, b]);
+};
+// p: en qué pasada. Lo de una misma pasada se anota junto
+let anotada = '';
+function vender(lista, p) {
   const P_ = window.PESCA;
   let n = 0,
     c = 0;
-  for (const b of C.muebles().filter(esBaul)) {
-    const queda_ = [];
+  for (const b of lista) {
+    const queda_ = [],
+      n0 = n;
     for (const q of P_.adentro(b.clave)) {
       // fresco, y crudo o bien cocinado: ni quemado, ni a medias, ni mordido. Si apenas tocó el fuego todavía es crudo: la misma cuenta que usa Pesca para el nombre
       if (P_.estado(q) !== 'fresco' || !(crudoVende(q) || cocidoVende(q))) queda_.push(q);
       else ((n += 1), (c += valeCred(q)));
     }
-    if (n) P_.poner(b.clave, queda_);
+    if (n > n0) P_.poner(b.clave, queda_);
   }
   if (!n) return;
   CUENTA.gana += c;
-  CUENTA.ventas.push([n, c]);
+  const esta = DIA.n + '|' + p,
+    v = anotada === esta && CUENTA.ventas.at(-1);
+  if (v) ((v[0] += n), (v[1] += c));
+  else CUENTA.ventas.push([n, c]);
+  anotada = esta;
   contarCuenta();
 }
 // a la mañana se cobra y llegan las cajas

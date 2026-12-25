@@ -44,6 +44,7 @@ const PRECIOS = {
     'cocina:sarten': 140,
     'cocina:plato': 25,
     'pesca:balde': 70,
+    'pesca:carretilla': 800,
     'pesca:cana': 180,
     'pesca:freezer': 1600,
     'pesca:mesa': 420,
@@ -84,6 +85,7 @@ const PRECIOS = {
     'cocina:sarten': 'sarten',
     'cocina:plato': 'plato',
     'pesca:balde': 'balde',
+    'pesca:carretilla': 'carretilla',
     'pesca:cana': 'cana',
   };
 // lo que vale cada pedazo de obra. La diferencia entre lo que había y lo que queda es lo que se paga, o lo que se devuelve
@@ -297,7 +299,8 @@ PARTES['progresion:conservadora'] = m => [[mallaConserv()], [mallaTapaC(), 0, 0.
 // llegan a la mañana, una por cada cosa, al lado del baúl
 function llegaron() {
   mejorarBaul();
-  const b = C.muebles().find(esBaul) || camaDe(DIA.cama);
+  ponerEnFila();
+  const b = elBaul(C.muebles()) || camaDe(DIA.cama);
   if (!b || !CUENTA.pide.length) return;
   const ops = [],
     ocupado = C.muebles().filter(m => m.mueble === 'progresion:caja' && Math.hypot(m.x - b.x, m.z - b.z) < 8);
@@ -320,7 +323,7 @@ function llegaron() {
 const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!conservadora|contenedor|trampa$))/;
 const seVende = f => !!f && !NO_SE_VENDE.test(f.id) && !enElMomento(f);
 const SECCIONES = [
-  ['Para empezar', ['progresion:conservadora', 'progresion:trampa', 'progresion:contenedor', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:cana', 'cama1']],
+  ['Para empezar', ['progresion:conservadora', 'progresion:trampa', 'progresion:contenedor', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
 ];
 let TI = { sec: 0, ver: null };
 function secciones() {
@@ -347,12 +350,21 @@ MOTOR.panel('tienda', {
 // las fotos se sacan de a poco: si falta alguna, se vuelve a pintar
 let fotosFaltan = 0;
 const DIBUJADAS = new Map(),
-  noEntranMas = id => (id === 'progresion:trampa' ? cuantasTrampas() >= TRAMPA.tope && 'Ya tenés ' + TRAMPA.tope : id === 'progresion:contenedor' && hayContenedor() && 'Ya lo tenés'),
+  noEntranMas = id => id === 'progresion:trampa' && cuantasTrampas() >= TRAMPA.tope && 'Ya tenés ' + TRAMPA.tope,
   QUE_HACE = {
+    'pesca:balde': 'Entran 15 kilos de pescado. ',
+    'pesca:carretilla': 'Como un balde, pero entran 60 kilos. Se empuja con las dos manos, y lo que lleves en la otra va arriba. ',
     'progresion:conservadora': 'El pescado crudo dura fresco un día y medio. Se lleva en la mano. ',
     'progresion:trampa':
       'Pesca sola: algo cada tres horas, y queda vivo adentro. Se engancha al borde de un muelle o de cualquier piso que esté arriba del agua. Cuanto más hondo, más grande lo que saca. ',
-    'progresion:contenedor': 'Reemplaza al baúl y entra mucho más: 160 cosas y 160 kilos. Mañana está en su lugar, con todo lo que tenías adentro. ',
+    get 'progresion:contenedor'() {
+      return (
+        'Entran 160 cosas y 160 kilos. ' +
+        (hayBaul() && !CUENTA.pide.includes('progresion:contenedor')
+          ? 'Reemplaza al baúl: mañana está en su lugar, con todo lo que tenías adentro. '
+          : 'Mañana está puesto al lado del otro, en fila. La camioneta para en cada uno. ')
+      );
+    },
   };
 function fotoDe(id) {
   // lo que dibuja este mod se retrata con su malla de verdad

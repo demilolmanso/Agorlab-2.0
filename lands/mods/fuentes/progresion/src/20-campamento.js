@@ -155,7 +155,9 @@ mueble({ id: 'carpa', nombre: 'Carpa', pelado: 2.7, caja: [-1.25, 1.25, 0, 1.6, 
 // ya con casa, se duerme en cualquier cama
 for (const id of ['cama1', 'cama2', 'cucheta']) C.uso(id, { texto: () => (progresion() ? 'Dormir' : ''), hacer: m => acostarse(m) });
 // donde pasa a buscar la camioneta: el baúl, o el contenedor que lo reemplaza
-const esBaul = m => m.mueble === 'progresion:baul' || m.mueble === 'progresion:contenedor';
+const esBaul = m => m.mueble === 'progresion:baul' || m.mueble === 'progresion:contenedor',
+  // el del campamento, aunque haya más contenedores: ahí va la camioneta y al lado quedan las cajas
+  elBaul = l => l.find(m => m.clave === 'm|baul' && esBaul(m)) || l.find(esBaul);
 mueble({ id: 'baul', nombre: 'Baúl', pelado: 1.1, caja: [-0.51, 0.51, 0, 0.66, -0.31, 0.31] });
 window.PESCA.guarda('progresion:baul', {
   nombre: 'Baúl',
