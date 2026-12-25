@@ -44,7 +44,7 @@ function cartel(vi, VP, ox, oy) {
     }
     const B = o.BN,
       x = B[25] * 1.9 + B[27] + dx_(o),
-      y = Math.max(B[29] * 1.9 + B[31], o.P.y + 0.9) + 0.14,
+      y = Math.max(B[29] * 1.9 + B[31], o.P.y + (o.P.g || 0) + 0.9) + 0.14,
       z = B[33] * 1.9 + B[35] + dz_(o),
       q = k => VP[k] * x + VP[4 + k] * y + VP[8 + k] * z + VP[12 + k],
       W = q(3);
