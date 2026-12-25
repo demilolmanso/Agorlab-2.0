@@ -9,6 +9,7 @@ MOTOR.pieza('playa', [
   'cielo',
   'suelo',
   'pasto',
+  'focos',
   'carretera',
   'jugadores',
   'andar',
@@ -556,7 +557,7 @@ vec3 plCielo(vec3 r,float bo){r.y=max(r.y,.001);vec3 h=hz(r),c=mix(h,uTop,clamp(
 `;
   // pil: la misma agua, pero quieta y a la altura que sea, para una pileta
   const MAR_FS = (liv, pil) => `#version 300 es
-precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;in vec2 vI;in float vR;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform sampler2DArray uOl;uniform float uGk,uLl;uniform vec4 uAn[8];uniform vec3 uMv;out vec4 o;${pil ? 'uniform highp vec3 uOf;' : ''}${liv ? '' : 'uniform highp mat4 uVP;uniform sampler2DArray uCo;uniform highp sampler2DArray uCz;uniform highp vec4 uVi;'}
+precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;in vec2 vI;in float vR;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform sampler2DArray uOl;uniform float uGk,uLl;uniform vec4 uAn[8];uniform vec3 uMv;uniform highp vec4 uLz[8];uniform vec3 uLc[8];uniform int uLn;out vec4 o;${pil ? 'uniform highp vec3 uOf;' : ''}${liv ? '' : 'uniform highp mat4 uVP;uniform sampler2DArray uCo;uniform highp sampler2DArray uCz;uniform highp vec4 uVi;'}
 ${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${GLSL.ruido}${FORMA}${OLAS}${HONDO}${REFLEJO(liv)}${ENCAJE}${SIMGL}${SIMFS}
 ${liv ? '' : 'float plLin(highp float z){return z>=1.?1e5:uVi.z*uVi.w/(uVi.w-z*(uVi.w-uVi.z));}\n'}vec4 ol(vec2 p,float b){return texture(uOl,vec3(p,0.),b);}
 void main(){${
@@ -578,9 +579,11 @@ void main(){${
  // espuma: la de la ola que rompió, la de las crestas y la de los chapuzones, siempre como un encaje
  float bo=smoothstep(10.,260.,dist),en=plEnc(w+s*.7),cr=smoothstep(.28,.95,(vW.y-Y0)/max(uMt.y,.3)+(al-.5)*.5)*smoothstep(1.0,1.9,uMt.y)*smoothstep(26.,70.,d)*(1.-smoothstep(200.,600.,dist));
  float n1p=vn(w*.19+7.),cu=clamp(e*mix(.46,.80*(.75+.35*n1p),smoothstep(0.,8.,d))+(1.-exp(-an*1.15))*.86+cr*.50+(1.-smoothstep(.02,.22,co))*.20*(1.-bo)*smoothstep(2.,6.,d),0.,1.),es=plFoam(cu,en);
+ // lo que alumbran las lámparas de cerca: tiñe el agua y la espuma. Lo completa focos.js, y Construir con las de las casas
+ vec3 la=vec3(0.);/*FOCO la;vec3(1.);vW*/la/=1.+max(la.r,max(la.g,la.b))*.9; // con muchas juntas no se quema a blanco
  if(ab){ // desde abajo: por arriba se ve el cielo apretado en un círculo; más al costado, el agua se refleja a sí misma
   vec3 m=-n,r=refract(-v,m,1.333);vec3 c=uMd*1.15;if(dot(r,r)>.01){float F=pow(1.-max(dot(v,m),0.),5.);r.y=abs(r.y);vec3 k=plCielo(r,.6);float so=pow(max(dot(r,uSun),0.),60.)*sol;c=mix(k*vec3(.80,.97,1.)+uSunC*so*1.4,c,clamp(F*8.,0.,1.));}
-  c=mix(c,c*.62+.10*luz,es);o=vec4(c,1.);return;}
+  c=mix(c,c*.62+.10*luz,es)+la*(.10+.30*es);o=vec4(c,1.);return;}
  float nv=max(mix(dot(n,v),v.y,.3),.02),F=.02+.98*pow(1.-nv,5.)*mix(1.,.80,bo);
  vec3 R=reflect(-v,n);R.y=abs(R.y)+.02*bo;R=normalize(R);vec3 re=plCielo(R,bo);
  ${
@@ -598,7 +601,11 @@ void main(){${
  float tr=clamp((vW.y-Y0)*1.5,0.,1.)*pow(max(dot(-v,normalize(uSun+vec3(0.,.2,0.))),0.),3.)*.9+clamp((vW.y-Y0)*.55,0.,.35);
  float A=clamp(F*smoothstep(0.,.10,co),0.,1.);vec3 c=re*A+uSunC*sp*smoothstep(0.,.1,co);float op=A;
  float tu=tr*(1.-A)*.65;c+=(uMd*1.9+vec3(.0,.06,.05))*luz*tu;op+=tu;
- vec3 fc=vec3(.95,.97,.97)*luz*.86*(.80+.20*smoothstep(.3,.8,en));float ea=es*mix(.94,.75,bo)*smoothstep(.0,.07,co);c=c*(1.-ea)+fc*ea;op=op*(1.-ea)+ea;
+ c+=la*vec3(.36,.38,.40)*(1.-A);
+ // y se reflejan, estiradas por las olitas. Donde no llega su luz (del otro lado de una pared) tampoco se ven
+ float lv=smoothstep(.004,.07,max(la.r,max(la.g,la.b)));if(lv>0.)for(int i=0;i<8;i++){if(i>=uLn)break;highp vec3 l=uLz[i].xyz-vW;highp float q=dot(l,l)*uLz[i].w;if(q>=1.)continue;l=normalize(l);vec3 h2=normalize(v+l);
+  float r2=${liv ? '.0016' : '.0009'},k2=max(dot(h2,n),0.),D2=r2/(3.14159*pow(k2*k2*(r2-1.)+1.,2.));c+=uLc[i]*min(D2*.25*(.02+.98*pow(1.-max(dot(v,h2),0.),5.))/max(nv,.10),3.)*(1.-q)*(1.-q)*lv*smoothstep(0.,.1,co);}
+ vec3 fc=vec3(.95,.97,.97)*(luz+la)*.86*(.80+.20*smoothstep(.3,.8,en));float ea=es*mix(.94,.75,bo)*smoothstep(.0,.07,co);c=c*(1.-ea)+fc*ea;op=op*(1.-ea)+ea;
  float f=clamp((dist-24.)/196.,0.,1.),nb=f*.42+.40*smoothstep(260.,1300.*uGk,dist);c=c*(1.-nb)+hz(-v)*mix(1.,.9,f)*nb*op;
  if(uEye.y>8.){float k=smoothstep(480.*uGk,1130.*uGk,length(w-uEye.xz))*smoothstep(8.,60.,uEye.y);c=mix(c,hz(-v),k);op=mix(op,1.,k);}
  ${
@@ -817,7 +824,33 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
     U_AN.fill(0);
     ANILLOS.slice(-8).forEach((a, i) => U_AN.set([a.x - WR.x, a.z - WR.z, a.t, a.f], i * 4));
     if (u.uAn) gl.uniform4fv(u.uAn, U_AN);
+    if (u.uLn) {
+      gl.uniform1i(u.uLn, nLuces);
+      gl.uniform4fv(u.uLz, U_LZ);
+      gl.uniform3fv(u.uLc, U_LC);
+    }
   }
+  // las lámparas que se reflejan en el agua: las 8 más cercanas, de cualquier mod
+  const U_LZ = new Float32Array(32),
+    U_LC = new Float32Array(24);
+  let nLuces = 0;
+  MOTOR.pase('', 239, v => {
+    if (!hayAgua) return;
+    const x = v.eye[0] + WR.x,
+      z = v.eye[2] + WR.z,
+      l = FOCOS.filter(f => f.fuerza > 0).map(f => ({ x: f.x, y: f.y, z: f.z, r: f.alcance, col: f.color, f: f.fuerza }));
+    for (const o of SOBRE) if (o.luces) l.push(...o.luces(v));
+    if (l.length > 8) l.sort((a, b) => Math.hypot(a.x - x, a.z - z) - a.r - Math.hypot(b.x - x, b.z - z) + b.r);
+    nLuces = Math.min(8, l.length);
+    for (let i = 0; i < nLuces; i++) {
+      const q = l[i];
+      U_LZ.set([q.x - WR.x, q.y, q.z - WR.z, 1 / (q.r * q.r)], i * 4);
+      U_LC.set(
+        q.col.map(c => c * q.f),
+        i * 3,
+      );
+    }
+  });
   // ---------- bucear: el agua tiene cuerpo, y el sol entra en rayos ----------
   const P_BUCEO = prog(
     VQ,
@@ -2728,7 +2761,7 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
 
   // para otros mods: a cuánto está la orilla, qué altura tienen el piso y el agua, y si alguien nada
   window.AGUA = {
-    version: 5,
+    version: 6,
     ancho: ANCHO,
     nivel: NIVEL,
     costa,
@@ -2759,6 +2792,7 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
     //   secos(x, z)   los cuartos secos cerca de ahí, los más cercanos primero: [{ x0, z0, x1, z1, y0, y1, vidrio: 0 a 1 }]
     //   manda(j)      true si a ese jugador ya le resuelve el piso el mod (lo deja en j.P.g); caida(j): a cuánto viene cayendo
     //   cerca(x, z)   true si hay alguna pileta cerca; mallas(v): lo que hay que dibujar de ellas, [{ v: vao de triángulos, n, of }]
+    //   luces(v)      las lámparas cerca de quien mira, para que se reflejen: [{ x, y, z, r: alcance, col: [r, g, b], f: fuerza }]
     //   borde(x, z, dx, dz, s, salta)   por dónde se puede salir del agua, o null. Ver trepar
     sumar: o => SOBRE.push(o),
     trepar: (j, b) => {
