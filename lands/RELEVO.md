@@ -45,7 +45,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - **Plata.** Se llama créditos. La camioneta voladora pasa a las 12 y a las 20 y se lleva solo el pescado crudo y fresco del baúl. Se cobra a la mañana. Lo que se compra llega en una caja al otro día. Lo que se construye se paga, y al sacarlo se devuelve todo.
 - **Energía.** Una sola cosa para hambre y cansancio. No va en pantalla.
 - **En progresión no se vuela**, y las apps del celular aparecen cuando hacen falta. Mensajes solo si hay alguien conectado. Skins siempre está.
-- **Pique:** de 15 a 60 segundos en progresión. En libre queda como estaba.
+- **Pique:** de 5 a 30 segundos en progresión, como en Minecraft (antes, 15 a 60). En libre queda como estaba.
 - **En el menú principal el mundo no anda de fondo.**
 - La camioneta que vuela es una pista de lo que viene: el espacio.
 
@@ -90,6 +90,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 Lo más nuevo arriba. Una línea por tanda.
 
+- **25/12/2026** — Progresión 9: el pique tarda de 5 a 30 segundos.
 - **25/12/2026** — Progresión 8: ya no tiembla todo al pararse en los médanos (era del motor, se arregló desde el mod en `46-piso.js`); la carretera ya no se ve desde el aire ni en el fondo del celular.
 - **25/12/2026** — Progresión 7 y Pesca 16: amanece despejado, el mundo no anda detrás del menú, tacho para tirar cosas. Este documento y las pruebas.
 - **25/12/2026** — Progresión 6 y Pesca 15: planetas para pintar; la camioneta ya no deja el pescado que apenas tocó el fuego.

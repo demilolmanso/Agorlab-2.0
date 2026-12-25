@@ -79,7 +79,7 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - En progresión no se vuela. El ajuste de cada uno no se toca: `AJ.vuelo` se lee apagado mientras dura la partida.
 - Las apps aparecen cuando hacen falta (`SE_VE`, en `45-celular.js`): Construir con la primera plata, Cocina con el primer plato, Tele y Electrical con el primer aparato. Clima y Playa no están.
 - Mensajes, en cualquier modo, solo si hay alguien conectado.
-- `PESCA.espera = [15, 60]`: de cuántos a cuántos segundos tarda en picar. Progresión lo pone; en modo libre queda como siempre.
+- `PESCA.espera = [5, 30]`: de cuántos a cuántos segundos tarda en picar. Progresión lo pone; en modo libre queda como siempre.
 
 ### Progresión 6: el planeta pintado
 

@@ -32,7 +32,7 @@ MOTOR.cuando('cuadro', dt => {
   if ((appsT += dt) < 1.2) return;
   appsT = 0;
   verApps();
-  window.PESCA.espera = progresion() ? [15, 60] : null;
+  window.PESCA.espera = progresion() ? [5, 30] : null;
 });
 
 // ---------- en progresión no se vuela ----------
