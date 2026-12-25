@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 24
+// @version 25
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -291,13 +291,23 @@ function finVivo() {
 const HECHO = [],
   DESHECHO = [];
 // lo que hace este jugador: se fija si puede, lo hace, lo recuerda para deshacerlo y se lo cuenta a los demás
-function hacer(ops, { recordar = true, callado = false } = {}) {
+// un mod puede cobrar lo que se construye: CONSTRUIR.caja = { cobrar(cambios) -> true, o por qué no; ... } (está explicado en 90-packs.js)
+const cobrar = ops => {
+  const c = window.CONSTRUIR?.caja;
+  return c ? c.cobrar(ops.map(([k, v]) => [k, DATOS.get(k) ?? null, v])) : true;
+};
+function hacer(ops, { recordar = true, callado = false, gratis = false } = {}) {
   finVivo();
   ops = ops.filter(([k, v]) => JSON.stringify(DATOS.get(k) ?? null) !== JSON.stringify(v));
   if (!ops.length) return false;
   const mal = ops.find(o => !puede(o, YO, admin()));
   if (mal) {
     if (!callado) aviso(porQue(mal));
+    return false;
+  }
+  const pago = gratis || cobrar(ops);
+  if (pago !== true) {
+    if (!callado) aviso(pago);
     return false;
   }
   const antes = aplicar(ops);
@@ -315,6 +325,8 @@ function deshacer(de = HECHO, a = DESHECHO, i = 0) {
   const h = de.pop();
   if (!h) return aviso(i ? 'No hay nada para rehacer' : 'No hay nada para deshacer');
   if (h[i].every(o => puede(o, YO, admin()))) {
+    const pago = cobrar(h[i]);
+    if (pago !== true) return (de.push(h), aviso(pago));
     aplicar(h[i]);
     contar('construir', h[i]);
   }
@@ -1365,7 +1377,7 @@ const sumarMueble = o => {
   const id = conNombre(o.id),
     m = { en: 'p', categoria: 'deco', colores: [], ...o, id };
   if (!m.nombre) m.nombre = o.id;
-  if (!m.escondido && !CATEGORIAS.includes(m.categoria)) CATEGORIAS.push(m.categoria);
+  if (!CATEGORIAS.includes(m.categoria)) CATEGORIAS.push(m.categoria);
   const c = [9, -9, 9, -9, 9, -9],
     ver = (x, y, z) =>
       [x, y, z].forEach((q, i) => ((c[i * 2] = Math.min(c[i * 2], q)), (c[i * 2 + 1] = Math.max(c[i * 2 + 1], q))));
@@ -11819,7 +11831,7 @@ const conFotos = (que, lista, sel) => {
     const c = q === d ? colorDe(sel[1]) || q.colores?.[0] : q.colores?.[0];
     f.append(
       opcion(
-        q.nombre,
+        q.nombre + (window.CONSTRUIR.caja?.rotulo(que, q.id) || ''),
         q === d,
         () => ((sel[0] = q.id), (sel[1] = 0), (SEL.parte = ''), (ED.idM = null), pintarBarra()),
         i => pedirFoto(i, que, q.id, c || '#e8e2d6'),
@@ -11876,6 +11888,22 @@ function alturaDe(def) {
   return [f];
 }
 const metros = v => v.toFixed(2).replace('.', ',') + ' m';
+// con la caja de otro mod, solo lo que uno tiene
+const seMuestra = m => (window.CONSTRUIR.caja ? window.CONSTRUIR.caja.muestra(m.id) : !m.escondido);
+// si lo elegido ya no está (se puso el último, o nunca lo tuvo), pasa a lo primero que haya
+function elegirVisible() {
+  const l = [...MUEBLES.values()].filter(seMuestra),
+    m = MUEBLES.get(SEL.mueble[0]);
+  if (!window.CONSTRUIR.caja || !l.length || (m && seMuestra(m) && m.categoria === SEL.cat)) return;
+  if (m && seMuestra(m) && l.some(q => q.categoria === SEL.cat)) return;
+  // nunca elige sola algo que se paga al ponerlo: que un clic de más no gaste
+  const libre = l.filter(q => q.categoria !== 'luces'),
+    q = libre.find(m => m.categoria === SEL.cat) || (l.some(m => m.categoria === SEL.cat) ? null : libre[0]);
+  if (!q) return void (l.some(m => m.categoria === SEL.cat) || (SEL.cat = l[0].categoria));
+  SEL.cat = q.categoria;
+  SEL.mueble = [q.id, 0];
+  ED.idM = null;
+}
 const OPCIONES = {
   mano: () => (ED.lleva ? alturaDe(ED.lleva.def) : []),
   maza: () => [],
@@ -12007,26 +12035,29 @@ const OPCIONES = {
     g.append(...c.children);
     return [...l, g, f];
   },
-  mueble: () => [
-    ...alturaDe(MUEBLES.get(SEL.mueble[0])),
-    chips(
-      '',
-      CATEGORIAS.map(c => [
-        c[0].toUpperCase() + c.slice(1),
-        c === SEL.cat,
-        () => (
-          (SEL.cat = c),
-          (SEL.mueble = [[...MUEBLES.values()].find(m => m.categoria === c)?.id || 'sofa', 0]),
-          pintarBarra()
-        ),
-      ]),
-    ),
-    ...conFotos(
-      'mueble',
-      [...MUEBLES.values()].filter(m => m.categoria === SEL.cat && !m.escondido),
-      SEL.mueble,
-    ),
-  ],
+  mueble: () => (
+    elegirVisible(),
+    [
+      ...alturaDe(MUEBLES.get(SEL.mueble[0])),
+      chips(
+        '',
+        CATEGORIAS.filter(c => [...MUEBLES.values()].some(m => m.categoria === c && seMuestra(m))).map(c => [
+          c[0].toUpperCase() + c.slice(1),
+          c === SEL.cat,
+          () => (
+            (SEL.cat = c),
+            (SEL.mueble = [[...MUEBLES.values()].find(m => m.categoria === c && seMuestra(m))?.id || 'sofa', 0]),
+            pintarBarra()
+          ),
+        ]),
+      ),
+      ...conFotos(
+        'mueble',
+        [...MUEBLES.values()].filter(m => m.categoria === SEL.cat && seMuestra(m)),
+        SEL.mueble,
+      ),
+    ]
+  ),
   parcela: () => fichaParcela(),
 };
 function fichaParcela() {
@@ -12093,7 +12124,9 @@ let filas = {};
 function pintarBarra() {
   if (!ED.on) return;
   const T = TOOLS[ED.herr];
-  $('obPista').textContent = MOBILE ? pistaDedo() : typeof T.pista === 'function' ? T.pista() : T.pista;
+  $('obPista').textContent =
+    (window.CONSTRUIR.caja?.pista(ED.herr) || '') +
+    (MOBILE ? pistaDedo() : typeof T.pista === 'function' ? T.pista() : T.pista);
   const o = $('obOp');
   // la fila larga queda donde estaba
   for (const f of o.querySelectorAll('[data-fila]'))
@@ -14103,8 +14136,31 @@ window.CONSTRUIR = {
   faltan: () => (sucio ? 1 : 0) + SUCIOS.size,
   exportar: () => JSON.stringify([...DATOS]),
   // para mods que construyen solos: una lista de [clave, valor], como la de exportar(). Respeta las parcelas; devuelve si se pudo
-  cambiar: ops => Array.isArray(ops) && ops.every(vale) && hacer(ops),
+  cambiar: ops =>
+    Array.isArray(ops) && ops.every(vale) && hacer(ops, window.CONSTRUIR.caja ? { gratis: true, recordar: false } : {}),
   carnet: YO,
+  // ---------- para un mod que le ponga precio a construir ----------
+  // caja: null, o { cobrar(cambios) -> true o un texto que dice por qué no; muestra(id) -> si ese mueble está para poner;
+  //   rotulo('mueble' | 'pared' | 'puerta' | 'ventana', id) -> lo que se agrega al nombre; pista(herramienta) -> lo que va adelante de la ayuda }
+  //   cambios: [[clave, lo que había o null, lo que queda o null], ...]. Lo que ponen los mods con cambiar() no se cobra
+  caja: null,
+  ficha(que, id) {
+    const d = { mueble: MUEBLES, pared: PAREDES, abertura: ABERTURAS }[que]?.get(id);
+    return d
+      ? {
+          id,
+          nombre: d.nombre,
+          categoria: d.categoria,
+          luz: d.luz !== undefined,
+          caja: d.caja,
+          ancho: d.ancho,
+          baja: !!d.dibujar,
+          escondido: !!d.escondido,
+          colores: d.colores,
+          asiento: d.asiento,
+        }
+      : null;
+  },
   marco,
 };
 CONSTRUIR.guia = String.raw`GUÍA PARA HACER UN PACK DE CONSTRUCCIÓN (mod de Lands que suma piezas al mod "construir")

@@ -1,6 +1,15 @@
 
 // ==================== 3. los días, y dormir ====================
 const DIA = { n: 1, cama: 'm|carpa', gente: 1 };
+const VENDE_H = 4 / 60; // cuatro segundos después de que baja
+// lo que pasó mientras uno dormía se le cuenta a los demás; despierto, cada uno lleva la misma cuenta
+let vive = 0;
+function pasarElTiempo(h) {
+  if (!(h > 0)) return;
+  window.PESCA.pasarHoras(h);
+  if (NET.host && paso_) enviar(['progresion-horas', num(h)]);
+}
+MOTOR.mensaje('progresion-horas', m => m[1] > 0 && m[1] < 25 && window.PESCA.pasarHoras(m[1]), { permiso: () => false });
 let antesH = 7; // la hora del cuadro anterior, para saber cuándo se hacen las seis
 const camaDe = k => C.muebles().find(m => m.clave === k) || C.muebles().find(m => m.mueble === 'progresion:carpa');
 function pararEn(m) {
@@ -34,15 +43,30 @@ function traerRamas() {
 const DUERMEN = new Map(), // jugador -> { x, z, yaw, k }
   NOCHE = MOTOR.html('<div id="prNoche"></div>');
 MOTOR.estilo('#prNoche{position:fixed;inset:0;z-index:4;background:#05070d;opacity:0;pointer-events:none;transition:opacity 1.1s ease}');
-let paso_ = 0, // 0 nada, 1 pasando la noche
+let saliDe = null, // dónde estaba parado al acostarse
+  paso_ = 0, // 0 nada, 1 pasando la noche
   desde = 0;
+// uno se levanta donde estaba, mirando para el otro lado
+function volverAlPiso() {
+  if (!saliDe) return;
+  casa.P.x = saliDe[0] - casa.WR.x;
+  casa.P.z = saliDe[1] - casa.WR.z;
+  casa.P.yaw = saliDe[2] + Math.PI;
+  casa.P.pitch = -0.1;
+  casa.P.y = casa.P.vx = casa.P.vy = casa.P.vz = 0;
+  casa.AC.fin = true;
+  casa.AC.rd = casa.P.yaw;
+  saliDe = null;
+}
 const oscuro = v => (NOCHE.style.opacity = v);
 function acostarse(m) {
   if (!progresion() || DUERMEN.has(casa) || paso_ || casa.paso) return;
   const lugar = gente() > 1 ? ([...DUERMEN.values()].some(d => d.lado === 1) ? -1 : 1) : 0,
-    [x, , z] = m.mueble === 'progresion:carpa' ? alMundo(m, lugar * 0.46, 0, 0.1) : [m.x, 0, m.z],
-    d = { x: num(x), z: num(z), yaw: num(Math.PI - m.giro), lado: lugar };
+    [x, , z] = m.mueble === 'progresion:carpa' ? alMundo(m, lugar * 0.46, 0, 0.1) : alMundo(m, m.caja[1] - m.caja[0] > 1.3 ? lugar * 0.4 : 0, 0, 0.75),
+    d = { x: num(x), z: num(z), yaw: num(Math.PI - m.giro), lado: lugar, alto: m.mueble === 'progresion:carpa' ? 0 : 0.5 };
   DUERMEN.set(casa, d);
+  saliDe = [casa.P.x + casa.WR.x, casa.P.z + casa.WR.z, casa.P.yaw];
+  if (!visita()) DIA.cama = m.clave;
   desde = performance.now();
   casa.AC.cro = false;
   casa.AC.emo = null;
@@ -58,8 +82,7 @@ function levantarse() {
   if (!DUERMEN.delete(casa)) return;
   if (casa.paso === acostado) casa.paso = undefined;
   C.ocupado = false;
-  const m = C.muebles().filter(m => m.mueble === 'progresion:carpa').sort((a, b) => Math.hypot(a.x - casa.P.x - casa.WR.x, a.z - casa.P.z - casa.WR.z) - Math.hypot(b.x - casa.P.x - casa.WR.x, b.z - casa.P.z - casa.WR.z))[0];
-  if (m) pararEn(m);
+  volverAlPiso();
   enviar(['progresion-duerme', 0]);
   oscuro(0);
 }
@@ -69,7 +92,8 @@ function acostado(j, dt) {
   if (!d) return void (j.paso = undefined);
   P.x = d.x - WR.x;
   P.z = d.z - WR.z;
-  P.y = P.vx = P.vy = P.vz = 0;
+  P.vx = P.vy = P.vz = 0;
+  P.y = d.alto;
   AC.ts = 0;
   AC.by = d.yaw;
   P.yaw = d.yaw;
@@ -111,8 +135,18 @@ function verSiDuermen() {
 }
 function amanecer() {
   DIA.n++;
-  // el fuego se consume solo
   const horas = (((6 - HOUR) % 24) + 24) % 24;
+  // la camioneta pasa igual mientras uno duerme: se lleva lo que a esa hora siga fresco
+  let ya = 0;
+  for (const p of PASADAS) {
+    const falta = p + VENDE_H - HOUR;
+    if (HOUR < 6 || falta <= 0) continue;
+    pasarElTiempo(falta - ya);
+    ya = falta;
+    vender();
+  }
+  pasarElTiempo(horas - ya);
+  // el fuego se consume solo
   for (const m of C.muebles())
     if (m.mueble === 'progresion:fogon' && prendido(m)) {
       const n = queda(m) - Math.ceil(horas * 4);
@@ -120,6 +154,7 @@ function amanecer() {
     }
   setHour(6);
   antesH = 6;
+  cobrarElDia();
   traerRamas();
   guardarDia();
 }
@@ -128,8 +163,11 @@ function despertar() {
   DUERMEN.clear();
   if (casa.paso === acostado) casa.paso = undefined;
   C.ocupado = false;
-  const m = camaDe(DIA.cama);
-  if (m) pararEn(m);
+  if (saliDe) volverAlPiso();
+  else {
+    const m = camaDe(DIA.cama);
+    if (m) pararEn(m);
+  }
   setTimeout(() => oscuro(0), 350);
   MOTOR.pintar('partidas');
 }
@@ -137,7 +175,7 @@ function despertar() {
 function guardarDia() {
   if (visita() || PRESTADO || ACTUAL?.modo !== 'progresion') return;
   DEL_DIA.set('construir-mundo', C.exportar());
-  DEL_DIA.set('progresion-mundo', JSON.stringify({ dia: DIA.n, hora: num(HOUR), cama: DIA.cama, gente: DIA.gente }));
+  DEL_DIA.set('progresion-mundo', JSON.stringify({ dia: DIA.n, hora: num(HOUR), cama: DIA.cama, gente: DIA.gente, cuenta: CUENTA }));
   try {
     for (const [k, v] of DEL_DIA) v === null ? sacarDeVerdad.call(localStorage, PRE + k) : ponerDeVerdad.call(localStorage, PRE + k, v);
   } catch (_) {
@@ -167,9 +205,12 @@ function reloj(dt) {
   if (JUGANDO && antesH < 6 && HOUR >= 6 && HOUR < 12) {
     DIA.n++;
     traerRamas();
+    cobrarElDia();
     enviar(['progresion-dia', DIA.n, 0]);
     MOTOR.pintar('partidas');
   }
+  // la camioneta ya cargó
+  if (JUGANDO && !paso_) for (const p of PASADAS) if (antesH < p + VENDE_H && HOUR >= p + VENDE_H && HOUR < p + 1) vender();
   antesH = HOUR;
   if ((relojT += dt) > 5) {
     relojT = 0;
@@ -188,6 +229,12 @@ MOTOR.tecla('KeyT', () => (progresion() ? 'alto' : undefined), 5);
 
 MOTOR.cuando('cuadro', dt => {
   verRuta();
+  window.PESCA.frescura = progresion();
+  // el pescado se va pasando: se anota cada media hora del juego
+  if (progresion() && (JUGANDO || visita()) && !paso_ && (vive += dt) > 30) {
+    vive -= 30;
+    window.PESCA.pasarHoras(0.5);
+  }
   dibujar(dt);
   reloj(dt);
   if (progresion()) {
@@ -198,6 +245,7 @@ MOTOR.cuando('cuadro', dt => {
 
 // ---------- en línea ----------
 MOTOR.cuando('bienvenida', mandarle => {
+  if (progresion()) mandarle(['progresion-cuenta', CUENTA]);
   mandarle(['progresion', progresion() ? 1 : 0, DIA.n, sinRuta() ? 1 : 0]);
   for (const [j, d] of DUERMEN) {
     const m = ['progresion-duerme', 1, d.x, d.z, d.yaw, d.lado];

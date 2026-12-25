@@ -729,7 +729,7 @@ const sumarMueble = o => {
   const id = conNombre(o.id),
     m = { en: 'p', categoria: 'deco', colores: [], ...o, id };
   if (!m.nombre) m.nombre = o.id;
-  if (!m.escondido && !CATEGORIAS.includes(m.categoria)) CATEGORIAS.push(m.categoria);
+  if (!CATEGORIAS.includes(m.categoria)) CATEGORIAS.push(m.categoria);
   const c = [9, -9, 9, -9, 9, -9],
     ver = (x, y, z) => [x, y, z].forEach((q, i) => ((c[i * 2] = Math.min(c[i * 2], q)), (c[i * 2 + 1] = Math.max(c[i * 2 + 1], q))));
   for (const [x, y, z, w, h, d] of m.partes || []) {

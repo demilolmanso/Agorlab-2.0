@@ -32,7 +32,7 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 | Construir | nada | Casas, muebles, piletas, muelles y sótanos (tecla B). El puntito del centro para apuntar, sentarse, muebles que se abren, teles con YouTube, y los sonidos por material |
 | Pesca | Construir | Caña, balde, pescar, cortar, llevar cosas en las manos, y guardar en muebles, heladeras y freezer |
 | Cocina | Construir y Pesca | Hornallas, parrilla, sartén, platos, comer y recetas |
-| Progresión | Construir, Pesca y Cocina | Varias partidas (libres o de progresión) con pantalla de inicio. El campamento en la playa, la leña, el fogón, los días de 24 minutos y dormir para guardar |
+| Progresión | Construir, Pesca y Cocina | Varias partidas (libres o de progresión) con pantalla de inicio. El campamento en la playa, la leña, el fogón, los días de 24 minutos, dormir para guardar, la camioneta voladora, los créditos, la Tienda y las cajas |
 | Electrical | Construir | Interruptores, sensores, cables, paneles, molinos, generador, baterías y tendido |
 | Chat | nada | Mensajes en la partida, con globitos (tecla I) |
 | Waypoints | nada | Marcar lugares (P) y verlos u ocultarlos (L) |
@@ -43,6 +43,8 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - `window.PESCA`: comentado adentro del mod. `llevar()` suma cosas que se agarran, y `taller()` les presta a otros lo de adentro.
 - `PESCA.guarda(mueble, {...})` suma un mueble donde se guardan pescados, y `COCINA.fogon(mueble, {...})` un fuego donde se cocina. Están comentados adentro de cada mod.
 - **Las partidas.** Progresión cambia de partida cambiando lo que está guardado en el navegador y recargando. Si un mod nuevo guarda algo que es del mundo, su nombre tiene que entrar en `ES_MUNDO` (`fuentes/progresion/src/10-partidas.js`), o se mezclaría entre partidas. En progresión, lo que se escribe con `poner` queda en memoria hasta que el jugador duerme.
+- **La frescura** está en Pesca (`PESCA.frescura`, `pasarHoras`, `estado`): cuánto vivió cada pescado va escondido en los decimales de sus kilos. No redondear los kilos al copiarlo.
+- **Los precios.** `CONSTRUIR.caja` deja que un mod cobre lo que se construye. Los de la Tienda y la obra están en `src/32-creditos.js` de Progresión. Lo que un mod pone con `cambiar()` no se cobra.
 - **La ruta.** Las partidas nuevas no la tienen (`src/25-planeta.js` de Progresión); la que cada uno ya tenía la conserva. No dar por hecho que está en x = 0.
 - **No ponerle a una función nueva un nombre que ya exista en `CONSTRUIR`.** Ya pasó con `pared`: pisó la que suma paredes y dejó congelado el juego.
 - Las claves de los muebles son `m|` y de 4 a 24 letras minúsculas o números. Si una está mal, `cambiar()` devuelve `false` y no pone nada.
@@ -66,4 +68,5 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - El salmón de Pesca: no dice qué licencia tiene. Hay que averiguarlo antes de usarlo en otro lado o vender algo.
 - Carpa y bolsa de dormir de Progresión: Campsite Environment, de 3Dexter. Su Readme dice que la licencia CC0 está en la página de descarga.
 - Fogón, baúl y leñera de Progresión: Bamboo Survival Base, muestra gratis, de Nusa Forge. Se puede usar en juegos, pero **no repartir sus archivos sueltos**.
+- La camioneta: PSX Style Cars, de GGBot, licencia CC0 (https://ggbot.itch.io/psx-style-cars), con pintura propia. De ahí sale también el ruido del motor.
 - Los demás peces se hicieron estirando y repintando esos dos.

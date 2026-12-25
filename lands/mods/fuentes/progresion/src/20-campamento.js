@@ -152,12 +152,15 @@ mueble({
   ],
 });
 mueble({ id: 'carpa', nombre: 'Carpa', pelado: 2.7, caja: [-1.25, 1.25, 0, 1.6, -1.4, 1.5], usos: [{ texto: () => (progresion() ? 'Dormir' : ''), hacer: m => acostarse(m) }] });
+// ya con casa, se duerme en cualquier cama
+for (const id of ['cama1', 'cama2', 'cucheta']) C.uso(id, { texto: () => (progresion() ? 'Dormir' : ''), hacer: m => acostarse(m) });
 mueble({ id: 'baul', nombre: 'Baúl', pelado: 1.1, caja: [-0.51, 0.51, 0, 0.66, -0.31, 0.31] });
 window.PESCA.guarda('progresion:baul', {
   nombre: 'Baúl',
   kg: 120,
   n: 40,
   suena: 'puerta',
+  dura: [12, 12, 24, 12],
   hueco: { l: [0.05, 0.15, 0.25].map(y => [-0.44, 0.44, y, 0.16, -0.25, 0.25, 3]), sale: 0 },
 });
 

@@ -193,13 +193,23 @@ function finVivo() {
 const HECHO = [],
   DESHECHO = [];
 // lo que hace este jugador: se fija si puede, lo hace, lo recuerda para deshacerlo y se lo cuenta a los demás
-function hacer(ops, { recordar = true, callado = false } = {}) {
+// un mod puede cobrar lo que se construye: CONSTRUIR.caja = { cobrar(cambios) -> true, o por qué no; ... } (está explicado en 90-packs.js)
+const cobrar = ops => {
+  const c = window.CONSTRUIR?.caja;
+  return c ? c.cobrar(ops.map(([k, v]) => [k, DATOS.get(k) ?? null, v])) : true;
+};
+function hacer(ops, { recordar = true, callado = false, gratis = false } = {}) {
   finVivo();
   ops = ops.filter(([k, v]) => JSON.stringify(DATOS.get(k) ?? null) !== JSON.stringify(v));
   if (!ops.length) return false;
   const mal = ops.find(o => !puede(o, YO, admin()));
   if (mal) {
     if (!callado) aviso(porQue(mal));
+    return false;
+  }
+  const pago = gratis || cobrar(ops);
+  if (pago !== true) {
+    if (!callado) aviso(pago);
     return false;
   }
   const antes = aplicar(ops);
@@ -217,6 +227,8 @@ function deshacer(de = HECHO, a = DESHECHO, i = 0) {
   const h = de.pop();
   if (!h) return aviso(i ? 'No hay nada para rehacer' : 'No hay nada para deshacer');
   if (h[i].every(o => puede(o, YO, admin()))) {
+    const pago = cobrar(h[i]);
+    if (pago !== true) return de.push(h), aviso(pago);
     aplicar(h[i]);
     contar('construir', h[i]);
   }

@@ -26,7 +26,7 @@ MOTOR.estilo(`#prIni{position:fixed;inset:0;z-index:40;display:flex;overflow:aut
 #prIni input{box-sizing:border-box;width:100%;font:600 18px system-ui,sans-serif;color:#fff;background:#ffffff1c;border:1px solid #ffffff40;border-radius:8px;padding:12px 14px;user-select:text;-webkit-user-select:text}
 #prIni .prO{display:block;width:100%;border:2px solid transparent}#prIni .prO[aria-pressed=true]{border-color:#ffc56b;background:#ffffff26}#prIni .prO b{display:block;font-size:18px}#prIni .prO span{font:500 14px/1.4 system-ui,sans-serif;color:#c8d0d6}
 @media (max-height:460px){#prIni h1{font-size:38px;margin-bottom:4px}#prIni .prC{padding-top:18px;padding-bottom:18px;gap:8px}}
-body.progre #coEntra,body.progre #coCasa,body.progre #coLibre,body.progre #coParc,body.progre #coModo,body.progre #coTodo{display:none}`);
+body.progre #coCasa,body.progre #coLibre,body.progre #coParc,body.progre #coModo,body.progre #coTodo{display:none}`);
 const INI = document.createElement('main');
 INI.id = 'prIni';
 INI.hidden = true;
@@ -256,8 +256,7 @@ $('prVolver').addEventListener('click', () => {
     location.reload();
   } else INICIO.abrir();
 });
-MOTOR.seccion('construir', 5, '<p id="prCons" hidden>En progresión todavía no se construye: eso llega con la plata.</p>', () => ($('prCons').hidden = !progresion()));
-MOTOR.tecla('KeyB', () => (progresion() ? 'alto' : undefined), 5);
+MOTOR.seccion('construir', 5, '<p id="prCons" hidden>En progresión, las paredes, los pisos, las puertas y las luces se pagan al ponerlas, y si las sacás te devuelve todo. Los muebles se compran en la Tienda.</p>', () => ($('prCons').hidden = !progresion()));
 
 // ==================== 5. al abrir ====================
 MOTOR.cuando(
@@ -276,6 +275,7 @@ MOTOR.cuando(
       DIA.n = Math.max(1, d.dia | 0);
       DIA.gente = Math.max(1, d.gente | 0);
       if (typeof d.cama === 'string') DIA.cama = d.cama;
+      leerCuenta(d.cuenta);
       setHour(Number.isFinite(d.hora) ? d.hora : 7);
       antesH = HOUR;
       document.body.classList.add('progre');

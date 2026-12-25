@@ -1,0 +1,193 @@
+
+// ==================== la camioneta ====================
+// Baja del cielo al mediodía y a las ocho de la noche, junta lo fresco del baúl y se va para arriba. Dónde está sale de la hora, así
+// todos la ven igual sin contarse nada. Vuela con las ruedas acostadas, tirando para abajo
+/*CAMIONETA*/
+const PASADAS = [12, 20],
+  QUEDA_S = 9; // segundos parada
+const camionetaDe = (n, id) =>
+  malla(id, () => {
+    const I = new Int16Array(Uint8Array.from(atob(CAMIONETA[n]), c => c.charCodeAt(0)).buffer),
+      puntos = [],
+      uv = [];
+    for (let i = 0; i < I.length; i += 5) {
+      puntos.push(I[i] / 8000, I[i + 1] / 8000, I[i + 2] / 8000);
+      uv.push(I[i + 3] / 30000, I[i + 4] / 30000);
+    }
+    return MOTOR.modelo({ puntos, uv, imagen: CAMIONETA.im });
+  });
+// el resplandor de abajo de cada rueda: un disco que brilla solo, más fuerte en el medio
+const mallaChorro = () =>
+  malla('chorro', () => {
+    const puntos = [],
+      uv = [],
+      k = document.createElement('canvas'),
+      g = k.getContext('2d');
+    k.width = 4;
+    k.height = 1;
+    ['rgba(225,250,255,.5)', 'rgba(120,214,255,.5)', 'rgba(52,140,230,.5)', 'rgba(30,84,170,.5)'].forEach((c, i) => ((g.fillStyle = c), g.fillRect(i, 0, 1, 1)));
+    const R = [0, 0.16, 0.28, 0.38, 0.43];
+    for (let i = 0; i < 18; i++)
+      for (let r = 0; r < 4; r++) {
+        const p = (a, d) => [Math.cos((a / 18) * Math.PI * 2) * d, 0, Math.sin((a / 18) * Math.PI * 2) * d],
+          Q = [p(i, R[r]), p(i + 1, R[r]), p(i + 1, R[r + 1]), p(i, R[r + 1])];
+        for (const e of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) {
+          puntos.push(...Q[e]);
+          uv.push((r + 0.5) / 4, 0.5);
+        }
+      }
+    return MOTOR.modelo({ puntos, uv, imagen: k });
+  });
+const RUEDAS = [
+    [1.28, 1.96],
+    [-1.28, 1.96],
+    [1.28, -1.96],
+    [-1.28, -1.96],
+  ],
+  VAN = { cosas: null, foco: null, motor: null, antes: null, abrio: false };
+const bez = (P, u) => [0, 1, 2].map(i => P[0][i] * (1 - u) ** 3 + 3 * P[1][i] * (1 - u) ** 2 * u + 3 * P[2][i] * (1 - u) * u * u + P[3][i] * u ** 3);
+// s: segundos desde que llega (negativo: viene). null si no está
+function dondeVa(s, b) {
+  if (s < -15 || s > QUEDA_S + 16) return null;
+  const [x, , z] = alMundo(b, 0, 0, 3.9),
+    y = Math.max(AGUA.piso(x, z), AGUA.nivel) + 0.95,
+    // de costado al baúl, a lo largo de la orilla
+    a = b.giro - Math.PI / 2,
+    F = [Math.sin(a), Math.cos(a)],
+    A = [Math.sin(b.giro), Math.cos(b.giro)],
+    en = (f, l, h) => [x + F[0] * f + A[0] * l, y + h, z + F[1] * f + A[1] * l];
+  const viene = [en(-150, 60, 120), en(-80, 16, 46), en(-20, 1, 3), en(0, 0, 0)],
+    va = [en(0, 0, 0), en(16, 0, 3), en(80, 18, 46), en(170, 70, 190)],
+    [P, u] = s < 0 ? [viene, 1 - (-s / 15) ** 2.1] : s > QUEDA_S ? [va, ((s - QUEDA_S) / 16) ** 2.1] : [viene, 1],
+    p = bez(P, u),
+    q = bez(P, Math.min(1, u + 0.004)),
+    r = bez(P, Math.max(0, u - 0.004)),
+    d = [q[0] - r[0], q[1] - r[1], q[2] - r[2]],
+    h = Math.hypot(d[0], d[2]) || 1;
+  return { p, giro: s >= 0 && s <= QUEDA_S ? a : Math.atan2(d[0], d[2]), cab: s >= 0 && s <= QUEDA_S ? 0 : -Math.atan2(d[1], h) * 0.45, cerca: Math.max(0, 1 - (p[1] - y) / 7) };
+}
+const segundosDe = h => PASADAS.map(q => (h - q) * 60).find(s => s >= -15 && s <= QUEDA_S + 16);
+function moverCamioneta(dt) {
+  const s = progresion() && (JUGANDO || visita()) ? segundosDe(HOUR) : undefined,
+    b = s !== undefined && DE_ACA.find(m => m.mueble === 'progresion:baul'),
+    w = b && dondeVa(s, b);
+  if (!w) {
+    if (VAN.cosas) {
+      for (const c of VAN.cosas) c.quitar();
+      VAN.foco.quitar();
+      VAN.motor?.parar();
+      Object.assign(VAN, { cosas: null, foco: null, motor: null, abrio: false });
+    }
+    return;
+  }
+  if (!VAN.cosas) {
+    VAN.cosas = [
+      MOTOR.cosa({ malla: camionetaDe('caja', 'van'), sombra: true }),
+      ...RUEDAS.map(() => MOTOR.cosa({ malla: camionetaDe('rueda', 'vanR'), sombra: false })),
+      ...RUEDAS.map(() => MOTOR.cosa({ malla: mallaChorro(), sombra: false })),
+    ];
+    VAN.foco = MOTOR.foco({ color: [0.45, 0.8, 1], alcance: 13, fuerza: 0 });
+    try {
+      VAN.motor = MOTOR.sonido(CAMIONETA.motor, { volumen: 0, repetir: true, velocidad: 0.85 });
+    } catch (_) {}
+  }
+  const t = performance.now() / 1000,
+    quieta = s > 0 && s < QUEDA_S,
+    y = w.p[1] + Math.sin(t * 1.9) * 0.05,
+    ladeo = quieta ? Math.sin(t * 1.3) * 0.012 : 0,
+    q = qmul(qmul([0, Math.sin(w.giro / 2), 0, Math.cos(w.giro / 2)], [Math.sin(w.cab / 2), 0, 0, Math.cos(w.cab / 2)]), [0, 0, Math.sin(ladeo / 2), Math.cos(ladeo / 2)]),
+    [caja, ...R] = VAN.cosas;
+  Object.assign(caja, { x: w.p[0], y, z: w.p[2], giro: w.giro, cabeceo: w.cab, vuelco: ladeo });
+  RUEDAS.forEach(([rx, rz], i) => {
+    const l = Math.sign(rx),
+      o = qrot(q, rx, 0.42, rz),
+      c = qrot(q, rx, 0.2, rz);
+    Object.assign(R[i], { x: w.p[0] + o[0], y: y + o[1], z: w.p[2] + o[2], giro: w.giro, cabeceo: w.cab, vuelco: ladeo + (l * Math.PI) / 2 });
+    Object.assign(R[i + 4], { x: w.p[0] + c[0], y: y + c[1], z: w.p[2] + c[2], giro: w.giro + t * 3, cabeceo: w.cab, vuelco: ladeo, escala: 1 + Math.sin(t * 23 + i * 2) * 0.05 });
+  });
+  [VAN.foco.x, VAN.foco.y, VAN.foco.z] = [w.p[0], y - 0.3, w.p[2]];
+  VAN.foco.fuerza = (0.25 + 1.5 * NIGHT) * w.cerca;
+  // la arena que levanta
+  if (w.cerca > 0.25 && Math.random() < dt * 34 * w.cerca) {
+    const a = Math.random() * 6.28,
+      r = 1 + Math.random() * 1.4,
+      X = w.p[0] + Math.sin(a) * r,
+      Z = w.p[2] + Math.cos(a) * r * 1.5;
+    MOTOR.chispas({ x: X, y: AGUA.piso(X, Z) + 0.05, z: Z, cuantas: 3, color: [206, 184, 142], color2: [170, 148, 108], vel: 2.4, dir: [Math.sin(a), 0.35, Math.cos(a)], abre: 0.35, vida: 0.8, tam: 0.05, peso: 3, brilla: false });
+    MOTOR.aplastar(X - casa.WR.x, Z - casa.WR.z, 1.2, 0.7);
+  }
+  // se la oye desde lejos, y con más vueltas cuando sube
+  const j = casa.P,
+    lejos = Math.hypot(w.p[0] - j.x - casa.WR.x, w.p[1] - j.y, w.p[2] - j.z - casa.WR.z);
+  if (VAN.motor) {
+    VAN.motor.volumen = 0.5 * clamp(1 - lejos / 210, 0, 1) ** 1.7;
+    VAN.motor.velocidad = s > QUEDA_S ? 1.15 : quieta ? 0.8 : 0.95;
+  }
+  soplar(clamp(1 - lejos / 90, 0, 1) ** 2 * (quieta ? 0.55 : 1));
+  // la tapa se levanta sola mientras carga
+  if (quieta && s > 1.2 && !VAN.abrio) {
+    VAN.abrio = true;
+    MOTOR.mensajes['pesca-tapa']?.recibir(['pesca-tapa', b.clave, 4, -1]);
+  }
+}
+// el aire de las cuatro ruedas: un soplido parejo, sin nota
+let AIRE = null;
+function soplar(v) {
+  try {
+    if (!AIRE) {
+      const a = MOTOR.audio(),
+        n = a.sampleRate * 3,
+        bu = a.createBuffer(1, n, a.sampleRate),
+        d = bu.getChannelData(0),
+        f = a.createBiquadFilter(),
+        g = a.createGain(),
+        s = a.createBufferSource();
+      let k = 0;
+      for (let i = 0; i < n; i++) d[i] = k = k * 0.93 + (Math.random() * 2 - 1) * 0.25;
+      s.buffer = bu;
+      s.loop = true;
+      f.type = 'lowpass';
+      f.frequency.value = 900;
+      g.gain.value = 0;
+      s.connect(f).connect(g).connect(a.destination);
+      s.start();
+      AIRE = { a, g };
+    }
+    AIRE.v = v;
+    AIRE.g.gain.setTargetAtTime(v * 0.16, AIRE.a.currentTime, 0.12);
+  } catch (_) {}
+}
+MOTOR.cuando('cuadro', dt => {
+  moverCamioneta(dt);
+  if (!VAN.cosas && AIRE && AIRE.v) soplar(0);
+});
+// ---------- lo que se lleva ----------
+// los créditos de un pescado: su precio por kilo, a escala de lo que cuestan las cosas
+const valeCred = q => Math.max(1, Math.round((T.PEZ.get(q[0]).vale * q[1]) / 40));
+function vender() {
+  const P_ = window.PESCA;
+  let n = 0,
+    c = 0;
+  for (const b of C.muebles().filter(m => m.mueble === 'progresion:baul')) {
+    const queda_ = [];
+    for (const q of P_.adentro(b.clave)) {
+      // solo crudo y fresco
+      if (P_.estado(q) !== 'fresco' || q[5] + q[6] > 0.1) queda_.push(q);
+      else ((n += 1), (c += valeCred(q)));
+    }
+    if (n) P_.poner(b.clave, queda_);
+  }
+  if (!n) return;
+  CUENTA.gana += c;
+  CUENTA.ventas.push([n, c]);
+  contarCuenta();
+}
+// a la mañana se cobra y llegan las cajas
+function cobrarElDia() {
+  CUENTA.cred += CUENTA.gana;
+  CUENTA.ayer = CUENTA.ventas.reduce((s, q) => [s[0] + q[0], s[1] + q[1]], [0, 0]);
+  CUENTA.gana = 0;
+  CUENTA.ventas = [];
+  llegaron();
+  contarCuenta();
+}

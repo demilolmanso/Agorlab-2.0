@@ -406,7 +406,7 @@ const conFotos = (que, lista, sel) => {
   f.dataset.fila = que;
   for (const q of lista) {
     const c = q === d ? colorDe(sel[1]) || q.colores?.[0] : q.colores?.[0];
-    f.append(opcion(q.nombre, q === d, () => ((sel[0] = q.id), (sel[1] = 0), (SEL.parte = ''), (ED.idM = null), pintarBarra()), i => pedirFoto(i, que, q.id, c || '#e8e2d6')));
+    f.append(opcion(q.nombre + (window.CONSTRUIR.caja?.rotulo(que, q.id) || ''), q === d, () => ((sel[0] = q.id), (sel[1] = 0), (SEL.parte = ''), (ED.idM = null), pintarBarra()), i => pedirFoto(i, que, q.id, c || '#e8e2d6')));
   }
   // la pared común se pinta con Pintar
   if (!d || (que === 'pared' && !d.dibujar)) return [f];
@@ -451,6 +451,22 @@ function alturaDe(def) {
   return [f];
 }
 const metros = v => v.toFixed(2).replace('.', ',') + ' m';
+// con la caja de otro mod, solo lo que uno tiene
+const seMuestra = m => (window.CONSTRUIR.caja ? window.CONSTRUIR.caja.muestra(m.id) : !m.escondido);
+// si lo elegido ya no está (se puso el último, o nunca lo tuvo), pasa a lo primero que haya
+function elegirVisible() {
+  const l = [...MUEBLES.values()].filter(seMuestra),
+    m = MUEBLES.get(SEL.mueble[0]);
+  if (!window.CONSTRUIR.caja || !l.length || (m && seMuestra(m) && m.categoria === SEL.cat)) return;
+  if (m && seMuestra(m) && l.some(q => q.categoria === SEL.cat)) return;
+  // nunca elige sola algo que se paga al ponerlo: que un clic de más no gaste
+  const libre = l.filter(q => q.categoria !== 'luces'),
+    q = libre.find(m => m.categoria === SEL.cat) || (l.some(m => m.categoria === SEL.cat) ? null : libre[0]);
+  if (!q) return void (l.some(m => m.categoria === SEL.cat) || (SEL.cat = l[0].categoria));
+  SEL.cat = q.categoria;
+  SEL.mueble = [q.id, 0];
+  ED.idM = null;
+}
 const OPCIONES = {
   mano: () => (ED.lleva ? alturaDe(ED.lleva.def) : []),
   maza: () => [],
@@ -554,14 +570,14 @@ const OPCIONES = {
     g.append(...c.children);
     return [...l, g, f];
   },
-  mueble: () => [
+  mueble: () => (elegirVisible(), [
     ...alturaDe(MUEBLES.get(SEL.mueble[0])),
     chips(
       '',
-      CATEGORIAS.map(c => [c[0].toUpperCase() + c.slice(1), c === SEL.cat, () => ((SEL.cat = c), (SEL.mueble = [[...MUEBLES.values()].find(m => m.categoria === c)?.id || 'sofa', 0]), pintarBarra())]),
+      CATEGORIAS.filter(c => [...MUEBLES.values()].some(m => m.categoria === c && seMuestra(m))).map(c => [c[0].toUpperCase() + c.slice(1), c === SEL.cat, () => ((SEL.cat = c), (SEL.mueble = [[...MUEBLES.values()].find(m => m.categoria === c && seMuestra(m))?.id || 'sofa', 0]), pintarBarra())]),
     ),
-    ...conFotos('mueble', [...MUEBLES.values()].filter(m => m.categoria === SEL.cat && !m.escondido), SEL.mueble),
-  ],
+    ...conFotos('mueble', [...MUEBLES.values()].filter(m => m.categoria === SEL.cat && seMuestra(m)), SEL.mueble),
+  ]),
   parcela: () => fichaParcela(),
 };
 function fichaParcela() {
@@ -622,7 +638,7 @@ let filas = {};
 function pintarBarra() {
   if (!ED.on) return;
   const T = TOOLS[ED.herr];
-  $('obPista').textContent = MOBILE ? pistaDedo() : typeof T.pista === 'function' ? T.pista() : T.pista;
+  $('obPista').textContent = (window.CONSTRUIR.caja?.pista(ED.herr) || '') + (MOBILE ? pistaDedo() : typeof T.pista === 'function' ? T.pista() : T.pista);
   const o = $('obOp');
   // la fila larga queda donde estaba
   for (const f of o.querySelectorAll('[data-fila]')) filas[f.dataset.fila + (f.dataset.fila === 'mueble' ? o.dataset.cat : '')] = f.scrollLeft;

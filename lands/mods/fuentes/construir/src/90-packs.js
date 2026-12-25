@@ -46,8 +46,17 @@ window.CONSTRUIR = {
   faltan: () => (sucio ? 1 : 0) + SUCIOS.size,
   exportar: () => JSON.stringify([...DATOS]),
   // para mods que construyen solos: una lista de [clave, valor], como la de exportar(). Respeta las parcelas; devuelve si se pudo
-  cambiar: ops => Array.isArray(ops) && ops.every(vale) && hacer(ops),
+  cambiar: ops => Array.isArray(ops) && ops.every(vale) && hacer(ops, window.CONSTRUIR.caja ? { gratis: true, recordar: false } : {}),
   carnet: YO,
+  // ---------- para un mod que le ponga precio a construir ----------
+  // caja: null, o { cobrar(cambios) -> true o un texto que dice por qué no; muestra(id) -> si ese mueble está para poner;
+  //   rotulo('mueble' | 'pared' | 'puerta' | 'ventana', id) -> lo que se agrega al nombre; pista(herramienta) -> lo que va adelante de la ayuda }
+  //   cambios: [[clave, lo que había o null, lo que queda o null], ...]. Lo que ponen los mods con cambiar() no se cobra
+  caja: null,
+  ficha(que, id) {
+    const d = { mueble: MUEBLES, pared: PAREDES, abertura: ABERTURAS }[que]?.get(id);
+    return d ? { id, nombre: d.nombre, categoria: d.categoria, luz: d.luz !== undefined, caja: d.caja, ancho: d.ancho, baja: !!d.dibujar, escondido: !!d.escondido, colores: d.colores, asiento: d.asiento } : null;
+  },
   marco,
 };
 CONSTRUIR.guia = String.raw`GUÍA PARA HACER UN PACK DE CONSTRUCCIÓN (mod de Lands que suma piezas al mod "construir")
