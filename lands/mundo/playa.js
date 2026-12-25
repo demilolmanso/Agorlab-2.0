@@ -309,6 +309,7 @@ void main(){vec2 u=vU+vec2(sin(vU.y*12.566+1.),cos(vU.x*12.566))*.018+vec2(sin(v
     nSecos = 0;
   let ojoAbajo = 0,
     ojoPile = null, // la superficie de la pileta en la que está metido el ojo
+    ojoCol = null, // y de qué color es por adentro. false: no es una pileta, es un hueco al mar
     hayPile = false, // ¿hay una pileta cerca?
     ojoSeco = false, // adentro de un cuarto seco, abajo del mar
     drenar = false, // mientras se construye abajo del agua, no se la dibuja
@@ -557,7 +558,7 @@ vec3 plCielo(vec3 r,float bo){r.y=max(r.y,.001);vec3 h=hz(r),c=mix(h,uTop,clamp(
 `;
   // pil: la misma agua, pero quieta y a la altura que sea, para una pileta
   const MAR_FS = (liv, pil) => `#version 300 es
-precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;in vec2 vI;in float vR;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform sampler2DArray uOl;uniform float uGk,uLl;uniform vec4 uAn[8];uniform vec3 uMv;uniform highp vec4 uLz[8];uniform vec3 uLc[8];uniform int uLn;out vec4 o;${pil ? 'uniform highp vec3 uOf;' : ''}${liv ? '' : 'uniform highp mat4 uVP;uniform sampler2DArray uCo;uniform highp sampler2DArray uCz;uniform highp vec4 uVi;'}
+precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;in vec2 vI;in float vR;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform sampler2DArray uOl;uniform float uGk,uLl;uniform vec4 uAn[8];uniform vec3 uMv;uniform highp vec4 uLz[8];uniform vec3 uLc[8];uniform int uLn;out vec4 o;${pil ? 'uniform highp vec3 uOf;uniform vec3 uPc;' : ''}${liv ? '' : 'uniform highp mat4 uVP;uniform sampler2DArray uCo;uniform highp sampler2DArray uCz;uniform highp vec4 uVi;'}
 ${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${GLSL.ruido}${FORMA}${OLAS}${HONDO}${REFLEJO(liv)}${ENCAJE}${SIMGL}${SIMFS}
 ${liv ? '' : 'float plLin(highp float z){return z>=1.?1e5:uVi.z*uVi.w/(uVi.w-z*(uVi.w-uVi.z));}\n'}vec4 ol(vec2 p,float b){return texture(uOl,vec3(p,0.),b);}
 void main(){${
@@ -600,7 +601,7 @@ void main(){${
  // la luz que atraviesa la cresta antes de romper
  float tr=clamp((vW.y-Y0)*1.5,0.,1.)*pow(max(dot(-v,normalize(uSun+vec3(0.,.2,0.))),0.),3.)*.9+clamp((vW.y-Y0)*.55,0.,.35);
  float A=clamp(F*smoothstep(0.,.10,co),0.,1.);vec3 c=re*A+uSunC*sp*smoothstep(0.,.1,co);float op=A;
- float tu=tr*(1.-A)*.65;c+=(uMd*1.9+vec3(.0,.06,.05))*luz*tu;op+=tu;
+ float tu=tr*(1.-A)*.65;c+=(uMd*1.9${pil ? '' : '+vec3(.0,.06,.05)'})*luz*tu;op+=tu;
  c+=la*vec3(.36,.38,.40)*(1.-A);
  // y se reflejan, estiradas por las olitas. Donde no llega su luz (del otro lado de una pared) tampoco se ven
  float lv=smoothstep(.004,.07,max(la.r,max(la.g,la.b)));if(lv>0.)for(int i=0;i<8;i++){if(i>=uLn)break;highp vec3 l=uLz[i].xyz-vW;highp float q=dot(l,l)*uLz[i].w;if(q>=1.)continue;l=normalize(l);vec3 h2=normalize(v+l);
@@ -614,7 +615,7 @@ void main(){${
      : `// lo de abajo se ve a través del agua, y el agua lo tuerce
  if(uVi.x>0.&&dist<90.${pil ? '&&uOf.y<.05' : ''}){vec2 q=gl_FragCoord.xy/uVi.xy;float ab2=1.-smoothstep(55.,90.,dist),gr=max(plLin(textureLod(uCz,vec3(q,0.),0.).r)-zs,0.);vec2 k=(n.xz-vec2(0.))*mat2(uVP[0].x,uVP[2].x,uVP[0].y,uVP[2].y);vec2 e=clamp(q+k*.085*smoothstep(0.,2.2,gr)/(1.+dist*.09),.001,.999);if(plLin(textureLod(uCz,vec3(e,0.),0.).r)<zs)e=q;c+=textureLod(uCo,vec3(e,0.),0.).rgb*(1.-op)*ab2;op+=(1.-op)*ab2;}`
  }
- ${pil ? '// de lejos no se ve el pozo: se dibuja una tapa del color del agua\n if(uOf.y>.05){c+=(vec3(.10,.40,.47)*luz*.62+uMd*.35)*(1.-op);op=1.;}' : ''}
+ ${pil ? '// de lejos no se ve el pozo: se dibuja una tapa del color del agua\n if(uOf.y>.05){c+=(uPc*luz*.62)*(1.-op);op=1.;}' : ''}
  o=vec4(c,op);}`;
   const P_MAR = segunModo(
     () => prog(MAR_VS(), MAR_FS(false), 'playa mar'),
@@ -627,14 +628,18 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
     () => prog(PILETA_VS(), MAR_FS(false, true), 'playa pileta'),
     () => prog(PILETA_VS(), MAR_FS(true, true), 'playa pileta liviano'),
   );
-  // el agua de una pileta es siempre clarita
-  const PILE = { come: [0.24, 0.036, 0.024], color: [0.035, 0.42, 0.5] };
-  const aguaDePileta = u => {
-    if (u.uMc) gl.uniform3fv(u.uMc, PILE.come);
+  // el agua de una pileta es limpia: toma el color de adentro de la pileta y, con metros de agua, el celeste del agua de verdad,
+  // que se come el rojo antes que el azul. En un hueco al mar (col: false) es la del mar
+  const CLARA = [0.62, 0.65, 0.65];
+  const aguaDePileta = (u, col) => {
+    const mar = col === false,
+      c = mar ? [0.035, 0.42, 0.5] : (col || CLARA).map((q, i) => q * [0.45, 0.58, 0.62][i]);
+    if (u.uPc) gl.uniform3fv(u.uPc, mar ? [0.12, 0.42, 0.5] : (col || CLARA).map((q, i) => q * [0.7, 0.93, 0.98][i]));
+    if (u.uMc) gl.uniform3fv(u.uMc, mar ? [0.24, 0.036, 0.024] : [0.11, 0.022, 0.006]);
     if (u.uMd)
       gl.uniform3fv(
         u.uMd,
-        PILE.color.map((q, i) => q * (AMB[i] * 0.75 + SUNC[i] * 0.55 * Math.min(1, Math.max(LD[1], 0.1) * 1.6 + 0.25))),
+        c.map((q, i) => q * (AMB[i] * 0.75 + SUNC[i] * 0.55 * Math.min(1, Math.max(LD[1], 0.1) * 1.6 + 0.25))),
       );
   };
   const ANILLOS = [], // chapuzones: { x, z, t, f }
@@ -659,10 +664,11 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
     U_MT[2] = t % 1000;
     hayPile = pileCerca(x, z);
     hayAgua = hayMar || hayPile;
-    ojoPile = null;
+    ojoPile = ojoCol = null;
     if (hayPile) {
       const r = encima(x, z, v.eye[1]);
-      if (r && r.s !== undefined && v.eye[1] < r.s - 0.01 && v.eye[1] > r.g - 0.3) ojoPile = r.s;
+      if (r && r.s !== undefined && v.eye[1] < r.s - 0.01 && v.eye[1] > r.g - 0.3)
+        ((ojoPile = r.s), (ojoCol = r.mar ? false : r.col));
     }
     ojoAbajo =
       ojoPile !== null || (d > -20 && v.eye[1] < alturaAgua(d, x, z, t) - 0.02 && v.eye[1] > terreno(d, z, x) - 0.5) ? 1 : 0;
@@ -787,11 +793,11 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
     const { p, u } = P_PILETA();
     gl.useProgram(p);
     cargarMar(u, v, copia);
-    aguaDePileta(u);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     gl.disable(gl.CULL_FACE);
     for (const q of l) {
+      aguaDePileta(u, q.mar ? false : q.col);
       gl.uniform3fv(u.uOf, q.of);
       gl.bindVertexArray(q.v);
       gl.drawArrays(gl.TRIANGLES, 0, q.n);
@@ -873,7 +879,7 @@ ${GLSL.nubes}${FORMA}void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*
     luz(u);
     gl.uniform1f(u.uNiv, ojoPile ?? NIVEL);
     gl.uniform1i(u.uCh, liviano() ? 4 : 2); // de a cuántos puntos va, como en pantalla/rayos
-    if (ojoPile !== null) aguaDePileta(u);
+    if (ojoPile !== null) aguaDePileta(u, ojoCol);
     gl.uniform1i(u.uD, 6);
     gl.uniform3fv(u.uR, v.R);
     gl.uniform3fv(u.uU, v.U);
@@ -2791,7 +2797,8 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
     //                 o { g, seco: true }: ahí no entra el agua, aunque esté abajo del mar
     //   secos(x, z)   los cuartos secos cerca de ahí, los más cercanos primero: [{ x0, z0, x1, z1, y0, y1, vidrio: 0 a 1 }]
     //   manda(j)      true si a ese jugador ya le resuelve el piso el mod (lo deja en j.P.g); caida(j): a cuánto viene cayendo
-    //   cerca(x, z)   true si hay alguna pileta cerca; mallas(v): lo que hay que dibujar de ellas, [{ v: vao de triángulos, n, of }]
+    //   cerca(x, z)   true si hay alguna pileta cerca; mallas(v): lo que hay que dibujar de ellas, [{ v: vao de triángulos, n, of,
+    //                 col: [r, g, b] de 0 a 1, cómo es por adentro, o mar: true si es un hueco al mar }]. en() también puede dar ese col
     //   luces(v)      las lámparas cerca de quien mira, para que se reflejen: [{ x, y, z, r: alcance, col: [r, g, b], f: fuerza }]
     //   borde(x, z, dx, dz, s, salta)   por dónde se puede salir del agua, o null. Ver trepar
     sumar: o => SOBRE.push(o),
