@@ -169,8 +169,10 @@ MOTOR.pieza('playa', [
   const g1 = v => (Number.isInteger(v) ? v + '.' : String(v));
   const FORMA = `uniform highp vec4 uMr,uMt;uniform highp float uMf[5];uniform highp vec4 uPlA[${N_LL}],uSl[${N_SE}],uSm[${N_SE}];uniform highp vec2 uPlH[${N_LL}];uniform highp float uPlN,uSn;
 // una ciudad: la costa sale de una foto de distancias que se corre con el que mira (cerca, y otra de lejos). r: a cuánto está la orilla, g: cuánta arena
-uniform highp sampler2DArray uCiT;uniform highp vec4 uCi,uCj,uCk;highp float plAn;highp vec2 plP;
-highp vec4 plMapa(highp vec2 w){highp vec2 q=abs(w-uCk.xy);highp float m=max(q.x,q.y)/uCi.z;highp vec4 a=vec4(0.);if(m<.425)a=textureLod(uCiT,vec3((w+uCi.xy)/uCi.z,uCk.z),0.);if(m<=.36)return a;
+uniform highp sampler2DArray uCiT;uniform highp vec4 uCi,uCj,uCk;uniform highp vec2 uCiG;highp float plAn;highp vec2 plP;
+// el mapa puede estar puesto girado (uCiG: coseno y seno)
+highp vec2 plGiro(highp vec2 w){return vec2(w.x*uCiG.x-w.y*uCiG.y,w.x*uCiG.y+w.y*uCiG.x);}
+highp vec4 plMapa(highp vec2 w){w=plGiro(w);highp vec2 q=abs(w-uCk.xy);highp float m=max(q.x,q.y)/uCi.z;highp vec4 a=vec4(0.);if(m<.425)a=textureLod(uCiT,vec3((w+uCi.xy)/uCi.z,uCk.z),0.);if(m<=.36)return a;
  highp vec2 l=clamp(w,uCk.xy-uCj.z*.42,uCk.xy+uCj.z*.42);return mix(a,textureLod(uCiT,vec3((l+uCj.xy)/uCj.z,uCk.w),0.),smoothstep(.36,.42,m));}
 highp float plZ(highp float s){return 15.*sin(s*${DOS4 * 5}+.6)+7.*sin(s*${DOS4 * 13}+2.)+2.4*sin(s*${DOS4 * 41}+4.);}
 highp float plCosta(highp vec2 w){plP=w;if(uCi.w>.5){highp vec4 m=plMapa(w);plAn=m.g;return m.r;}plAn=uMr.z;return clamp(uMr.y*(w.x-uMr.x),-30000.,30000.)+plZ(w.y);}
@@ -322,6 +324,7 @@ void main(){vec2 u=vU+vec2(sin(vU.y*12.566+1.),cos(vU.x*12.566))*.018+vec2(sin(v
     if (m) {
       gl.uniform4f(u.uCj, ...m.lejos);
       gl.uniform4f(u.uCk, ...m.centro);
+      gl.uniform2f(u.uCiG, ...(m.giro || [1, 0]));
     }
     gl.uniform4fv(u.uMr, U_MR);
     if (u.uMt) gl.uniform4fv(u.uMt, U_MT);
@@ -2725,7 +2728,7 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
 
   // para otros mods: a cuánto está la orilla, qué altura tienen el piso y el agua, y si alguien nada
   window.AGUA = {
-    version: 4,
+    version: 5,
     ancho: ANCHO,
     nivel: NIVEL,
     costa,
