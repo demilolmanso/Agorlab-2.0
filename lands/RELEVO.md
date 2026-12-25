@@ -1,0 +1,92 @@
+# Relevo: para la IA que sigue
+
+En Lands trabajan dos IA, a veces una después de la otra y a veces a la vez. Cada una ve solo su propia charla con Demián: **lo que no esté escrito acá, la otra no lo sabe.** Leé esto entero antes de tocar algo, y dejalo al día antes de irte.
+
+Después de esto: `mods/LEEME.md` (cómo se cambian los mods), `LEEME.md` (el motor) y `mods/pruebas/LEEME.md` (cómo se prueba).
+
+## Al empezar
+
+1. Bajá lo último de `main` y leé la sección **Ahora mismo**.
+2. Preguntale a Demián qué quiere hacer. La lista de pendientes no es un permiso para arrancar.
+3. Anotate en **Ahora mismo**: qué vas a tocar. Subí solo ese cambio, antes de empezar.
+
+## Para no pisarse
+
+- Dos IA no tocan el mismo mod a la vez. Si la otra está en Pesca, elegí otra cosa o esperá.
+- Subí seguido y de a poco. Antes de subir, bajá lo último otra vez.
+- Si las dos cambiaron el mismo mod, no lo pises con tu copia: juntá los dos cambios, subile el número a la versión, armá y probá de nuevo.
+- `mods/lista.json` y los mods que se arman (`construir.landsmod`, `progresion.landsmod`) nunca se arreglan a mano. Se rehacen con `armar.mjs` y `listar.mjs`.
+- Nunca subir a la fuerza ni borrar historia.
+
+## Antes de irte, o si te estás por quedar sin límite
+
+1. Subí lo que esté probado. Lo que quedó por la mitad va en una rama aparte, nunca en `main`: `main` es lo que juega la gente.
+2. Actualizá **Ahora mismo**, **Pendiente** y **Historial**. Que se entienda sin haber leído tu charla.
+3. Si Demián decidió algo nuevo sobre cómo quiere el juego, sumalo en **Decidido**.
+
+## Cómo tratar con Demián
+
+- Rioplatense, de vos. Palabras simples: no programa. Muchas veces habla por voz, así que las respuestas tienen que entenderse escuchadas.
+- No empezar nada que no pidió. Una pregunta puede ser solo una pregunta, y si está charlando, se charla.
+- De a una pregunta por vez.
+- Decir siempre qué no se probó.
+- Los mods se suben sin pedir permiso. **El motor (todo lo que está en `lands/` afuera de `mods/`) solo con un sí suyo.** Fuera de `lands/` no se toca nada: hay otros proyectos.
+- Al catálogo de mods de la comunidad (Firebase) solo sube él.
+- Ojo: al actualizar en medio de un día de progresión, si recarga sin dormir pierde ese día. Avisarle.
+
+## Decidido
+
+El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demián que sea el juego".
+
+- **Dos modos.** Libre y progresión. Se puede pasar de progresión a libre, no al revés.
+- **Cada partida es un planeta** que se pinta, en los dos modos. "Mi mundo" y las partidas viejas quedan como están, con su ruta.
+- **Progresión arranca sin nada:** carpa, fogón con una parrillita, baúl, leña, caña y balde. Ni tabla, ni cuchillo, ni sartén.
+- **Días de 24 minutos.** Se guarda al dormir. Se puede dormir a cualquier hora. Con amigos, el día termina cuando se acuestan todos. Cada día amanece despejado.
+- **Plata.** Se llama créditos. La camioneta voladora pasa a las 12 y a las 20 y se lleva solo el pescado crudo y fresco del baúl. Se cobra a la mañana. Lo que se compra llega en una caja al otro día. Lo que se construye se paga, y al sacarlo se devuelve todo.
+- **Energía.** Una sola cosa para hambre y cansancio. No va en pantalla.
+- **En progresión no se vuela**, y las apps del celular aparecen cuando hacen falta. Mensajes solo si hay alguien conectado. Skins siempre está.
+- **Pique:** de 15 a 60 segundos en progresión. En libre queda como estaba.
+- **En el menú principal el mundo no anda de fondo.**
+- La camioneta que vuela es una pista de lo que viene: el espacio.
+
+## Ahora mismo
+
+Nadie está trabajando. Todo lo hecho está subido y no quedó nada por la mitad.
+
+(Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
+
+## Pendiente
+
+Lo que Demián ya dijo que quiere. El orden lo dice él.
+
+1. **Trampas para peces.** Se compran en la Tienda y se dejan en el agua. Atrapan algo cada 3 horas del juego. Solo cosas de poco valor (cangrejos, peces chiquitos), para que no le ganen a la caña.
+2. **Ahumador.** El pescado ahumado vale bastante más que el crudo; se habló del triple. La idea de fondo: que lo que se compra haga ganar más, y que con el tiempo se pueda hacer mucha plata rápido.
+3. **Barquito y redes.** Más adelante: navegar y traer decenas de peces de una.
+4. **Guía de campo** en el celular del juego, que enseñe sin carteles en pantalla.
+5. **Agricultura.** Después, ganado y talar.
+6. **Pasarse cosas de mano en mano** entre jugadores.
+7. **Rutas y calles** en el mod Construir.
+8. **Verdulería atendida por un amigo.** Quién compra se decide más adelante: no volver a preguntarlo ahora.
+9. **Espacio:** la primera nave habilita jugar en línea en progresión, se viaja a los planetas de otros, y portales.
+10. **Al final de todo, empaquetar el juego en Tauri**, que ande sin internet. Internet solo para actualizar mods y jugar con otros.
+
+Ideas que se charlaron y **no** confirmó: juntar almejas y caracoles en la orilla a la mañana; ver los planetas de las otras partidas en el cielo de noche.
+
+Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esperar y vender. Falta que haya varias cosas para hacer a la vez. Los precios de venta quedan como están hasta ver cómo se siente con las trampas.
+
+## Sin comprobar
+
+- Nada de lo último se probó en un teléfono de verdad: solo con la pantalla de uno simulada.
+- No se escuchó ningún sonido: se sabe que suenan, no cómo.
+- Los precios y el ritmo de la energía son una primera propuesta, a ajustar cuando él juegue varios días.
+- En el planeta, dos jugadores justo a los dos lados de la "costura" (a 20 km del campamento) no se ven entre sí.
+- Falta averiguar la licencia del modelo del salmón, del que salen 5 de los 10 peces.
+
+## Historial
+
+Lo más nuevo arriba. Una línea por tanda.
+
+- **25/12/2026** — Progresión 7 y Pesca 16: amanece despejado, el mundo no anda detrás del menú, tacho para tirar cosas. Este documento y las pruebas.
+- **25/12/2026** — Progresión 6 y Pesca 15: planetas para pintar; la camioneta ya no deja el pescado que apenas tocó el fuego.
+- **25/12/2026** — Progresión 5 y Pesca 14: sin vuelo en progresión, apps de a poco, pique más rápido.
+- Antes — Progresión 1 a 4: partidas, campamento, dormir, plata, energía.

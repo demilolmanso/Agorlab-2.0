@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 6
+// @version 7
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
 // @necesita construir, pesca, cocina

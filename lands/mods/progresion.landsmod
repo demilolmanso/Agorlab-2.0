@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 6
+// @version 7
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
 // @necesita construir, pesca, cocina
@@ -1291,8 +1291,26 @@ function verSiDuermen() {
     despertar();
   }, 1700);
 }
+// cada día empieza despejado. Si se durmió, la tormenta ya pasó mientras tanto; si no, se va yendo de a poco
+function pasarTormenta() {
+  const h = MOTOR.eventos.cuadro.find(q => q.pieza === 'clima' && q.orden === 90);
+  if (h) for (let i = 0; i < 3; i++) h.fn(50);
+}
+function despejar(ya) {
+  if (!window.CLIMA || visita()) return;
+  // el clima que cada uno eligió para lo libre no se toca
+  const suyo = leer('clima');
+  CLIMA.elegir('despejado');
+  if (ya) {
+    pasarTormenta();
+    // de nuevo, para que los demás lo reciban ya despejado
+    CLIMA.elegir('despejado');
+  }
+  poner('clima', suyo);
+}
 function amanecer() {
   DIA.n++;
+  despejar(true);
   const horas = (((6 - HOUR) % 24) + 24) % 24;
   // la camioneta pasa igual mientras uno duerme: se lleva lo que a esa hora siga fresco
   let ya = 0;
@@ -1368,6 +1386,7 @@ function reloj(dt) {
   // si uno se queda despierto, a las seis también empieza otro día, pero no se guarda
   if (JUGANDO && antesH < 6 && HOUR >= 6 && HOUR < 12) {
     DIA.n++;
+    despejar(false);
     traerRamas();
     cobrarElDia();
     enviar(['progresion-dia', DIA.n, 0]);
@@ -1445,7 +1464,10 @@ MOTOR.mensaje(
   'progresion-dia',
   m => {
     DIA.n = Math.max(1, m[1] | 0);
-    if (m[2]) despertar();
+    if (m[2]) {
+      if (window.CLIMA) pasarTormenta();
+      despertar();
+    }
     MOTOR.pintar('partidas');
   },
   soloCentro,
@@ -2483,6 +2505,26 @@ const CAJA = nodo('div', 'prC');
 INI.append(CAJA);
 document.body.append(INI);
 let ocupada = false; // abriendo otra: no se toca nada más
+// Con esta pantalla abierta el mundo no está: ni se dibuja ni se mueve nada. Recién se prende al elegir la partida.
+// Si hay alguien jugando en la de uno, sigue andando para él
+let entrando = 0; // cuadros que faltan para mostrar el mundo ya armado
+const quieto = () => !INI.hidden && !entrando && !NET.on,
+  saltear_ = MOTOR.saltear;
+MOTOR.saltear = ms => quieto() || !!(saltear_ && saltear_.call(MOTOR, ms));
+const sonidoMundo = si => {
+  try {
+    if (typeof AUD !== 'undefined' && AUD) si ? AUD.resume() : AUD.suspend();
+  } catch (_) {}
+};
+MOTOR.cuando('cuadro', () => {
+  if (!entrando || --entrando) return;
+  ocupada = false;
+  INICIO.cerrar();
+  if (!MOBILE)
+    try {
+      cv.requestPointerLock()?.catch?.(() => {});
+    } catch (_) {}
+});
 const INICIO = {
   ver: 'lista',
   de: null,
@@ -2492,6 +2534,8 @@ const INICIO = {
     JUGANDO = false;
     INICIO.ver = 'lista';
     INI.hidden = false;
+    if (!NET.on) sonidoMundo(false);
+    fondoInicio();
     C.ocupado = true;
     if (document.exitPointerLock) document.exitPointerLock();
     for (const k in K) K[k] = false;
@@ -2499,6 +2543,8 @@ const INICIO = {
   },
   cerrar() {
     INI.hidden = true;
+    entrando = 0;
+    sonidoMundo(true);
     if (!DUERMEN.has(casa)) C.ocupado = false;
     JUGANDO = true;
   },
@@ -2540,11 +2586,12 @@ const INICIO = {
 const directoDeOtro = () => PRESTADO || /^#\d{4}$/.test(location.hash) || !!vuelta.sala || visita();
 const jugar = p => {
   if (p.id === ACTUAL?.id) {
-    INICIO.cerrar();
-    if (!MOBILE)
-      try {
-        cv.requestPointerLock()?.catch?.(() => {});
-      } catch (_) {}
+    if (ocupada) return;
+    ocupada = true;
+    CAJA.classList.remove('prPl');
+    CAJA.replaceChildren(nodo('h2', '', 'Abriendo ' + p.nombre + '…'));
+    // unos cuadros tapados, así cuando aparece ya está todo en su lugar
+    setTimeout(() => (entrando = 10), 60);
     return;
   }
   INICIO.hacer('Abriendo ' + p.nombre + '…', () => irA(p.id));
@@ -2809,6 +2856,7 @@ MOTOR.cuando(
       setHour(Number.isFinite(d.hora) ? d.hora : 7);
       antesH = HOUR;
       document.body.classList.add('progre');
+      despejar(true);
       // recién cuando Construir terminó de poner todo se sabe dónde está la carpa
       let t = 0;
       const poner = dt => {
@@ -3029,7 +3077,36 @@ for (let y = 0, i = 0; y < PL.AL; y++)
       0.65 * RUIDO_P(v[0] * 5 + 20, v[1] * 5 + 20, v[2] * 5 + 20) +
       0.35 * RUIDO_P(v[0] * 14 + 20, v[1] * 14 + 20, v[2] * 14 + 20);
   }
-MOTOR.estilo(`#prIni:has(.prPl){background:#0a0f16f0}#prIni .prMini{float:left;width:44px;height:44px;margin:-2px 12px -2px -4px;image-rendering:pixelated}
+// el fondo de la pantalla de inicio: el planeta de la partida en el espacio. Se dibuja una sola vez
+const FONDO_INI = nodo('canvas', 'prFo');
+FONDO_INI.width = 480;
+FONDO_INI.height = 270;
+INI.prepend(FONDO_INI);
+let fondoHecho = false;
+function fondoInicio() {
+  if (fondoHecho) return;
+  fondoHecho = true;
+  const g = FONDO_INI.getContext('2d'),
+    k = nodo('canvas'),
+    { m, lon, lat } = PINTOR;
+  g.fillStyle = '#070a12';
+  g.fillRect(0, 0, 480, 270);
+  for (let i = 0; i < 260; i++) {
+    const h = RUIDO_P(i * 7.3, 3.1, 8.7),
+      v = Math.random();
+    g.fillStyle = `rgba(${200 + 55 * h},${215 + 30 * h},255,${0.15 + 0.75 * v ** 3})`;
+    g.fillRect((Math.random() * 480) | 0, (Math.random() * 270) | 0, 1, 1);
+  }
+  PINTOR.m = MUNDO_P ? MUNDO_P.pl.m : planetaAlAzar();
+  if (MUNDO_P) PINTOR.mirarA(MUNDO_P.d.lon, MUNDO_P.d.lat);
+  PINTOR.colorear();
+  k.width = k.height = 230;
+  PINTOR.bola(k, 230);
+  g.drawImage(k, 236, 20);
+  Object.assign(PINTOR, { m, lon, lat });
+}
+MOTOR.estilo(`#prIni{background:#070a12}#prIni .prFo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:78% 50%;image-rendering:pixelated;pointer-events:none}#prIni .prC{position:relative}#prIni:has(.prPl) .prFo{display:none}
+@media (max-aspect-ratio:1/1){#prIni .prFo{opacity:.45}}#prIni .prMini{float:left;width:44px;height:44px;margin:-2px 12px -2px -4px;image-rendering:pixelated}
 #prIni .prC.prPl{width:min(1120px,100%);display:grid;grid-template-columns:min(74vh,54vw) minmax(230px,330px);gap:14px 34px;align-items:center;margin:auto;padding-right:max(28px,env(safe-area-inset-right))}
 #prIni .prPl canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;touch-action:none;cursor:crosshair;display:block}#prIni .prPl .prD{display:flex;flex-direction:column;gap:12px}
 #prIni .prPl .prF button{flex:1 1 72px;padding:11px 8px}#prIni .prPl button[aria-pressed=true]{background:#ffc56b;color:#17130b}

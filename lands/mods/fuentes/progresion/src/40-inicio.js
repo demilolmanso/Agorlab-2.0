@@ -34,6 +34,26 @@ const CAJA = nodo('div', 'prC');
 INI.append(CAJA);
 document.body.append(INI);
 let ocupada = false; // abriendo otra: no se toca nada más
+// Con esta pantalla abierta el mundo no está: ni se dibuja ni se mueve nada. Recién se prende al elegir la partida.
+// Si hay alguien jugando en la de uno, sigue andando para él
+let entrando = 0; // cuadros que faltan para mostrar el mundo ya armado
+const quieto = () => !INI.hidden && !entrando && !NET.on,
+  saltear_ = MOTOR.saltear;
+MOTOR.saltear = ms => quieto() || !!(saltear_ && saltear_.call(MOTOR, ms));
+const sonidoMundo = si => {
+  try {
+    if (typeof AUD !== 'undefined' && AUD) si ? AUD.resume() : AUD.suspend();
+  } catch (_) {}
+};
+MOTOR.cuando('cuadro', () => {
+  if (!entrando || --entrando) return;
+  ocupada = false;
+  INICIO.cerrar();
+  if (!MOBILE)
+    try {
+      cv.requestPointerLock()?.catch?.(() => {});
+    } catch (_) {}
+});
 const INICIO = {
   ver: 'lista',
   de: null,
@@ -43,6 +63,8 @@ const INICIO = {
     JUGANDO = false;
     INICIO.ver = 'lista';
     INI.hidden = false;
+    if (!NET.on) sonidoMundo(false);
+    fondoInicio();
     C.ocupado = true;
     if (document.exitPointerLock) document.exitPointerLock();
     for (const k in K) K[k] = false;
@@ -50,6 +72,8 @@ const INICIO = {
   },
   cerrar() {
     INI.hidden = true;
+    entrando = 0;
+    sonidoMundo(true);
     if (!DUERMEN.has(casa)) C.ocupado = false;
     JUGANDO = true;
   },
@@ -87,11 +111,12 @@ const INICIO = {
 const directoDeOtro = () => PRESTADO || /^#\d{4}$/.test(location.hash) || !!vuelta.sala || visita();
 const jugar = p => {
   if (p.id === ACTUAL?.id) {
-    INICIO.cerrar();
-    if (!MOBILE)
-      try {
-        cv.requestPointerLock()?.catch?.(() => {});
-      } catch (_) {}
+    if (ocupada) return;
+    ocupada = true;
+    CAJA.classList.remove('prPl');
+    CAJA.replaceChildren(nodo('h2', '', 'Abriendo ' + p.nombre + '…'));
+    // unos cuadros tapados, así cuando aparece ya está todo en su lugar
+    setTimeout(() => (entrando = 10), 60);
     return;
   }
   INICIO.hacer('Abriendo ' + p.nombre + '…', () => irA(p.id));
@@ -301,6 +326,7 @@ MOTOR.cuando(
       setHour(Number.isFinite(d.hora) ? d.hora : 7);
       antesH = HOUR;
       document.body.classList.add('progre');
+      despejar(true);
       // recién cuando Construir terminó de poner todo se sabe dónde está la carpa
       let t = 0;
       const poner = dt => {

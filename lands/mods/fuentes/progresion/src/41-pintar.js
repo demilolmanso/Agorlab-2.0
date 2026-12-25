@@ -176,7 +176,36 @@ for (let y = 0, i = 0; y < PL.AL; y++)
     const v = V3(((x + 0.5) / PL.AN) * 2 * Math.PI, ((y + 0.5) / PL.AL - 0.5) * Math.PI);
     MANCHA[i] = 0.65 * RUIDO_P(v[0] * 5 + 20, v[1] * 5 + 20, v[2] * 5 + 20) + 0.35 * RUIDO_P(v[0] * 14 + 20, v[1] * 14 + 20, v[2] * 14 + 20);
   }
-MOTOR.estilo(`#prIni:has(.prPl){background:#0a0f16f0}#prIni .prMini{float:left;width:44px;height:44px;margin:-2px 12px -2px -4px;image-rendering:pixelated}
+// el fondo de la pantalla de inicio: el planeta de la partida en el espacio. Se dibuja una sola vez
+const FONDO_INI = nodo('canvas', 'prFo');
+FONDO_INI.width = 480;
+FONDO_INI.height = 270;
+INI.prepend(FONDO_INI);
+let fondoHecho = false;
+function fondoInicio() {
+  if (fondoHecho) return;
+  fondoHecho = true;
+  const g = FONDO_INI.getContext('2d'),
+    k = nodo('canvas'),
+    { m, lon, lat } = PINTOR;
+  g.fillStyle = '#070a12';
+  g.fillRect(0, 0, 480, 270);
+  for (let i = 0; i < 260; i++) {
+    const h = RUIDO_P(i * 7.3, 3.1, 8.7),
+      v = Math.random();
+    g.fillStyle = `rgba(${200 + 55 * h},${215 + 30 * h},255,${0.15 + 0.75 * v ** 3})`;
+    g.fillRect((Math.random() * 480) | 0, (Math.random() * 270) | 0, 1, 1);
+  }
+  PINTOR.m = MUNDO_P ? MUNDO_P.pl.m : planetaAlAzar();
+  if (MUNDO_P) PINTOR.mirarA(MUNDO_P.d.lon, MUNDO_P.d.lat);
+  PINTOR.colorear();
+  k.width = k.height = 230;
+  PINTOR.bola(k, 230);
+  g.drawImage(k, 236, 20);
+  Object.assign(PINTOR, { m, lon, lat });
+}
+MOTOR.estilo(`#prIni{background:#070a12}#prIni .prFo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:78% 50%;image-rendering:pixelated;pointer-events:none}#prIni .prC{position:relative}#prIni:has(.prPl) .prFo{display:none}
+@media (max-aspect-ratio:1/1){#prIni .prFo{opacity:.45}}#prIni .prMini{float:left;width:44px;height:44px;margin:-2px 12px -2px -4px;image-rendering:pixelated}
 #prIni .prC.prPl{width:min(1120px,100%);display:grid;grid-template-columns:min(74vh,54vw) minmax(230px,330px);gap:14px 34px;align-items:center;margin:auto;padding-right:max(28px,env(safe-area-inset-right))}
 #prIni .prPl canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;touch-action:none;cursor:crosshair;display:block}#prIni .prPl .prD{display:flex;flex-direction:column;gap:12px}
 #prIni .prPl .prF button{flex:1 1 72px;padding:11px 8px}#prIni .prPl button[aria-pressed=true]{background:#ffc56b;color:#17130b}

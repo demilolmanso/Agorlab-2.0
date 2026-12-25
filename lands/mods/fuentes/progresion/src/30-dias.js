@@ -133,8 +133,26 @@ function verSiDuermen() {
     despertar();
   }, 1700);
 }
+// cada día empieza despejado. Si se durmió, la tormenta ya pasó mientras tanto; si no, se va yendo de a poco
+function pasarTormenta() {
+  const h = MOTOR.eventos.cuadro.find(q => q.pieza === 'clima' && q.orden === 90);
+  if (h) for (let i = 0; i < 3; i++) h.fn(50);
+}
+function despejar(ya) {
+  if (!window.CLIMA || visita()) return;
+  // el clima que cada uno eligió para lo libre no se toca
+  const suyo = leer('clima');
+  CLIMA.elegir('despejado');
+  if (ya) {
+    pasarTormenta();
+    // de nuevo, para que los demás lo reciban ya despejado
+    CLIMA.elegir('despejado');
+  }
+  poner('clima', suyo);
+}
 function amanecer() {
   DIA.n++;
+  despejar(true);
   const horas = (((6 - HOUR) % 24) + 24) % 24;
   // la camioneta pasa igual mientras uno duerme: se lleva lo que a esa hora siga fresco
   let ya = 0;
@@ -206,6 +224,7 @@ function reloj(dt) {
   // si uno se queda despierto, a las seis también empieza otro día, pero no se guarda
   if (JUGANDO && antesH < 6 && HOUR >= 6 && HOUR < 12) {
     DIA.n++;
+    despejar(false);
     traerRamas();
     cobrarElDia();
     enviar(['progresion-dia', DIA.n, 0]);
@@ -282,7 +301,10 @@ MOTOR.mensaje(
   'progresion-dia',
   m => {
     DIA.n = Math.max(1, m[1] | 0);
-    if (m[2]) despertar();
+    if (m[2]) {
+      if (window.CLIMA) pasarTormenta();
+      despertar();
+    }
     MOTOR.pintar('partidas');
   },
   soloCentro,

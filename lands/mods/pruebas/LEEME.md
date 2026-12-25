@@ -1,0 +1,20 @@
+# Pruebas de los mods
+
+Abren el juego en un navegador sin ventana, juegan solas y cuentan lo que pasó. No dicen "bien" o "mal": hay que leer lo que imprimen y mirar las fotos, que quedan en la carpeta temporal `lands-fotos`.
+
+Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer peerjs`. Después, con esa carpeta en `NODE_PATH`:
+
+    node baul.js
+
+| Prueba | Qué mira |
+|---|---|
+| `menu.js` | La pantalla de inicio, que el mundo no ande de fondo, crear una partida y volver |
+| `plata.js` | Baúl, camioneta, créditos, Tienda, cajas, conservadora |
+| `baul.js` | Sacar y tirar cosas, en compu y en celular |
+| `energia.js` | De a dos: cansarse, quedarse en cero y volver a entrar |
+| `de-a-dos.js` | Entrar a la partida de otro, dormir juntos, irse y volver |
+| `clima.js` | Que amanezca despejado, de a dos |
+| `vuelta-al-mundo.js` | Dar la vuelta al planeta, los polos y otras costas |
+| `espacio.js` | Subir volando y ver el planeta |
+
+La última línea son los errores: tiene que ser `[]`. Avisos de que no se pudo llegar a Google o a Firebase son de la red, no del juego.

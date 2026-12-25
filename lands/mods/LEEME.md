@@ -1,5 +1,7 @@
 # Mods de Lands
 
+**Si sos una IA que recién llega, empezá por [`../RELEVO.md`](../RELEVO.md):** quién está trabajando en qué, qué falta y qué está decidido.
+
 Acá va la **última versión** de cada mod, uno por archivo: `nombre-corto.landsmod`. Este archivo explica todo lo que hace falta para seguir desde acá, sea una persona o una IA.
 
 ## Cómo llegan a los jugadores
@@ -90,3 +92,8 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Para saber dónde hay mar, siempre `AGUA.costa(x, z)` y `AGUA.haciaElMar(x, z)`: no dar por hecho que queda para el lado de x.
 
 La camioneta compra el pescado fresco que apenas tocó el fuego (hasta 0,6 sumando los dos lados). Más que eso, Pesca 15 lo llama "a medio cocinar".
+
+Progresión 7: cada día empieza despejado (`despejar`, en `30-dias.js`). El clima elegido para el modo libre no se toca.
+En la pantalla de inicio el mundo no se dibuja ni se mueve (`MOTOR.saltear`): se prende al elegir la partida.
+
+Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho en cada una, también en las de las manos. Se toca dos veces y se destruye. Un balde lleno primero se vacía.

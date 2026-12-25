@@ -1,0 +1,50 @@
+const B = require('./base');
+(async () => {
+  await B.server(8148);
+  const b = await B.abrir();
+  const p = await B.pagina(b, { port: 8148 });
+  await p.ir();
+  let n = () =>
+    p.evaluate(async () => {
+      window.N_ = 0;
+      window.puesto || ((window.puesto = 1), MOTOR.cuando('cuadro', () => N_++));
+      await new Promise(r => setTimeout(r, 1500));
+      return N_;
+    });
+  console.log('menú, cuadros en 1,5 s:', await n());
+  await p.screenshot({ path: B.foto('m1.png') });
+  await p.boton('Mi mundo');
+  await p.waitForTimeout(120);
+  await p.screenshot({ path: B.foto('m2.png') });
+  await p.waitForTimeout(6000);
+  console.log('jugando:', await n(), await p.evaluate(() => document.getElementById('prIni').hidden));
+  await p.screenshot({ path: B.foto('m3.png') });
+  await p.evaluate(() => PANELES.partidas.abrir());
+  await p.evaluate(() => document.getElementById('prVolver').click());
+  await p.waitForTimeout(500);
+  console.log('de vuelta en el menú:', await n());
+  await p.boton('Nueva partida');
+  await p.waitForTimeout(200);
+  await p.boton('Empezar');
+  await p.waitForTimeout(3000);
+  await p.listo();
+  await p.waitForTimeout(4000);
+  console.log('nueva:', await n(), await p.evaluate(() => [JUG[0].P.x | 0, HOUR]));
+  await p.reload();
+  await p.listo();
+  console.log('al abrir:', await n());
+  await p.screenshot({ path: B.foto('m4.png') });
+  await p.boton('Mi planeta');
+  await p.waitForTimeout(6000);
+  console.log('jugando', await n(), await p.evaluate(() => [JUG[0].P.x | 0, HOUR, CLIMA.cielo]));
+  await p.screenshot({ path: B.foto('m5.png') });
+  console.log(p.E.slice(0, 5));
+  const c = await B.pagina(b, { port: 8148, cel: { width: 390, height: 780 } });
+  await c.ir();
+  await c.screenshot({ path: B.foto('m6.png') });
+  await b.close();
+  process.exit();
+})().catch(e => {
+  console.log(e);
+  process.exit();
+});
