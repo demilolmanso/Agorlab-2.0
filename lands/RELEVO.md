@@ -80,12 +80,14 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 - No se escuchó ningún sonido: se sabe que suenan, no cómo.
 - Los precios y el ritmo de la energía son una primera propuesta, a ajustar cuando él juegue varios días.
 - En el planeta, dos jugadores justo a los dos lados de la "costura" (a 20 km del campamento) no se ven entre sí.
+- Del motor, sin tocar: en un planeta, si se cae volando justo donde estaba la carretera (x cerca de 0), el pozo y el polvo salen grises, de asfalto (`personaje/icaro.js`, `calle`).
 - Falta averiguar la licencia del modelo del salmón, del que salen 5 de los 10 peces.
 
 ## Historial
 
 Lo más nuevo arriba. Una línea por tanda.
 
+- **25/12/2026** — Progresión 8: ya no tiembla todo al pararse en los médanos (era del motor, se arregló desde el mod en `46-piso.js`); la carretera ya no se ve desde el aire ni en el fondo del celular.
 - **25/12/2026** — Progresión 7 y Pesca 16: amanece despejado, el mundo no anda detrás del menú, tacho para tirar cosas. Este documento y las pruebas.
 - **25/12/2026** — Progresión 6 y Pesca 15: planetas para pintar; la camioneta ya no deja el pescado que apenas tocó el fuego.
 - **25/12/2026** — Progresión 5 y Pesca 14: sin vuelo en progresión, apps de a poco, pique más rápido.
