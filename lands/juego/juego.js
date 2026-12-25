@@ -73,6 +73,7 @@ const JUEGO = {
 
     'motor/guia-mods',
     'motor/mods',
+    'motor/carpeta',
     'motor/catalogo',
 
     'motor/arranque', // * siempre última

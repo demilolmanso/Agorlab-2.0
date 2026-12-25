@@ -307,7 +307,58 @@ function cargarTodos() {
     };
   for (const m of lista.values()) cargar(m);
 }
-if ((leer('mods') || '[]') !== '[]' || vuelta.mods) MOTOR.esperas.push(traerMods().then(cargarTodos));
+// ---------- la carpeta mods/ del juego: siempre la última versión ----------
+// mods/lista.json dice qué hay (la arma mods/listar.mjs). Los que ya están puestos se ponen al día solos al abrir
+const CARPETA = { lista: null, nuevos: [] };
+async function traerCarpeta() {
+  const corte = new AbortController(),
+    reloj = setTimeout(() => corte.abort(), 4000);
+  try {
+    const r = await fetch('mods/lista.json', { cache: 'no-cache', signal: corte.signal });
+    const l = r.ok ? await r.json() : [];
+    CARPETA.lista = l.filter(m => /^[a-z0-9][a-z0-9-]{1,39}$/.test(m.id) && /^[0-9a-f]{64}$/.test(m.h));
+  } catch (_) {
+    CARPETA.lista ||= []; // sin internet, o el juego en un solo archivo
+  } finally {
+    clearTimeout(reloj);
+  }
+  return CARPETA.lista;
+}
+async function bajarDeCarpeta(m) {
+  const r = await fetch('mods/' + m.id + '.landsmod?v=' + m.h.slice(0, 12));
+  if (!r.ok) throw new Error('No pude bajar "' + m.nombre + '": probá de nuevo.');
+  const q = leerMod(await r.text());
+  if (q.id !== m.id || q.h !== m.h) throw new Error('"' + m.nombre + '" se está actualizando: probá de nuevo en un ratito.');
+  return q.t;
+}
+// cuál es más nueva: 9 es menos que 10, y 1.2 menos que 1.10
+const masNueva = (a, b) => {
+  const [p, q] = [a, b].map(v =>
+    String(v)
+      .split('.')
+      .map(n => parseInt(n) || 0),
+  );
+  for (let i = 0; i < Math.max(p.length, q.length); i++) if ((p[i] || 0) !== (q[i] || 0)) return (p[i] || 0) > (q[i] || 0);
+  return false;
+};
+async function ponerAlDia() {
+  if (!MODS.mios.length || MODS.seguro) return;
+  for (const c of await traerCarpeta()) {
+    const x = MODS.mios.find(x => leerMod(x.t).id === c.id);
+    if (!x || c.motor > MOTOR.version || !masNueva(c.version, leerMod(x.t).version)) continue;
+    try {
+      x.t = await bajarDeCarpeta(c);
+      CARPETA.nuevos.push(c.nombre);
+    } catch (_) {} // sigue con el que tiene
+  }
+  if (CARPETA.nuevos.length) await guardarMods();
+}
+if ((leer('mods') || '[]') !== '[]' || vuelta.mods)
+  MOTOR.esperas.push(
+    traerMods()
+      .then(() => ponerAlDia().catch(() => {}))
+      .then(cargarTodos),
+  );
 let abierto = 0;
 const abrioBien = () => poner('mods-abriendo', null);
 if (MODS.seguro) abrioBien();

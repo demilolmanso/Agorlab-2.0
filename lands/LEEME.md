@@ -20,7 +20,7 @@ Motor de juegos en 3D para el navegador, hecho de piezas. Hoy trae un juego: **L
 | `pantalla/` | El teléfono del juego, menú y paneles, ajustes, guardarropa, creador de personajes, rayos de luz y efecto de cine |
 | `red/` | Partidas en línea, nombres, chat de voz y pantalla dividida |
 | `lib/` | Código de otros (la caminata, con su licencia) |
-| `mods/` | Los mods hechos para este juego (no se cargan solos ni se publican solos en el catálogo) |
+| `mods/` | La última versión de los mods hechos para este juego. Se activan desde la app Mods, y al que los tiene puestos se le actualizan solos |
 | `ejemplo/` | Una pieza y un mod chiquitos para copiar |
 
 ## Personajes VRM
@@ -57,6 +57,10 @@ La pieza `mundo/playa`: el mar al costado de la ruta. Todo sale de `costa(x, z)`
 - **En línea** la acomoda quien creó la partida (mensaje `playa`).
 
 `window.AGUA` es lo que usan los mods.
+
+## La carpeta de mods
+
+La app Mods muestra lo que hay en `mods/lista.json` (pieza `motor/carpeta`). Activar uno baja también los que necesita. Al abrir el juego, `ponerAlDia` (en `motor/mods`) cambia los que quedaron viejos: solo si el `@version` de la carpeta es mayor. Al cambiar un mod: subirle el `@version` y correr `node mods/listar.mjs`.
 
 ## Catálogo de mods
 
