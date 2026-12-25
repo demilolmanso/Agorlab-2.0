@@ -69,7 +69,7 @@ function dondeVa(s, b) {
 const segundosDe = h => PASADAS.map(q => (h - q) * 60).find(s => s >= -15 && s <= QUEDA_S + 16);
 function moverCamioneta(dt) {
   const s = progresion() && (JUGANDO || visita()) ? segundosDe(HOUR) : undefined,
-    b = s !== undefined && DE_ACA.find(m => m.mueble === 'progresion:baul'),
+    b = s !== undefined && DE_ACA.find(esBaul),
     w = b && dondeVa(s, b);
   if (!w) {
     if (VAN.cosas) {
@@ -172,7 +172,7 @@ function vender() {
   const P_ = window.PESCA;
   let n = 0,
     c = 0;
-  for (const b of C.muebles().filter(m => m.mueble === 'progresion:baul')) {
+  for (const b of C.muebles().filter(esBaul)) {
     const queda_ = [];
     for (const q of P_.adentro(b.clave)) {
       // fresco, y crudo o bien cocinado: ni quemado, ni a medias, ni mordido. Si apenas tocó el fuego todavía es crudo: la misma cuenta que usa Pesca para el nombre

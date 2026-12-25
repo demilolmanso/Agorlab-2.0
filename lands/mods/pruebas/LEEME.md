@@ -12,6 +12,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `plata.js` | Baúl, camioneta, créditos, Tienda, cajas, conservadora |
 | `baul.js` | Sacar y tirar cosas, en compu y en celular |
 | `de-a-dos.js` | Entrar a la partida de otro, dormir juntos, irse y volver |
+| `contenedor.js`, `contenedor-de-a-dos.js` | Comprarlo, que reemplace al baúl con lo de adentro, y que el otro lo vea |
 | `clima.js` | Que amanezca despejado, de a dos |
 | `vuelta-al-mundo.js` | Dar la vuelta al planeta, los polos y otras costas |
 | `pausa.js`, `pausa-de-a-dos.js` | Que Escape congele todo, los paneles, salir, y con otros en línea |

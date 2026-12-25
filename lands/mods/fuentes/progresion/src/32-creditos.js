@@ -38,6 +38,7 @@ const ficha = id => C.ficha('mueble', id);
 const PRECIOS = {
     'progresion:conservadora': 360,
     'progresion:trampa': 1200,
+    'progresion:contenedor': 2200,
     'pesca:cuchillo': 110,
     'pesca:tabla': 80,
     'cocina:sarten': 140,
@@ -295,7 +296,8 @@ PARTES['progresion:caja'] = () => [[mallaCaja()]];
 PARTES['progresion:conservadora'] = m => [[mallaConserv()], [mallaTapaC(), 0, 0.32, -0.184, 0, -1.7 * window.PESCA.abierto(m.clave)]];
 // llegan a la mañana, una por cada cosa, al lado del baúl
 function llegaron() {
-  const b = C.muebles().find(m => m.mueble === 'progresion:baul') || camaDe(DIA.cama);
+  mejorarBaul();
+  const b = C.muebles().find(esBaul) || camaDe(DIA.cama);
   if (!b || !CUENTA.pide.length) return;
   const ops = [],
     ocupado = C.muebles().filter(m => m.mueble === 'progresion:caja' && Math.hypot(m.x - b.x, m.z - b.z) < 8);
@@ -315,10 +317,10 @@ function llegaron() {
 }
 
 // ---------- la Tienda, en el celular ----------
-const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!conservadora|trampa$))/;
+const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!conservadora|contenedor|trampa$))/;
 const seVende = f => !!f && !NO_SE_VENDE.test(f.id) && !enElMomento(f);
 const SECCIONES = [
-  ['Para empezar', ['progresion:conservadora', 'progresion:trampa', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:cana', 'cama1']],
+  ['Para empezar', ['progresion:conservadora', 'progresion:trampa', 'progresion:contenedor', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:cana', 'cama1']],
 ];
 let TI = { sec: 0, ver: null };
 function secciones() {
@@ -345,11 +347,12 @@ MOTOR.panel('tienda', {
 // las fotos se sacan de a poco: si falta alguna, se vuelve a pintar
 let fotosFaltan = 0;
 const DIBUJADAS = new Map(),
-  noEntranMas = id => id === 'progresion:trampa' && cuantasTrampas() >= TRAMPA.tope,
+  noEntranMas = id => (id === 'progresion:trampa' ? cuantasTrampas() >= TRAMPA.tope && 'Ya tenés ' + TRAMPA.tope : id === 'progresion:contenedor' && hayContenedor() && 'Ya lo tenés'),
   QUE_HACE = {
     'progresion:conservadora': 'El pescado crudo dura fresco un día y medio. Se lleva en la mano. ',
     'progresion:trampa':
       'Pesca sola: algo cada tres horas, y queda vivo adentro. Se engancha al borde de un muelle o de cualquier piso que esté arriba del agua. Cuanto más hondo, más grande lo que saca. ',
+    'progresion:contenedor': 'Reemplaza al baúl y entra mucho más: 160 cosas y 160 kilos. Mañana está en su lugar, con todo lo que tenías adentro. ',
   };
 function fotoDe(id) {
   // lo que dibuja este mod se retrata con su malla de verdad
@@ -357,6 +360,7 @@ function fotoDe(id) {
     if (!DIBUJADAS.has(id)) DIBUJADAS.set(id, CONSERV_FOTO);
     return DIBUJADAS.get(id);
   }
+  if (id === 'progresion:contenedor') return CONT_FOTO();
   if (id === 'progresion:trampa') {
     if (!DIBUJADAS.has(id)) DIBUJADAS.set(id, fotoTrampa());
     return DIBUJADAS.get(id);
@@ -475,7 +479,7 @@ function verCosa(V, id) {
     q = nodo('div', 'f'),
     tope = noEntranMas(id),
     alcanza = precio(id) <= CUENTA.cred && !tope,
-    b = nodo('button', 'b g', tope ? 'Ya tenés ' + TRAMPA.tope : alcanza ? 'Comprar por ' + creditos(precio(id)) : 'Te faltan ' + creditos(precio(id) - CUENTA.cred), () => {
+    b = nodo('button', 'b g', tope ? tope : alcanza ? 'Comprar por ' + creditos(precio(id)) : 'Te faltan ' + creditos(precio(id) - CUENTA.cred), () => {
       pedir('compra', id);
       suena('interruptor', 0.7);
       TI.ver = null;
@@ -489,7 +493,7 @@ function verCosa(V, id) {
   c.append(i, d);
   d.append(
     nodo('b', '', f.nombre),
-    nodo('p', '', (QUE_HACE[id] || '') + 'Llega mañana en una caja, al lado del baúl. ' + (DE_MANO[id] ? 'Al abrirla la tenés en la mano.' : 'Al abrirla la ponés desde Construir.')),
+    nodo('p', '', (QUE_HACE[id] || '') + (id === 'progresion:contenedor' ? '' : 'Llega mañana en una caja, al lado del baúl. ' + (DE_MANO[id] ? 'Al abrirla la tenés en la mano.' : 'Al abrirla la ponés desde Construir.'))),
   );
   V.replaceChildren(c, q);
 }

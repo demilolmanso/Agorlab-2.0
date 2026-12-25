@@ -7,6 +7,7 @@ const A = import.meta.dirname,
 let t = fs.readdirSync(A + '/src').sort().map(f => fs.readFileSync(A + '/src/' + f, 'utf8')).join('');
 t = t.replace('/*MODELOS*/', () => '// prettier-ignore\nconst MODELOS = ' + fs.readFileSync(A + '/horno/modelos.json', 'utf8') + ';');
 t = t.replace('/*CAMIONETA*/', () => '// prettier-ignore\nconst CAMIONETA = ' + fs.readFileSync(A + '/horno/camioneta.json', 'utf8') + ';');
+t = t.replace('/*CONTENEDOR*/', () => '// prettier-ignore\nconst CONTENEDOR = ' + fs.readFileSync(A + '/horno/contenedor.json', 'utf8') + ';');
 fs.writeFileSync(out, t);
 execFileSync('npx', ['-y', 'prettier@3', '--parser', 'babel', '--print-width', '130', '--single-quote', '--arrow-parens', 'avoid', '--write', out], { stdio: 'inherit' });
 console.log((fs.statSync(out).size / 1024) | 0, 'KB');

@@ -72,6 +72,7 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Carpa y bolsa de dormir de Progresión: Campsite Environment, de 3Dexter. Su Readme dice que la licencia CC0 está en la página de descarga.
 - Fogón, baúl y leñera de Progresión: Bamboo Survival Base, muestra gratis, de Nusa Forge. Se puede usar en juegos, pero **no repartir sus archivos sueltos**.
 - La camioneta: PSX Style Cars, de GGBot, licencia CC0 (https://ggbot.itch.io/psx-style-cars), con pintura propia. De ahí sale también el ruido del motor.
+- El contenedor y el baúl del comienzo: hechos con `fuentes/progresion/horno/contenedor.py`, que toma las proporciones y la curva de la tapa del contenedor de Retro PSX Street Furniture, de Kkryy, licencia CC0 (https://kkryy.itch.io/streetfurniture). La pintura es propia.
 - Los demás peces se hicieron estirando y repintando esos dos.
 
 ### Progresión 5: el celular y el vuelo
@@ -104,6 +105,12 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 - Cuánto falta para la próxima está en `CUENTA.tr`. Lo de adentro, en Pesca, como un baúl más.
 - `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
 - `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.
+
+### Progresión 13: el contenedor
+
+- En la Tienda, 2.200 créditos, uno por partida. A la mañana siguiente reemplaza al baúl en el mismo lugar, con todo lo que tenía adentro (es el mismo mueble, `m|baul`, con otro modelo). Entran 160 cosas y 160 kilos. Está en `33-contenedor.js`.
+- El baúl del comienzo cambió de aspecto: es una caja de transporte blanca y celeste. Le entra lo mismo que antes.
+- Pesca 18: guarda hasta 160 cosas en un mueble. Y quien entra a la partida de otro se vacía apenas se conecta, no un cuadro después: si el mundo llegaba antes, veía vacíos el baúl y las trampas.
 
 ### Progresión 12: la pausa
 

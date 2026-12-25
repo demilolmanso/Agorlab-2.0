@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 17
+// @version 18
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -1466,7 +1466,7 @@ const CAJONES = new Map(),
       vanitory: [10, 0],
       lavatorio: [6, 0],
     },
-  CAJON_OK = l => Array.isArray(l) && l.length <= 40 && l.every(q => Array.isArray(q) && MANO(q));
+  CAJON_OK = l => Array.isArray(l) && l.length <= 160 && l.every(q => Array.isArray(q) && MANO(q));
 function ponerCajon(k, l, avisar = true) {
   l.length ? CAJONES.set(k, l) : CAJONES.delete(k);
   guardarMundo();
@@ -3724,7 +3724,8 @@ if (TACTIL)
 let ocupe = false,
   tMira = 9,
   tVuelve = 0;
-MOTOR.cuando('cuadro', dt => {
+// apenas se entra, antes de que llegue lo que hay en ese mundo: si se vaciara después, se perdería
+function deQuienEs() {
   const v = !!(NET.on && !NET.host);
   if (v !== visita) {
     // entrar o salir del mundo de otro: lo de cada uno queda en su lugar
@@ -3742,6 +3743,10 @@ MOTOR.cuando('cuadro', dt => {
       tVuelve = 1.2; // que Construir abra primero lo suyo
     }
   }
+}
+MOTOR.cuando('red', deQuienEs, 5);
+MOTOR.cuando('cuadro', dt => {
+  deQuienEs();
   if (tVuelve > 0 && (tVuelve -= dt) <= 0) abrirMundo();
   if ((tMira += dt) > 0.4) {
     tMira = 0;

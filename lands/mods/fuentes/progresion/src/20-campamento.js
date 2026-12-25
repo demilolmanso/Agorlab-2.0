@@ -154,6 +154,8 @@ mueble({
 mueble({ id: 'carpa', nombre: 'Carpa', pelado: 2.7, caja: [-1.25, 1.25, 0, 1.6, -1.4, 1.5], usos: [{ texto: () => (progresion() ? 'Dormir' : ''), hacer: m => acostarse(m) }] });
 // ya con casa, se duerme en cualquier cama
 for (const id of ['cama1', 'cama2', 'cucheta']) C.uso(id, { texto: () => (progresion() ? 'Dormir' : ''), hacer: m => acostarse(m) });
+// donde pasa a buscar la camioneta: el baúl, o el contenedor que lo reemplaza
+const esBaul = m => m.mueble === 'progresion:baul' || m.mueble === 'progresion:contenedor';
 mueble({ id: 'baul', nombre: 'Baúl', pelado: 1.1, caja: [-0.51, 0.51, 0, 0.66, -0.31, 0.31] });
 window.PESCA.guarda('progresion:baul', {
   nombre: 'Baúl',
@@ -161,7 +163,7 @@ window.PESCA.guarda('progresion:baul', {
   n: 40,
   suena: 'puerta',
   dura: [12, 12, 24, 12],
-  hueco: { l: [0.05, 0.15, 0.25].map(y => [-0.44, 0.44, y, 0.16, -0.25, 0.25, 3]), sale: 0 },
+  hueco: { l: [0.075, 0.18, 0.28].map(y => [-0.44, 0.44, y, 0.13, -0.24, 0.24, 3]), sale: 0 },
 });
 
 // ---------- dibujarlo ----------
@@ -176,7 +178,7 @@ const PARTES = {
     'progresion:lena': m => [[mallaPila(Math.min(TRONCOS, m.estado))]],
     'progresion:leno': () => [[mallaLeno()]],
     'progresion:atado': () => [[mallaAtado()]],
-    'progresion:baul': m => [[simple('baul', 'madera')], [simple('tapa', 'madera'), 0, 0.445, -0.27, 0, -1.45 * window.PESCA.abierto(m.clave)]],
+    'progresion:baul': m => [[mallaCont('baul')], [mallaCont('baultapa'), 0, 0.46, -0.3, 0, -1.45 * window.PESCA.abierto(m.clave)]],
   },
   VEO = new Map(); // mueble -> { cosas, foco, t }
 let DE_ACA = [], // los muebles de este mod

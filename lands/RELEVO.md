@@ -51,6 +51,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - **Pique:** de 5 a 30 segundos en progresión, como en Minecraft (antes, 15 a 60). En libre queda como estaba.
 - **En el menú principal el mundo no anda de fondo.**
 - La camioneta que vuela es una pista de lo que viene: el espacio.
+- Los muebles de guardar son blancos con celeste, medio futuristas. Nada de cofres de madera.
 
 ## Ahora mismo
 
@@ -95,6 +96,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 Lo más nuevo arriba. Una línea por tanda.
 
+- **25/12/2026** — Progresión 13 y Pesca 18: el contenedor de 2.200 que reemplaza al baúl, y el baúl del comienzo más futurista. De paso: quien entraba a veces veía vacíos los muebles.
 - **25/12/2026** — Progresión 12: la pausa, y el celular con lo justo.
 - **25/12/2026** — Progresión 11: se sacó la energía.
 - **25/12/2026** — Progresión 10 y Pesca 17: trampas, y el pescado cocinado vale más.
