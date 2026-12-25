@@ -16,10 +16,11 @@ const guardadoDe = k => (DEL_DIA.has(k) ? DEL_DIA.get(k) : leer(k)) || '',
   };
 MOTOR.estilo('body.progre #hr,body.progre #hp,body.progre .ac>p{display:none}#tl button[hidden]{display:none!important}');
 function verApps() {
-  for (const id in SE_VE) {
+  for (const id in PANELES) {
     const p = PANELES[id],
-      si = !p?.app || !!SE_VE[id]();
-    if (p?.app && p.app.hidden === si) {
+      // en progresión el celular tiene la hora, la Tienda, Pesca y Música, y Mensajes si hay alguien. Lo demás está en la pausa
+      si = !p.app || ((!progresion() || EN_CEL.includes(id)) && (!SE_VE[id] || !!SE_VE[id]()));
+    if (p.app && p.app.hidden === si) {
       p.app.hidden = !si;
       if (!si && p.abierto) PANELES.ini.abrir();
     }
