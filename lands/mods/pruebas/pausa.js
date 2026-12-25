@@ -53,7 +53,7 @@ const B = require('./base');
       await bot(),
       JSON.stringify(await est()),
     );
-    await p.screenshot({ path: `z${s}1.png` });
+    await p.screenshot({ path: B.foto(`z${s}1.png`) });
     for (const [t, n] of [
       ['Skins', 2],
       ['Ajustes', 3],
@@ -62,7 +62,7 @@ const B = require('./base');
       if (cel && n > 2 && cel.width < 760) await toca('Volver');
       await toca(t);
       await p.waitForTimeout(900);
-      await p.screenshot({ path: `z${s}${n}.png` });
+      await p.screenshot({ path: B.foto(`z${s}${n}.png`) });
     }
     console.log(
       'con panel',
@@ -73,7 +73,7 @@ const B = require('./base');
     await p.waitForTimeout(300);
     await toca('Salir de la partida');
     await p.waitForTimeout(300);
-    await p.screenshot({ path: `z${s}5.png` });
+    await p.screenshot({ path: B.foto(`z${s}5.png`) });
     await p.keyboard.press('Escape');
     await p.waitForTimeout(300);
     await p.keyboard.press('Escape');

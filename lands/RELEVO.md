@@ -43,10 +43,11 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - **Progresión arranca sin nada:** carpa, fogón con una parrillita, baúl, leña, caña y balde. Ni tabla, ni cuchillo, ni sartén.
 - **Días de 24 minutos.** Se guarda al dormir. Se puede dormir a cualquier hora. Con amigos, el día termina cuando se acuestan todos. Cada día amanece despejado.
 - **Plata.** Se llama créditos. La camioneta voladora pasa a las 12 y a las 20 y se lleva el pescado fresco del baúl, crudo o bien cocinado. Cocinar es para vender más caro: hasta la mitad más. Se cobra a la mañana. Lo que se compra llega en una caja al otro día. Lo que se construye se paga, y al sacarlo se devuelve todo.
-- **Trampas.** Pescan solas lo mismo que uno, algo cada 3 horas del juego, y lo que cae queda vivo. Van enganchadas al borde de cualquier piso que esté arriba del agua, que es lo que justifica hacer un muelle: cuanto más hondo, más grandes y más caros. Tope de 10. El precio, 1.200, lo elegí yo: a ajustar cuando juegue.
+- **Trampas.** Pescan solas lo mismo que uno, algo cada 3 horas del juego, y lo que cae queda vivo. Van enganchadas al borde de cualquier piso que esté arriba del agua, que es lo que justifica hacer un muelle: cuanto más hondo, más grandes y más caros. Tope de 10. Todas cuestan lo mismo: pidió no modificarlas. El precio, 1.200, lo elegí yo: a ajustar cuando juegue.
 - **El muelle** es el que ya trae Construir. No agregar otro.
 - **Sin energía.** Se sacó entera: le resultó poco intuitiva y poco cómoda. Nadie se cansa ni tiene que comer. Cocinar sirve para vender más caro. No volver a ponerla.
-- **En progresión no se vuela**, y las apps del celular aparecen cuando hacen falta. Mensajes solo si hay alguien conectado. Skins siempre está.
+- **En progresión no se vuela.** El celular tiene solo la hora, la Tienda, Pesca y Música, y Mensajes si hay alguien conectado. Lo demás va en la pausa.
+- **La pausa** se abre con Escape y congela el juego de verdad. No es el celular.
 - **Pique:** de 5 a 30 segundos en progresión, como en Minecraft (antes, 15 a 60). En libre queda como estaba.
 - **En el menú principal el mundo no anda de fondo.**
 - La camioneta que vuela es una pista de lo que viene: el espacio.
@@ -61,7 +62,7 @@ Nadie está trabajando. Todo lo hecho está subido y no quedó nada por la mitad
 
 Lo que Demián ya dijo que quiere. El orden lo dice él.
 
-- **El teléfono en progresión**, a terminar de definir con él: que tenga solo la hora, la Tienda, Pesca y Música. Falta decidir dónde van Ajustes, Multijugador, Skins, Construir y salir de la partida. La guía sería un librito.
+- **La guía, como un librito** en el mundo, no en el celular. Falta hablar cómo es.
 - **Cocinar más intuitivo**, por color, sonido y humo, sin carteles: se charló, falta su sí.
 
 1. **Ahumador.** El pescado ahumado vale bastante más que el crudo; se habló del triple. La idea de fondo: que lo que se compra haga ganar más, y que con el tiempo se pueda hacer mucha plata rápido.
@@ -94,6 +95,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 Lo más nuevo arriba. Una línea por tanda.
 
+- **25/12/2026** — Progresión 12: la pausa, y el celular con lo justo.
 - **25/12/2026** — Progresión 11: se sacó la energía.
 - **25/12/2026** — Progresión 10 y Pesca 17: trampas, y el pescado cocinado vale más.
 - **25/12/2026** — Progresión 9: el pique tarda de 5 a 30 segundos.

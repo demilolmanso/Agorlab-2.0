@@ -104,3 +104,9 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 - Cuánto falta para la próxima está en `CUENTA.tr`. Lo de adentro, en Pesca, como un baúl más.
 - `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
 - `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.
+
+### Progresión 12: la pausa
+
+- `47-pausa.js`. Con la lista abierta no se dibuja ni avanza nada (`MOTOR.saltear`). Con un panel abierto se dibuja, pero sin `paso` y con `cuadro` casi en cero. En línea el mundo sigue.
+- Los paneles son los mismos del celular: se mudan a la pausa mientras se usan. En progresión, `PANELES[id].abrir()` de cualquiera que no esté en `EN_CEL` abre la pausa.
+- Un mod que suelte el mouse tiene que usar `document.exitPointerLock()`: si se suelta solo, se toma como Escape.
