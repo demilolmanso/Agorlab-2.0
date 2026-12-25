@@ -1,7 +1,61 @@
 # Mods de Lands
 
-Acá va la última versión de cada mod hecho para este juego, uno por archivo: `nombre-corto.landsmod`.
+Acá va la **última versión** de cada mod, uno por archivo: `nombre-corto.landsmod`. Este archivo explica todo lo que hace falta para seguir desde acá, sea una persona o una IA.
 
-- El nombre del archivo es el mismo que el del renglón `// @mod` de adentro.
-- Cada vez que cambia uno hay que subirle el `@version` y correr `node listar.mjs`, que arma `lista.json`: ahí dice qué hay y en qué versión.
-- La guía para hacerlos está en `motor/guia-mods.js`, y hay un ejemplo en `ejemplo/conos.landsmod`.
+## Cómo llegan a los jugadores
+
+1. El juego lee `lista.json` (qué mods hay, en qué versión y con qué huella).
+2. En la app Mods del celular del juego aparecen con un botón Activar. Si uno necesita a otro, se activan juntos.
+3. Al abrir el juego, los que cada uno ya tiene puestos se cambian solos por los de acá, **solo si el `@version` de acá es mayor**.
+
+Lo hacen `motor/mods.js` y `motor/carpeta.js`. En línea, el que creó la partida les pasa sus mods a los demás.
+
+## Para cambiar un mod
+
+1. Bajar lo último de la rama `main`: puede haber otra IA trabajando a la vez.
+2. Cambiarlo. Todos se editan directo en su `.landsmod`, **menos Construir**: ver abajo.
+3. Subirle el número a `// @version`, arriba de todo. Si no sube, a nadie se le actualiza.
+4. Probarlo en el juego: jugando solo, de a dos en línea y con la pantalla de un celular.
+5. Correr `node listar.mjs` en esta carpeta, que rehace `lista.json`. Si se saltea, el juego no acepta el archivo nuevo porque no coincide la huella.
+6. Guardar y subir a `main` juntos el mod y `lista.json`.
+
+**Construir se arma con los pedazos de `fuentes/construir/`.** Se cambia ahí (la versión está en `src/00-cabecera.txt`) y después se corre `node fuentes/construir/armar.mjs`. No editar `construir.landsmod` a mano: la próxima vez que se arme, se pierde.
+
+Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo/conos.landsmod`. El archivo se llama igual que su `// @mod`.
+
+## Qué hay
+
+| Mod | Necesita | Qué hace |
+|---|---|---|
+| Construir | nada | Casas, muebles, piletas, muelles y sótanos (tecla B). El puntito del centro para apuntar, sentarse, muebles que se abren, teles con YouTube, y los sonidos por material |
+| Pesca | Construir | Caña, balde, pescar, cortar, llevar cosas en las manos, y guardar en muebles, heladeras y freezer |
+| Cocina | Construir y Pesca | Hornallas, parrilla, sartén, platos, comer y recetas |
+| Electrical | Construir | Interruptores, sensores, cables, paneles, molinos, generador, baterías y tendido |
+| Chat | nada | Mensajes en la partida, con globitos (tecla I) |
+| Waypoints | nada | Marcar lugares (P) y verlos u ocultarlos (L) |
+
+## Lo que se ofrecen entre ellos
+
+- `window.CONSTRUIR`: la guía para sumar muebles, paredes y usos es el texto `CONSTRUIR.guia`; todo lo que ofrece está al final de `fuentes/construir/src/90-packs.js`. Lo que más se usa: `muebles()`, `cambiar()`, `mueble()`, `uso()`, `blancos` (apuntar a cosas que no son muebles), `puertas()` y `suena('loza')`.
+- `window.PESCA`: comentado adentro del mod. `llevar()` suma cosas que se agarran, y `taller()` les presta a otros lo de adentro.
+- **No ponerle a una función nueva un nombre que ya exista en `CONSTRUIR`.** Ya pasó con `pared`: pisó la que suma paredes y dejó congelado el juego.
+- Las claves de los muebles son `m|` y de 4 a 24 letras minúsculas o números. Si una está mal, `cambiar()` devuelve `false` y no pone nada.
+
+## Cómo quiere Demián que sea el juego
+
+- **Nada de textos ni barras en pantalla.** Las cosas se entienden mirando el juego. Lo escrito va en el celular del juego. Las excepciones que aceptó: el cartelito de la E, el puntito para apuntar y la ventanita de lo que hay adentro de un mueble.
+- **La tecla E sirve para interactuar**, y solo con lo que se apunta. Estar cerca no alcanza.
+- **Todo se agarra y se lleva con la mano**, una cosa en cada una. Nada se traslada solo y no hay inventarios inventados.
+- Al dejar algo, queda donde se apunta.
+- Modelos realistas, no cubos. Sonidos de cosas de verdad, no pitidos.
+- Sentado se puede usar todo lo que haya cerca. Para pararse, moverse.
+- Todo es opcional y tiene que andar de a dos y en el celular.
+- Por ahora, sin personajes que no sean jugadores.
+- Los textos van en español rioplatense, con palabras simples.
+
+## De dónde salen los modelos
+
+- Muebles de Construir: threejs-sims-house-builder, de Bassem Chagra, licencia MIT (`fuentes/construir/LICENSE-muebles`).
+- La lubina de Pesca: DeepLure 3D. Se puede usar y modificar adentro de un juego, pero **no repartir sus archivos sueltos**.
+- El salmón de Pesca: no dice qué licencia tiene. Hay que averiguarlo antes de usarlo en otro lado o vender algo.
+- Los demás peces se hicieron estirando y repintando esos dos.
