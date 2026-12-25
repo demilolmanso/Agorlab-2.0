@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 4
+// @version 5
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión, con una pantalla para elegirlas al abrir el juego. En progresión empezás en una carpa al lado de la ruta, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
 // @necesita construir, pesca, cocina

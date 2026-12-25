@@ -71,3 +71,10 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Fogón, baúl y leñera de Progresión: Bamboo Survival Base, muestra gratis, de Nusa Forge. Se puede usar en juegos, pero **no repartir sus archivos sueltos**.
 - La camioneta: PSX Style Cars, de GGBot, licencia CC0 (https://ggbot.itch.io/psx-style-cars), con pintura propia. De ahí sale también el ruido del motor.
 - Los demás peces se hicieron estirando y repintando esos dos.
+
+### Progresión 5: el celular y el vuelo
+
+- En progresión no se vuela. El ajuste de cada uno no se toca: `AJ.vuelo` se lee apagado mientras dura la partida.
+- Las apps aparecen cuando hacen falta (`SE_VE`, en `45-celular.js`): Construir con la primera plata, Cocina con el primer plato, Tele y Electrical con el primer aparato. Clima y Playa no están.
+- Mensajes, en cualquier modo, solo si hay alguien conectado.
+- `PESCA.espera = [15, 60]`: de cuántos a cuántos segundos tarda en picar. Progresión lo pone; en modo libre queda como siempre.

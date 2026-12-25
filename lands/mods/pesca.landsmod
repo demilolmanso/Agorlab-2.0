@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 13
+// @version 14
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -151,6 +151,8 @@ window.PESCA = {
   // PESCA.estado(pescado) -> 'fresco', 'pasado' o 'podrido'
   // PESCA.guarda(..., { dura: [horas fresco, horas pasado, lo mismo cocinado] })
   frescura: false,
+  // PESCA.espera = [15, 60]: de cuántos a cuántos segundos tarda en picar. null: lo de siempre
+  espera: null,
   pasarHoras: h => pasarHoras(h),
   estado: q => estadoDe(q),
   sacar(k, i) {
@@ -782,7 +784,8 @@ function elegirPez(x, z) {
 function aEsperar() {
   const feo = window.CLIMA ? Math.max(CLIMA.tormenta || 0, CLIMA.lluvia || 0) : 0;
   // pescar lleva su rato: esa es la gracia. Con lluvia pican antes
-  VOY.espera = (25 + 65 * Math.pow(Math.random(), 1.15)) * (1 - 0.35 * feo);
+  const [de, a] = window.PESCA.espera || [25, 90];
+  VOY.espera = (de + (a - de) * Math.pow(Math.random(), 1.15)) * (1 - 0.35 * feo);
   VOY.aviso = false;
 }
 const alCaer = aEsperar;

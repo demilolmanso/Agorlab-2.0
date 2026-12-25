@@ -47,19 +47,19 @@
   {
     "id": "pesca",
     "nombre": "Pesca",
-    "version": "13",
+    "version": "14",
     "autor": "Demián",
     "descripcion": "Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortá",
     "necesita": [
       "construir"
     ],
     "motor": 6,
-    "h": "5b8b67b20cd6d6ee7814ab1fb24cc8b5d1fceb84ef5d71867765acdcac9e63f2"
+    "h": "bc3b2504fdb3fb13c12fade039d7e79f31511cf7001031ecd3216c5e8fb07e09"
   },
   {
     "id": "progresion",
     "nombre": "Progresión",
-    "version": "4",
+    "version": "5",
     "autor": "Demián",
     "descripcion": "Varias partidas, libres o de progresión, con una pantalla para elegirlas al abrir el juego. En progresión empezás en una carpa al lado de la ruta, sin nada: el día dura 24 minutos y se guarda cuando t",
     "necesita": [
@@ -68,7 +68,7 @@
       "cocina"
     ],
     "motor": 6,
-    "h": "0c7dd3fe36f8e760fda6623dbf1b95a12ba6a73669eef0158dd2060acd2e7b92"
+    "h": "13060ba15da663907184c9c101d3a4d28246038b6373c4d0f2789a81789649ef"
   },
   {
     "id": "waypoints",

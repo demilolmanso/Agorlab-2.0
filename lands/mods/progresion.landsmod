@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 4
+// @version 5
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión, con una pantalla para elegirlas al abrir el juego. En progresión empezás en una carpa al lado de la ruta, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
 // @necesita construir, pesca, cocina
@@ -2243,3 +2243,65 @@ MOTOR.cuando(
   },
   120,
 );
+
+// ==================== qué se ve en el celular ====================
+// En progresión las apps van apareciendo cuando hacen falta. Los Mensajes, en cualquier modo, solo si se juega con alguien
+const guardadoDe = k => (DEL_DIA.has(k) ? DEL_DIA.get(k) : leer(k)) || '',
+  hayMueble = r => C.muebles().some(m => r.test(m.mueble)),
+  SE_VE = {
+    chat: () => NET.on || !!NET.cod,
+    playa: () => !progresion(),
+    clima: () => !progresion(),
+    // cuando entra la primera plata
+    construir: () => !progresion() || CUENTA.cred > 0 || Object.keys(CUENTA.inv).length > 0 || /\["[psat]\|/.test(C.exportar()),
+    // con el primer plato que se come
+    cocina: () => !progresion() || visita() || guardadoDe('cocina-recetas').length > 4,
+    tele: () => !progresion() || hayMueble(/tele|lona|pantalla|proyector/),
+    electrical: () => !progresion() || hayMueble(/^electrical:/),
+  };
+MOTOR.estilo('body.progre #hr,body.progre #hp,body.progre .ac>p{display:none}#tl button[hidden]{display:none!important}');
+function verApps() {
+  for (const id in SE_VE) {
+    const p = PANELES[id],
+      si = !p?.app || !!SE_VE[id]();
+    if (p?.app && p.app.hidden === si) {
+      p.app.hidden = !si;
+      if (!si && p.abierto) PANELES.ini.abrir();
+    }
+  }
+}
+MOTOR.cuando('panel', () => verApps());
+MOTOR.cuando('red', () => verApps());
+let appsT = 0;
+MOTOR.cuando('cuadro', dt => {
+  if ((appsT += dt) < 1.2) return;
+  appsT = 0;
+  verApps();
+  window.PESCA.espera = progresion() ? [15, 60] : null;
+});
+
+// ---------- en progresión no se vuela ----------
+// El ajuste de cada uno queda como estaba: solo se lee apagado mientras se juega así
+if ('vuelo' in AJ) {
+  let mio = AJ.vuelo,
+    era = null;
+  Object.defineProperty(AJ, 'vuelo', {
+    configurable: true,
+    // sin enumerar: así, al guardar otro ajuste, este no se pisa
+    enumerable: false,
+    get: () => (progresion() ? false : mio),
+    set: v => {
+      mio = v;
+      AJG.vuelo = v;
+    },
+  });
+  MOTOR.cuando('cuadro', () => {
+    const q = progresion();
+    if (q === era) return;
+    era = q;
+    MOTOR.avisar('ajuste', 'vuelo', AJ.vuelo);
+  });
+}
+// ni avisos ni perillas de algo que no está
+MOTOR.tecla('KeyX', () => (progresion() ? 'alto' : undefined), 5);
+MOTOR.estilo('body.progre label:has(#a_vuelo),body.progre #vuq{display:none!important}');
