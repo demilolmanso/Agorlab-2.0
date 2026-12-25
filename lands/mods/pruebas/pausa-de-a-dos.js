@@ -1,5 +1,5 @@
 const B = require('./base');
-const { PeerServer } = require('/home/claude/peer/node_modules/peer');
+const { PeerServer } = require('peer');
 (async () => {
   PeerServer({ port: 9903, path: '/', host: '127.0.0.1' });
   await B.server(8161);
@@ -25,7 +25,7 @@ const { PeerServer } = require('/home/claude/peer/node_modules/peer');
   await toca(A, 'Skins');
   await toca(A, 'Crear un personaje');
   await A.waitForTimeout(3000);
-  await A.screenshot({ path: 'y1.png' });
+  await A.screenshot({ path: B.foto('y1.png') });
   console.log('creador', await A.evaluate(() => document.body.className));
   await A.keyboard.press('Escape');
   await A.waitForTimeout(800);
@@ -43,7 +43,7 @@ const { PeerServer } = require('/home/claude/peer/node_modules/peer');
     await hora(A),
     await A.evaluate(() => [...document.querySelectorAll('#prPau .prC p')].map(e => e.textContent)),
   );
-  await A.screenshot({ path: 'y2.png' });
+  await A.screenshot({ path: B.foto('y2.png') });
   const cod = await A.evaluate(() => NET.cod);
   // Beto entra desde el inicio con un código
   const C = await B.pagina(b, { port: 8161, peer: 9903, nom: 'Beto' });
@@ -72,11 +72,11 @@ const { PeerServer } = require('/home/claude/peer/node_modules/peer');
       CONSTRUIR.ocupado,
     ]),
   );
-  await C.screenshot({ path: 'y3.png' });
+  await C.screenshot({ path: B.foto('y3.png') });
   await C.evaluate(() => PANELES.ini.cerrar());
   await C.keyboard.press('Escape');
   await C.waitForTimeout(500);
-  await C.screenshot({ path: 'y4.png' });
+  await C.screenshot({ path: B.foto('y4.png') });
   console.log(await C.evaluate(() => document.getElementById('prPau').innerText.replace(/\n+/g, ' | ').slice(0, 260)));
   await A.keyboard.press('Escape');
   await A.keyboard.press('Escape');

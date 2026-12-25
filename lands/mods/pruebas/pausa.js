@@ -95,7 +95,7 @@ const B = require('./base');
       await p.waitForTimeout(800);
       await p.keyboard.press('h');
       await p.waitForTimeout(1200);
-      await p.screenshot({ path: 'zpc6.png' });
+      await p.screenshot({ path: B.foto('zpc6.png') });
       await p.keyboard.press('Escape');
       await p.waitForTimeout(900);
       console.log(
