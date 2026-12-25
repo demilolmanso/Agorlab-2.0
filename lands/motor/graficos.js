@@ -189,6 +189,8 @@ cv.addEventListener('webglcontextlost', e => {
   if (hace > 60000) setTimeout(() => location.reload(), 1500);
 });
 const liviano = () => !!CALIDAD[AJ.gra][2];
+// Liviano elegido, en celular o en compu. Para achicar lo que no necesita preparar otro shader: en compu, prepararlos todos juntos trababa el navegador
+const enLiviano = () => liviano() || AJ.gra === 0;
 // dos versiones de lo mismo, la normal y la liviana. Cada una se prepara recién cuando hace falta
 const segunModo = (normal, simple) => {
   const h = [];

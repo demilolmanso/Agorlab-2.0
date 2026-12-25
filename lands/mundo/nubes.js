@@ -127,13 +127,12 @@ const CS_ = { t: -1, h: 0, b: 8 };
 let BANDAS = 8, // en cuántos cuadros se rehace
   CADA = 250; // cada cuánto (ms)
 // en Liviano, también en compu, el mapa es más chico y se rehace menos seguido. Es el mismo dibujo: no hay que preparar otro
-const sombraChica = () => liviano() || AJ.gra === 0;
 MOTOR.cuando('medidas', () => {
-  const lado = sombraChica() ? 256 : CSN;
+  const lado = enLiviano() ? 256 : CSN;
   if (CSM && CSM.w === lado) return;
   borrarLienzo(CSM);
   borrarLienzo(CSB);
-  [BANDAS, CADA] = sombraChica() ? [16, 900] : [8, 250];
+  [BANDAS, CADA] = enLiviano() ? [16, 900] : [8, 250];
   CS_.t = -1;
   CS_.b = BANDAS;
   const m = () => {

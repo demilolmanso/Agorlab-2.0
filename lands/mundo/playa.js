@@ -481,10 +481,8 @@ float plFoam(float cu,float en){float u=1.-cu;return smoothstep(u,u+.16+cu*.25,e
     gl.bindVertexArray(null);
     return { v, n: I.length };
   }
-  const RUEDAS = segunModo(
-    () => rueda(116, 176),
-    () => rueda(64, 88),
-  );
+  const RUEDA_ = [],
+    RUEDAS = () => (enLiviano() ? (RUEDA_[1] ||= rueda(64, 88)) : (RUEDA_[0] ||= rueda(116, 176)));
   // de 0,3 m a uFar metros
   const LUGAR = `uniform mat4 uVP;uniform highp vec3 uEye;uniform highp float uFar;layout(location=0) in vec2 aP;
 highp vec2 lugar(out highp float r){r=aP.x<.001?0.:.35*pow(uFar/.35,aP.x);highp float a=aP.y*${TAU};if(aP.x>.999)r=60000.;return uEye.xz+vec2(cos(a),sin(a))*r;}
@@ -766,7 +764,8 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
   }
   MOTOR.pase('playa mar', 240, v => {
     if (!hayMar || drenar) return;
-    const copia = !liviano() && v.eye[1] < 60 && CERCA_D > -90;
+    // sin la copia, el mar no busca qué reflejar de lo que hay cerca ni tuerce lo de abajo
+    const copia = !enLiviano() && v.eye[1] < 60 && CERCA_D > -90;
     if (copia) copiar();
     const { p, u } = P_MAR(),
       r = RUEDAS();
