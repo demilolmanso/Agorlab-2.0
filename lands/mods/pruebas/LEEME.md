@@ -15,6 +15,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `contenedor.js`, `contenedor-de-a-dos.js` | Comprarlo, que reemplace al baúl con lo de adentro, y que el otro lo vea |
 | `carretilla.js`, `carretilla-de-a-dos.js` | Comprarla, empujarla, pescar con ella, dormir y volver, y que el otro la vea |
 | `contenedores-en-fila.js` | Comprar varios, la fila, y la camioneta de a uno |
+| `mouse.js` | Que el mouse vuelva solo al cerrar el celular, un mueble, la pausa o Construir |
 | `clima.js` | Que amanezca despejado, de a dos |
 | `vuelta-al-mundo.js` | Dar la vuelta al planeta, los polos y otras costas |
 | `pausa.js`, `pausa-de-a-dos.js` | Que Escape congele todo, los paneles, salir, y con otros en línea |

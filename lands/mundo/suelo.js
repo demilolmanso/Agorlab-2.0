@@ -17,7 +17,7 @@ const GROUND_VS = `#version 300 es
 precision highp float;layout(location=0) in vec2 aP;uniform mat4 uVP;uniform vec2 uC;out vec3 vW;
 void main(){vW=vec3(aP.x*1200.+uC.x,-.02,aP.y*1200.+uC.y);gl_Position=uVP*vec4(vW,1.);}`;
 const GROUND_FS = `#version 300 es
-precision highp float;precision highp sampler2D;in vec3 vW;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform float uT,uLv;out vec4 o;
+precision highp float;precision highp sampler2D;in vec3 vW;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform float uPa,uT,uLv;out vec4 o;
 ${GLSL.aire}${GLSL.sombras}${GLSL.nubes}float gh1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 ${GLSL.ruido}${GLSL.bordePasto}void main(){
  if(abs(vW.x)<6.97&&length(vW-uEye)>25.)discard;
@@ -28,7 +28,7 @@ ${GLSL.ruido}${GLSL.bordePasto}void main(){
  float g=sin(uT*1.3+dot(bp,vec2(.8,.45))*.22)*.5+.5;
  vec3 base=gc*(.92+grain*.16+g*g*.06);
  {float ax=abs(vW.x),n=vn(bp*.75);float dt=1.-smoothstep(7.5,8.5,ax+(n-.5)*1.1);base=mix(base,vec3(.42,.36,.27)*(.80+.35*vn(bp*2.)),dt);if(ax<7.)base=vec3(.29);}
- base*=chAo(vW);vec3 c=base*(uAmb+uSunC*chSh(vW)*mix(.55,1.,smoothstep(0.,.5,uSun.y))*mix(.3,1.,cloudSun(vW))*(abs(vW.x)<9.5&&dist<60.?mix(1.,grassSh(vW),smoothstep(60.,30.,dist)):mix(.45,.80,smoothstep(12.,34.,dist))))*mix(.9,.95,smoothstep(8.,40.,dist));
+ base*=chAo(vW);vec3 c=base*(uAmb+uSunC*chSh(vW)*mix(.55,1.,smoothstep(0.,.5,uSun.y))*mix(.3,1.,cloudSun(vW))*(abs(vW.x)<9.5&&dist<60.?mix(1.,grassSh(vW),smoothstep(60.,30.,dist)):mix(uPa,.80,smoothstep(12.,34.,dist))))*mix(.9,.95,smoothstep(8.,40.,dist));
  /*FOCO c;base;vW*/float f=clamp((dist-24.)/(220.-24.),0.,1.);c=mix(c,hz(vW-uEye)*mix(1.,.86,f),f*.74);${GLSL.lejos}
  o=vec4(floor(clamp(c,0.,1.)*uLv+.5)/uLv,1.);}`;
 // liviano: dos franjas, una a cada lado de la ruta, así no hay que descartar píxeles abajo del asfalto
@@ -36,11 +36,11 @@ const GROUND_VS_LIV = `#version 300 es
 precision highp float;layout(location=0) in vec2 aP;uniform mat4 uVP;uniform vec2 uC;out vec3 vW;
 void main(){vW=vec3(abs(aP.x)<.5?sign(aP.x)*6.95:sign(aP.x)*1200.,-.02,aP.y*1200.+uC.y);gl_Position=uVP*vec4(vW,1.);}`;
 const GROUND_FS_LIV = `#version 300 es
-precision highp float;precision highp sampler2D;in vec3 vW;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform float uT;out vec4 o;
+precision highp float;precision highp sampler2D;in vec3 vW;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform float uPa,uT;out vec4 o;
 ${GLSL.aire}${GLSL.sombrasLiv}${GLSL.nubes}${GLSL.ruido}${GLSL.bordePastoLiv}void main(){
  vec2 bp=mod(vW.xz,4096.);float dist=length(vW-uEye),ax=abs(vW.x),n1=vn(bp*.046875);mediump float dry=smoothstep(.42,.74,n1*.65+vn(bp*.171875+9.)*.35);
  mediump vec3 gc=mix(mix(vec3(.25,.38,.13),vec3(.35,.45,.16),n1),vec3(.56,.50,.26),dry*.85);gc=mix(vec3(dot(gc,vec3(.3,.59,.11))),gc,.80)*vec3(1.03,.97,.96);
- mediump float gr=.5,sh=mix(.45,.80,smoothstep(12.,34.,dist));if(dist<40.)gr=mix(vn(bp*7.3),.5,smoothstep(12.,40.,dist));
+ mediump float gr=.5,sh=mix(uPa,.80,smoothstep(12.,34.,dist));if(dist<40.)gr=mix(vn(bp*7.3),.5,smoothstep(12.,40.,dist));
  mediump vec3 c=gc*(.95+gr*.16);
  if(ax<9.5){float n=vn(bp*.75);c=mix(c,vec3(.42,.36,.27)*(.80+.35*n),1.-smoothstep(7.5,8.5,ax+(n-.5)*1.1));if(dist<60.)sh=mix(1.,grassSh(vW),smoothstep(60.,30.,dist));}
  mediump float ch=1.;if(dist<30.){c*=chAo(vW);ch=chSh(vW);}

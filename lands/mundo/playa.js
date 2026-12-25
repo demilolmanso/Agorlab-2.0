@@ -493,7 +493,7 @@ void main(){float r;vec2 w=lugar(r);float d=plCosta(w);vW=vec3(w.x,plTerr(d,w.y)
   const ARENA_FS = liv => `#version 300 es
 precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC,uTop;uniform sampler2DArray uOl,uHu;uniform highp vec3 uHc;uniform vec3 uMv;uniform float uGk;out vec4 o;
 ${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${GLSL.ruido}${FORMA}${OLAS}${HONDO}${ENCAJE}
-${MATAS}uniform float uT;
+${MATAS}uniform float uPa,uT;
 float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){float d=plCosta(vW.xz);if(d<-plAn-6.)discard;
  vec2 bp=mod(vW.xz,4096.);float dist=length(vW-uEye),cerca=1.-smoothstep(10.,38.,dist),y=plTerr(d,vW.z);
@@ -522,7 +522,7 @@ void main(){float d=plCosta(vW.xz);if(d<-plAn-6.)discard;
  b*=chAo(vW);vec3 c=b*(uAmb+uSunC*som*l*ca)*.95;
  // la tierra del campo, con la misma cuenta que el suelo de siempre: si no, se nota la unión
  if(m<.999){${liv ? 'float gg=dist<40.?mix(vn(bp*7.3),.5,smoothstep(12.,40.,dist)):.5;vec3 bg=gc*(.95+gg*.16)' : 'float gg=mix(gh(floor(bp*9.))*.5+gh(floor(bp*3.125))*.5,.5,smoothstep(12.,40.,dist)),gw=sin(uT*1.3+dot(bp,vec2(.8,.45))*.22)*.5+.5;vec3 bg=gc*(.92+gg*.16+gw*gw*.06)'};
-  bg*=chAo(vW)*mix(1.,.72+.56*vn(bp*.0071+3.),smoothstep(40.,300.,uEye.y));c=mix(bg*(uAmb+uSunC*chSh(vW)*mix(.55,1.,smoothstep(0.,.5,uSun.y))*mix(.3,1.,cloudSun(vW))*mix(.45,.80,smoothstep(12.,34.,dist)))*mix(.9,.95,smoothstep(8.,40.,dist)),c,m);b=mix(bg,b,m);}
+  bg*=chAo(vW)*mix(1.,.72+.56*vn(bp*.0071+3.),smoothstep(40.,300.,uEye.y));c=mix(bg*(uAmb+uSunC*chSh(vW)*mix(.55,1.,smoothstep(0.,.5,uSun.y))*mix(.3,1.,cloudSun(vW))*mix(uPa,.80,smoothstep(12.,34.,dist)))*mix(.9,.95,smoothstep(8.,40.,dist)),c,m);b=mix(bg,b,m);}
  // el agua finita que corre por la arena: brilla, y la espuma va en el borde
  float x=O.x+d;if(d<5.&&(x>0.||ag>.01)&&(x>-9.||uMv.x>.02)){vec3 v=normalize(uEye-vW);float lam=smoothstep(0.,.25,x)*(1.-smoothstep(-.6,1.6,d));vec2 k=(texture(uOl,vec3(vW.xz/5.,0.),1.).rg-.5)*.5*lam;vec3 nn=normalize(vec3(-gx-k.x,1.,-gz-k.y));
   float F=(.02+.98*pow(1.-max(dot(nn,v),0.),5.))*mix(max(.55*ag*(1.-smoothstep(1.5,5.,-d-O.x)),.30*uMv.x*(.4+.6*n2)),1.,lam);vec3 R=reflect(-v,nn);R.y=abs(R.y);vec3 sk=mix(hz(R),uTop,max(pow(R.y,.45)-.06,0.));

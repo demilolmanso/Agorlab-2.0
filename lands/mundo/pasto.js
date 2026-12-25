@@ -23,13 +23,14 @@ void main(){
     if (q >= k || abs(bp.x) < 7.2 || v.w < -1.5 || abs(v.x) > v.w + 3.) { gl_Position = vec4(2., 2., 2., 1.); return; } }
   float pat = vn(bq * .046875) * .65 + vn(bq * .171875 + 9.) * .35, dry = smoothstep(.42, .74, pat);
   float h = (.38 + sd * .32) * mix(1.15, .8, dry) * (.85 + vn(bq * .90625) * .3);
-  float fe = smoothstep(uRc.z, uRc.z * .78, length(bp - uRc.xy)); h *= fe * .9 + .1; { float eg = smoothstep(7.1, 9.4, abs(bp.x) + (vn(bq * .75) - .5) * 1.1); h *= .18 + .82 * eg; if (eg < .12 && sd > .35) h = 0.; }
+  // donde termina se va perdiendo de a manchones, cada mata a su distancia: cortado parejo se veía un círculo alrededor de uno
+  float fe = smoothstep(1., .72, length(bp - uRc.xy) / uRc.z + (h1(aI.xy * 91.) - .5) * .34 + (vn(bq * .09 + 5.) - .5) * .5 + .12); h *= sqrt(fe); if (fe < .004) h = 0.; { float eg = smoothstep(7.1, 9.4, abs(bp.x) + (vn(bq * .75) - .5) * 1.1); h *= .18 + .82 * eg; if (eg < .12 && sd > .35) h = 0.; }
   if (bp.x > uCq.x && bp.x < uCq.z && bp.y > uCq.y && bp.y < uCq.w) h = 0.;
 
 
   float dE = length(bp - uEyeL.xz), lodB = uHeli > .5 ? uFar : pow(clamp(10. / max(dE, .001), .07, 1.), 1.8) * uLodQ;
   float fl = smoothstep(lodB, lodB * .8, idf); h *= fl; vF = fe * fl;
-  float w = (.035 + sd * .02) * min(3.2, pow(lodB, -.4));
+  float w = (.035 + sd * .02) * min(3.4, pow(lodB, -.5));
   w = max(w, length(vec3(bp.x, 0., bp.y) - uEyeP) * uPx * .75);
   float a = aI.z * 3.14159265, ca = cos(a), sa = sin(a);
   vec2 side = vec2(ca, sa); float t = aV.y;
@@ -102,7 +103,7 @@ void main(){
     c += vC * ao * vec3(1., .9, .72) * k; }
   if (uHL.w > .01 && uHC < .5) c += vec3(1., .9, .7) * hlFog(uEye, vW) * .07 * uHL.w;
   if (uLp[0].w > 0.) c += vC * ao * lampL(vW, vec3(0., 1., 0.)) * (.6 + .4 * vH);
-  /*FOCO c;vC*ao;vW*/if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); f = floor(f * 6. + .5) / 6.; c = mix(c, hz(vW - uEye), f); }
+  /*FOCO c;vC*ao;vW*/if (uFog.z > .5) { float f = clamp((length(vW - uEye) - uFog.x) / (uFog.y - uFog.x), 0., 1.); c = mix(c, hz(vW - uEye), f); }
   c = floor(clamp(c, 0., 1.) * uLv + .5) / uLv;
   o = vec4(c, 1.);
 }`;
@@ -177,13 +178,17 @@ const PLOTS = Array.from({ length: 12 }, () => plot(0)),
 MUNDO.camaraMin = x => (Math.abs(x) > 7 && !MUNDO.sinRuta ? 0.85 : 0.3);
 
 MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
-  GR.q = Math.min(1.35, (GQ * CALIDAD[AJ.gra][1]) / (liviano() ? AFINE : 1));
+  // en Liviano no hay pasto en 3D: queda la tierra pintada de verde
+  if (enLiviano()) return;
+  // menos matas y más anchas, así alcanza para que llegue lejos
+  GR.q = Math.min(1.35, GQ * CALIDAD[AJ.gra][1]) * 0.62;
   const { p, u } = PG();
   gl.useProgram(p);
   luz(u);
   const ruta = !MUNDO.sinRuta;
   if (u.uCq) ruta ? gl.uniform4f(u.uCq, -7.2, -1e5, 7.2, 1e5) : gl.uniform4f(u.uCq, 0, 0, 0, 0);
-  const Rg = 40 * (0.65 + 0.35 * GR.q),
+  // hasta dónde llega, en metros
+  const Rg = MOBILE ? 70 : 100,
     Ts = GR.TILE;
   const set1 = (k, v) => {
     if (u[k]) gl.uniform1f(u[k], v);
@@ -212,7 +217,7 @@ MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
   gl.uniform3fv(u.uAmb, AMB);
   gl.uniform3fv(u.uEye, eye);
   gl.uniform3fv(u.uFogC, HOR);
-  gl.uniform4f(u.uFog, 75, 205, 1, 0);
+  gl.uniform4f(u.uFog, 24, 289, 1, 0); // la misma bruma que la tierra
   set1('uTile', CELL);
   const TL = [],
     Fx = F[0],
