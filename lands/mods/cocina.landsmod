@@ -1,6 +1,6 @@
 // @mod cocina
 // @nombre Cocina
-// @version 5
+// @version 6
 // @autor Demián
 // @descripcion Complemento de Construir y de Pesca. Prendé la cocina y poné una sartén arriba, o hacé brasas en la parrilla. Los pescados se cocinan de verdad: los das vuelta, los sacás cuando están dorados, los servís en un plato y los comés.
 // @necesita construir, pesca
@@ -76,6 +76,9 @@ const FUEGOS = new Map(),
     })),
   dePlato = l => l.map(p => [p.q, num3(p.c[0]), num3(p.c[1]), p.m, p.r]),
   aPlato = l => l.map(([q, a, b, m, r]) => ({ q, c: [clamp(a, 0, 3), clamp(b, 0, 3)], m, r: clamp(r, 0, 1) }));
+// fuegos que suma otro mod (un fogón): mueble -> { que(m) -> [texto, qué hace] o null, prende(m, sí o no) }. Prendido es el 1 de su estado
+const FOGONES = new Map(),
+  esReja = m => m.mueble === 'cocina:parrilla' || FOGONES.has(m.mueble);
 let visita = false;
 const RECETAS = new Map(); // de cada jugador: 'pez|modo' -> [cuántas, cómo salió la mejor]
 try {
@@ -114,12 +117,12 @@ let COCINAS = [],
 function mirar() {
   const l = C.muebles();
   COCINAS = l.filter(m => m.mueble === 'cocina');
-  PARRILLAS = l.filter(m => m.mueble === 'cocina:parrilla');
+  PARRILLAS = l.filter(esReja);
   SARTENES = l.filter(m => m.mueble === 'cocina:sarten');
   VAJILLA = l.filter(m => m.mueble === 'cocina:plato');
 }
 // la cocina guarda sus cuatro hornallas en un número: 1, 2, 4 y 8. Son las dos de adelante y las dos de atrás
-const prendida = m => (m.mueble === 'cocina' ? m.estado > 0 : m.estado === 1),
+const prendida = m => (m.mueble === 'cocina' ? m.estado > 0 : FOGONES.has(m.mueble) ? !!(m.estado & 1) : m.estado === 1),
   enHornalla = (f, X, Z) => {
     const [x, z] = aLaTabla(f, X, Z);
     return (x > 0 ? 1 : 0) + (z < 0 ? 2 : 0);
@@ -140,7 +143,7 @@ const hornallaDe = m =>
   });
 // qué calienta a esta sartén: la hornalla o la parrilla que tenga abajo, si está prendida
 function fuegoDe(m) {
-  if (m.mueble === 'cocina:parrilla') return prendida(m) ? 1 : 0;
+  if (esReja(m)) return prendida(m) ? 1 : 0;
   for (const f of [...COCINAS, ...PARRILLAS]) {
     if (!prendida(f) || Math.abs(m.y - f.y - f.sup) > 0.06) continue;
     const [x, z] = aLaTabla(f, m.x, m.z);
@@ -409,6 +412,8 @@ function moverLuces(dt) {
       });
     } else {
       L.k = clamp(L.k + (on ? dt / 5 : -dt / 12), 0, 1);
+      // un fogón lo dibuja el mod que lo trae
+      if (FOGONES.has(m.mueble)) continue;
       // las negras siempre, y las prendidas asoman a medida que agarran
       for (const i of [0, 1]) {
         const c = (L.cosas[i] ||= MOTOR.cosa({ malla: BRASAS(i), sombra: false }));
@@ -807,17 +812,18 @@ const alFuego = p => ({ q: T.corta([...p.slice(0, 5), 0, 0, 0, 1]), c: [p[5], p[
   cocido = p => Math.min(...p.c) >= 0.55;
 // apuntándole a la sartén o a la parrilla, no a un pedazo
 function queHago(m) {
-  if (m.mueble === 'cocina:parrilla' && llevo('sarten') && T.apoyoAdelante('sarten', true)?.m.clave === m.clave)
-    return ['Apoyar sartén', 'apoyar'];
+  if (esReja(m) && llevo('sarten') && T.apoyoAdelante('sarten', true)?.m.clave === m.clave) return ['Apoyar sartén', 'apoyar'];
   const e = T.enLaMano(),
-    l = FUEGOS.get(m.clave) || [];
+    l = FUEGOS.get(m.clave) || [],
+    propio = FOGONES.get(m.mueble)?.que(m, !!e);
+  if (propio) return propio;
   if (e) {
     if (e.p[8] < 1) return ['', ''];
     const q = alFuego(e.p).q,
       a = donde(m, q, punto(m));
     return a ? ['Poner', 'poner', a] : [l.length ? 'No entra' : 'No entra entero', ''];
   }
-  if (m.mueble === 'cocina:parrilla') return [prendida(m) ? 'Apagar' : 'Prender', 'fuego'];
+  if (esReja(m)) return [prendida(m) ? 'Apagar' : 'Prender', 'fuego'];
   const abajo = !fuegoDe(m) && l.length && !agachado() && hornallaDe(m);
   // ya está arriba de la cocina: lo que falta es prenderla
   if (abajo && !l.every(cocido)) return ['Prender', 'hornalla', abajo];
@@ -828,7 +834,8 @@ const USO = {
   texto: m => queHago(m)[0],
   hacer(m) {
     const [, que, o] = queHago(m);
-    if (que === 'fuego') prender(m);
+    if (typeof que === 'function') que();
+    else if (que === 'fuego') prender(m);
     else if (que === 'hornalla') prender(o, o.mueble === 'cocina' ? enHornalla(o, m.x, m.z) : 0);
     else if (que === 'agarrar') T.tomar(m);
     else if (que === 'apoyar') T.apoyarSobre();
@@ -946,7 +953,7 @@ function usarPlato(m) {
 function prender(m, i = 0) {
   const una = m.mueble === 'cocina',
     on = una ? !hornallaOn(m, i) : !prendida(m);
-  m.cambiar(una ? m.estado ^ (1 << i) : on ? 1 : 0);
+  FOGONES.has(m.mueble) ? m.cambiar(m.estado ^ 1) : m.cambiar(una ? m.estado ^ (1 << i) : on ? 1 : 0);
   if (m.mueble === 'cocina') on ? C.suena?.('hornalla', 0.8) : C.suena?.('apagaGas', 0.8);
   else ruido(on ? 1.1 : 0.7, on ? 700 : 3500, 0.07, 0.25);
   T.mirarMuebles();
@@ -1046,6 +1053,19 @@ C.mueble({
     },
   ],
 });
+// ---------- para otros mods: window.COCINA ----------
+// COCINA.fogon(mueble, { w, d, y, max, que }): un fuego con su reja. w y d: la mitad del ancho y de lo hondo; y: a qué altura.
+//   que(m, conComida) -> [texto, función] para lo propio (ponerle leña), o null y sigue lo de siempre: apoyar comida, prender, apagar
+//   El mueble lleva usos: [COCINA.uso]. En su estado, el 1 es si está prendido; lo demás queda para el mod
+// COCINA.humear(x, y, z, claro, fuerza, tamaño): una bocanada de humo, o una llama si claro es -1
+window.COCINA = {
+  uso: USO,
+  humear,
+  fogon(id, { w, d, y, max = 4, que = () => null }) {
+    LUGAR[id] = { w, d, y, met: 'parrilla', max };
+    FOGONES.set(id, { que });
+  },
+};
 // agachado se agarra el plato servido en vez de comer
 function agachado() {
   return !!casa.AC.cro;

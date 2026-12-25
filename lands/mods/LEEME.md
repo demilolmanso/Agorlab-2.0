@@ -13,13 +13,15 @@ Lo hacen `motor/mods.js` y `motor/carpeta.js`. En línea, el que creó la partid
 ## Para cambiar un mod
 
 1. Bajar lo último de la rama `main`: puede haber otra IA trabajando a la vez.
-2. Cambiarlo. Todos se editan directo en su `.landsmod`, **menos Construir**: ver abajo.
+2. Cambiarlo. Todos se editan directo en su `.landsmod`, **menos Construir y Progresión**: ver abajo.
 3. Subirle el número a `// @version`, arriba de todo. Si no sube, a nadie se le actualiza.
 4. Probarlo en el juego: jugando solo, de a dos en línea y con la pantalla de un celular.
 5. Correr `node listar.mjs` en esta carpeta, que rehace `lista.json`. Si se saltea, el juego no acepta el archivo nuevo porque no coincide la huella.
 6. Guardar y subir a `main` juntos el mod y `lista.json`.
 
 **Construir se arma con los pedazos de `fuentes/construir/`.** Se cambia ahí (la versión está en `src/00-cabecera.txt`) y después se corre `node fuentes/construir/armar.mjs`. No editar `construir.landsmod` a mano: la próxima vez que se arme, se pierde.
+
+**Progresión** igual, con `fuentes/progresion/`: los pedazos en `src/`, los modelos ya horneados en `horno/modelos.json`, y se arma con `node fuentes/progresion/armar.mjs`.
 
 Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo/conos.landsmod`. El archivo se llama igual que su `// @mod`.
 
@@ -30,6 +32,7 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 | Construir | nada | Casas, muebles, piletas, muelles y sótanos (tecla B). El puntito del centro para apuntar, sentarse, muebles que se abren, teles con YouTube, y los sonidos por material |
 | Pesca | Construir | Caña, balde, pescar, cortar, llevar cosas en las manos, y guardar en muebles, heladeras y freezer |
 | Cocina | Construir y Pesca | Hornallas, parrilla, sartén, platos, comer y recetas |
+| Progresión | Construir, Pesca y Cocina | Varias partidas (libres o de progresión) con pantalla de inicio. El campamento en la playa, la leña, el fogón, los días de 24 minutos y dormir para guardar |
 | Electrical | Construir | Interruptores, sensores, cables, paneles, molinos, generador, baterías y tendido |
 | Chat | nada | Mensajes en la partida, con globitos (tecla I) |
 | Waypoints | nada | Marcar lugares (P) y verlos u ocultarlos (L) |
@@ -38,6 +41,8 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 
 - `window.CONSTRUIR`: la guía para sumar muebles, paredes y usos es el texto `CONSTRUIR.guia`; todo lo que ofrece está al final de `fuentes/construir/src/90-packs.js`. Lo que más se usa: `muebles()`, `cambiar()`, `mueble()`, `uso()`, `blancos` (apuntar a cosas que no son muebles), `puertas()` y `suena('loza')`.
 - `window.PESCA`: comentado adentro del mod. `llevar()` suma cosas que se agarran, y `taller()` les presta a otros lo de adentro.
+- `PESCA.guarda(mueble, {...})` suma un mueble donde se guardan pescados, y `COCINA.fogon(mueble, {...})` un fuego donde se cocina. Están comentados adentro de cada mod.
+- **Las partidas.** Progresión cambia de partida cambiando lo que está guardado en el navegador y recargando. Si un mod nuevo guarda algo que es del mundo, su nombre tiene que entrar en `ES_MUNDO` (`fuentes/progresion/src/10-partidas.js`), o se mezclaría entre partidas. En progresión, lo que se escribe con `poner` queda en memoria hasta que el jugador duerme.
 - **No ponerle a una función nueva un nombre que ya exista en `CONSTRUIR`.** Ya pasó con `pared`: pisó la que suma paredes y dejó congelado el juego.
 - Las claves de los muebles son `m|` y de 4 a 24 letras minúsculas o números. Si una está mal, `cambiar()` devuelve `false` y no pone nada.
 
@@ -58,4 +63,6 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Muebles de Construir: threejs-sims-house-builder, de Bassem Chagra, licencia MIT (`fuentes/construir/LICENSE-muebles`).
 - La lubina de Pesca: DeepLure 3D. Se puede usar y modificar adentro de un juego, pero **no repartir sus archivos sueltos**.
 - El salmón de Pesca: no dice qué licencia tiene. Hay que averiguarlo antes de usarlo en otro lado o vender algo.
+- Carpa y bolsa de dormir de Progresión: Campsite Environment, de 3Dexter. Su Readme dice que la licencia CC0 está en la página de descarga.
+- Fogón, baúl y leñera de Progresión: Bamboo Survival Base, muestra gratis, de Nusa Forge. Se puede usar en juegos, pero **no repartir sus archivos sueltos**.
 - Los demás peces se hicieron estirando y repintando esos dos.

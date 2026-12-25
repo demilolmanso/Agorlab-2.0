@@ -1,0 +1,244 @@
+
+// ==================== 3. los días, y dormir ====================
+const DIA = { n: 1, cama: 'm|carpa', gente: 1 };
+let antesH = 7; // la hora del cuadro anterior, para saber cuándo se hacen las seis
+const camaDe = k => C.muebles().find(m => m.clave === k) || C.muebles().find(m => m.mueble === 'progresion:carpa');
+function pararEn(m) {
+  // delante de la carpa, mirando para afuera
+  const [x, , z] = m.mueble === 'progresion:carpa' ? alMundo(m, -1.9 - (visita() ? NET.yo : 0) * 0.9, 0, 3.4) : alMundo(m, m.caja[1] + 0.5, 0, 0);
+  casa.P.x = x - casa.WR.x;
+  casa.P.z = z - casa.WR.z;
+  casa.P.y = casa.P.vx = casa.P.vy = casa.P.vz = 0;
+  casa.P.yaw = Math.PI - m.giro;
+  casa.P.pitch = -0.12;
+  casa.AC.fin = true;
+  casa.AC.rd = casa.P.yaw;
+}
+// las ramas que trae el mar: de a pocas, y no se juntan más de cinco
+function traerRamas() {
+  const hay = C.muebles().filter(m => m.mueble === 'progresion:atado' && AGUA.costa(m.x, m.z) > -20).length,
+    c = camaDe(DIA.cama),
+    z0 = c ? c.z : 0,
+    ops = [];
+  for (let i = hay; i < 5; i++) {
+    const z = z0 + (Math.random() - 0.5) * 90,
+      d = -(4 + Math.random() * 9);
+    let x = 0;
+    // la orilla no es derecha: se busca el lugar a esa distancia del agua
+    while (x < 1500 && AGUA.costa(x, z) < d) x += 0.5;
+    ops.push([claveNueva(), ['progresion:atado', 0, num(x), +AGUA.piso(x, z).toFixed(3), num(z), Math.floor(Math.random() * 8), 0, 0, 0]]);
+  }
+  if (ops.length) C.cambiar(ops);
+}
+// ---------- acostarse ----------
+const DUERMEN = new Map(), // jugador -> { x, z, yaw, k }
+  NOCHE = MOTOR.html('<div id="prNoche"></div>');
+MOTOR.estilo('#prNoche{position:fixed;inset:0;z-index:4;background:#05070d;opacity:0;pointer-events:none;transition:opacity 1.1s ease}');
+let paso_ = 0, // 0 nada, 1 pasando la noche
+  desde = 0;
+const oscuro = v => (NOCHE.style.opacity = v);
+function acostarse(m) {
+  if (!progresion() || DUERMEN.has(casa) || paso_ || casa.paso) return;
+  const lugar = gente() > 1 ? ([...DUERMEN.values()].some(d => d.lado === 1) ? -1 : 1) : 0,
+    [x, , z] = m.mueble === 'progresion:carpa' ? alMundo(m, lugar * 0.46, 0, 0.1) : [m.x, 0, m.z],
+    d = { x: num(x), z: num(z), yaw: num(Math.PI - m.giro), lado: lugar };
+  DUERMEN.set(casa, d);
+  desde = performance.now();
+  casa.AC.cro = false;
+  casa.AC.emo = null;
+  casa.paso = acostado;
+  C.ocupado = true;
+  suena('tela', 0.9);
+  suena('tela', 0.6, 0.5);
+  enviar(['progresion-duerme', 1, d.x, d.z, d.yaw, lugar]);
+  // esperando al otro queda a media luz
+  oscuro(gente() > 1 ? 0.72 : 1);
+}
+function levantarse() {
+  if (!DUERMEN.delete(casa)) return;
+  if (casa.paso === acostado) casa.paso = undefined;
+  C.ocupado = false;
+  const m = C.muebles().filter(m => m.mueble === 'progresion:carpa').sort((a, b) => Math.hypot(a.x - casa.P.x - casa.WR.x, a.z - casa.P.z - casa.WR.z) - Math.hypot(b.x - casa.P.x - casa.WR.x, b.z - casa.P.z - casa.WR.z))[0];
+  if (m) pararEn(m);
+  enviar(['progresion-duerme', 0]);
+  oscuro(0);
+}
+function acostado(j, dt) {
+  const d = DUERMEN.get(j),
+    o = mandos(0, dt);
+  if (!d) return void (j.paso = undefined);
+  P.x = d.x - WR.x;
+  P.z = d.z - WR.z;
+  P.y = P.vx = P.vy = P.vz = 0;
+  AC.ts = 0;
+  AC.by = d.yaw;
+  P.yaw = d.yaw;
+  animar(dt);
+  CAM.c += ((CAM.fp ? 0 : CAM.d) - CAM.c) * (1 - Math.exp(-dt * 9));
+  // para levantarse alcanza con moverse, como de una silla
+  if (!paso_ && performance.now() - desde > 1300 && (Math.hypot(o.f, o.s) > 0.3 || P.jq)) levantarse();
+  P.jq = false;
+}
+// la carpa es maciza y lo empujaría para afuera: se lo deja en su bolsa
+MOTOR.cuando(
+  'paso',
+  () => {
+    const d = DUERMEN.get(casa);
+    if (!d) return;
+    casa.P.x = d.x - casa.WR.x;
+    casa.P.z = d.z - casa.WR.z;
+  },
+  49,
+);
+const ACOSTADO = { baja: 0.6 };
+for (const h of ['cadera', 'pecho', 'cabeza', 'brazoI', 'antebrazoI', 'brazoD', 'antebrazoD', 'piernaI', 'pantorrillaI', 'piernaD', 'pantorrillaD', 'pieI', 'pieD'])
+  ACOSTADO[h] = [-90, 0, 0];
+MOTOR.cuando('pose', (j, t) => {
+  if (DUERMEN.has(j)) MOTOR.posar(t, ACOSTADO, 1);
+});
+// quien creó la partida: cuando están todos acostados, pasa la noche
+function verSiDuermen() {
+  if (visita() || paso_ || !DUERMEN.size || !JUG.every(j => DUERMEN.has(j))) return;
+  if (DUERMEN.has(casa) && performance.now() - desde < 1200) return;
+  paso_ = 1;
+  oscuro(1);
+  enviar(['progresion-noche']);
+  setTimeout(() => {
+    amanecer();
+    enviar(['progresion-dia', DIA.n, 1]);
+    despertar();
+  }, 1700);
+}
+function amanecer() {
+  DIA.n++;
+  // el fuego se consume solo
+  const horas = (((6 - HOUR) % 24) + 24) % 24;
+  for (const m of C.muebles())
+    if (m.mueble === 'progresion:fogon' && prendido(m)) {
+      const n = queda(m) - Math.ceil(horas * 4);
+      m.cambiar(n > 0 ? (n << 1) | 1 : 0);
+    }
+  setHour(6);
+  antesH = 6;
+  traerRamas();
+  guardarDia();
+}
+function despertar() {
+  paso_ = 0;
+  DUERMEN.clear();
+  if (casa.paso === acostado) casa.paso = undefined;
+  C.ocupado = false;
+  const m = camaDe(DIA.cama);
+  if (m) pararEn(m);
+  setTimeout(() => oscuro(0), 350);
+  MOTOR.pintar('partidas');
+}
+// lo del día pasa a ser lo guardado
+function guardarDia() {
+  if (visita() || PRESTADO || ACTUAL?.modo !== 'progresion') return;
+  DEL_DIA.set('construir-mundo', C.exportar());
+  DEL_DIA.set('progresion-mundo', JSON.stringify({ dia: DIA.n, hora: num(HOUR), cama: DIA.cama, gente: DIA.gente }));
+  try {
+    for (const [k, v] of DEL_DIA) v === null ? sacarDeVerdad.call(localStorage, PRE + k) : ponerDeVerdad.call(localStorage, PRE + k, v);
+  } catch (_) {
+    aviso('No entra más en este navegador: el día no se pudo guardar', 6000);
+    return;
+  }
+  ACTUAL.dia = DIA.n;
+  ACTUAL.jugada = Date.now();
+  anotar();
+  archivar(ACTUAL.id, juntar()).catch(() => {});
+}
+// ---------- el reloj ----------
+// un día son 24 minutos: la hora del motor corriendo sola hace una hora por minuto
+let relojT = 0;
+function reloj(dt) {
+  if (!progresion()) return;
+  document.body.classList.toggle('progre', true);
+  hr.disabled = hp.disabled = true;
+  if (visita()) return;
+  const quiere = JUGANDO && !paso_;
+  if (RUN !== quiere) togg(true);
+  if (NET.host && horaTodos) {
+    horaTodos = false;
+    enviar(['h', 0]);
+  }
+  // si uno se queda despierto, a las seis también empieza otro día, pero no se guarda
+  if (JUGANDO && antesH < 6 && HOUR >= 6 && HOUR < 12) {
+    DIA.n++;
+    traerRamas();
+    enviar(['progresion-dia', DIA.n, 0]);
+    MOTOR.pintar('partidas');
+  }
+  antesH = HOUR;
+  if ((relojT += dt) > 5) {
+    relojT = 0;
+    // cada persona nueva que entra trae su caña
+    if (JUG.length > DIA.gente && NET.host) {
+      const c = camaDe(DIA.cama);
+      if (c) {
+        const [x, , z] = alMundo(c, -2.6 - DIA.gente * 0.35, 0, 2.6);
+        C.cambiar([[claveNueva(), ['pesca:cana', 0, num(x), 0, num(z), 3, 0, 0, 0]]]);
+      }
+      DIA.gente = JUG.length;
+    }
+  }
+}
+MOTOR.tecla('KeyT', () => (progresion() ? 'alto' : undefined), 5);
+
+MOTOR.cuando('cuadro', dt => {
+  dibujar(dt);
+  reloj(dt);
+  if (progresion()) {
+    gastarLena(JUGANDO ? dt : 0);
+    verSiDuermen();
+  }
+});
+
+// ---------- en línea ----------
+MOTOR.cuando('bienvenida', mandarle => {
+  mandarle(['progresion', progresion() ? 1 : 0, DIA.n]);
+  for (const [j, d] of DUERMEN) {
+    const m = ['progresion-duerme', 1, d.x, d.z, d.yaw, d.lado];
+    mandarle(j === casa ? m : ['@', j.id, m]);
+  }
+});
+const soloCentro = { permiso: () => false };
+MOTOR.mensaje(
+  'progresion',
+  (m, de) => {
+    if (!visita() || de !== 0) return;
+    REMOTO = { prog: !!m[1] };
+    DIA.n = Math.max(1, m[2] | 0);
+    if (!REMOTO.prog) document.body.classList.remove('progre');
+    INICIO.cerrar();
+    MOTOR.pintar('partidas');
+  },
+  soloCentro,
+);
+MOTOR.mensaje('progresion-duerme', (m, de) => {
+  const j = porId(de);
+  if (!j || j === casa) return;
+  if (m[1] && m.slice(2, 5).every(Number.isFinite)) DUERMEN.set(j, { x: m[2], z: m[3], yaw: m[4], lado: m[5] === 1 ? 1 : m[5] === -1 ? -1 : 0 });
+  else DUERMEN.delete(j);
+});
+MOTOR.mensaje('progresion-noche', () => ((paso_ = 1), oscuro(1)), soloCentro);
+MOTOR.mensaje(
+  'progresion-dia',
+  m => {
+    DIA.n = Math.max(1, m[1] | 0);
+    if (m[2]) despertar();
+    MOTOR.pintar('partidas');
+  },
+  soloCentro,
+);
+MOTOR.cuando('saleJugador', j => DUERMEN.delete(j));
+// al volver de lo de otro, lo propio se abre de nuevo
+MOTOR.cuando('red', () => {
+  if (!REMOTO || NET.on) return;
+  const habia = REMOTO.prog || ACTUAL?.modo === 'progresion';
+  REMOTO = null;
+  if (!habia) return;
+  trabado = true;
+  setTimeout(() => location.reload(), 1800);
+});

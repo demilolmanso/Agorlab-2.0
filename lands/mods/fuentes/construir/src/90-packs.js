@@ -92,6 +92,8 @@ MUEBLES:
   en: 'p' en el piso, 'w' colgado de la pared (la espalda en -z, y la altura va en las partes), 't' del cielorraso (que está a 2.8), 's' apoyado sobre otro mueble, 'a' chato, se camina por encima.
   sup: 0.75 deja apoyar cosas encima a esa altura. asiento: 0.45 deja sentarse. luz: altura de la lámpara (se prende sola de noche; colorLuz, fuerza, alcance). pasa: true no choca.
   pantalla: { x, y, z, ancho } (con prende: 'tele') la vuelve una pantalla de verdad: se le puede poner un video de YouTube desde la app Tele. Es el centro del vidrio, 16 a 9, mirando a +z; poné ahí una parte que brilla 'pantalla'.
+  pelado: metros sin pasto alrededor.
+  escondido: true no lo muestra en el catálogo (lo pone otro mod).
   categoria: 'living', 'comedor', 'cocina', 'dormitorio', 'baño', 'luces', 'deco', 'jardín', o una nueva.
 
 COSAS QUE SE USAN: usos en un mueble, o CONSTRUIR.uso('heladera', uso) para uno que ya existe.

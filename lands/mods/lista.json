@@ -12,7 +12,7 @@
   {
     "id": "cocina",
     "nombre": "Cocina",
-    "version": "5",
+    "version": "6",
     "autor": "Demián",
     "descripcion": "Complemento de Construir y de Pesca. Prendé la cocina y poné una sartén arriba, o hacé brasas en la parrilla. Los pescados se cocinan de verdad: los das vuelta, los sacás cuando están dorados, los ser",
     "necesita": [
@@ -20,17 +20,17 @@
       "pesca"
     ],
     "motor": 6,
-    "h": "e8771c9dcd91a3efa55541d4016b395d1981bad48ac55728b58ef195c2f41f01"
+    "h": "325aa7537f788c5986a9d66629d217d67accb6871eff152b996823667e5fa09c"
   },
   {
     "id": "construir",
     "nombre": "Construir",
-    "version": "23",
+    "version": "24",
     "autor": "Demián",
     "descripcion": "Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre",
     "necesita": [],
     "motor": 6,
-    "h": "b1ebae8bc4b429bcc44d47fe3cfed43394feb4e1f87962506ff2235d9b29f901"
+    "h": "25f4bf4aadfd50f30a5ac13749515384612848af40c8a82dfbb1d2528d57a956"
   },
   {
     "id": "electrical",
@@ -47,14 +47,28 @@
   {
     "id": "pesca",
     "nombre": "Pesca",
-    "version": "10",
+    "version": "11",
     "autor": "Demián",
     "descripcion": "Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortá",
     "necesita": [
       "construir"
     ],
     "motor": 6,
-    "h": "d4268d684ceacb8e17778df8f2d12b7dbacd1e2ade64fba93ef2c27e1db7f0d5"
+    "h": "fb3697f82344d8ed7490effc29cd4486bee147579817ffec5cd76b65e90c31bb"
+  },
+  {
+    "id": "progresion",
+    "nombre": "Progresión",
+    "version": "1",
+    "autor": "Demián",
+    "descripcion": "Varias partidas, libres o de progresión, con una pantalla para elegirlas al abrir el juego. En progresión empezás en una carpa al lado de la ruta, sin nada: el día dura 24 minutos y se guarda cuando t",
+    "necesita": [
+      "construir",
+      "pesca",
+      "cocina"
+    ],
+    "motor": 6,
+    "h": "47610b545cb310f9cdfc59ed5bdae981fa2fbb52820e82ae1125bf3cd3a27153"
   },
   {
     "id": "waypoints",

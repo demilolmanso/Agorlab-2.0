@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 10
+// @version 11
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -135,6 +135,15 @@ window.PESCA = {
     hacer,
     lugarDe,
   }),
+  // PESCA.guarda(mueble, { kg, n, nombre, suena: 'puerta', hueco: { l: [[x0, x1, y, alto, z0, z1, cuántos por fila]], sale: 0 } })
+  //   un mueble de otro mod donde se guardan pescados, baldazos enteros y cosas de la mano. hueco: dónde se ven
+  // PESCA.abierto(clave) -> de 0 a 1, cuánto está abierto, para mover la tapa
+  guarda(id, o) {
+    HELADERAS[id] = o;
+    C.uso(id, USA_FRIO[0]);
+  },
+  abierto: k => TAPAS.get(k)?.a || 0,
+  adentro: k => dentro(k).slice(),
   sacar(k, i) {
     const l = dentro(k).slice(),
       q = l.splice(i, 1)[0];
@@ -919,7 +928,7 @@ function mirarMuebles() {
   CUCHILLOS = l.filter(m => m.mueble === 'pesca:cuchillo');
   TABLAS_M = l.filter(m => ES_TABLA[m.mueble]);
   FREEZERS = T.filter(m => m.mueble === 'pesca:freezer' || HELADERAS[m.mueble]);
-  ABREN = T.filter(m => m.mueble === 'pesca:freezer' || C.seAbre?.(m.mueble));
+  ABREN = T.filter(m => m.mueble === 'pesca:freezer' || C.seAbre?.(m.mueble) || HELADERAS[m.mueble]);
   APOYOS = T.filter(m => m.sup !== undefined && m.caja);
 }
 function cambiarManos(j, m, avisar) {
@@ -1310,7 +1319,7 @@ function lugarMirado(tipo, soloMueble) {
     const chato = s.caja[3] < 0.12;
     if (
       !s.plano ||
-      /^(cocina|pesca:|cocina:)/.test(s.mueble) ||
+      /^(cocina|pesca:|cocina:|progresion:)/.test(s.mueble) ||
       (s.en !== 'p' && !chato) ||
       Math.hypot(s.x - x, s.z - z) > 2.6 ||
       s.y - y > 1.9
@@ -2092,11 +2101,12 @@ const FZ = { w: 1.32, d: 0.68, h: 0.86, g: 0.055 },
     );
 const TAPAS = new Map(); // freezer -> { a: cuánto está abierta, on, t, cosa, dentro }
 // las heladeras de Construir también guardan: kilos, y cuántas cosas. El hueco, los estantes y las puertas los pone Construir
+// otro mod puede sumar un lugar para pescados y demás (un baúl): ver PESCA.guarda
 const HELADERAS = { heladera: { kg: 45, n: 20 }, heladerados: { kg: 80, n: 30 } };
 const cabeEn = m => HELADERAS[m]?.kg || FRIO;
 // el lugar número n de un mueble abierto: [x, y, z, ancho, alto, hondo]. que: qué cajón, o -1 detrás de las puertas. k: cuánto salió
 function lugarEn(tipo, n, que = -1, k = 1) {
-  const g = C.gabinete?.(tipo, que);
+  const g = HELADERAS[tipo]?.hueco || C.gabinete?.(tipo, que);
   for (const [x0, x1, y, alto, z0, z1, por] of (g && g.l) || []) {
     const w = (x1 - x0) / por,
       // los hondos llevan dos filas: primero la de adelante
@@ -2216,7 +2226,8 @@ function abrirTapa(k, on, avisar = true, que) {
       [x, z] = lugarDe(casa);
     if (m && Math.hypot(m.x - x, m.z - z) < 14)
       suena(
-        (esFrio(m) ? 'heladera' : (t.que ?? -1) >= 0 ? 'cajon' : 'puerta') + (on ? 'Abre' : 'Cierra'),
+        (HELADERAS[m.mueble]?.suena || (esFrio(m) ? 'heladera' : (t.que ?? -1) >= 0 ? 'cajon' : 'puerta')) +
+          (on ? 'Abre' : 'Cierra'),
         0.8,
         on || (t.que ?? -1) >= 0 ? 0 : 0.28,
       );
@@ -2322,7 +2333,7 @@ function guardados(r = 3) {
         cabe: cabeEn(m.mueble),
         alto: 0.8,
         frio: true,
-        n: { heladera: 'Heladera', heladerados: 'Heladera' }[m.mueble] || 'Freezer',
+        n: HELADERAS[m.mueble]?.nombre || { heladera: 'Heladera', heladerados: 'Heladera' }[m.mueble] || 'Freezer',
       }))
       .filter(m => m.d < r + 0.5),
   ];

@@ -698,11 +698,18 @@ function hacerTapa(C) {
         for (const [x, z] of T.piletas.values()) for (let a = -1; a < 3; a++) for (let b = -1; b < 3; b++) if (a < 0 || b < 0 || a > 1 || b > 1) marca(x * 2 + a, z * 2 + b, 0, 128);
         // las cosas grandes que apoyan en el pasto
         for (const m of T.muebles) {
-          if (!m.def || m.y > 0.2 || TRONCO[m.v[0]] !== undefined) continue;
+          if (!m.def || (m.y > 0.2 && (!window.AGUA || m.y - AGUA.piso(m.x, m.z) > 0.2)) || TRONCO[m.v[0]] !== undefined) continue;
           const b = m.def.caja,
             s = Math.sin(m.a),
             k = Math.cos(m.a);
           for (let u = b[0] + 0.12; u < b[1]; u += 0.3) for (let w = b[4] + 0.12; w < b[5]; w += 0.3) marca(Math.floor((m.x + u * k + w * s) * 2), Math.floor((m.z - u * s + w * k) * 2), 0, 128);
+          // y el claro pisoteado de alrededor, de borde desparejo
+          const r = m.def.pelado || 0;
+          for (let u = -Math.ceil(r * 2.4); u <= r * 2.4; u++)
+            for (let w = -Math.ceil(r * 2.4); w <= r * 2.4; w++) {
+              const a = Math.atan2(w, u);
+              if (Math.hypot(u, w) < r * 2 * (0.94 + 0.1 * Math.sin(a * 3 + m.x) + 0.07 * Math.sin(a * 7 + m.z))) marca(Math.floor(m.x * 2) + u, Math.floor(m.z * 2) + w, 0, 128);
+            }
         }
       }
       if (S) for (const e of S.escaleras) for (const [x, z] of celdasDe(e)) celda4(x, z, 0, 255);

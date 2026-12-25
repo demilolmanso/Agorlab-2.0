@@ -560,7 +560,7 @@ const OPCIONES = {
       '',
       CATEGORIAS.map(c => [c[0].toUpperCase() + c.slice(1), c === SEL.cat, () => ((SEL.cat = c), (SEL.mueble = [[...MUEBLES.values()].find(m => m.categoria === c)?.id || 'sofa', 0]), pintarBarra())]),
     ),
-    ...conFotos('mueble', [...MUEBLES.values()].filter(m => m.categoria === SEL.cat), SEL.mueble),
+    ...conFotos('mueble', [...MUEBLES.values()].filter(m => m.categoria === SEL.cat && !m.escondido), SEL.mueble),
   ],
   parcela: () => fichaParcela(),
 };

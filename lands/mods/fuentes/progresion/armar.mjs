@@ -1,0 +1,11 @@
+// Junta los pedazos de src/ y los modelos de horno/ en ../../progresion.landsmod. Uso: node armar.mjs
+// Los modelos ya están horneados en horno/modelos.json; para rehacerlos: horno/hornear.py
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+const A = import.meta.dirname,
+  out = A + '/../../progresion.landsmod';
+let t = fs.readdirSync(A + '/src').sort().map(f => fs.readFileSync(A + '/src/' + f, 'utf8')).join('');
+t = t.replace('/*MODELOS*/', () => '// prettier-ignore\nconst MODELOS = ' + fs.readFileSync(A + '/horno/modelos.json', 'utf8') + ';');
+fs.writeFileSync(out, t);
+execFileSync('npx', ['-y', 'prettier@3', '--parser', 'babel', '--print-width', '130', '--single-quote', '--arrow-parens', 'avoid', '--write', out], { stdio: 'inherit' });
+console.log((fs.statSync(out).size / 1024) | 0, 'KB');

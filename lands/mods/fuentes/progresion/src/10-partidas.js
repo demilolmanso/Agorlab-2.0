@@ -1,0 +1,166 @@
+// @mod progresion
+// @nombre Progresión
+// @version 1
+// @autor Demián
+// @descripcion Varias partidas, libres o de progresión, con una pantalla para elegirlas al abrir el juego. En progresión empezás en una carpa al lado de la ruta, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
+// @necesita construir, pesca, cocina
+// @motor 6
+
+MOTOR.pieza('progresion', ['construir', 'pesca', 'cocina', 'jugadores', 'interfaz', 'cosas', 'focos', 'hora', 'playa', 'red']);
+const C = window.CONSTRUIR,
+  T = window.PESCA.taller(),
+  { MANOS, alMundo, cajaB, pegar, conColores, lugarDe } = T,
+  casa = JUG[0],
+  num = v => +v.toFixed(2),
+  suena = (q, v = 1, cuando) => C.suena?.(q, v, cuando),
+  // en lo de otro, con los mods que mandó quien creó la partida: acá no se toca nada de lo guardado
+  PRESTADO = !!MODS.puestos.find(m => m.id === 'progresion')?.prestado,
+  visita = () => NET.on && !NET.host;
+
+// ==================== 1. las partidas ====================
+// El mundo son varias cosas guardadas por varios mods, cada una con su nombre. La partida que se juega está en su lugar de siempre;
+// las demás esperan enteras en la base del navegador. Para cambiar de una a otra se guarda esta, se pone la otra y se abre el juego de nuevo.
+const ES_MUNDO = /^(construir-mundo|construir-teles|pesca-.+|cocina-.+|electrical|waypoints|plata-.+|playa-cfg|progresion-mundo)$/,
+  PRE = JUEGO.clave + '-',
+  claveMundo = k => typeof k === 'string' && k.startsWith(PRE) && ES_MUNDO.test(k.slice(PRE.length));
+const LS = Storage.prototype,
+  ponerDeVerdad = LS.setItem,
+  sacarDeVerdad = LS.removeItem;
+let ACTUAL = null, // { id, nombre, modo: 'libre' o 'progresion', dia, jugada }
+  trabado = false; // cambiando de partida: nadie escribe
+// en progresión, lo del día queda acá hasta que uno se va a dormir. Lo del navegador es siempre la última mañana
+const DEL_DIA = new Map();
+const base = (modo, fn) =>
+  new Promise((ok, no) => {
+    const r = indexedDB.open(PRE + 'partidas', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('p');
+    r.onerror = () => no(r.error);
+    r.onsuccess = () => {
+      const t = r.result.transaction('p', modo),
+        q = fn(t.objectStore('p')),
+        fin = f => () => {
+          r.result.close();
+          f();
+        };
+      t.oncomplete = fin(() => ok(q && q.result));
+      t.onabort = t.onerror = fin(() => no(t.error));
+    };
+  });
+const leerLista = () => {
+    try {
+      const l = JSON.parse(leer('partidas') || '[]');
+      return Array.isArray(l) ? l.filter(p => p && typeof p.id === 'string' && ['libre', 'progresion'].includes(p.modo)) : [];
+    } catch (_) {
+      return [];
+    }
+  },
+  guardarLista = l => poner('partidas', JSON.stringify(l)),
+  anotar = () => ACTUAL && guardarLista(leerLista().map(p => (p.id === ACTUAL.id ? ACTUAL : p))),
+  idNuevo = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// todo lo guardado de la partida que está puesta
+function juntar() {
+  const d = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (claveMundo(k)) d[k.slice(PRE.length)] = localStorage.getItem(k);
+  }
+  return d;
+}
+function ponerMundo(d) {
+  for (const k of Object.keys(localStorage)) if (claveMundo(k)) sacarDeVerdad.call(localStorage, k);
+  for (const k in d) if (ES_MUNDO.test(k) && typeof d[k] === 'string') ponerDeVerdad.call(localStorage, PRE + k, d[k]);
+}
+const archivar = (id, datos) => base('readwrite', p => p.put({ datos, cuando: Date.now() }, id));
+
+if (!PRESTADO) {
+  LS.setItem = function (k, v) {
+    if (this === localStorage && claveMundo(k)) {
+      if (trabado) return;
+      if (ACTUAL?.modo === 'progresion') return void DEL_DIA.set(k.slice(PRE.length), String(v));
+      // el juego abierto en otra pestaña, con otra partida: no se pisan
+      if (ACTUAL && leer('partida') !== ACTUAL.id) return;
+    }
+    return ponerDeVerdad.call(this, k, v);
+  };
+  LS.removeItem = function (k) {
+    if (this === localStorage && claveMundo(k)) {
+      if (trabado) return;
+      if (ACTUAL?.modo === 'progresion') return void DEL_DIA.set(k.slice(PRE.length), null);
+      if (ACTUAL && leer('partida') !== ACTUAL.id) return;
+    }
+    return sacarDeVerdad.call(this, k);
+  };
+}
+// un cambio que quedó por la mitad (se cerró el navegador justo): se termina antes de jugar
+async function terminarCambio(id) {
+  trabado = true;
+  const q = await base('readonly', p => p.get(id));
+  if (!q) {
+    poner('partida-cambio', null);
+    trabado = false;
+    return false;
+  }
+  ponerMundo(q.datos);
+  poner('partida', id);
+  poner('partida-cambio', null);
+  sessionStorage.setItem(PRE + 'partida-entra', id);
+  location.reload();
+  return true;
+}
+// deja guardada la que se está jugando. En libre, con lo último; en progresión, como estaba a la mañana
+async function dejarGuardada() {
+  if (!ACTUAL) return;
+  if (ACTUAL.modo === 'libre') ponerDeVerdad.call(localStorage, PRE + 'construir-mundo', C.exportar());
+  ACTUAL.jugada = Date.now();
+  anotar();
+  await archivar(ACTUAL.id, juntar());
+}
+async function irA(id) {
+  if (id !== ACTUAL?.id) {
+    if (!(await base('readonly', p => p.get(id)))) throw new Error('no está');
+    await dejarGuardada();
+  }
+  poner('partida-cambio', id);
+  await terminarCambio(id);
+}
+async function crearPartida(nombre, modo) {
+  const p = { id: idNuevo(), nombre: nombre.slice(0, 30), modo, dia: 1, jugada: Date.now() };
+  await archivar(p.id, modo === 'progresion' ? mundoNuevo() : {});
+  guardarLista([...leerLista(), p]);
+  await irA(p.id);
+}
+async function borrarPartida(id) {
+  if (id === ACTUAL?.id) return;
+  guardarLista(leerLista().filter(p => p.id !== id));
+  await base('readwrite', p => p.delete(id)).catch(() => {});
+}
+// de progresión a libre se puede; al revés, no
+async function pasarALibre(id) {
+  guardarLista(leerLista().map(p => (p.id === id ? { ...p, modo: 'libre' } : p)));
+  // la que está puesta se abre de nuevo, como estaba a la mañana
+  if (id === ACTUAL?.id) {
+    trabado = true;
+    sessionStorage.setItem(PRE + 'partida-entra', '-');
+    location.reload();
+  }
+}
+if (!PRESTADO) {
+  const cambio = leer('partida-cambio');
+  if (cambio) MOTOR.esperas.push(terminarCambio(cambio).then(v => v && new Promise(() => {})));
+  let l = leerLista();
+  ACTUAL = l.find(p => p.id === leer('partida')) || null;
+  if (!ACTUAL) {
+    // la primera vez: lo que ya había es la primera partida, y además queda una copia que no se toca más
+    ACTUAL = { id: idNuevo(), nombre: 'Mi mundo', modo: 'libre', dia: 1, jugada: Date.now() };
+    guardarLista((l = [...l, ACTUAL]));
+    poner('partida', ACTUAL.id);
+    const d = juntar();
+    base('readonly', p => p.get('original'))
+      .then(q => q || archivar('original', d))
+      .catch(() => {});
+  }
+  if (!cambio) archivar(ACTUAL.id, juntar()).catch(() => {});
+}
+// de quién es el mundo donde se está jugando, y cómo se juega
+let REMOTO = null; // en lo de otro: { prog, dia }
+const progresion = () => (visita() ? !!REMOTO?.prog : ACTUAL?.modo === 'progresion');
