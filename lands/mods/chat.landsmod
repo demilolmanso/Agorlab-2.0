@@ -1,0 +1,243 @@
+// @mod chat
+// @nombre Chat
+// @version 2
+// @autor Demián
+// @descripcion Para escribirse en la partida. Con la tecla I sacás el celular y escribís; lo que decís aparece en un globito arriba de tu cabeza, y queda en la app Mensajes.
+// @motor 6
+
+MOTOR.pieza('chat', ['jugadores', 'interfaz', 'camara', 'red', 'nombres', 'sonido', 'telefono']);
+
+const LARGO = 200,
+  HISTORIA = [], // { de, texto, hora }
+  GLOBOS = new Map(); // jugador -> { texto, t, dura }
+const limpio = v =>
+  String(v ?? '')
+    .replace(/[\u0000-\u001f\u007f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, LARGO);
+
+// ---------- decir y escuchar ----------
+let rapido = false, // se abrió con la tecla: al mandar, se guarda el celular
+  sinVer = 0;
+function anotar(j, texto) {
+  const h = new Date();
+  HISTORIA.push({
+    de: j === JUG[0] ? 'Vos' : quien(j),
+    mio: j === JUG[0],
+    texto,
+    hora: h.getHours() + ':' + String(h.getMinutes()).padStart(2, '0'),
+  });
+  if (HISTORIA.length > 100) HISTORIA.shift();
+  // cuanto más largo, más se queda
+  GLOBOS.set(j, { texto, t: 0, dura: clamp(3.5 + texto.length * 0.07, 4, 14) });
+  MOTOR.pintar('chat');
+}
+function decir(t) {
+  const texto = limpio(t);
+  if (!texto || !NET.on) return false;
+  anotar(JUG[0], texto);
+  enviar(['chat', texto]);
+  return true;
+}
+// un "tin" cortito, como el de un celular
+function sonar() {
+  let c;
+  try {
+    c = MOTOR.audio();
+  } catch (_) {
+    return;
+  }
+  const t = c.currentTime;
+  // dos toques en una tecla de madera, como el aviso de un celular
+  for (const [f, d] of [
+    [784, 0],
+    [1175, 0.11],
+  ])
+    for (const [m, v, k] of [
+      [1, 0.075, 0.34],
+      [3.93, 0.024, 0.1],
+      [9.4, 0.009, 0.035],
+    ]) {
+      const o = c.createOscillator(),
+        g = c.createGain();
+      o.frequency.value = f * m;
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.linearRampToValueAtTime(v, t + d + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + k);
+      o.connect(g).connect(c.destination);
+      o.start(t + d);
+      o.stop(t + d + k + 0.02);
+    }
+}
+const ULTIMO = new Map();
+MOTOR.mensaje('chat', (m, de) => {
+  const j = JUG.find(q => q.red && q.id === de),
+    texto = typeof m[1] === 'string' && limpio(m[1]),
+    ya = performance.now();
+  if (!j || !texto || ya - (ULTIMO.get(de) ?? -1e9) < 250) return;
+  ULTIMO.set(de, ya);
+  if (!PANELES.chat.abierto) sinVer++;
+  anotar(j, texto);
+  sonar();
+});
+MOTOR.cuando('saleJugador', j => {
+  GLOBOS.delete(j);
+  ULTIMO.delete(j.id);
+});
+let enRed = false;
+MOTOR.cuando('red', () => {
+  if (NET.on !== enRed) {
+    enRed = NET.on;
+    HISTORIA.length = sinVer = 0;
+    GLOBOS.clear();
+  }
+  MOTOR.pintar('chat');
+});
+
+// ---------- el globito, arriba de la cabeza ----------
+MOTOR.estilo(`.chcapa{position:fixed;left:0;top:0;overflow:hidden;pointer-events:none;z-index:1}
+.chg{position:absolute;left:0;top:0;width:max-content;max-width:15em;box-sizing:border-box;padding:.42em .7em .48em;border-radius:.8em;background:#fffffff2;color:#16181d;font:500 16px/1.25 system-ui,sans-serif;overflow-wrap:anywhere;transform-origin:50% 100%}
+.chg:after{content:"";position:absolute;left:50%;bottom:-.42em;margin-left:-.42em;border:.44em solid transparent;border-top-color:#fffffff2;border-bottom:0}
+.chg[hidden]{display:none}
+#chl{display:flex;flex-direction:column;gap:7px;margin:0;padding:0;list-style:none}#chl li{align-self:flex-start;max-width:82%;box-sizing:border-box;padding:7px 11px 8px;border-radius:12px 12px 12px 3px;background:#ffffff1c;color:#fff;font:500 14px/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
+#chl li.mio{align-self:flex-end;border-radius:12px 12px 3px 12px;background:#2f6fde}#chl small{display:block;opacity:.7;font-size:11px;font-weight:600}
+#chf{display:flex;gap:8px;position:sticky;bottom:0;padding-top:8px;background:inherit}#chf input{flex:1;min-width:0;box-sizing:border-box;padding:10px 11px;border:0;border-radius:6px;background:#2b3547;color:#fff;font:500 16px system-ui,sans-serif}`);
+const CAPAS = [0, 1].map(() => MOTOR.html('<div class="chcapa"></div>')),
+  DEL = CAPAS.map(() => new Map()); // en cada vista: jugador -> su globito
+MOTOR.cuando('cuadro', dt => {
+  for (const [j, g] of GLOBOS) if ((g.t += dt) > g.dura) GLOBOS.delete(j);
+});
+MOTOR.pase('', 111, v => {
+  const vi = v.vi || 0,
+    capa = CAPAS[vi],
+    D = DEL[vi];
+  for (const [j, b] of D)
+    if (!GLOBOS.has(j)) {
+      b.remove();
+      D.delete(j);
+    }
+  if (!GLOBOS.size) return;
+  const ex = innerWidth / cv.width,
+    ey = innerHeight / cv.height,
+    w = bw * ex,
+    h = bh * ey,
+    s = capa.style;
+  s.left = v.ox * ex + 'px';
+  s.top = (cv.height - v.oy - bh) * ey + 'px';
+  s.width = w + 'px';
+  s.height = h + 'px';
+  for (const [j, g] of GLOBOS) {
+    let b = D.get(j);
+    if (!b) {
+      D.set(j, (b = document.createElement('div')));
+      b.className = 'chg';
+      capa.append(b);
+    }
+    if (b.textContent !== g.texto) b.textContent = g.texto;
+    // en primera persona, el propio no se ve
+    const B = j.BN,
+      yo = j === JUG[vi];
+    if (!B || !j.P.sk || (yo && j.CAM.c < 0.75)) {
+      b.hidden = true;
+      continue;
+    }
+    const x = B[25] * 1.9 + B[27] + j.WR.x - WR.x,
+      y = Math.max(B[29] * 1.9 + B[31], j.P.y + (j.P.g || 0) + 0.9) + 0.14,
+      z = B[33] * 1.9 + B[35] + j.WR.z - WR.z,
+      q = k => v.VP[k] * x + v.VP[4 + k] * y + v.VP[8 + k] * z + v.VP[12 + k],
+      W = q(3);
+    b.hidden = !(W > 0.4) || W > 45;
+    if (b.hidden) continue;
+    const letra = clamp((h * 0.105) / W, 11, 21),
+      k = clamp(Math.min(g.t / 0.16, (g.dura - g.t) / 0.3), 0, 1),
+      px = ((q(0) / W) * 0.5 + 0.5) * w,
+      // queda arriba del nombre
+      py = (0.5 - (q(1) / W) * 0.5) * h - (yo ? 0.5 : 2.05) * letra;
+    b.style.zIndex = 2000 - ((W * 8) | 0);
+    b.style.fontSize = letra.toFixed(1) + 'px';
+    b.style.opacity = k.toFixed(2);
+    b.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-100%) scale(${(0.8 + 0.2 * k).toFixed(3)})`;
+  }
+});
+
+// ---------- la app ----------
+MOTOR.panel('chat', {
+  titulo: 'Mensajes',
+  orden: 41,
+  icono: [
+    '.#########.',
+    '#.........#',
+    '#..#.#.#..#',
+    '#.........#',
+    '#..#####..#',
+    '#.........#',
+    '.####.####.',
+    '...#.#.....',
+    '...##......',
+    '...#.......',
+    '...........',
+  ],
+  alAbrir: () => (sinVer = 0),
+  alCerrar: () => (rapido = false),
+});
+MOTOR.seccion(
+  'chat',
+  10,
+  `<p id="chn"></p><ul id="chl" role="log"></ul>
+<form id="chf"><input id="chi" type="text" maxlength="${LARGO}" autocomplete="off" enterkeyhint="send" placeholder="Escribí algo" aria-label="Mensaje"><button class="b" type="submit">Mandar</button></form>`,
+  pintar,
+);
+const lista = $('chl'),
+  campo = $('chi');
+let pintados = [];
+function pintar() {
+  $('chn').textContent = !NET.on
+    ? 'Acá se escriben los que están en la misma partida. Primero creá una, o entrá a la de alguien.'
+    : HISTORIA.length
+      ? ''
+      : 'Todavía no hay mensajes.' + (MOBILE ? '' : ' Con la tecla I venís directo acá.');
+  $('chn').hidden = !$('chn').textContent;
+  $('chf').hidden = !NET.on;
+  if (pintados.length === HISTORIA.length && pintados.at(-1) === HISTORIA.at(-1)) return;
+  pintados = HISTORIA.slice();
+  lista.textContent = '';
+  for (const m of HISTORIA) {
+    const li = document.createElement('li'),
+      s = document.createElement('small');
+    if (m.mio) li.className = 'mio';
+    s.textContent = m.de + ' · ' + m.hora;
+    li.append(s, m.texto);
+    lista.append(li);
+  }
+  alFinal();
+}
+const alFinal = () => (PANELES.chat.el.scrollTop = 1e6);
+$('chf').addEventListener('submit', e => {
+  e.preventDefault();
+  const dijo = decir(campo.value);
+  campo.value = '';
+  if (rapido || !dijo) {
+    campo.blur();
+    if (rapido) MOTOR.menu ? MOTOR.menu(true) : PANELES.chat.cerrar();
+  }
+});
+campo.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    campo.blur();
+    PANELES.chat.cerrar();
+  }
+});
+MOTOR.tecla('KeyI', e => {
+  if (e && e.repeat) return;
+  if (PANELES.chat.abierto) return PANELES.chat.cerrar();
+  PANELES.chat.abrir();
+  if (NET.on) rapido = true;
+  alFinal();
+  // recién después, así la I no queda escrita
+  setTimeout(() => {
+    campo.focus({ preventScroll: true });
+    alFinal();
+  }, 0);
+});
+MOTOR.ayuda(111, 'I escribir un mensaje');

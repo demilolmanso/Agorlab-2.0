@@ -1,0 +1,1859 @@
+// @mod electrical
+// @nombre Electrical
+// @version 6
+// @autor Demián
+// @necesita construir
+// @motor 5
+// @descripcion Electricidad para Construir: interruptores, llave general, sensores de luz y de movimiento, luces regulables y de colores, cables, y energía con paneles solares, molinos de viento, generador y baterías, con su medidor en el celular. Y el tendido: postes, cables y transformadores para llevar la luz a todo un pueblo.
+
+MOTOR.pieza('electrical', ['construir']);
+
+const C = window.CONSTRUIR,
+  ID = 'electrical:',
+  // las lámparas que trae Construir: [a qué altura está la luz, cuánto gasta en watts]
+  LAMPARAS = new Map([
+    ['lampara', [1.3, 10]],
+    ['lamparapie', [1.5, 15]],
+    ['lamparaarco', [1.6, 15]],
+    ['velas', [0.25, 0]], // es fuego: no gasta, y sigue en un corte
+    ['colgante', [1.95, 15]],
+    ['araña', [2.05, 40]],
+    ['plafon', [2.5, 15]],
+    ['aplique', [1.75, 10]],
+    ['farol', [2.9, 25]],
+    ['guirnalda', [2.1, 20]],
+  ]),
+  // los que manejan luces, y a qué altura están en la pared
+  CONTROLES = new Map([
+    [ID + 'interruptor', 1.2],
+    [ID + 'general', 1.35],
+    [ID + 'regulador', 1.2],
+    [ID + 'sensor', 1.9],
+    [ID + 'movimiento', 2.25],
+  ]),
+  SOLAR = ID + 'solar',
+  MOLINO = ID + 'molino',
+  GENERADOR = ID + 'generador',
+  BATERIA = ID + 'bateria',
+  POSTE = ID + 'poste',
+  TRAFO = ID + 'transformador',
+  FUENTES = new Map([
+    [SOLAR, 0.7],
+    [MOLINO, 0.7],
+    [GENERADOR, 0.6],
+    [BATERIA, 0.8],
+  ]),
+  // lo que se engancha en el tendido, y a qué altura
+  TENDIDO = new Map([
+    [POSTE, 6.02],
+    [TRAFO, 1.62],
+  ]),
+  VANO = 30, // metros que aguanta un cable entre dos postes
+  POR_POSTE = 8,
+  // las paredes que no cierran un cuarto
+  BAJAS = new Set(['media', 'baranda', 'vidrio', 'cerca', 'reja']),
+  LEJOS = 18, // hasta dónde llega un interruptor puesto afuera
+  JARDIN = 6, // cuánto alrededor de la casa cuenta como la casa
+  W_SOLAR = 120, // watts a pleno sol
+  W_MOLINO = 200, // watts en plena tormenta
+  W_GENERADOR = 500,
+  NAFTA = 20, // minutos que dura el tanque
+  JUNTAS = 3.6, // en el campo, hasta cuánto se cuentan como pegadas
+  CAPACIDAD = 3000; // watts por minuto que guarda una batería
+
+// las lámparas y paredes bajas que sumen otros mods de acá en adelante
+for (const [cual, anotar] of [
+  [
+    'mueble',
+    (o, id) =>
+      o.luz !== undefined &&
+      !id.startsWith(ID) &&
+      LAMPARAS.set(id, [o.luz < 0 ? 2.75 + o.luz : Math.max(o.luz, 0.3), o.watts ?? 15]),
+  ],
+  ['pared', (o, id) => o.alto !== undefined && !o.cierra && BAJAS.add(id)],
+]) {
+  const antes = C[cual];
+  C[cual] = o => {
+    const id = antes(o);
+    anotar(o, id);
+    return id;
+  };
+}
+const lampara = id => {
+  const l = LAMPARAS.get(id);
+  if (l || !id.includes(':') || id.startsWith(ID)) return l;
+  if (!/lamp|luz|luces|foco|farol|neon|led/.test(id.split(':')[1])) return undefined;
+  LAMPARAS.set(id, [1.5, 15]);
+  return LAMPARAS.get(id);
+};
+const esLampara = m => !!lampara(m.mueble),
+  esControl = m => CONTROLES.has(m.mueble),
+  esFuente = m => FUENTES.has(m.mueble),
+  esTendido = m => TENDIDO.has(m.mueble),
+  altoDe = m =>
+    m.altoLuz ?? m.y + (lampara(m.mueble)?.[0] ?? CONTROLES.get(m.mueble) ?? TENDIDO.get(m.mueble) ?? FUENTES.get(m.mueble) ?? 1),
+  manda = () => !NET.on || NET.host; // en línea, lo que pasa solo lo decide quien creó la partida
+
+// ==================== estados de una lámpara ====================
+// 0 automática (de noche), 1 prendida, 2 apagada. Sin energía: 3 (era 0) y 4 (era 1). Construir ve apagadas a la 3 y la 4
+let noche = NIGHT > 0.33;
+const solaPrende = m => noche || m.nivel < 0,
+  alumbra = m => m.estado === 1 || (m.estado === 0 && solaPrende(m)),
+  quiere = m => m.estado === 1 || m.estado === 4 || ((m.estado === 0 || m.estado === 3) && solaPrende(m)),
+  SIN = new Set(); // las lámparas que están sin energía
+const escribir = (m, n) => {
+  if (m.estado === n) return;
+  m.cambiar(n);
+  m.estado = n;
+};
+const poner1 = (m, n) => escribir(m, esLampara(m) && SIN.has(m.clave) && n < 2 ? n + 3 : n);
+
+// ==================== qué hay construido ====================
+// Se lee de nuevo solo cuando cambió algo
+let vieja = true,
+  EST = null,
+  LISTA = [],
+  porClave = new Map(),
+  firma = 0;
+const celda = (x, z) => x + '|' + z,
+  piso = Math.floor;
+function leerMuebles() {
+  LISTA = C.muebles();
+  porClave = new Map();
+  let f = LISTA.length;
+  for (const m of LISTA) {
+    porClave.set(m.clave, m);
+    f = (f * 31 + m.x * 1000 + m.z * 77000 + m.nivel * 13) % 1e12;
+  }
+  // una parcela nueva también cambia de quién es cada cosa
+  for (const c of C.parcelas ? JSON.stringify(C.parcelas()) : '') f = (f * 31 + c.charCodeAt(0)) % 1e12;
+  if (f !== firma) ((firma = f), (vieja = true));
+}
+// las parcelas de Construir: lo de uno no se mezcla con lo del vecino
+const parcelaEn = (x, z) => PARCELAS.find(q => x >= q.x0 && x < q.x1 && z >= q.z0 && z < q.z1),
+  ajeno = m => {
+    const q = parcelaEn(m.x, m.z);
+    return !!q && !!q.dueño && !q.tuya;
+  };
+let PARCELAS = [];
+// Una casa son sus cuartos cerrados. Lo de afuera (deck, muelle, vereda) es de la casa que tenga más cerca:
+// así dos casas unidas por un camino siguen siendo dos, y un interruptor nunca toca las luces de la otra
+function separarCasas(E, hay) {
+  const cuartos = new Set();
+  for (const paredes of E.paredes.values()) {
+    const afuera = new Set(),
+      visto = new Set();
+    for (const p of paredes) {
+      const [x, z, d] = p.split('|').map(Number);
+      for (const [a, b] of [[x, z], d ? [x - 1, z] : [x, z - 1]]) {
+        if (visto.has(celda(a, b))) continue;
+        const q = llenar(paredes, a, b, afuera);
+        for (const c of q.visto) {
+          visto.add(c);
+          q.afuera ? afuera.add(c) : cuartos.add(c);
+        }
+      }
+    }
+  }
+  const suya = c => {
+    const [x, z] = c.split('|').map(Number);
+    return parcelaEn(x + 0.5, z + 0.5)?.clave || '';
+  };
+  let casas = 0;
+  // crece de a una celda por vez desde todas las casas a la vez
+  const crecer = (cola, puede) => {
+    for (const c of cola) {
+      const id = E.casa.get(c),
+        [x, z] = c.split('|').map(Number);
+      for (let i = -1; i < 2; i++)
+        for (let j = -1; j < 2; j++) {
+          const o = celda(x + i, z + j);
+          if (!puede.has(o) || E.casa.has(o) || (PARCELAS.length && suya(o) !== suya(c))) continue;
+          E.casa.set(o, id);
+          cola.push(o);
+        }
+    }
+  };
+  const nucleos = [];
+  for (const c of cuartos) {
+    if (E.casa.has(c)) continue;
+    E.casa.set(c, ++casas);
+    const l = [c];
+    crecer(l, cuartos);
+    nucleos.push(...l);
+  }
+  E.reales = casas; // de acá en adelante no son casas: son pisos sueltos
+  crecer(nucleos, hay);
+  // lo que no tiene ningún cuarto cerca: un muelle suelto, una pared sola
+  for (const c of hay) {
+    if (E.casa.has(c)) continue;
+    E.casa.set(c, ++casas);
+    crecer([c], hay);
+  }
+}
+function estructura(ya) {
+  if (EST && (!vieja || (!ya && performance.now() - EST.t < EST.cada))) return EST;
+  vieja = false;
+  PARCELAS = C.parcelas ? C.parcelas() : [];
+  const E = {
+      t: performance.now(),
+      paredes: new Map(),
+      casa: new Map(),
+      techado: new Map(),
+      techos: [],
+      pinturas: new Map(), // cómo está pintada cada lámpara: ahí va su color y cuánto alumbra
+      cada: 700,
+      deCasa: new Map(),
+      circuitos: new Map(),
+    },
+    hay = new Set();
+  // prender una luz o cambiarle el color no mueve ninguna pared: si lo demás está igual, sirve lo de antes
+  const datos = JSON.parse(C.exportar());
+  let f = firma;
+  for (const [k, v] of datos) {
+    if (k[0] === 'm') {
+      if (lampara(v[0])) E.pinturas.set(k, v[6]);
+      continue;
+    }
+    for (let i = 0; i < k.length; i++) f = (f * 33 + k.charCodeAt(i)) % 4503599627;
+    if (k[0] === 'p') f = (f * 33 + (BAJAS.has(v[0]) ? 1 : 2)) % 4503599627;
+    else if (k[0] === 'l' || k[0] === 'c') f = (f * 33 + JSON.stringify(v).length) % 4503599627;
+  }
+  E.f = f;
+  if (EST && EST.f === f) return Object.assign(EST, { t: E.t, pinturas: E.pinturas });
+  for (const [k, v] of datos) {
+    const [t, n, x, z, d, e] = k.split('|');
+    if (t === 'p') {
+      hay.add(celda(+x, +z)).add(d === '1' ? celda(x - 1, +z) : celda(+x, z - 1));
+      if (!BAJAS.has(v[0])) (E.paredes.get(+n) || E.paredes.set(+n, new Set()).get(+n)).add(x + '|' + z + '|' + d);
+    } else if (t === 's' || t === 'e') {
+      const c = celda(+x, +z);
+      hay.add(c);
+      if (t === 's') E.techado.set(c, Math.max(E.techado.get(c) ?? -99, +n));
+    } else if (t === 't') E.techos.push([+n, +x, +z, +d, +e]);
+  }
+  separarCasas(E, hay);
+  // en una ciudad enorme esto tarda: ahí se lee más de vez en cuando
+  E.cada = Math.max(700, (performance.now() - E.t) * 40);
+  return (EST = E);
+}
+// de qué casa es ese lugar: la más cercana, contando el jardín. 0 si no hay
+function casaEn(x, z) {
+  const E = estructura(),
+    a = piso(x),
+    b = piso(z);
+  for (let r = 0; r <= JARDIN; r++)
+    for (let i = -r; i <= r; i++)
+      for (let j = -r; j <= r; j++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+        const id = E.casa.get(celda(a + i, b + j));
+        if (id && (!PARCELAS.length || parcelaEn(a + i + 0.5, b + j + 0.5)?.clave === parcelaEn(x, z)?.clave)) return id;
+      }
+  return 0;
+}
+function casaDe(m) {
+  const E = estructura();
+  if (!m.clave) return casaEn(m.x, m.z);
+  let id = E.deCasa.get(m.clave);
+  if (id === undefined) E.deCasa.set(m.clave, (id = casaEn(m.x, m.z)));
+  return id;
+}
+// las celdas a las que se llega sin cruzar una pared. afuera: true si se derrama
+function llenar(paredes, x0, z0, ya) {
+  const visto = new Set([celda(x0, z0)]),
+    lista = [[x0, z0]];
+  if (ya?.has(celda(x0, z0))) return { visto, afuera: true };
+  for (const [x, z] of lista) {
+    for (const [X, Z, p] of [
+      [x + 1, z, `${x + 1}|${z}|1`],
+      [x - 1, z, `${x}|${z}|1`],
+      [x, z + 1, `${x}|${z + 1}|0`],
+      [x, z - 1, `${x}|${z}|0`],
+    ]) {
+      const c = celda(X, Z);
+      if (visto.has(c) || paredes.has(p)) continue;
+      if (ya?.has(c)) return { visto, afuera: true };
+      visto.add(c);
+      lista.push([X, Z]);
+    }
+    if (lista.length > 6000) return { visto, afuera: true };
+  }
+  return { visto, afuera: false };
+}
+const recorrer = (n, x0, z0) => llenar(estructura().paredes.get(n) || new Set(), x0, z0);
+
+// ==================== cables: qué maneja cada control ====================
+// CABLES: control -> lo que tiene conectado. Sin cables, maneja su cuarto (o la casa, si es la llave general o el sensor de luz)
+const CABLES = new Map();
+let deOtro = false;
+const CLAVE = v => typeof v === 'string' && /^m\|[a-z0-9]{4,24}$/.test(v);
+function cargarCables() {
+  CABLES.clear();
+  try {
+    for (const [k, l] of JSON.parse(leer('electrical') || '[]'))
+      if (CLAVE(k) && Array.isArray(l)) CABLES.set(k, new Set(l.filter(CLAVE)));
+  } catch (_) {}
+}
+const guardarCables = () => deOtro || poner('electrical', JSON.stringify([...CABLES].map(([k, s]) => [k, [...s]])));
+function cambioCables() {
+  if (EST) EST.circuitos.clear();
+  dibujo = '';
+  MOTOR.pintar('electrical');
+}
+function cablear(k, claves, avisar = true) {
+  claves.length ? CABLES.set(k, new Set(claves)) : CABLES.delete(k);
+  guardarCables();
+  cambioCables();
+  if (avisar) enviar(['electrical', k, claves]);
+}
+MOTOR.mensaje('electrical', m => {
+  if (CLAVE(m[1]) && Array.isArray(m[2]) && m[2].length <= 400 && m[2].every(CLAVE)) cablear(m[1], m[2], false);
+});
+MOTOR.mensaje('electrical-todo', (m, de) => {
+  if (NET.host || de !== 0) return;
+  deOtro = true;
+  CABLES.clear();
+  cambioCables();
+});
+MOTOR.cuando('bienvenida', mandarle => {
+  mandarle(['electrical-todo']);
+  for (const [k, s] of CABLES) mandarle(['electrical', k, [...s]]);
+});
+MOTOR.cuando('red', () => {
+  if (deOtro && !NET.on) ((deOtro = false), cargarCables(), cambioCables());
+});
+cargarCables();
+
+// adelante de lo que cuelga de una pared: ese es su cuarto
+const adelante = m =>
+  m.giro === undefined ? [piso(m.x), piso(m.z)] : [piso(m.x + Math.sin(m.giro) * 0.4), piso(m.z + Math.cos(m.giro) * 0.4)];
+// ¿se pueden conectar? Si son de la misma casa, o si eso está suelto en el campo y no es de otro
+const mismaCasa = (a, b) => {
+  const c = casaDe(b);
+  return (!c || c === casaDe(a)) && parcelaEn(a.x, a.z)?.clave === parcelaEn(b.x, b.z)?.clave;
+};
+// { zona, afuera, luces, llaves, cables }
+function circuito(m, ya) {
+  const E = estructura(ya),
+    k = m.clave + (m.casa ? '*' : '');
+  let q = E.circuitos.get(k);
+  if (!q) {
+    const toda = m.casa || m.mueble === ID + 'general' || m.mueble === ID + 'sensor',
+      s = CABLES.get(m.clave),
+      casa = casaDe(m),
+      cables = s ? [...s].filter(c => porClave.has(c) && esLampara(porClave.get(c)) && mismaCasa(m, porClave.get(c))) : [];
+    let zona = null,
+      afuera = false,
+      l;
+    if (toda) {
+      l = casa ? LISTA.filter(o => casaDe(o) === casa) : [];
+    } else {
+      ({ visto: zona, afuera } = recorrer(m.nivel, ...adelante(m)));
+      l = LISTA.filter(
+        o =>
+          o.nivel === m.nivel &&
+          casaDe(o) === casa &&
+          zona.has(celda(piso(o.x), piso(o.z))) &&
+          (!afuera || Math.hypot(o.x - m.x, o.z - m.z) < LEJOS),
+      );
+    }
+    q = {
+      zona,
+      afuera,
+      cables: cables.length > 0,
+      luces: cables.length ? cables : l.filter(esLampara).map(o => o.clave),
+      llaves: l.filter(o => /:(interruptor|general)$/.test(o.mueble) && o.mueble.startsWith(ID)).map(o => o.clave),
+    };
+    if (m.clave) E.circuitos.set(k, q);
+  }
+  const vivos = c => c.map(o => porClave.get(o)).filter(Boolean);
+  return { ...q, luces: vivos(q.luces), llaves: vivos(q.llaves) };
+}
+// las lucecitas de los interruptores dicen cómo están sus luces
+function mostrarLlaves(llaves) {
+  for (const o of llaves) escribir(o, circuito(o).luces.some(quiere) ? 1 : 2);
+}
+function ponerTodas(m, n, q = circuito(m, true)) {
+  for (const o of q.luces) poner1(o, n);
+  const mias = porClave.get(m.clave);
+  mostrarLlaves(mias && /interruptor|general/.test(mias.mueble) && !q.llaves.includes(mias) ? [...q.llaves, mias] : q.llaves);
+}
+
+// ==================== sonidos ====================
+const clic = () => window.CONSTRUIR.suena?.('interruptor', 0.8);
+// el motor del generador que esté más cerca
+let motor = null;
+const TAU_ = Math.PI * 2;
+function ronronear(fuerza) {
+  try {
+    if (!motor) {
+      if (!fuerza) return;
+      const a = MOTOR.audio(),
+        g = a.createGain(),
+        s = a.createBufferSource(),
+        R = a.sampleRate,
+        n = R * 3,
+        b = a.createBuffer(1, n, R),
+        d = b.getChannelData(0);
+      g.gain.value = 0;
+      // un motorcito a nafta: explosiones seguidas, ninguna igual a la otra, que hacen vibrar la carcasa. Da la vuelta sin que se note
+      const golpes = 78;
+      for (let i = 0; i < golpes; i++) {
+        const t0 = Math.floor(((i + (Math.random() - 0.5) * 0.05) / golpes) * n),
+          v = (i % 2 ? 0.8 : 1) * (0.85 + Math.random() * 0.3);
+        let r = 0;
+        for (let k = 0; k < R * 0.16; k++) {
+          const t = k / R;
+          r += (Math.random() * 2 - 1 - r) * 0.16;
+          d[(t0 + k + n) % n] +=
+            v *
+            Math.min(1, k / 40) *
+            (Math.sin(TAU_ * 62 * t) * Math.exp(-t / 0.03) * 0.5 +
+              Math.sin(TAU_ * 131 * t) * Math.exp(-t / 0.022) * 0.3 +
+              Math.sin(TAU_ * 287 * t) * Math.exp(-t / 0.012) * 0.14 +
+              r * Math.exp(-t / 0.016) * 1.1);
+        }
+      }
+      s.buffer = b;
+      s.loop = true;
+      s.connect(g).connect(a.destination);
+      s.start();
+      motor = { a, g };
+    }
+    motor.g.gain.setTargetAtTime(fuerza * 0.16, motor.a.currentTime, 0.15);
+  } catch (_) {}
+}
+
+// ==================== lo que se usa con la E ====================
+const cuantas = n => (n === 1 ? 'la luz' : `las ${n} luces`);
+function apretar(m) {
+  leerMuebles();
+  const q = circuito(m, true);
+  if (!q.luces.length)
+    return aviso(m.mueble === ID + 'general' ? 'Esta casa todavía no tiene luces' : 'Acá todavía no hay luces');
+  // si hay alguna prendida, se apagan todas
+  const n = q.luces.some(quiere) ? 2 : 1;
+  ponerTodas(m, n, q);
+  clic(n === 1);
+  if (n === 1 && q.luces.some(o => SIN.has(o.clave))) aviso('No hay energía: van a prender cuando vuelva');
+}
+const usosLlave = [
+  {
+    texto: m => {
+      const l = circuito(m).luces;
+      if (!l.length) return 'Sin luces';
+      return (l.some(quiere) ? 'Apagar ' : 'Prender ') + cuantas(l.length) + (l.some(o => o.estado > 2) ? ' (sin energía)' : '');
+    },
+    hacer: apretar,
+  },
+];
+
+// ---------- sensor de luz: 1 anda, 2 apagado. En cada amanecer y anochecer las luces vuelven solas ----------
+function automatico(m) {
+  const { luces, llaves } = circuito(m),
+    // las de un sensor de movimiento las maneja él
+    otras = new Set();
+  for (const o of LISTA)
+    if (o.mueble === ID + 'movimiento' && o.estado !== 2) for (const l of circuito(o).luces) otras.add(l.clave);
+  // abajo de la tierra o del mar, Construir las deja siempre prendidas: ahí se le dice cuándo
+  for (const o of luces) if (!otras.has(o.clave)) poner1(o, o.nivel < 0 ? (noche ? 1 : 2) : 0);
+  mostrarLlaves(llaves);
+}
+const usosSensor = [
+  {
+    texto: m => (m.estado === 2 ? 'Poner en automático' : 'Sacar el automático'),
+    hacer: m => {
+      const n = m.estado === 2 ? 1 : 2;
+      escribir(m, n);
+      leerMuebles();
+      if (n === 1) automatico(m);
+      clic(n === 1);
+      aviso(n === 1 ? 'Automático: se prenden de noche y se apagan de día' : 'Sin automático: las luces quedan como las dejes');
+    },
+  },
+];
+
+// ---------- sensor de movimiento: 1 solo cuando está oscuro, 3 siempre, 2 apagado ----------
+const MODOS_M = { 1: 'cuando está oscuro', 3: 'de día y de noche', 2: 'apagado' },
+  MOV = new Map(); // clave -> { va: si las prendió, t: hace cuánto que no hay nadie }
+const usosMovimiento = [
+  {
+    texto: m => 'Anda ' + MODOS_M[m.estado || 1] + ': cambiar',
+    hacer: m => {
+      const n = { 1: 3, 3: 2, 2: 1 }[m.estado || 1];
+      escribir(m, n);
+      MOV.delete(m.clave);
+      clic(n !== 2);
+      aviso(n === 2 ? 'Sensor de movimiento apagado' : 'Prende al entrar, ' + MODOS_M[n]);
+    },
+  },
+];
+const ESPERA = 6; // segundos sin nadie hasta que se apaga
+function movimiento(m, dt) {
+  const q = circuito(m);
+  const hay = JUG.some(j => {
+    const x = j.P.x + j.WR.x,
+      z = j.P.z + j.WR.z,
+      n = Math.floor((j.P.y + (j.P.g || 0) + 0.6) / 3);
+    return n === m.nivel && q.zona.has(celda(piso(x), piso(z))) && (!q.afuera || Math.hypot(x - m.x, z - m.z) < 8);
+  });
+  const e = MOV.get(m.clave) || MOV.set(m.clave, { va: null, t: 0 }).get(m.clave);
+  e.t = hay ? 0 : e.t + dt;
+  const va = !!((hay || (e.va && e.t < ESPERA)) && (m.estado === 3 || solaPrende(m)));
+  if (va === e.va) return;
+  e.va = va;
+  for (const o of q.luces) poner1(o, va ? 1 : 2);
+  mostrarLlaves(q.llaves);
+}
+
+// ==================== energía ====================
+// Una casa que tiene paneles, generador o batería vive de eso. Las que no tienen nada andan como siempre
+const REDES = new Map(), // casa -> { da, pide, carga, baterias, corte, sol, generadores }
+  FINO = new Map(); // batería o generador -> cuánto le queda de 0 a 1, sin redondear
+// batería: 2 a 99. generador: 2 a 50 apagado, 51 a 99 andando. 0: recién puestos
+const cargaDe = m => (m.estado < 2 ? 0 : (m.estado - 2) / 97),
+  anda = m => m.estado > 50,
+  naftaDe = m => (m.estado < 2 ? 1 : (m.estado - (anda(m) ? 51 : 2)) / 48),
+  codigoNafta = (f, va) => (va ? 51 : 2) + Math.round(clamp(f, 0, 1) * 48);
+function techado(m) {
+  const E = estructura(),
+    x = piso(m.x),
+    z = piso(m.z);
+  if (m.nivel < 0 || (E.techado.get(celda(x, z)) ?? -99) > m.nivel) return true;
+  return E.techos.some(t => t[0] >= m.nivel && m.x > t[1] && m.x < t[3] && m.z > t[2] && m.z < t[4]);
+}
+// cuánto viento hay, de 0 a 1: depende del cielo, va por ráfagas, y es igual para todos los que juegan juntos
+const BRISA = { despejado: 0.3, pocas: 0.38, parcial: 0.45, nublado: 0.55, cubierto: 0.5 };
+function viento() {
+  const b = (window.CLIMA && BRISA[CLIMA.cielo]) || 0.45,
+    w = b + (1 - b) * ((window.CLIMA && CLIMA.tormenta) || 0);
+  return clamp(w * (1 + 0.14 * Math.sin(CT / 17) + 0.08 * Math.sin(CT / 6.3 + 1)), 0.1, 1);
+}
+const ventea = m => (techado(m) ? 0 : viento());
+function soleado(m) {
+  if (techado(m)) return 0;
+  const nubes = window.CLIMA ? Math.max(CLIMA.tormenta || 0, (CLIMA.lluvia || 0) * 0.8) : 0;
+  return clamp(SUN[1] * 1.7, 0, 1) * (1 - 0.8 * nubes);
+}
+const brilloDe = m => intensidad(pinturaDe(m.clave));
+const gasta = m => lampara(m.mueble)[1] * brilloDe(m);
+// los cables del tendido que están enteros: [una punta, la otra]
+const roto = m => m.mueble === POSTE && m.estado === 2,
+  deCasa = m => {
+    const c = casaDe(m);
+    return c && c <= estructura().reales ? c : 0;
+  };
+function lineas() {
+  const l = [];
+  for (const [k, s] of CABLES) {
+    const a = porClave.get(k);
+    if (!a || !esTendido(a)) continue;
+    for (const c of s) {
+      const b = porClave.get(c);
+      if (b && (esTendido(b) || esFuente(b))) l.push([a, b]);
+    }
+  }
+  return l;
+}
+// Todo lo que está conectado comparte la energía: cada casa con lo suyo, y lo que une el tendido
+function energia(dt) {
+  const papa = new Map(),
+    raiz = x => {
+      if (!papa.has(x)) papa.set(x, x);
+      while (papa.get(x) !== x) x = papa.get(x);
+      return x;
+    },
+    unir = (a, b) => papa.set(raiz(a), raiz(b)),
+    F = LISTA.filter(esFuente),
+    nudo = m => (m.mueble === POSTE || m.mueble === TRAFO ? m.clave : casaDe(m) || m.clave);
+  for (const [k, s] of CABLES) {
+    const g = porClave.get(k);
+    if (g?.mueble === ID + 'general' && casaDe(g))
+      for (const c of s) {
+        const b = porClave.get(c);
+        if (b && esFuente(b) && mismaCasa(g, b)) unir(nudo(b), casaDe(g));
+      }
+  }
+  // en el campo, las que están pegadas trabajan juntas: alcanza con un solo cable
+  const sueltas = F.filter(m => !casaDe(m)).sort((a, b) => a.x - b.x);
+  sueltas.forEach((a, i) => {
+    raiz(a.clave);
+    for (let k = i + 1; k < sueltas.length && sueltas[k].x - a.x < JUNTAS; k++) {
+      const b = sueltas[k];
+      if (Math.hypot(a.x - b.x, a.z - b.z) < JUNTAS && parcelaEn(a.x, a.z)?.clave === parcelaEn(b.x, b.z)?.clave)
+        unir(a.clave, b.clave);
+    }
+  });
+  for (const m of LISTA) if (m.mueble === TRAFO && casaDe(m)) unir(m.clave, casaDe(m));
+  for (const [a, b] of lineas()) if (!roto(a) && !roto(b) && !(esFuente(b) && deCasa(b))) unir(nudo(a), nudo(b));
+  const redes = new Map();
+  const red = n => {
+    const id = raiz(n);
+    return (
+      redes.get(id) ||
+      redes
+        .set(id, {
+          da: 0,
+          pide: 0,
+          todo: 0,
+          sol: 0,
+          paneles: 0,
+          viento: 0,
+          molinos: 0,
+          trafos: 0,
+          baterias: [],
+          generadores: [],
+          luces: [],
+          casas: new Set(),
+        })
+        .get(id)
+    );
+  };
+  for (const m of F) {
+    const r = red(nudo(m));
+    if (m.mueble === SOLAR) {
+      const w = W_SOLAR * soleado(m);
+      r.da += w;
+      r.sol += w;
+      r.paneles++;
+    } else if (m.mueble === MOLINO) {
+      const w = W_MOLINO * ventea(m);
+      r.da += w;
+      r.viento += w;
+      r.molinos++;
+    } else if (m.mueble === GENERADOR) {
+      r.generadores.push(m);
+      if (anda(m)) r.da += W_GENERADOR;
+    } else r.baterias.push(m);
+  }
+  const trafos = LISTA.filter(m => m.mueble === TRAFO);
+  for (const m of trafos) red(m.clave).trafos++;
+  for (const m of LISTA) {
+    if (!esLampara(m)) continue;
+    const casa = casaDe(m),
+      r = casa && papa.has(casa) ? redes.get(raiz(casa)) : null;
+    if (r) r.casas.add(casa);
+    if (r && lampara(m.mueble)[1] > 0) {
+      r.luces.push(m);
+      r.todo += gasta(m);
+      if (quiere(m)) r.pide += gasta(m);
+    } else if (m.estado > 2) {
+      // se quedó sin fuentes: vuelve a andar como siempre
+      SIN.delete(m.clave);
+      if (manda()) escribir(m, m.estado - 3);
+    } else SIN.delete(m.clave);
+  }
+  // los que forman cada red, para acordarse de cómo venía aunque se junten o se separen
+  const son = new Map();
+  for (const x of papa.keys()) {
+    const r = redes.get(raiz(x));
+    if (r) (son.get(r) || son.set(r, []).get(r)).push(x);
+  }
+  const antes_ = new Map(REDES);
+  REDES.clear();
+  for (const r of redes.values()) {
+    const eran = [
+        ...new Set(
+          son
+            .get(r)
+            .map(x => antes_.get(x))
+            .filter(Boolean),
+        ),
+      ],
+      era = eran.length ? { corte: eran.every(q => q.corte), bien: Math.max(...eran.map(q => q.bien || 0)) } : null,
+      queda = r.baterias.reduce((s, b) => s + (FINO.get(b.clave) ?? cargaDe(b)), 0),
+      sobra = r.da - r.pide;
+    r.carga = r.baterias.length ? queda / r.baterias.length : 0;
+    // para volver tiene que haber un poco de carga: si no, parpadea
+    const alcanza = sobra >= -0.01 || queda * CAPACIDAD > (era?.corte ? 0.05 * CAPACIDAD : -sobra * (dt / 60));
+    r.bien = alcanza ? (era?.bien || 0) + dt : 0;
+    r.corte = era?.corte ? !(alcanza && r.bien > 1.5) : !alcanza;
+    if (!manda()) r.corte = r.luces.some(o => o.estado > 2);
+    for (const x of son.get(r)) REDES.set(x, r);
+    for (const o of r.luces) r.corte ? SIN.add(o.clave) : SIN.delete(o.clave);
+    for (const c of r.casas) if (antes_.has(c) && antes_.get(c).corte !== r.corte) avisarCorte(c, r.corte);
+    if (!manda()) continue;
+    for (const o of r.luces) {
+      if (r.corte && o.estado < 2) escribir(o, o.estado + 3);
+      else if (!r.corte && o.estado > 2) escribir(o, o.estado - 3);
+    }
+    // lo que sobra carga las baterías; lo que falta sale de ellas
+    const flujo = r.corte ? r.da : sobra;
+    for (const b of r.baterias) {
+      const antes = FINO.get(b.clave) ?? cargaDe(b),
+        f = clamp(antes + (flujo * dt) / 60 / CAPACIDAD / r.baterias.length, 0, 1);
+      FINO.set(b.clave, f);
+      const n = 2 + Math.round(f * 97);
+      if (Math.abs(n - b.estado) > 3 || b.estado < 2 || (f === 0 && b.estado > 2) || (f === 1 && b.estado < 99)) escribir(b, n);
+    }
+    for (const g of r.generadores) {
+      if (g.estado < 2) escribir(g, codigoNafta(1, false));
+      if (!anda(g)) {
+        FINO.delete(g.clave);
+        continue;
+      }
+      const f = Math.max(0, (FINO.get(g.clave) ?? naftaDe(g)) - dt / 60 / NAFTA);
+      FINO.set(g.clave, f);
+      if (f === 0) escribir(g, codigoNafta(0, false));
+      else if (codigoNafta(f, true) !== g.estado) escribir(g, codigoNafta(f, true));
+    }
+  }
+  // la lucecita del transformador dice si le llega
+  if (manda()) for (const m of trafos) escribir(m, casaDe(m) && !REDES.get(m.clave)?.corte && REDES.get(m.clave)?.da > 0 ? 1 : 2);
+}
+function avisarCorte(id, corte) {
+  const j = JUG[0];
+  if (casaEn(j.P.x + j.WR.x, j.P.z + j.WR.z) !== id) return;
+  clic(!corte);
+  aviso(corte ? 'Se cortó la luz: la energía no alcanza' : 'Volvió la luz', 4000);
+}
+const pct = f => Math.round(f * 100) + ' %',
+  watts = w => Math.round(w) + ' W';
+const usosSolar = [
+  {
+    texto: m => {
+      const s = soleado(m);
+      return s > 0.02 ? 'Está dando ' + watts(W_SOLAR * s) : 'No le da el sol';
+    },
+    hacer: () => abrirEnergia(),
+  },
+];
+const usosMolino = [
+  {
+    texto: m => (techado(m) ? 'No le llega el viento: sacalo de abajo del techo' : 'Está dando ' + watts(W_MOLINO * ventea(m))),
+    hacer: () => abrirEnergia(),
+  },
+];
+const usosPoste = [
+  {
+    texto: m => (roto(m) ? 'Arreglar los cables' : 'Conectar cables'),
+    hacer: m => {
+      if (ajeno(m)) return aviso('Este poste es de otro');
+      if (!roto(m)) return empezarCables(m.clave);
+      escribir(m, 1);
+      chispazo(m);
+      clic(true);
+      aviso('Arreglado');
+    },
+  },
+];
+const usosTrafo = [
+  {
+    texto: m => {
+      const r = REDES.get(m.clave);
+      return !casaDe(m)
+        ? 'Va al lado de una casa'
+        : !lineas().some(l => l.includes(m))
+          ? 'Conectar a un poste'
+          : !r || r.corte || r.da <= 0
+            ? 'No le llega energía'
+            : 'Le llega energía';
+    },
+    hacer: m => (ajeno(m) ? aviso('Este transformador es de otro') : empezarCables(m.clave)),
+  },
+];
+const usosBateria = [{ texto: m => 'Cargada al ' + pct(cargaDe(m)), hacer: () => abrirEnergia() }];
+const usosGenerador = [
+  {
+    texto: m => {
+      const f = naftaDe(m);
+      return anda(m) ? `Apagar (nafta ${pct(f)})` : f > 0.01 ? `Arrancar (nafta ${pct(f)})` : 'Cargar nafta';
+    },
+    hacer: m => {
+      const f = FINO.get(m.clave) ?? naftaDe(m);
+      FINO.delete(m.clave);
+      if (!anda(m) && f <= 0.01) {
+        escribir(m, codigoNafta(1, false));
+        return aviso('Tanque lleno: dura unos ' + NAFTA + ' minutos');
+      }
+      escribir(m, codigoNafta(f, !anda(m)));
+      clic(true);
+    },
+  },
+];
+
+// ==================== intensidad y color ====================
+// Va en la pintura de la lámpara, en la parte "luz": el color por cuánto alumbra. Así queda guardado con la casa
+const COLORES = [
+    ['Cálida', '#ffbd70'],
+    ['Blanca', '#ffffff'],
+    ['Fría', '#bcd8ff'],
+    ['Roja', '#ff3a2e'],
+    ['Naranja', '#ff8a1f'],
+    ['Verde', '#4dff6a'],
+    ['Celeste', '#3fd9ff'],
+    ['Azul', '#3d63ff'],
+    ['Violeta', '#a04dff'],
+    ['Rosa', '#ff5fc4'],
+  ],
+  aRGB = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)),
+  aHex = l => '#' + l.map(q => clamp(Math.round(q), 0, 255).toString(16).padStart(2, '0')).join('');
+const partes = v => {
+  if (!Array.isArray(v)) return { '': [v || 0, ''] };
+  const q = { '': [v[0], v[1]] };
+  for (let i = 2; i < v.length; i += 3) q[v[i]] = [v[i + 1], v[i + 2]];
+  return q;
+};
+function conLuz(v, color) {
+  const q = partes(v),
+    l = [...q['']];
+  if (color) q.luz = [color, ''];
+  else delete q.luz;
+  for (const p of Object.keys(q).sort()) if (p && (q[p][0] || q[p][1])) l.push(p, ...q[p]);
+  return l.length === 2 && !l[1] ? l[0] || 0 : l;
+}
+const luzDe = v => partes(v).luz?.[0] || COLORES[0][1],
+  intensidad = v => Math.max(...aRGB(luzDe(v))) / 255,
+  tono = v => {
+    const c = aRGB(luzDe(v)),
+      m = Math.max(...c, 1);
+    const t = c.map(q => (q * 255) / m),
+      // con poca luz se pierde precisión: si se parece a uno de la lista, es ese
+      p = COLORES.find(([, h]) => aRGB(h).every((q, i) => Math.abs(q - t[i]) <= 1 + 255 / m));
+    return p ? p[1] : aHex(t);
+  };
+const pinturaDe = k => estructura().pinturas.get(k) || 0;
+function pintarLuces(luces, fn) {
+  const M = new Map(JSON.parse(C.exportar()).filter(([k]) => k[0] === 'm')),
+    ops = [];
+  for (const o of luces) {
+    const v = M.get(o.clave);
+    if (!v) continue;
+    const w = v.slice(),
+      { color, k } = fn({ color: tono(v[6]), k: intensidad(v[6]) }),
+      c = aHex(aRGB(color).map(q => q * k));
+    // la cálida a pleno es la de siempre
+    w[6] = conLuz(v[6], c === COLORES[0][1] ? null : c);
+    ops.push([o.clave, w]);
+  }
+  if (ops.length) C.cambiar(ops);
+  vieja = true;
+  estructura(true);
+}
+
+// ==================== la app del celular ====================
+let blanco = null, // el control que se está manejando, o null: el cuarto donde estás
+  todaLaCasa = false;
+const PANEL = MOTOR.panel('electrical', {
+  titulo: 'Electrical',
+  orden: 86,
+  icono: [
+    '......##...',
+    '.....##....',
+    '....##.....',
+    '...##......',
+    '..#######..',
+    '.....##....',
+    '....##.....',
+    '...##......',
+    '..##.......',
+    '.##........',
+    '...........',
+  ],
+  alCerrar: () => (blanco = null),
+});
+function abrirPanel(m) {
+  blanco = m ? m.clave : null;
+  todaLaCasa = false;
+  PANEL.abrir();
+}
+// el medidor está abajo de todo: desde un panel, un molino o una batería se va derecho ahí
+function abrirEnergia() {
+  abrirPanel(null);
+  pintarPanel();
+  const p = PANELES.electrical.el,
+    ir = () => (p.scrollTop = $('elE').offsetTop - (p.contains($('elE').offsetParent) ? 0 : p.offsetTop) - 60);
+  ir();
+  setTimeout(ir, 60);
+}
+// a quién se le está hablando
+function destino() {
+  const j = JUG[0],
+    b = blanco && porClave.get(blanco);
+  if (b && !todaLaCasa) return b;
+  return {
+    clave: '',
+    mueble: '',
+    casa: todaLaCasa,
+    x: j.P.x + j.WR.x,
+    z: j.P.z + j.WR.z,
+    nivel: Math.floor((j.P.y + (j.P.g || 0) + 0.6) / 3),
+  };
+}
+MOTOR.estilo(
+  '#elL,#elC,#elE{display:flex;flex-direction:column;gap:9px}#elL .f,#elC .f{display:flex;flex-wrap:wrap;gap:8px}#elS{width:100%;height:28px;margin:0;touch-action:none}#tel #elS{appearance:none;-webkit-appearance:none;background:linear-gradient(var(--hondo),var(--hondo)) center/100% 10px no-repeat}#elO{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}#elO button{height:34px;border:0;padding:0;cursor:pointer;box-shadow:inset 0 -4px 0 #0004}#elO button[aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px}#elC,#elE{border-top:1px solid #ffffff26;padding-top:12px}#elW{display:flex;flex-direction:column;gap:7px}#elW[hidden]{display:none}#elW div{display:grid;grid-template-columns:76px 1fr 62px;align-items:center;gap:10px}#elW div[hidden]{display:none}#elW i{height:16px;background:var(--hondo,#0006)}#elW u{display:block;height:100%;width:0;background:#4dd07a;box-shadow:inset 0 -4px 0 #0003}#elW div:nth-child(2) u{background:#ffb347}#elW div:nth-child(3) u{background:#5ab4ff}#elW u.mal{background:#ff5a4d!important}#elW b{text-align:right;font-variant-numeric:tabular-nums}#elE .q{display:grid;grid-template-columns:1fr auto;gap:4px 12px}#elE .q b{color:#ffc56b;font-variant-numeric:tabular-nums}',
+);
+MOTOR.seccion(
+  'electrical',
+  10,
+  `<div id="elL"><div class="f" id="elZ"><button class="b" type="button">Este cuarto</button><button class="b" type="button">Toda la casa</button></div><p id="elQ"></p><div id="elX" style="display:contents"><div class="f" id="elB"><button class="b g" type="button">Prender</button><button class="b" type="button">Apagar</button><button class="b" type="button">Automáticas</button></div><label>Intensidad <output id="elV"></output><input id="elS" type="range" min="10" max="100" step="5" aria-label="Intensidad"></label><div id="elO">${COLORES.map(([n, c]) => `<button type="button" title="${n}" aria-label="${n}" data-c="${c}" style="background:${c}"></button>`).join('')}</div></div></div>`,
+  pintarPanel,
+);
+MOTOR.seccion(
+  'electrical',
+  20,
+  '<div id="elC"><b>Cables</b><p id="elK"></p><div class="f"><button class="b" type="button">Conectar con cables</button><button class="b" type="button">Sacarle los cables</button></div></div>',
+);
+MOTOR.seccion(
+  'electrical',
+  30,
+  '<div id="elE"><b>Energía</b><div id="elW"><div><span>Entra</span><i><u></u></i><b></b></div><div><span>Se gasta</span><i><u></u></i><b></b></div><div><span>Batería</span><i><u></u></i><b></b></div></div><p id="elT"></p><div class="q" id="elN"></div></div>',
+);
+MOTOR.ajuste({
+  id: 'elCables',
+  orden: 140,
+  texto: 'Cables a la vista',
+  tipo: 'opciones',
+  opciones: ['Nunca', 'Al conectar', 'Siempre'],
+  original: 2,
+});
+// la red de esta casa; en el campo, la de lo que haya más cerca
+function redEn(d) {
+  const r = REDES.get(casaEn(d.x, d.z));
+  if (r) return r;
+  let mejor = null,
+    g = 12;
+  for (const m of LISTA) {
+    if (!esFuente(m) && !esTendido(m)) continue;
+    const l = Math.hypot(m.x - d.x, m.z - d.z),
+      q = l < g && REDES.get(m.clave);
+    if (q) ((mejor = q), (g = l));
+  }
+  return mejor;
+}
+const minutos = n => (n < 1 ? 'menos de 1 minuto' : n < 1.5 ? '1 minuto' : n > 180 ? 'horas' : Math.round(n) + ' minutos');
+function pintarPanel() {
+  if (!PANEL.abierto) return;
+  leerMuebles();
+  const d = destino(),
+    { luces, cables } = circuito(d),
+    [a, b] = $('elZ').children,
+    c = blanco && porClave.get(blanco);
+  a.textContent = c ? 'Este control' : 'Este cuarto';
+  a.setAttribute('aria-pressed', !todaLaCasa);
+  b.setAttribute('aria-pressed', todaLaCasa);
+  $('elX').hidden = !luces.length;
+  $('elX').style.display = luces.length ? 'contents' : 'none';
+  $('elQ').textContent = luces.length
+    ? (luces.length === 1 ? '1 luz, ' : luces.length + ' luces, ') +
+      (luces.some(o => o.estado > 2) ? 'sin energía' : luces.some(alumbra) ? 'prendidas' : 'apagadas') +
+      (cables && !todaLaCasa ? '. Conectadas con cables' : '') +
+      '.'
+    : 'Acá no hay luces. Ponelas desde Construir, en Muebles, Luces.';
+  if (luces.length) {
+    const v = pinturaDe(luces[0].clave),
+      t = tono(v);
+    if (document.activeElement !== $('elS')) $('elS').value = Math.round(intensidad(v) * 100);
+    $('elV').textContent = $('elS').value + ' %';
+    for (const o of $('elO').children) o.setAttribute('aria-pressed', o.dataset.c === t);
+  }
+  const s = c && CABLES.get(c.clave);
+  $('elK').textContent = s
+    ? `Este control tiene ${s.size} ${s.size === 1 ? 'cable' : 'cables'}.`
+    : 'Sin cables, cada interruptor maneja su cuarto. Con cables, elegís qué maneja.';
+  $('elC').querySelectorAll('button')[1].hidden = !s;
+  // energía
+  const r = redEn(d),
+    q = $('elN');
+  $('elW').hidden = !r;
+  if (r) {
+    const tope = Math.max(r.da, r.pide, 1),
+      mal = r.da < r.pide;
+    [
+      [r.da / tope, watts(r.da), r.corte],
+      [r.pide / tope, watts(r.pide), r.corte],
+      [r.carga, pct(r.carga), mal && r.carga < 0.15],
+    ].forEach(([f, v, rojo], i) => {
+      const x = $('elW').children[i],
+        u = x.querySelector('u');
+      u.style.width = (f * 100).toFixed(1) + '%';
+      u.className = rojo ? 'mal' : '';
+      x.lastChild.textContent = v;
+    });
+    $('elW').children[2].hidden = !r.baterias.length;
+  }
+  $('elT').textContent = r
+    ? r.corte
+      ? 'Sin luz: lo que da no alcanza. Apagá algo, o sumá energía.'
+      : r.da >= r.pide
+        ? 'Alcanza' + (r.baterias.length && r.carga < 0.99 && r.da > r.pide ? ', y lo que sobra carga la batería.' : '.')
+        : 'Está usando la batería: así dura ' + minutos((r.carga * r.baterias.length * CAPACIDAD) / (r.pide - r.da)) + '.'
+    : 'Esta casa no necesita energía. Si le ponés un panel solar, un molino, un generador, una batería o un transformador, pasa a vivir de eso.';
+  // en el campo se ve solo lo que está unido a lo que hay al lado
+  if (r && !casaEn(d.x, d.z)) $('elT').textContent += ' Es solo lo que está conectado con lo que tenés al lado.';
+  q.textContent = '';
+  if (r)
+    for (const [t, v] of [
+      r.sol || r.paneles ? ['Paneles solares', watts(r.sol)] : null,
+      r.molinos ? [r.molinos > 1 ? 'Molinos de viento' : 'Molino de viento', watts(r.viento)] : null,
+      r.trafos ? ['Casas conectadas', String(r.casas.size)] : null,
+      r.generadores.length
+        ? ['Generador', r.generadores.some(anda) ? watts(r.generadores.filter(anda).length * W_GENERADOR) : 'apagado']
+        : null,
+      r.baterias.length && r.todo
+        ? ['La batería sola, con todas las luces', minutos((r.carga * r.baterias.length * CAPACIDAD) / r.todo)]
+        : null,
+    ].filter(Boolean)) {
+      const x = document.createElement('span'),
+        y = document.createElement('b');
+      x.textContent = t;
+      y.textContent = v;
+      q.append(x, y);
+    }
+}
+{
+  const [a, b] = $('elZ').children,
+    [on, off, auto] = $('elB').children,
+    [une, saca] = $('elC').querySelectorAll('button'),
+    toca = (e, f) =>
+      e.addEventListener('click', () => {
+        e.blur();
+        leerMuebles();
+        f();
+        pintarPanel();
+      });
+  const mio = () => {
+    if (!ajeno(destino())) return true;
+    aviso('Esta casa es de otro: usá los interruptores de la pared');
+    return false;
+  };
+  toca(a, () => (todaLaCasa = false));
+  toca(b, () => (todaLaCasa = true));
+  for (const [e, n] of [
+    [on, 1],
+    [off, 2],
+    [auto, 0],
+  ])
+    toca(e, () => mio() && (ponerTodas(destino(), n), clic(n === 1)));
+  $('elS').addEventListener('input', () => ($('elV').textContent = $('elS').value + ' %'));
+  $('elS').addEventListener('change', () => {
+    leerMuebles();
+    const k = $('elS').value / 100;
+    pintarLuces(circuito(destino()).luces, q => ({ ...q, k }));
+    $('elS').blur();
+    pintarPanel();
+  });
+  for (const o of $('elO').children) toca(o, () => pintarLuces(circuito(destino()).luces, q => ({ ...q, color: o.dataset.c })));
+  toca(une, () => empezarCables(blanco));
+  toca(saca, () => blanco && mio() && cablear(blanco, []));
+}
+
+// ==================== conectar cables ====================
+const MODO = { on: false, de: null, mira: null, alto: 0 };
+const HUD = MOTOR.html(
+  '<div id="elH" hidden><span></span><div><button class="b g" type="button">Elegir</button><button class="b" type="button">Listo</button></div></div>',
+);
+const MARCA = MOTOR.html('<div id="elM" hidden></div>');
+MOTOR.estilo(
+  '#elH{position:fixed;z-index:3;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;max-width:min(92vw,620px);padding:6px 8px 6px 14px;background:#0b0f16b8;transition:opacity .5s;color:#fff;text-align:center;font:600 14px/1.35 system-ui,sans-serif}#elH.calla{opacity:.4}#elH div{display:flex;gap:8px;flex:none}#elH .b{padding:6px 12px;min-height:0}#elM{position:fixed;z-index:2;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;box-sizing:border-box;border:3px solid #ffc56b;pointer-events:none}#elM.ya{border-color:#7dff8a}body.elcab #coUsa{display:none}',
+);
+function empezarCables(k) {
+  MODO.on = true;
+  MODO.de = k && porClave.has(k) ? k : null;
+  dibujo = '';
+  document.body.classList.add('elcab');
+  MOTOR.menu ? MOTOR.menu(true) : PANEL.cerrar();
+}
+function terminarCables() {
+  if (!MODO.on) return;
+  MODO.on = false;
+  MODO.de = MODO.mira = null;
+  dibujo = '';
+  HUD.hidden = MARCA.hidden = true;
+  document.body.classList.remove('elcab');
+}
+const NOMBRES = {
+  interruptor: 'el interruptor',
+  general: 'la llave general',
+  regulador: 'el regulador',
+  sensor: 'el sensor de luz',
+  movimiento: 'el sensor de movimiento',
+  solar: 'el panel solar',
+  molino: 'el molino',
+  generador: 'el generador',
+  bateria: 'la batería',
+  poste: 'el poste',
+  transformador: 'el transformador',
+};
+const nombreDe = m => (m.mueble.startsWith(ID) ? NOMBRES[m.mueble.slice(ID.length)] : 'la luz');
+// lo que está más cerca del centro de la vista
+function apuntado() {
+  const v = MOTOR.ojo,
+    j = JUG[0];
+  if (!v) return null;
+  const de = MODO.de && porClave.get(MODO.de),
+    alto = de && esTendido(de),
+    sirve = m =>
+      esTendido(m) ||
+      (alto ? esFuente(m) : esControl(m) || (de && (esLampara(m) || (de.mueble === ID + 'general' && esFuente(m)))));
+  let mejor = null,
+    punto = 0,
+    g = 1e9;
+  for (const m of LISTA) {
+    // el poste del que sale el cable no cuenta: suele estar justo adelante
+    if (!sirve(m) || (alto && m === de)) continue;
+    // de lo que va parado en el piso sirve cualquier parte, no solo donde se engancha el cable
+    const grande = esTendido(m) || esFuente(m),
+      arriba = altoDe(m) + (m.mueble === MOLINO ? 5.5 : 0),
+      n = grande ? 8 : 0;
+    for (let i = 0; i <= n; i++) {
+      const y = n ? m.y + ((arriba - m.y) * i) / n : arriba,
+        d = [m.x - j.WR.x - v.eye[0], y - v.eye[1], m.z - j.WR.z - v.eye[2]],
+        l = Math.hypot(...d);
+      if (l > (esTendido(m) || alto ? 80 : 22) || l < 0.2) continue;
+      const c = (d[0] * v.F[0] + d[1] * v.F[1] + d[2] * v.F[2]) / l;
+      if (c < 0.2) continue;
+      const a = Math.max(grande ? 0 : -1, Math.acos(Math.min(1, c)) - Math.atan((grande ? 0.5 : 0.25) / l));
+      if (a < 0.12 && a + l * 0.002 < g) ((mejor = m), (punto = y), (g = a + l * 0.002));
+    }
+  }
+  MODO.alto = punto;
+  return mejor;
+}
+function elegirCable() {
+  const m = MODO.mira;
+  if (!m) return;
+  if (esControl(m)) {
+    if (m.clave === MODO.de) return terminarCables();
+    MODO.de = m.clave;
+    dibujo = '';
+    return clic(true);
+  }
+  const de = porClave.get(MODO.de);
+  if (esTendido(m) && !(de && esTendido(de))) {
+    // se pasa de los cables de la casa a los del tendido
+    if (ajeno(m)) return aviso('Eso es de otro: no le podés tocar los cables');
+    MODO.de = m.clave;
+    dibujo = '';
+    return clic(true);
+  }
+  if (de && esTendido(de)) return tender(de, m);
+  if (!mismaCasa(de, m)) return aviso('Eso es de otra casa: un control maneja solo las luces de la suya');
+  if (ajeno(de) || ajeno(m)) return aviso('Eso es de otro: no le podés tocar los cables');
+  const s = new Set(CABLES.get(MODO.de)),
+    pone = !s.has(m.clave);
+  pone ? s.add(m.clave) : s.delete(m.clave);
+  if (s.size > 200) return aviso('Hasta 200 cables por control');
+  cablear(MODO.de, [...s]);
+  clic(pone);
+}
+const tiene = (a, b) => !!CABLES.get(a.clave)?.has(b.clave) || !!CABLES.get(b.clave)?.has(a.clave);
+// un cable del tendido: de poste a poste, a un transformador, o a lo que da energía
+function tender(de, m) {
+  if (ajeno(de) || ajeno(m)) return aviso('Eso es de otro: no le podés tocar los cables');
+  if (tiene(de, m)) {
+    for (const [a, b] of [
+      [de, m],
+      [m, de],
+    ])
+      if (CABLES.get(a.clave)?.has(b.clave))
+        cablear(
+          a.clave,
+          [...CABLES.get(a.clave)].filter(c => c !== b.clave),
+        );
+    return clic(false);
+  }
+  if (de.mueble !== POSTE && m.mueble !== POSTE) return aviso('Entre medio tiene que haber un poste');
+  if (esFuente(m) && deCasa(m)) return aviso('Eso es de una casa: para unirla al tendido va un transformador');
+  const largo = Math.hypot(de.x - m.x, de.z - m.z);
+  if (largo > VANO) return aviso(`Está a ${Math.round(largo)} metros y el cable llega a ${VANO}: poné otro poste en el medio`);
+  for (const q of [de, m])
+    if (q.mueble === POSTE && lineas().filter(l => l.includes(q)).length >= POR_POSTE)
+      return aviso('Ese poste ya tiene ' + POR_POSTE + ' cables');
+  cablear(de.clave, [...(CABLES.get(de.clave) || []), m.clave]);
+  clic(true);
+  // así se va caminando y conectando un poste atrás del otro
+  if (m.mueble === POSTE) MODO.de = m.clave;
+}
+HUD.querySelectorAll('button')[0].addEventListener('click', elegirCable);
+HUD.querySelectorAll('button')[1].addEventListener('click', terminarCables);
+MOTOR.tecla('KeyE', e => (MODO.on ? ((e && e.repeat) || elegirCable(), 'alto') : undefined), 10);
+MOTOR.tecla('Escape', () => (MODO.on ? (terminarCables(), 'alto') : undefined), 10);
+let quieto = 0;
+MOTOR.cuando('cuadro', dt => {
+  if (!MODO.on) return;
+  if (PANEL.abierto) return terminarCables();
+  const m = (MODO.mira = apuntado()),
+    e = m && MOTOR.enPantalla(m.x, MODO.alto, m.z),
+    de = MODO.de && porClave.get(MODO.de),
+    alto = de && esTendido(de),
+    ya = !!m && !!de && tiene(de, m);
+  HUD.hidden = false;
+  MARCA.hidden = !e;
+  if (e) MARCA.style.transform = `translate(${e.x}px,${e.y}px)`;
+  MARCA.classList.toggle('ya', ya);
+  HUD.querySelector('button').hidden = !MOBILE || !m;
+  const E_ = MOBILE ? 'Tocá Elegir' : 'Apretá E';
+  const t = !de
+    ? m
+      ? `${E_} para conectar ${nombreDe(m)}`
+      : 'Mirá un interruptor, una llave, un sensor o un poste'
+    : !m
+      ? alto
+        ? 'Mirá otro poste, un transformador, o lo que da energía'
+        : `Mirá las luces que tiene que manejar ${nombreDe(de)}`
+      : m === de
+        ? `${E_} para terminar`
+        : esControl(m) || (esTendido(m) && !alto)
+          ? `${E_} para pasar a ${nombreDe(m)}`
+          : alto && !ya && Math.hypot(de.x - m.x, de.z - m.z) > VANO
+            ? `Muy lejos: ${Math.round(Math.hypot(de.x - m.x, de.z - m.z))} metros. Poné otro poste en el medio`
+            : `${E_} para ${ya ? 'desconectar' : 'conectar'} ${nombreDe(m)}` +
+              (alto && !ya ? ` (${Math.round(Math.hypot(de.x - m.x, de.z - m.z))} m)` : '');
+  const s = HUD.firstChild;
+  if (s.textContent !== t) ((s.textContent = t), (quieto = 0));
+  // cuando ya se leyó, molesta menos
+  HUD.classList.toggle('calla', !m && (quieto += dt) > 4);
+});
+// Escape suelta el mouse y el juego no se entera de la tecla: con eso también se termina
+document.addEventListener('pointerlockchange', () => document.pointerLockElement || terminarCables());
+
+// ---------- dibujarlos: van derechitos, por el techo o por el piso ----------
+let dibujo = '';
+const TROZOS = [];
+function tramos(a, b) {
+  const y0 = altoDe(a),
+    y1 = altoDe(b),
+    base = b.nivel * 3,
+    baja = !esLampara(b) || y1 - base < 1.7,
+    yr = base + (baja ? 0.075 : 2.7),
+    P = [
+      [a.x, y0, a.z],
+      [a.x, yr, a.z],
+      [b.x, yr, a.z],
+      [b.x, yr, b.z],
+      [b.x, baja ? Math.min(y1, base + 0.3) : y1, b.z],
+    ],
+    l = [];
+  for (let i = 1; i < P.length; i++) {
+    const p = P[i - 1],
+      q = P[i],
+      e = [0, 1, 2].find(k => Math.abs(p[k] - q[k]) > 0.02);
+    if (e === undefined) continue;
+    // de a 5 metros, para que cada pedazo se dibuje solo si está a la vista
+    const n = Math.ceil(Math.abs(q[e] - p[e]) / 5);
+    for (let k = 0; k < n; k++) {
+      const c = p.slice(),
+        t = [0.028, 0.028, 0.028];
+      c[e] = p[e] + ((q[e] - p[e]) * (k + 0.5)) / n;
+      t[e] = Math.abs(q[e] - p[e]) / n + 0.028;
+      l.push([c, t]);
+    }
+  }
+  return l;
+}
+function dibujarCables() {
+  const ver = AJ.elCables === 2 || (AJ.elCables === 1 && MODO.on),
+    f = ver ? [firma, MODO.on && MODO.de, CABLES.size].join() : 'no';
+  if (f === dibujo) return;
+  dibujo = f;
+  while (TROZOS.length) TROZOS.pop().quitar();
+  if (!ver) return;
+  const G = new Map();
+  for (const [k, s] of CABLES) {
+    const a = porClave.get(k);
+    if (!a || esTendido(a)) continue;
+    for (const c of s) {
+      const b = porClave.get(c);
+      if (!b) continue;
+      for (const [p, t] of tramos(a, b)) {
+        const x = Math.round(p[0] / 6) * 6,
+          z = Math.round(p[2] / 6) * 6,
+          g = x + '|' + z;
+        (G.get(g) || G.set(g, { x, z, l: [] }).get(g)).l.push([p[0] - x, p[1], p[2] - z, ...t, MODO.on && k === MODO.de ? 1 : 0]);
+      }
+    }
+  }
+  for (const { x, z, l } of G.values())
+    TROZOS.push(
+      MOTOR.cosa({
+        malla: MOTOR.malla(l, [
+          [44, 47, 54],
+          [255, 176, 64, 1],
+        ]),
+        x,
+        z,
+        sombra: false,
+      }),
+    );
+}
+
+// ---------- el tendido: cables que cuelgan de poste a poste ----------
+const HILOS = [];
+let dibujoT = '';
+// de dónde se agarran los dos hilos en cada pieza
+function puntas(m) {
+  const d = m.mueble === POSTE ? 0.62 : m.mueble === TRAFO ? 0.22 : 0.1,
+    y = m.mueble === MOLINO ? m.y + 0.95 : altoDe(m),
+    s = Math.sin(m.giro),
+    k = Math.cos(m.giro);
+  return [-1, 1].map(i => [m.x + k * d * i, y, m.z - s * d * i]);
+}
+const CELDA_T = 16,
+  AGRANDA = 6; // las cosas grandes se piden agrandadas, para que no desaparezcan al mirarlas de costado
+function dibujarTendido() {
+  const L = lineas(),
+    f = [firma, MODO.on && MODO.de, ...L.map(([a, b]) => a.clave + b.clave + (roto(a) ? 1 : 0) + (roto(b) ? 1 : 0))].join();
+  if (f === dibujoT) return;
+  dibujoT = f;
+  while (HILOS.length) HILOS.pop().quitar();
+  const G = new Map(),
+    cinta = (p, q) => {
+      const x = (Math.floor(p[0] / CELDA_T) + 0.5) * CELDA_T,
+        z = (Math.floor(p[2] / CELDA_T) + 0.5) * CELDA_T,
+        g = x + '|' + z,
+        l = (G.get(g) || G.set(g, { x, z, l: [] }).get(g)).l,
+        en = (o, i, h) => [(o[0] + i[0] - x) / AGRANDA, (o[1] + h) / AGRANDA, (o[2] + i[2] - z) / AGRANDA],
+        n = Math.hypot(q[0] - p[0], q[2] - p[2]) || 1,
+        w = 0.022,
+        lado = [((q[2] - p[2]) / n) * w, 0, (-(q[0] - p[0]) / n) * w],
+        otro = lado.map(v => -v);
+      // un hilo de tres caras
+      const A = [en(p, lado, -w * 0.6), en(p, otro, -w * 0.6), en(p, [0, 0, 0], w)],
+        B = [en(q, lado, -w * 0.6), en(q, otro, -w * 0.6), en(q, [0, 0, 0], w)];
+      for (let i = 0; i < 3; i++) {
+        const j = (i + 1) % 3;
+        l.push(...A[i], ...B[i], ...B[j], ...A[i], ...B[j], ...A[j]);
+        l.push(...A[i], ...B[j], ...B[i], ...A[i], ...A[j], ...B[j]);
+      }
+    };
+  for (const [a, b] of L) {
+    let A = puntas(a),
+      B = puntas(b);
+    const dd = (p, q) => Math.hypot(p[0] - q[0], p[2] - q[2]);
+    if (dd(A[0], B[1]) + dd(A[1], B[0]) < dd(A[0], B[0]) + dd(A[1], B[1])) B.reverse();
+    // si un rayo lo cortó, esa punta está tirada en el piso
+    const suelo = (P, m, o, i) => [m.x + (o.x - m.x) * 0.12 + i * 0.5, m.y + 0.06, m.z + (o.z - m.z) * 0.12 + i * 0.3];
+    for (const i of [0, 1]) {
+      const p = roto(a) ? suelo(A, a, b, i) : A[i],
+        q = roto(b) ? suelo(B, b, a, i) : B[i],
+        largo = Math.hypot(p[0] - q[0], p[2] - q[2]),
+        n = Math.max(2, Math.ceil(largo / 2.5)),
+        cae = 0.15 + largo * 0.035 + (roto(a) || roto(b) ? largo * 0.12 : 0),
+        base = Math.min(a.y, b.y) + 0.06,
+        en = u => [
+          p[0] + (q[0] - p[0]) * u,
+          Math.max(Math.min(base, p[1], q[1]), p[1] + (q[1] - p[1]) * u - cae * 4 * u * (1 - u)),
+          p[2] + (q[2] - p[2]) * u,
+        ];
+      for (let k = 0; k < n; k++) cinta(en(k / n), en((k + 1) / n));
+    }
+  }
+  for (const { x, z, l } of G.values())
+    HILOS.push(MOTOR.cosa({ malla: MOTOR.modelo({ puntos: l, color: [40, 42, 48] }), x, z, escala: AGRANDA, sombra: false }));
+}
+function chispazo(m) {
+  MOTOR.chispas({
+    x: m.x,
+    y: m.y + 5.9,
+    z: m.z,
+    cuantas: 26,
+    color: [255, 236, 150],
+    color2: [255, 120, 30],
+    vel: 3.4,
+    dir: [0, 1, 0],
+    abre: 1,
+    vida: 1.1,
+    tam: 0.06,
+    peso: 9,
+    roce: 1,
+    brilla: true,
+  });
+}
+// en las tormentas eléctricas, cada tanto un rayo le pega a un poste y le tira los cables
+MOTOR.ajuste({ id: 'elRayos', orden: 141, texto: 'Los rayos cortan el tendido', tipo: 'si', original: true });
+let proximo = 0;
+const ROTOS = new Set();
+function rayos(dt) {
+  for (const m of LISTA) {
+    if (m.mueble !== POSTE) continue;
+    if (!roto(m)) ROTOS.delete(m.clave);
+    else if (!ROTOS.has(m.clave)) {
+      ROTOS.add(m.clave);
+      chispazo(m);
+      const j = JUG[0];
+      if (Math.hypot(m.x - j.P.x - j.WR.x, m.z - j.P.z - j.WR.z) < 150)
+        aviso('Un rayo cortó los cables de un poste: acercate y arreglalo', 5000);
+    }
+  }
+  if (!manda() || !AJ.elRayos || !window.CLIMA || CLIMA.cielo !== 'electrica' || CLIMA.tormenta < 0.9) return void (proximo = 0);
+  if (!proximo) proximo = 60 + Math.random() * 120;
+  if ((proximo -= dt) > 0) return;
+  proximo = 150 + Math.random() * 180;
+  // solo los que están en uso, y de a uno: que dé gusto arreglarlo, no trabajo
+  const l = [...new Set(lineas().flat())].filter(m => m.mueble === POSTE);
+  if (!l.length || l.some(roto)) return;
+  const m = l[Math.floor(Math.random() * l.length)];
+  CLIMA.rayo?.(m.x, m.z);
+  escribir(m, 2);
+}
+
+// ==================== el molino de viento ====================
+// La torre es una pieza de Construir; las aspas van aparte, porque giran
+const EJE = [5.55, 0.42], // a qué altura y cuánto para adelante
+  ASPAS = [];
+let sacandoFoto = false; // en la fotito del catálogo sí van dibujadas con la torre
+for (let i = 0; i < 12; i++) {
+  const a = (i / 12) * Math.PI * 2,
+    s = Math.sin(a),
+    k = Math.cos(a),
+    // cada aspa se ensancha para afuera, y está torcida para agarrar el viento
+    p = (u, r, z) => [u * k + r * s, r * k - u * s, z],
+    chapa = (u0, u1, r0, r1, col) => {
+      const f = 0.16 + ((r0 - 0.35) / 0.95) * 0.14,
+        g = 0.16 + ((r1 - 0.35) / 0.95) * 0.14;
+      ASPAS.push([[p(u0 * f, r0, 0.07), p(u1 * f, r0, -0.05), p(u1 * g, r1, -0.05), p(u0 * g, r1, 0.07)], col]);
+    };
+  chapa(-1, 1, 0.35, 1.08, i % 2 ? 0 : 1);
+  chapa(-1, 1, 1.08, 1.3, i % 3 ? (i % 2 ? 0 : 1) : 2);
+  ASPAS.push([[p(-0.02, 0, 0.015), p(0.02, 0, 0.015), p(0.02, 0.4, 0.015), p(-0.02, 0.4, 0.015)], 3]);
+  // el aro que las une
+  const b = ((i + 1) / 12) * Math.PI * 2,
+    q = (r, c) => [r * Math.sin(c), r * Math.cos(c), 0.03];
+  ASPAS.push([[q(0.8, a), q(0.8, b), q(0.84, b), q(0.84, a)], 3]);
+}
+for (const [w, z] of [
+  [0.13, 0.05],
+  [0.07, 0.11],
+])
+  ASPAS.push([
+    [
+      [-w, -w, z],
+      [w, -w, z],
+      [w, w, z],
+      [-w, w, z],
+    ],
+    w > 0.1 ? 3 : 2,
+  ]);
+const CHAPA = ['#c9ced2', '#b3babf', '#c8412f', '#6b7176'];
+// de cada chapa, los triángulos de los dos lados
+const triangulos = f => {
+  for (const [[a, b, c, d], col] of ASPAS)
+    for (const t of [
+      [a, b, c],
+      [a, c, d],
+      [c, b, a],
+      [d, c, a],
+    ])
+      f(t, col);
+};
+let malla = null;
+function mallaAspas() {
+  if (malla) return malla;
+  const k = document.createElement('canvas'),
+    g = k.getContext('2d'),
+    puntos = [],
+    uv = [];
+  k.width = 32;
+  k.height = 8;
+  CHAPA.forEach((c, i) => ((g.fillStyle = c), g.fillRect(i * 8, 0, 8, 8)));
+  triangulos((t, col) => t.forEach(q => (puntos.push(...q), uv.push((col + 0.5) / 4, 0.5))));
+  return (malla = MOTOR.modelo({ puntos, uv, imagen: k }));
+}
+const GIRAN = new Map(); // molino -> { c: las aspas, v: a qué velocidad van }
+function ponerAspas() {
+  const j = JUG[0],
+    x = j.P.x + j.WR.x,
+    z = j.P.z + j.WR.z,
+    lejos = m => Math.hypot(m.x - x, m.z - z),
+    // hay teléfonos flojos: solo se mueven los más cercanos
+    l = LISTA.filter(m => m.mueble === MOLINO && lejos(m) < 160)
+      .sort((a, b) => lejos(a) - lejos(b))
+      .slice(0, 40),
+    hay = new Set(l.map(m => m.clave));
+  for (const [k, g] of GIRAN) if (!hay.has(k)) (g.c.quitar(), GIRAN.delete(k));
+  const w = l.length ? viento() : 0;
+  for (const m of l) {
+    let g = GIRAN.get(m.clave);
+    if (!g) {
+      g = { c: MOTOR.cosa({ malla: mallaAspas(), sombra: false, vuelco: m.x * 1.7 + m.z }), v: 0 };
+      GIRAN.set(m.clave, g);
+    }
+    g.quiere = techado(m) ? 0 : 0.5 + w * 6;
+    g.c.x = m.x + Math.sin(m.giro) * EJE[1];
+    g.c.y = m.y + EJE[0];
+    g.c.z = m.z + Math.cos(m.giro) * EJE[1];
+    g.c.giro = m.giro;
+  }
+}
+function girarAspas(dt) {
+  for (const g of GIRAN.values()) {
+    g.v += (g.quiere - g.v) * Math.min(1, dt * 0.6);
+    g.c.vuelco = (g.c.vuelco - g.v * dt) % (Math.PI * 2);
+  }
+}
+
+// ==================== el paso del tiempo ====================
+let espera = 0,
+  humo = 0;
+MOTOR.cuando(
+  'cuadro',
+  () => {
+    if (C.faltan()) vieja = true;
+  },
+  -100,
+);
+MOTOR.cuando('cuadro', dt => {
+  girarAspas(dt);
+  // el generador: ruido y humo
+  humo += dt;
+  if (humo > 0.22) {
+    humo = 0;
+    const j = JUG[0],
+      x = j.P.x + j.WR.x,
+      z = j.P.z + j.WR.z;
+    let f = 0;
+    for (const m of LISTA) {
+      if (m.mueble !== GENERADOR || !anda(m)) continue;
+      const d = Math.hypot(m.x - x, m.z - z, m.y - j.P.y - (j.P.g || 0));
+      if (d < 26) f = Math.max(f, (1 - d / 26) ** 2);
+      if (d < 45)
+        MOTOR.chispas({
+          x: m.x + Math.cos(m.giro) * 0.48,
+          y: m.y + 0.92,
+          z: m.z - Math.sin(m.giro) * 0.48,
+          cuantas: 1,
+          color: [120, 120, 124],
+          color2: [70, 70, 74],
+          vel: 0.5,
+          dir: [0, 1, 0],
+          abre: 0.2,
+          vida: 1.6,
+          tam: 0.13,
+          peso: -0.7,
+          roce: 1,
+          brilla: false,
+        });
+    }
+    if (f || motor) ronronear(f);
+  }
+  if ((espera += dt) < 0.5) return;
+  const paso = espera,
+    era = noche;
+  espera = 0;
+  noche = NIGHT > (noche ? 0.25 : 0.4);
+  leerMuebles();
+  dibujarCables();
+  dibujarTendido();
+  rayos(paso);
+  ponerAspas();
+  if (manda())
+    for (const m of LISTA) {
+      if (m.mueble === ID + 'sensor' && m.estado !== 2) {
+        // recién puesto: empieza andando
+        if (m.estado === 0) (escribir(m, 1), automatico(m));
+        else if (era !== noche) automatico(m);
+      } else if (m.mueble === ID + 'movimiento' && m.estado !== 2) {
+        if (m.estado === 0) escribir(m, 1);
+        movimiento(m, paso);
+      }
+    }
+  energia(paso);
+  if (PANEL.abierto) pintarPanel();
+});
+
+// ==================== las piezas ====================
+const TAPA = '#f1eee6',
+  NEGRO = '#23272c',
+  VERDE = '#7dff8a',
+  luces = { categoria: 'luces', en: 'w' },
+  energia_ = { categoria: 'energía', en: 'p' };
+C.mueble({
+  ...luces,
+  id: 'interruptor',
+  nombre: 'Interruptor',
+  colores: [TAPA, '#2f3236', '#c9a227', '#b7bcc0'],
+  partes: [
+    [0, 1.2, 0.012, 0.13, 0.19, 0.024, 'c'],
+    [0, 1.2, 0.028, 0.07, 0.11, 0.012, '#dcd8ce'],
+    [0, 1.225, 0.038, 0.06, 0.05, 0.014, '#ffffff'],
+    [0, 1.128, 0.028, 0.02, 0.012, 0.012, VERDE, true],
+  ],
+  usos: usosLlave,
+});
+C.mueble({
+  ...luces,
+  id: 'general',
+  nombre: 'Llave general',
+  colores: ['#9aa1a8', TAPA, '#3f5a48', '#2f3236'],
+  partes: [
+    [0, 1.35, 0.05, 0.44, 0.6, 0.1, 'c'],
+    [0, 1.35, 0.105, 0.38, 0.54, 0.012, 'c0.85'],
+    ...[-0.12, -0.04, 0.04, 0.12].flatMap(x => [
+      [x, 1.48, 0.118, 0.055, 0.13, 0.02, NEGRO],
+      [x, 1.505, 0.134, 0.03, 0.045, 0.02, TAPA],
+    ]),
+    [0, 1.26, 0.118, 0.13, 0.17, 0.02, NEGRO],
+    [0, 1.29, 0.14, 0.06, 0.09, 0.035, '#d8432f'],
+    [0.14, 1.2, 0.116, 0.03, 0.03, 0.015, VERDE, true],
+    [-0.14, 1.26, 0.114, 0.07, 0.1, 0.008, '#f2c12e'],
+    [0, 1.72, 0.05, 0.05, 0.16, 0.05, '#8f959b'],
+  ],
+  usos: usosLlave,
+});
+C.mueble({
+  ...luces,
+  id: 'regulador',
+  nombre: 'Regulador de luz',
+  colores: [TAPA, '#2f3236', '#c9a227', '#b7bcc0'],
+  partes: [
+    [0, 1.2, 0.012, 0.16, 0.16, 0.024, 'c'],
+    [0, 1.2, 0.034, 0.09, 0.06, 0.024, '#d5d1c6'],
+    [0, 1.2, 0.034, 0.06, 0.09, 0.024, '#d5d1c6'],
+    [0, 1.2, 0.05, 0.05, 0.05, 0.016, '#ffffff'],
+    [0.012, 1.218, 0.06, 0.01, 0.03, 0.008, '#e0752f'],
+    ...[
+      ['#ff5a4d', -0.055],
+      ['#ffd34d', -0.018],
+      ['#4dd07a', 0.018],
+      ['#4d8bff', 0.055],
+    ].map(([c, x]) => [x, 1.133, 0.026, 0.022, 0.012, 0.008, c]),
+  ],
+  usos: [{ texto: m => 'Regular ' + cuantas(circuito(m).luces.length), hacer: m => abrirPanel(m) }],
+});
+C.mueble({
+  ...luces,
+  id: 'sensor',
+  nombre: 'Sensor de luz',
+  colores: [TAPA, '#2f3236', '#b7bcc0'],
+  partes: [
+    [0, 1.9, 0.02, 0.16, 0.16, 0.04, 'c'],
+    [0, 1.9, 0.055, 0.1, 0.1, 0.03, '#2b3138'],
+    [0, 1.9, 0.078, 0.06, 0.06, 0.02, '#7fb6d9'],
+    [0.055, 1.845, 0.043, 0.018, 0.018, 0.012, '#ffd34d', true],
+  ],
+  usos: usosSensor,
+});
+C.mueble({
+  ...luces,
+  id: 'movimiento',
+  nombre: 'Sensor de movimiento',
+  colores: [TAPA, '#2f3236', '#b7bcc0'],
+  partes: [
+    [0, 2.25, 0.03, 0.12, 0.2, 0.06, 'c'],
+    [0, 2.22, 0.072, 0.09, 0.09, 0.03, '#dfe6ea'],
+    [0, 2.205, 0.09, 0.06, 0.05, 0.02, '#c3ced6'],
+    [0, 2.315, 0.064, 0.02, 0.02, 0.012, '#ff4d4d', true],
+  ],
+  usos: usosMovimiento,
+});
+// un panel inclinado: cajas giradas, en triángulos
+function inclinado(cajas, a) {
+  const puntos = [],
+    colores = [],
+    s = Math.sin(a),
+    k = Math.cos(a);
+  for (const [cx, cy, cz, w, h, d, c, gira = true] of cajas) {
+    const v = (i, j, l) => {
+      const x = cx + (i * w) / 2,
+        y = cy + (j * h) / 2,
+        z = cz + (l * d) / 2;
+      return gira ? [x, 0.62 + y * k - z * s, y * s + z * k] : [x, y, z];
+    };
+    for (const [A, B, D, E] of [
+      [
+        [-1, 1, 1],
+        [1, 1, 1],
+        [1, 1, -1],
+        [-1, 1, -1],
+      ],
+      [
+        [-1, -1, -1],
+        [1, -1, -1],
+        [1, -1, 1],
+        [-1, -1, 1],
+      ],
+      [
+        [-1, -1, 1],
+        [1, -1, 1],
+        [1, 1, 1],
+        [-1, 1, 1],
+      ],
+      [
+        [1, -1, -1],
+        [-1, -1, -1],
+        [-1, 1, -1],
+        [1, 1, -1],
+      ],
+      [
+        [1, -1, 1],
+        [1, -1, -1],
+        [1, 1, -1],
+        [1, 1, 1],
+      ],
+      [
+        [-1, -1, -1],
+        [-1, -1, 1],
+        [-1, 1, 1],
+        [-1, 1, -1],
+      ],
+    ]) {
+      puntos.push(...v(...A), ...v(...B), ...v(...D), ...v(...A), ...v(...D), ...v(...E));
+      colores.push(c, c);
+    }
+  }
+  return { puntos, colores };
+}
+C.mueble({
+  ...energia_,
+  id: 'solar',
+  nombre: 'Panel solar',
+  colores: ['#c3c8cc', '#2f3236', '#f1eee6'],
+  modelo: inclinado(
+    [
+      [0, 0, 0, 1.7, 0.05, 1.05, 'c'],
+      ...[-0.63, -0.21, 0.21, 0.63].flatMap((x, i) =>
+        [-0.33, 0, 0.33].map((z, j) => [x, 0.03, z, 0.39, 0.012, 0.3, (i + j) % 2 ? '#16305c' : '#1b3a6e']),
+      ),
+      ...[-0.6, 0.6].flatMap(x => [
+        [x, 0.45, -0.36, 0.05, 0.9, 0.05, '#8f959b', false],
+        [x, 0.18, 0.38, 0.05, 0.36, 0.05, '#8f959b', false],
+        [x, 0.03, 0, 0.09, 0.06, 1, '#6b7176', false],
+      ]),
+    ],
+    0.5,
+  ),
+  usos: usosSolar,
+});
+// las patas se van juntando para arriba, en escalones
+const PATAS = [...Array(9)].map((_, i) => [0.5 - i * 0.043, 0.12 + i * 0.58]);
+C.mueble({
+  ...energia_,
+  id: 'molino',
+  nombre: 'Molino de viento',
+  colores: ['#c8412f', '#f1eee6', '#3f6f4a', '#3d5a80', '#e0a526'],
+  // lo que choca es la torre, no las aspas
+  caja: [-0.55, 0.55, 0, 6.9, -0.55, 0.55],
+  foto: true,
+  // Construir lee esto justo antes de sacar la fotito
+  clave: {
+    [Symbol.toPrimitive]() {
+      sacandoFoto = true;
+      queueMicrotask(() => (sacandoFoto = false));
+      return ID + 'molino';
+    },
+  },
+  dibujar(B) {
+    const caja = (x, y, z, w, h, d, c, l) => B(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z - d / 2, z + d / 2, c, l);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) caja(x * 0.5, 0.06, z * 0.5, 0.2, 0.12, 0.2, '#8b8b85');
+    PATAS.forEach(([a, y], i) => {
+      for (const x of [-1, 1]) for (const z of [-1, 1]) caja(x * a, y + 0.29, z * a, 0.07, 0.6, 0.07, '#8f959b');
+      if (i % 2 === 0 && i)
+        for (const s of [-1, 1]) {
+          caja(0, y, s * a, a * 2 + 0.1, 0.05, 0.05, '#7b8187');
+          caja(s * a, y, 0, 0.05, 0.05, a * 2 + 0.1, '#7b8187');
+        }
+    });
+    // la escalerita, la caja de los cables, y arriba el motor y la cola
+    for (let i = 0; i < 13; i++) caja(0, 0.45 + i * 0.36, -0.47 + i * 0.027, 0.3, 0.03, 0.03, '#6b7176');
+    caja(0, 0.7, 0.44, 0.3, 0.4, 0.14, 'c0.9');
+    caja(0.08, 0.8, 0.515, 0.04, 0.04, 0.012, '#7dff8a', true);
+    caja(0, 5.38, 0, 0.42, 0.06, 0.42, '#6b7176');
+    caja(0, 5.55, 0.02, 0.26, 0.28, 0.5, 'c');
+    caja(0, 5.55, 0.33, 0.09, 0.09, 0.16, '#5b6066');
+    caja(0, 5.55, -0.65, 0.05, 0.05, 0.9, '#7b8187');
+    caja(0, 5.58, -1.2, 0.03, 0.62, 0.5, 'c');
+    caja(0, 5.58, -1.0, 0.032, 0.36, 0.14, 'c0.85');
+  },
+  modelo: {
+    get puntos() {
+      const l = [];
+      if (sacandoFoto) triangulos(t => t.forEach(q => l.push(q[0], q[1] + EJE[0], q[2] + EJE[1])));
+      return l;
+    },
+    get colores() {
+      const l = [];
+      triangulos((t, col) => l.push(CHAPA[col]));
+      return l;
+    },
+  },
+  usos: usosMolino,
+});
+C.mueble({
+  ...energia_,
+  id: 'generador',
+  nombre: 'Generador',
+  colores: ['#c9382c', '#e0a526', '#3f6f4a', '#3d5a80'],
+  partes: [
+    ...[-0.4, 0.4].flatMap(x => [
+      [x, 0.42, -0.24, 0.045, 0.84, 0.045, NEGRO],
+      [x, 0.42, 0.24, 0.045, 0.84, 0.045, NEGRO],
+      [x, 0.82, 0, 0.045, 0.045, 0.5, NEGRO],
+      [x, 0.09, 0, 0.045, 0.045, 0.5, NEGRO],
+    ]),
+    [0, 0.82, 0.24, 0.8, 0.045, 0.045, NEGRO],
+    [0, 0.82, -0.24, 0.8, 0.045, 0.045, NEGRO],
+    [0, 0.68, 0, 0.7, 0.2, 0.42, 'c'],
+    [-0.15, 0.8, 0, 0.12, 0.05, 0.12, NEGRO],
+    [-0.14, 0.34, 0, 0.42, 0.4, 0.36, '#4a4f55'],
+    ...[0, 1, 2, 3].map(i => [-0.14, 0.24 + i * 0.08, 0.185, 0.36, 0.03, 0.03, '#2f3338']),
+    [0.22, 0.34, 0, 0.26, 0.34, 0.34, '#8b9197'],
+    [0.23, 0.4, 0.185, 0.2, 0.16, 0.03, NEGRO],
+    [0.18, 0.4, 0.205, 0.05, 0.05, 0.012, TAPA],
+    [0.27, 0.4, 0.205, 0.05, 0.05, 0.012, TAPA],
+    [0.48, 0.62, 0, 0.07, 0.5, 0.07, '#5b6066'],
+    [0.48, 0.88, 0, 0.09, 0.04, 0.09, NEGRO],
+  ],
+  usos: usosGenerador,
+});
+C.mueble({
+  ...energia_,
+  id: 'poste',
+  nombre: 'Poste de luz',
+  colores: ['#7a5a3c', '#8d8f8c', '#5b4632'],
+  caja: [-0.16, 0.16, 0, 6.6, -0.16, 0.16],
+  partes: [
+    [0, 3.25, 0, 0.2, 6.5, 0.2, 'c'],
+    [0, 0.1, 0, 0.3, 0.2, 0.3, '#8b8b85'],
+    [0, 5.78, 0.13, 1.5, 0.11, 0.09, 'c0.85'],
+    ...[-1, 1].flatMap(i => [
+      [i * 0.62, 5.88, 0.13, 0.05, 0.1, 0.05, '#4a4f55'],
+      [i * 0.62, 5.96, 0.13, 0.11, 0.09, 0.11, '#e8e6df'],
+      [i * 0.62, 6.03, 0.13, 0.08, 0.05, 0.08, '#cfd4d6'],
+    ]),
+    [0.17, 5.6, 0.13, 0.05, 0.36, 0.05, 'c0.75'],
+    [-0.17, 5.6, 0.13, 0.05, 0.36, 0.05, 'c0.75'],
+    [0, 1.7, 0.106, 0.16, 0.2, 0.012, '#f2c12e'],
+    [0, 1.7, 0.114, 0.04, 0.12, 0.008, NEGRO],
+  ],
+  usos: usosPoste,
+});
+C.mueble({
+  ...energia_,
+  id: 'transformador',
+  nombre: 'Transformador',
+  colores: ['#4d6b58', '#8b9197', '#3d5a80'],
+  partes: [
+    [0, 0.05, 0, 1.02, 0.1, 0.72, '#8b8b85'],
+    [0, 0.68, 0, 0.9, 1.16, 0.56, 'c'],
+    [0, 1.29, 0, 0.98, 0.06, 0.64, 'c0.8'],
+    ...[-0.3, -0.15, 0, 0.15, 0.3].map(x => [x, 0.68, -0.32, 0.05, 0.9, 0.09, 'c0.7']),
+    [0, 0.7, 0.285, 0.8, 1, 0.012, 'c0.9'],
+    [0, 0.7, 0.294, 0.012, 1, 0.008, NEGRO],
+    [-0.2, 0.86, 0.296, 0.24, 0.24, 0.012, '#f2c12e'],
+    [-0.19, 0.9, 0.305, 0.05, 0.09, 0.008, NEGRO],
+    [-0.21, 0.82, 0.305, 0.05, 0.09, 0.008, NEGRO],
+    [0.2, 1.05, 0.3, 0.07, 0.07, 0.014, VERDE, true],
+    ...[-0.22, 0.22].flatMap(x => [
+      [x, 1.36, 0, 0.12, 0.1, 0.12, '#e8e6df'],
+      [x, 1.45, 0, 0.09, 0.09, 0.09, '#cfd4d6'],
+      [x, 1.55, 0, 0.05, 0.13, 0.05, '#c9762f'],
+    ]),
+  ],
+  usos: usosTrafo,
+});
+C.mueble({
+  ...energia_,
+  id: 'bateria',
+  nombre: 'Batería',
+  colores: [TAPA, '#2f3236', '#5f7f95'],
+  partes: [
+    [0, 0.62, 0, 0.72, 1.12, 0.26, 'c'],
+    [0, 0.03, 0, 0.6, 0.06, 0.22, NEGRO],
+    [0, 0.72, 0.134, 0.3, 0.52, 0.012, NEGRO],
+    ...[0, 1, 2, 3].map(i => [0, 0.55 + i * 0.115, 0.142, 0.22, 0.08, 0.01, '#4dd07a']),
+    [0, 1.02, 0.142, 0.1, 0.035, 0.01, '#4dd07a'],
+    [0.27, 0.2, 0.134, 0.08, 0.05, 0.012, '#f2c12e'],
+  ],
+  usos: usosBateria,
+});

@@ -1,8 +1,7 @@
 # Mods de Lands
 
-Acá van los mods hechos para este juego, uno por archivo: `nombre-corto.landsmod`.
+Acá va la última versión de cada mod hecho para este juego, uno por archivo: `nombre-corto.landsmod`.
 
 - El nombre del archivo es el mismo que el del renglón `// @mod` de adentro.
-- No se cargan solos: se agregan desde el celular del juego (tecla H), app Mods, o soltando el archivo en la ventana.
+- Cada vez que cambia uno hay que subirle el `@version` y correr `node listar.mjs`, que arma `lista.json`: ahí dice qué hay y en qué versión.
 - La guía para hacerlos está en `motor/guia-mods.js`, y hay un ejemplo en `ejemplo/conos.landsmod`.
-- Para que los tengan todos, el administrador los sube al catálogo desde la misma app (Administrar).

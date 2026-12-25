@@ -1,0 +1,387 @@
+// @mod waypoints
+// @nombre Waypoints
+// @version 3
+// @autor Demián
+// @descripcion Marcás lugares con la tecla P o desde el celular, con nombre y color. Con la L los escondés o los mostrás. Se ven desde lejos con un haz de luz y la distancia, y desde el espacio como un puntito.
+// @motor 2
+
+MOTOR.pieza('waypoints', ['jugadores', 'interfaz', 'pantallas', 'telefono']);
+
+// ==================== los puntos ====================
+// Son solo de este jugador y quedan guardados en su navegador. { id, n: nombre, c: color, x, y, z, v: 1 si se ve }
+const COLORES = ['#ffc56b', '#ff5a4d', '#ff8fc7', '#b07bff', '#5b8cff', '#4fd6ff', '#4dd07a', '#c8f05a', '#ffffff', '#ff8a2b'],
+  MUCHOS = 100,
+  casa = JUG[0],
+  num = v => +v.toFixed(2);
+let PUNTOS = [];
+try {
+  PUNTOS = JSON.parse(leer('waypoints') || '[]')
+    .filter(p => p && [p.x, p.y, p.z].every(Number.isFinite) && typeof p.n === 'string' && /^#[0-9a-f]{6}$/.test(p.c))
+    .slice(0, MUCHOS)
+    .map((p, i) => ({ id: i + 1, n: p.n.slice(0, 24), c: p.c, x: p.x, y: p.y, z: p.z, v: p.v === 0 ? 0 : 1 }));
+} catch (_) {}
+let otroId = PUNTOS.length + 1;
+const guardar = () => poner('waypoints', JSON.stringify(PUNTOS.map(({ n, c, x, y, z, v }) => ({ n, c, x, y, z, v }))));
+MOTOR.ajuste({ id: 'wpVer', orden: 150, texto: 'Ver los waypoints', tipo: 'si', original: true });
+
+const donde = () => [casa.P.x + casa.WR.x, casa.P.y + (casa.P.g || 0), casa.P.z + casa.WR.z],
+  lejos = p => {
+    const [x, y, z] = donde();
+    return Math.hypot(p.x - x, p.y - y, p.z - z);
+  },
+  metros = d => (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(d < 10000 ? 1 : 0).replace('.', ',') + ' km');
+
+function marcar() {
+  const [x, y, z] = donde(),
+    ya = PUNTOS.find(p => Math.hypot(p.x - x, p.y - y, p.z - z) < 2);
+  if (ya) {
+    aviso('Acá ya está «' + ya.n + '»');
+    return ya;
+  }
+  if (PUNTOS.length >= MUCHOS) return void aviso('Hasta ' + MUCHOS + ' puntos: borrá alguno');
+  // el número que sigue, y un color que no sea el del último
+  let n = 1;
+  while (PUNTOS.some(p => p.n === 'Punto ' + n)) n++;
+  const antes = PUNTOS.length ? COLORES.indexOf(PUNTOS.at(-1).c) : -1,
+    p = { id: otroId++, n: 'Punto ' + n, c: COLORES[(antes + 1) % COLORES.length], x: num(x), y: num(y), z: num(z), v: 1 };
+  PUNTOS.push(p);
+  guardar();
+  sonar();
+  return p;
+}
+function sonar() {
+  try {
+    const a = MOTOR.audio(),
+      t = a.currentTime;
+    // un toque en una tecla de madera
+    for (const [f, v, k] of [
+      [587, 0.09, 0.32],
+      [2307, 0.03, 0.09],
+      [5520, 0.01, 0.03],
+    ]) {
+      const o = a.createOscillator(),
+        g = a.createGain();
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(v, t + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + k);
+      o.connect(g).connect(a.destination);
+      o.start(t);
+      o.stop(t + k + 0.02);
+    }
+  } catch (_) {}
+}
+MOTOR.tecla('KeyP', e => {
+  if (e && e.repeat) return;
+  const cuantos = PUNTOS.length,
+    p = marcar();
+  if (p && PUNTOS.length > cuantos)
+    aviso(
+      'Marcado: ' + p.n + (AJ.wpVer ? '. El nombre y el color se cambian en el celular' : '. Están escondidos: con la L los ves'),
+      3500,
+    );
+  MOTOR.pintar('waypoints');
+});
+MOTOR.ayuda(131, 'P marca un waypoint donde estás');
+MOTOR.tecla('KeyL', e => {
+  if (e && e.repeat) return;
+  MOTOR.cambiar('wpVer', !AJ.wpVer);
+  aviso(
+    AJ.wpVer ? (PUNTOS.length ? 'Waypoints a la vista' : 'Todavía no hay waypoints: marcá uno con la P') : 'Waypoints escondidos',
+    1800,
+  );
+  MOTOR.pintar('waypoints');
+});
+MOTOR.ayuda(132, 'L esconde o muestra los waypoints');
+
+// ==================== desde el espacio ====================
+// Arriba de los 2000 m Ícaro cambia el suelo plano por un planeta: acá va la misma cuenta, para que el punto caiga en su lugar
+const paso01 = (a, b, x) => {
+    const k = clamp((x - a) / (b - a), 0, 1);
+    return k * k * (3 - 2 * k);
+  },
+  TECHO = 14000,
+  enEspacio = y => paso01(2000, 3800, y);
+// hacia dónde se ve un punto, desde el ojo: { d: [x, y, z], tapa: true si está del otro lado del planeta }
+function rumbo(p, v) {
+  const x = p.x - casa.WR.x - v.eye[0],
+    y = p.y + 1.6 - v.eye[1],
+    z = p.z - casa.WR.z - v.eye[2],
+    k = enEspacio(v.eye[1]);
+  if (k <= 0) return { d: [x, y, z], tapa: false };
+  const s = clamp((v.eye[1] - 1900) / (TECHO - 1900), 0, 1),
+    a = Math.exp(Math.log(0.0006) * (1 - s) + Math.log(1.45) * s),
+    R = (1900 * 46 ** s) / a,
+    h = Math.hypot(x, z) || 1e-6,
+    t = Math.min(h / R, Math.PI),
+    // unitarios los dos, para pasar de uno al otro sin saltos
+    P = [(x / h) * Math.sin(t), Math.cos(t) - 1 - a, (z / h) * Math.sin(t)],
+    lp = Math.hypot(...P) || 1,
+    lf = Math.hypot(x, y, z) || 1;
+  return {
+    d: [0, 1, 2].map(i => (([x, y, z][i] / lf) * (1 - k) + (P[i] / lp) * k) * 1000),
+    tapa: k > 0.5 && (1 + a) * Math.cos(t) < 1,
+  };
+}
+
+// ==================== el haz de luz ====================
+const HAZ = prog(
+    `#version 300 es
+precision highp float;layout(location=0) in vec2 aP;uniform mat4 uVP;uniform vec3 uB,uL;uniform vec2 uT;out vec2 vP;
+void main(){vP=aP;gl_Position=uVP*vec4(uB+uL*aP.x*uT.x+vec3(0.,aP.y*uT.y,0.),1.);}`,
+    `#version 300 es
+precision highp float;in vec2 vP;uniform vec3 uC;uniform float uA,uS;out vec4 o;
+void main(){float x=abs(vP.x);if(uS<0.){if(x>.25||vP.y>.75)discard;o=vec4(0.);return;}float n=1.-smoothstep(.16,.34,x),h=exp(-x*x*5.)*(1.-smoothstep(.75,1.,x));
+ // unas motas que suben despacio
+ float m=.88+.12*sin(vP.y*70.-uS*2.2);
+ float a=min((n*.80+h*.50)*m*pow(1.-vP.y,1.1)*uA,1.);vec3 c=mix(uC,vec3(1.),n*.16);o=vec4(c*a,a*.8);}`,
+    'haz de waypoint',
+  ),
+  HAZ_V = vao([-1, 0, 1, 0, 1, 1, -1, 0, 1, 1, -1, 1], 2),
+  rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255),
+  ALTO = 260;
+MOTOR.pase('waypoints', 304.5, v => {
+  if (!AJ.wpVer || !PUNTOS.length) return;
+  const k = 1 - enEspacio(v.eye[1]);
+  if (k <= 0) return;
+  let listo = false;
+  for (const p of PUNTOS) {
+    if (!p.v) continue;
+    let x = p.x - WR.x - v.eye[0],
+      y = p.y - v.eye[1],
+      z = p.z - WR.z - v.eye[2];
+    const d = Math.hypot(x, z),
+      // al lado no molesta
+      cerca = clamp((Math.hypot(d, y) - 3) / 9, 0, 1);
+    if (cerca <= 0) continue;
+    // lo que está más allá de lo que se dibuja se acerca y se achica igual: se ve en el mismo lugar
+    const e = Math.min(1, 1100 / Math.max(d, Math.abs(y), 1));
+    if (!listo) {
+      listo = true;
+      gl.useProgram(HAZ.p);
+      gl.uniformMatrix4fv(HAZ.u.uVP, false, v.VP);
+      gl.bindVertexArray(HAZ_V);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+      gl.disable(gl.CULL_FACE);
+      gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    }
+    const u = HAZ.u,
+      px = (2 * v.ty) / Math.max(200, bh); // lo que mide un punto de la pantalla a un metro
+    gl.uniform3f(u.uB, x * e + v.eye[0], y * e + v.eye[1], z * e + v.eye[2]);
+    gl.uniform3f(u.uL, -z / (d || 1), 0, x / (d || 1));
+    // lejos, el haz crece para que siga siendo una torre a la vista, y nunca es más fino que unos puntos
+    gl.uniform2f(u.uT, Math.max(0.8 * e, d * e * px * 5), (ALTO + d * 0.12) * e);
+    gl.uniform3f(u.uC, ...rgb(p.c));
+    gl.uniform1f(u.uA, cerca * k * 0.95);
+    gl.uniform1f(u.uS, v.t % 1000);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    // y una pasada más, solo de profundidad: si no, la bruma del cielo de atrás lo borra de día
+    gl.uniform1f(u.uS, -1);
+    gl.colorMask(false, false, false, false);
+    gl.depthMask(true);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.depthMask(false);
+    gl.colorMask(true, true, true, true);
+  }
+  if (!listo) return;
+  gl.disable(gl.BLEND);
+  gl.depthMask(true);
+  gl.bindVertexArray(null);
+});
+
+// ==================== el cartelito ====================
+const CAPA = MOTOR.html('<div id="wpC" aria-hidden="true"></div>'),
+  VISTOS = new Map(); // punto -> su cartelito
+MOTOR.estilo(
+  `#wpC{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}#wpC div{position:absolute;left:0;top:0;will-change:transform}#wpC i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;box-sizing:border-box;background:var(--c);border:2px solid #0b0f16;transform:rotate(45deg)}#wpC .p i{left:-3px;top:-3px;width:6px;height:6px;border:0;border-radius:50%;transform:none;box-shadow:0 0 5px 2px var(--c),0 0 0 1px #0b0f1688}#wpC span{position:absolute;left:0;top:13px;transform:translateX(-50%);white-space:nowrap;padding:3px 7px;background:#0b0f16b8;color:#fff;font:600 13px/1.25 system-ui,sans-serif}#wpC .p span{top:9px}#wpC em{font-style:normal;color:var(--c);margin-left:6px;font-variant-numeric:tabular-nums}`,
+);
+function cartelito(p) {
+  let q = VISTOS.get(p.id);
+  if (!q) {
+    const el = document.createElement('div');
+    el.innerHTML = '<i></i><span><b></b><em></em></span>';
+    CAPA.append(el);
+    q = { el, s: el.lastChild, n: '', c: '', m: '', puntito: false };
+    VISTOS.set(p.id, q);
+  }
+  if (q.n !== p.n) q.s.firstChild.textContent = q.n = p.n;
+  if (q.c !== p.c) el_color(q, p.c);
+  return q;
+}
+const el_color = (q, c) => q.el.style.setProperty('--c', (q.c = c));
+function dibujarCarteles() {
+  const v = MOTOR.ojo,
+    van = [],
+    cx = innerWidth / 2,
+    cy = innerHeight / 2;
+  if (v && AJ.wpVer)
+    for (const p of PUNTOS) {
+      if (!p.v) continue;
+      const l = lejos(p);
+      if (l < 4) continue;
+      const { d, tapa } = rumbo(p, v);
+      if (tapa) continue;
+      const e = MOTOR.enPantalla(v.eye[0] + casa.WR.x + d[0], v.eye[1] + d[1], v.eye[2] + casa.WR.z + d[2]);
+      if (e && e.x > -40 && e.x < innerWidth + 40 && e.y > -40 && e.y < innerHeight + 40)
+        van.push({ p, l, x: e.x, y: e.y, alMedio: Math.hypot(e.x - cx, e.y - cy) });
+    }
+  // los nombres no se enciman: primero el que se está mirando
+  van.sort((a, b) => a.alMedio + (a.l > 2500 ? 70 : 0) - b.alMedio - (b.l > 2500 ? 70 : 0));
+  const cajas = [],
+    hay = new Set();
+  for (const w of van) {
+    const q = cartelito(w.p),
+      puntito = w.l > 2500,
+      m = metros(w.l),
+      a = (w.p.n.length + m.length) * 3.6 + 9,
+      caja = [w.x - a, w.y - 10, w.x + a, w.y + 36],
+      nombre =
+        (!puntito || w.alMedio < 110) && !cajas.some(c => caja[0] < c[2] && caja[2] > c[0] && caja[1] < c[3] && caja[3] > c[1]);
+    if (nombre) cajas.push(caja);
+    hay.add(w.p.id);
+    q.el.hidden = false;
+    q.el.style.transform = `translate(${w.x.toFixed(1)}px,${w.y.toFixed(1)}px)`;
+    q.s.hidden = !nombre;
+    if (q.m !== m) q.s.lastChild.textContent = q.m = m;
+    if (q.puntito !== puntito) q.el.classList.toggle('p', (q.puntito = puntito));
+  }
+  for (const [id, q] of VISTOS) {
+    if (hay.has(id)) continue;
+    if (PUNTOS.some(p => p.id === id)) q.el.hidden = true;
+    else (q.el.remove(), VISTOS.delete(id));
+  }
+}
+
+// ==================== la app ====================
+let abierto = 0, // el que se está cambiando
+  seguro = 0,
+  firma = '';
+const PANEL = MOTOR.panel('waypoints', {
+  titulo: 'Waypoints',
+  orden: 88,
+  icono: [
+    '...#####...',
+    '..#######..',
+    '.###...###.',
+    '.##.....##.',
+    '.###...###.',
+    '.#########.',
+    '..#######..',
+    '...#####...',
+    '....###....',
+    '.....#.....',
+    '...........',
+  ],
+  alAbrir: () => (firma = ''),
+  alCerrar: () => (abierto = seguro = 0),
+});
+MOTOR.estilo(
+  `#wpL,#wpA{display:flex;flex-direction:column;gap:8px}#wpA .f,#wpL .f{display:flex;flex-wrap:wrap;gap:8px}#wpA .g{flex:1}#wpL .r{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:6px 10px;border:0;background:#ffffff12;color:#fff;font:600 14px system-ui,sans-serif;text-align:left;cursor:pointer}#wpL .r:hover{background:#ffffff20}#wpL .r i{flex:none;width:12px;height:12px;background:var(--c);transform:rotate(45deg);margin:0 3px}#wpL .r b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#wpL .r span{color:#ffffffb0;font-variant-numeric:tabular-nums}#wpL .no i,#wpL .no b{opacity:.4}#wpL .r[aria-expanded=true]{background:#ffffff2b}#wpL .e{display:flex;flex-direction:column;gap:9px;padding:10px;background:#ffffff0d}#wpL .e[hidden]{display:none}#wpL input{width:100%;box-sizing:border-box;height:38px;padding:0 10px;border:0;background:#0006;color:#fff;font:600 16px system-ui,sans-serif}#wpL .k{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}#wpL .k button{height:30px;border:0;padding:0;cursor:pointer;box-shadow:inset 0 -4px 0 #0004}#wpL .k button[aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px}`,
+);
+MOTOR.seccion(
+  'waypoints',
+  10,
+  '<div id="wpA"><div class="f"><button class="b g" type="button">Marcar acá</button><button class="b" type="button"></button></div><p id="wpT"></p></div>',
+  pintar,
+);
+MOTOR.seccion('waypoints', 20, '<div id="wpL"></div>');
+const [bMarca, bTodos] = $('wpA').querySelectorAll('button');
+bMarca.addEventListener('click', () => {
+  const p = marcar();
+  if (!p) return;
+  abierto = p.id;
+  pintar();
+  const i = $('wpL').querySelector('.e:not([hidden]) input');
+  if (!i) return;
+  i.scrollIntoView({ block: 'nearest' });
+  if (!MOBILE) (i.focus(), i.select());
+});
+bTodos.addEventListener('click', () => (MOTOR.cambiar('wpVer', !AJ.wpVer), pintar()));
+function pintar() {
+  if (!PANEL.abierto) return;
+  bTodos.hidden = !PUNTOS.length;
+  bTodos.textContent = AJ.wpVer ? 'Esconder todos' : 'Mostrar todos';
+  $('wpT').textContent = PUNTOS.length
+    ? 'Tocá uno para cambiarlo.'
+    : 'Marcá los lugares a los que quieras volver.' + (MOBILE ? '' : ' También con la tecla P.');
+  // la lista se arma de nuevo solo si cambió: si no, se pierde lo que se está escribiendo
+  const f = PUNTOS.map(p => p.id).join() + '|' + abierto;
+  if (f !== firma) {
+    firma = f;
+    armarLista();
+  }
+  for (const q of $('wpL').children) {
+    const p = PUNTOS.find(p => p.id === +q.dataset.id);
+    if (!p) continue;
+    const [r, e] = q.children;
+    r.style.setProperty('--c', p.c);
+    r.classList.toggle('no', !p.v || !AJ.wpVer);
+    r.children[1].textContent = p.n;
+    r.children[2].textContent = metros(lejos(p));
+    if (!e) continue;
+    for (const b of e.querySelectorAll('.k button')) b.setAttribute('aria-pressed', b.dataset.c === p.c);
+    const [ver, sacar] = e.querySelectorAll('.f button');
+    ver.textContent = p.v ? 'Esconder' : 'Mostrar';
+    sacar.textContent = seguro === p.id ? '¿Seguro? Tocá otra vez' : 'Borrar';
+  }
+}
+function armarLista() {
+  const L = $('wpL');
+  L.textContent = '';
+  // los más cercanos primero
+  for (const p of PUNTOS.slice().sort((a, b) => lejos(a) - lejos(b))) {
+    const q = document.createElement('div'),
+      va = abierto === p.id;
+    q.dataset.id = p.id;
+    q.innerHTML = `<button class="r" type="button" aria-expanded="${va}"><i></i><b></b><span></span></button>`;
+    q.firstChild.addEventListener('click', () => {
+      abierto = va ? 0 : p.id;
+      seguro = 0;
+      pintar();
+    });
+    if (va) {
+      const e = document.createElement('div');
+      e.className = 'e';
+      e.innerHTML = `<input type="text" maxlength="24" aria-label="Nombre" autocomplete="off" spellcheck="false"><div class="k">${COLORES.map(c => `<button type="button" aria-label="Color ${c}" data-c="${c}" style="background:${c}"></button>`).join('')}</div><div class="f"><button class="b" type="button"></button><button class="b" type="button"></button></div>`;
+      const i = e.firstChild;
+      i.value = p.n;
+      i.addEventListener('input', () => {
+        p.n = i.value.trim() || 'Sin nombre';
+        guardar();
+        pintar();
+      });
+      i.addEventListener('keydown', t => t.key === 'Enter' && i.blur());
+      for (const b of e.querySelectorAll('.k button'))
+        b.addEventListener('click', () => {
+          p.c = b.dataset.c;
+          guardar();
+          pintar();
+        });
+      const [ver, sacar] = e.querySelectorAll('.f button');
+      ver.addEventListener('click', () => {
+        p.v = p.v ? 0 : 1;
+        guardar();
+        pintar();
+      });
+      sacar.addEventListener('click', () => {
+        if (seguro !== p.id) return ((seguro = p.id), pintar());
+        PUNTOS.splice(PUNTOS.indexOf(p), 1);
+        abierto = seguro = 0;
+        guardar();
+        pintar();
+      });
+      q.append(e);
+    }
+    L.append(q);
+  }
+}
+
+let espera = 0;
+MOTOR.cuando('cuadro', dt => {
+  dibujarCarteles();
+  if ((espera += dt) < 0.5) return;
+  espera = 0;
+  pintar();
+});

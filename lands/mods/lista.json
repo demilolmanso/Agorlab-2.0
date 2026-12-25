@@ -1,0 +1,69 @@
+[
+  {
+    "id": "chat",
+    "nombre": "Chat",
+    "version": "2",
+    "autor": "Demián",
+    "descripcion": "Para escribirse en la partida. Con la tecla I sacás el celular y escribís; lo que decís aparece en un globito arriba de tu cabeza, y queda en la app Mensajes.",
+    "necesita": [],
+    "motor": 6,
+    "h": "09fcc44f7470fee0bfc26975c7b948303c33dbc38891f7a609327ca676959a03"
+  },
+  {
+    "id": "cocina",
+    "nombre": "Cocina",
+    "version": "5",
+    "autor": "Demián",
+    "descripcion": "Complemento de Construir y de Pesca. Prendé la cocina y poné una sartén arriba, o hacé brasas en la parrilla. Los pescados se cocinan de verdad: los das vuelta, los sacás cuando están dorados, los ser",
+    "necesita": [
+      "construir",
+      "pesca"
+    ],
+    "motor": 6,
+    "h": "e8771c9dcd91a3efa55541d4016b395d1981bad48ac55728b58ef195c2f41f01"
+  },
+  {
+    "id": "construir",
+    "nombre": "Construir",
+    "version": "22",
+    "autor": "Demián",
+    "descripcion": "Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre",
+    "necesita": [],
+    "motor": 6,
+    "h": "0195d3a1805b37dca352e49e2ec80146bd5b21fac01e86b35f122411d4b55438"
+  },
+  {
+    "id": "electrical",
+    "nombre": "Electrical",
+    "version": "6",
+    "autor": "Demián",
+    "descripcion": "Electricidad para Construir: interruptores, llave general, sensores de luz y de movimiento, luces regulables y de colores, cables, y energía con paneles solares, molinos de viento, generador y batería",
+    "necesita": [
+      "construir"
+    ],
+    "motor": 5,
+    "h": "412e94085e907911dbd9ceea81d7aaf7da9fdf907c1e7af23a81b1cbadf0a580"
+  },
+  {
+    "id": "pesca",
+    "nombre": "Pesca",
+    "version": "9",
+    "autor": "Demián",
+    "descripcion": "Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortá",
+    "necesita": [
+      "construir"
+    ],
+    "motor": 6,
+    "h": "9a6563b2a9533a561413ad0ae11f487d411da71ff89a4fa2d8fffe33777d5b98"
+  },
+  {
+    "id": "waypoints",
+    "nombre": "Waypoints",
+    "version": "3",
+    "autor": "Demián",
+    "descripcion": "Marcás lugares con la tecla P o desde el celular, con nombre y color. Con la L los escondés o los mostrás. Se ven desde lejos con un haz de luz y la distancia, y desde el espacio como un puntito.",
+    "necesita": [],
+    "motor": 2,
+    "h": "7018df90b94d57804e212aefa12489a100d8e8e4d53872a2af12f6ae215025e7"
+  }
+]
