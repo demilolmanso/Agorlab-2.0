@@ -174,14 +174,15 @@ const PLOTS = Array.from({ length: 12 }, () => plot(0)),
   EDR = Array.from({ length: 6 }, () => plot(1)),
   EDL = Array.from({ length: 6 }, () => plot(-1));
 // sobre el pasto la cámara no baja tanto, para no quedar metida adentro
-MUNDO.camaraMin = x => (Math.abs(x) > 7 ? 0.85 : 0.3);
+MUNDO.camaraMin = x => (Math.abs(x) > 7 && !MUNDO.sinRuta ? 0.85 : 0.3);
 
 MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
   GR.q = Math.min(1.35, (GQ * CALIDAD[AJ.gra][1]) / (liviano() ? AFINE : 1));
   const { p, u } = PG();
   gl.useProgram(p);
   luz(u);
-  if (u.uCq) gl.uniform4f(u.uCq, -7.2, -1e5, 7.2, 1e5);
+  const ruta = !MUNDO.sinRuta;
+  if (u.uCq) ruta ? gl.uniform4f(u.uCq, -7.2, -1e5, 7.2, 1e5) : gl.uniform4f(u.uCq, 0, 0, 0, 0);
   const Rg = 40 * (0.65 + 0.35 * GR.q),
     Ts = GR.TILE;
   const set1 = (k, v) => {
@@ -221,7 +222,7 @@ MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
     ly = Math.hypot(1 / b, 1),
     rr = CELL * 0.71 + 1.2;
   for (let i = Math.floor((eye[0] - Rg) / CELL); i <= Math.floor((eye[0] + Rg) / CELL); i++) {
-    if (i === 0 || i === -1) continue;
+    if (ruta && (i === 0 || i === -1)) continue;
     for (let j = Math.floor((eye[2] - Rg) / CELL); j <= Math.floor((eye[2] + Rg) / CELL); j++) {
       const x0 = i * CELL,
         z0 = j * CELL,
@@ -244,7 +245,7 @@ MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
     const jm = ((j % 1024) + 1024) % 1024,
       im = ((i % 1024) + 1024) % 1024,
       hs = (Math.imul(im + 17, 73856093) ^ Math.imul(jm + 31, 19349663)) >>> 7,
-      ed = i === 1 ? EDR : i === -2 ? EDL : null,
+      ed = !ruta ? null : i === 1 ? EDR : i === -2 ? EDL : null,
       pl = ed ? ed[hs % 6] : PLOTS[hs % 12],
       lod = Math.pow(clamp(10 / Math.max(0.001, dn), 0.07, 1), 1.8) * GR.q,
       near = dn < 9;
@@ -271,7 +272,7 @@ function huellas(dt) {
   if (TR.v) for (let i = 0; i < A.length; i++) if (A[i]) vivo |= A[i] = A[i] > dec ? A[i] - dec : 0;
   let pisa = false;
   for (const { P: q } of TODOS())
-    if (q.y < 0.5 && Math.abs(q.x) > 6) {
+    if (q.y < 0.5 && (Math.abs(q.x) > 6 || MUNDO.sinRuta)) {
       pisa = true;
       const rc = 0.7 / TR.c,
         cx = q.x / TR.c,

@@ -79,7 +79,7 @@ const qrot = (q, x, y, z) => {
 
 // ---------- enchufe de piezas ----------
 const MOTOR = {
-  version: 6, // sube cuando el motor suma algo que un mod puede necesitar ("// @motor 2")
+  version: 7, // sube cuando el motor suma algo que un mod puede necesitar ("// @motor 2")
   piezas: [],
   actual: 'núcleo',
   eventos: {},
@@ -299,6 +299,7 @@ addEventListener('blur', () => {
 
 // ---------- cosas del lugar que otras piezas consultan ----------
 const MUNDO = {
+  sinRuta: false, // un mod que pone otro lugar (una ciudad) lo prende: ahí no hay ruta ni suelo de campo, los dibuja él
   camaraMin: () => 0.3, // altura mínima de la cámara en (x, z)
 };
 MOTOR.pieza('nucleo');

@@ -50,14 +50,29 @@ MOTOR.pieza('playa', [
   const ahora = () => RELOJ0 + (performance.now() - RELOJ1) / 1000;
   // costa(x, z) en el lugar de verdad
   const vaiven = z => 15 * Math.sin(z * DOS4 * 5 + 0.6) + 7 * Math.sin(z * DOS4 * 13 + 2) + 2.4 * Math.sin(z * DOS4 * 41 + 4);
-  const costa = (x, z) => CFG.lado * x - CFG.lejos + vaiven(z);
+  // Una ciudad de verdad trae su propia costa (la pone un mod con AGUA.mapear). Donde ella diga que hay, manda; en el resto, la de siempre.
+  // { hay(x, z), costa(x, z), ancho(x, z): cuánta arena hay ahí, vista(v): lo que va a la placa, o null }
+  let MAPA = null,
+    enMapa = false; // ¿el que mira está ahí?
+  const deMapa = (x, z) => !!MAPA && MAPA.hay(x, z),
+    costa = (x, z) => (deMapa(x, z) ? MAPA.costa(x, z) : CFG.lado * x - CFG.lejos + vaiven(z)),
+    anchoEn = (x, z) => (deMapa(x, z) ? MAPA.ancho(x, z) : ANCHO),
+    ladoEn = (x, z) => (deMapa(x, z) ? 1 : CFG.lado);
+  // para dónde queda el mar: [x, z]
+  function haciaElMar(x, z) {
+    if (!deMapa(x, z)) return [CFG.lado, 0];
+    const a = MAPA.costa(x + 4, z) - MAPA.costa(x - 4, z),
+      b = MAPA.costa(x, z + 4) - MAPA.costa(x, z - 4),
+      l = Math.hypot(a, b) || 1;
+    return [a / l, b / l];
+  }
   // el piso: del pasto a la arena, un médano bajito, y de ahí va bajando hasta el fondo
-  function terreno0(d, z) {
-    if (d <= -ANCHO) return 0;
+  function terreno0(d, z, an = ANCHO) {
+    if (d <= -an) return 0;
     if (d > 0) return NIVEL - 14 * (1 - Math.exp(-Math.pow(d / 140, 1.06))) + 0.35 * Math.exp(-(((d - 34) / 9) ** 2));
-    const t = 1 + d / ANCHO,
+    const t = 1 + d / an,
       lomo = 0.55 + 0.45 * Math.sin(z * DOS4 * 67 + 1) * Math.sin(z * DOS4 * 29);
-    return NIVEL * Math.pow(t, 1.7) + 1.15 * Math.exp(-(((d + 41) / 6.5) ** 2)) * lomo;
+    return NIVEL * Math.pow(t, 1.7) + 1.15 * Math.exp(-(((d + 41) / 6.5) ** 2)) * lomo * (an < ANCHO ? sua(42, 56, an) : 1);
   }
   // Donde alguien allanó para construir, la arena queda pareja a la altura del pasto, y alrededor hace una pendiente hasta donde estaba.
   // Son rectángulos [x0, z0, x1, z1, altura, modo], en el lugar de verdad. modo 0: empareja (rellena y cava); 1: solo cava
@@ -77,11 +92,11 @@ MOTOR.pieza('playa', [
           (LL_C.get(c) || LL_C.set(c, []).get(c)).push(q);
         }
   }
-  function terreno(d, z) {
-    const h = terreno0(d, z);
-    if (!LL_C.size || d <= -ANCHO) return h;
-    const x = CFG.lado * (d + CFG.lejos - vaiven(z)),
-      l = LL_C.get(Math.floor(x / LL_T) + '|' + Math.floor(z / LL_T));
+  function terreno(d, z, x = CFG.lado * (d + CFG.lejos - vaiven(z))) {
+    const an = anchoEn(x, z),
+      h = terreno0(d, z, an);
+    if (!LL_C.size || d <= -an) return h;
+    const l = LL_C.get(Math.floor(x / LL_T) + '|' + Math.floor(z / LL_T));
     if (!l) return h;
     let A = -1e9,
       B = 1e9;
@@ -137,13 +152,15 @@ MOTOR.pieza('playa', [
         (0.12 + 0.88 * sua(1, 19, d)) *
         (1 - sua(120, 230, d));
     let y = NIVEL + 0.82 * A * Math.exp(-e * e);
-    const abierto = FU * sua(14, 90, d);
+    const abierto = FU * sua(14, 90, d),
+      L = ladoEn(x, z);
     if (abierto > 0.001)
       for (const m of MAR)
-        y += (m.lejos ? FU * sua(30, 260, d) : abierto) * m.h * Math.sin(m.kx * CFG.lado * x + m.kz * z + m.w * t + m.f);
+        y += (m.lejos ? FU * sua(30, 260, d) : abierto) * m.h * Math.sin(m.kx * L * x + m.kz * z + m.w * t + m.f);
     if (d < 5) {
       const X = orilla(z, t);
-      if (X > 0.05 && d > -X) y = Math.max(y, terreno0(d, z) + 0.13 * Math.sqrt(clamp(1 + d / X, 0, 1)) * Math.min(1, X / 3));
+      if (X > 0.05 && d > -X)
+        y = Math.max(y, terreno0(d, z, anchoEn(x, z)) + 0.13 * Math.sqrt(clamp(1 + d / X, 0, 1)) * Math.min(1, X / 3));
     }
     return y;
   }
@@ -151,11 +168,17 @@ MOTOR.pieza('playa', [
   // uMr: dónde está la orilla (en el lugar del jugador), de qué lado, ancho, nivel. uMt: fase de las olas, fuerza, reloj, 1 si el ojo está abajo
   const g1 = v => (Number.isInteger(v) ? v + '.' : String(v));
   const FORMA = `uniform highp vec4 uMr,uMt;uniform highp float uMf[5];uniform highp vec4 uPlA[${N_LL}],uSl[${N_SE}],uSm[${N_SE}];uniform highp vec2 uPlH[${N_LL}];uniform highp float uPlN,uSn;
+// una ciudad: la costa sale de una foto de distancias que se corre con el que mira (cerca, y otra de lejos). r: a cuánto está la orilla, g: cuánta arena
+uniform highp sampler2DArray uCiT;uniform highp vec4 uCi,uCj,uCk;highp float plAn;highp vec2 plP;
+highp vec4 plMapa(highp vec2 w){highp vec2 q=abs(w-uCk.xy);highp float m=max(q.x,q.y)/uCi.z;highp vec4 a=vec4(0.);if(m<.425)a=textureLod(uCiT,vec3((w+uCi.xy)/uCi.z,uCk.z),0.);if(m<=.36)return a;
+ highp vec2 l=clamp(w,uCk.xy-uCj.z*.42,uCk.xy+uCj.z*.42);return mix(a,textureLod(uCiT,vec3((l+uCj.xy)/uCj.z,uCk.w),0.),smoothstep(.36,.42,m));}
 highp float plZ(highp float s){return 15.*sin(s*${DOS4 * 5}+.6)+7.*sin(s*${DOS4 * 13}+2.)+2.4*sin(s*${DOS4 * 41}+4.);}
-highp float plCosta(highp vec2 w){return clamp(uMr.y*(w.x-uMr.x),-30000.,30000.)+plZ(w.y);}
-highp float plTerr0(highp float d,highp float s){if(d<=-uMr.z)return 0.;if(d>0.)return uMr.w-14.*(1.-exp(-pow(d/140.,1.06)))+.35*exp(-(d-34.)*(d-34.)/81.);
- float t=1.+d/uMr.z,l=.55+.45*sin(s*${DOS4 * 67}+1.)*sin(s*${DOS4 * 29});return uMr.w*pow(t,1.7)+1.15*exp(-(d+41.)*(d+41.)/42.25)*l;}
-highp float plTerr(highp float d,highp float s){highp float h=plTerr0(d,s);if(uPlN<.5||d<=-uMr.z)return h;highp vec2 p=vec2(uMr.x+uMr.y*(d-plZ(s)),s);highp float A=-1e6,B=1e6;
+highp float plCosta(highp vec2 w){plP=w;if(uCi.w>.5){highp vec4 m=plMapa(w);plAn=m.g;return m.r;}plAn=uMr.z;return clamp(uMr.y*(w.x-uMr.x),-30000.,30000.)+plZ(w.y);}
+// para dónde queda el mar
+highp vec2 plDir(highp vec2 w){if(uCi.w<.5)return vec2(uMr.y,0.);highp vec2 e=vec2(4.,0.);return normalize(vec2(plMapa(w+e.xy).r-plMapa(w-e.xy).r,plMapa(w+e.yx).r-plMapa(w-e.yx).r)+1e-5);}
+highp float plTerr0(highp float d,highp float s){if(d<=-plAn)return 0.;if(d>0.)return uMr.w-14.*(1.-exp(-pow(d/140.,1.06)))+.35*exp(-(d-34.)*(d-34.)/81.);
+ float t=1.+d/plAn,l=(.55+.45*sin(s*${DOS4 * 67}+1.)*sin(s*${DOS4 * 29}))*smoothstep(42.,56.,plAn+.001);return uMr.w*pow(t,1.7)+1.15*exp(-(d+41.)*(d+41.)/42.25)*l;}
+highp float plTerr(highp float d,highp float s){highp float h=plTerr0(d,s);if(uPlN<.5||d<=-plAn)return h;highp vec2 p=uCi.w>.5?plP:vec2(uMr.x+uMr.y*(d-plZ(s)),s);highp float A=-1e6,B=1e6;
  for(int i=0;i<${N_LL};i++){if(float(i)>=uPlN)break;highp vec4 r=uPlA[i];highp vec2 q=max(max(r.xy-p,p-r.zw),0.);highp float D=length(q)*${TALUD};if(uPlH[i].y<.5)A=max(A,uPlH[i].x-D);B=min(B,uPlH[i].x+D);}return min(max(h,A),B);}
 // lo que está seco abajo del mar (los cuartos de una casa): 0 si no, o 1 más cuánto vidrio tiene
 float plSeco(highp vec3 w){for(int i=0;i<${N_SE};i++){if(float(i)>=uSn)break;highp vec4 a=uSl[i],b=uSm[i];if(w.x>a.x&&w.x<a.z&&w.z>a.y&&w.z<a.w&&w.y>b.x&&w.y<b.y)return 1.+b.z;}return 0.;}
@@ -265,6 +288,12 @@ void main(){vec2 u=vU+vec2(sin(vU.y*12.566+1.),cos(vU.x*12.566))*.018+vec2(sin(v
   }
 
   // ==================== 3. lo que cambia en el resto del mundo ====================
+  const U_CI = 10, // la foto de distancias de una ciudad. Mientras no hay, una vacía: el shader la pide igual
+    NADA4 = [0, 0, 1, 0];
+  gl.activeTexture(gl.TEXTURE0 + U_CI);
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, gl.createTexture());
+  gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 1, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   const U_MR = new Float32Array(4),
     U_MT = new Float32Array(4),
     U_MF = new Float32Array(5),
@@ -287,6 +316,13 @@ void main(){vec2 u=vU+vec2(sin(vU.y*12.566+1.),cos(vU.x*12.566))*.018+vec2(sin(v
     if (u.uMc) gl.uniform3fv(u.uMc, AG.come);
     if (u.uMd) gl.uniform3fv(u.uMd, AG.color);
     if (!u.uMr) return;
+    const m = enMapa && MAPA.vista ? MAPA.vista() : null;
+    if (u.uCiT) gl.uniform1i(u.uCiT, U_CI);
+    if (u.uCi) gl.uniform4f(u.uCi, ...(m ? m.cerca : NADA4));
+    if (m) {
+      gl.uniform4f(u.uCj, ...m.lejos);
+      gl.uniform4f(u.uCk, ...m.centro);
+    }
     gl.uniform4fv(u.uMr, U_MR);
     if (u.uMt) gl.uniform4fv(u.uMt, U_MT);
     if (u.uMf) gl.uniform1fv(u.uMf, U_MF);
@@ -338,15 +374,15 @@ vec3 plHondo(vec3 c,highp vec3 w,highp vec3 ojo){return plHondoA(c,w,ojo,uMr.w);
     return t.replace(de, a);
   };
   // dónde hay matas y dónde arena, cerca del campo: islas de pasto cada vez más ralas (1: pasto, 0: arena). Pide vn
-  const MATAS = `float plRalo(float d){return smoothstep(-uMr.z,-uMr.z+27.,d);}
-float plMata(vec2 q,float d){return vn(q*.109375)*.30+vn(q*.53125)*.42+vn(q*1.703125)*.28-mix(-.12,.80,plRalo(d))-.5*smoothstep(-uMr.z+20.,-uMr.z+32.,d);}
+  const MATAS = `float plRalo(float d){return smoothstep(-plAn,-plAn+27.,d);}
+float plMata(vec2 q,float d){if(uCi.w>.5)return -1.;return vn(q*.109375)*.30+vn(q*.53125)*.42+vn(q*1.703125)*.28-mix(-.12,.80,plRalo(d))-.5*smoothstep(-plAn+20.,-plAn+32.,d);}
 `;
   const SECO = 'vec3(.50,.47,.26)'; // el pasto de los médanos es más amarillo
   // donde empieza la arena, el suelo de siempre no se dibuja. La arena sigue unos metros abajo de él: si terminaran justo juntos,
   // por la rendija se vería el cielo
   for (const n of ['suelo', 'suelo liviano', 'carretera', 'carretera liviano'])
     MOTOR.shader(n, ({ fs }) => ({
-      fs: meter(fs, 'void main(){', () => FORMA + 'void main(){if(plCosta(vW.xz)>-uMr.z+1.)discard;'),
+      fs: meter(fs, 'void main(){', () => FORMA + 'void main(){if(plCosta(vW.xz)>-plAn+1.)discard;'),
     }));
   // el pasto se va perdiendo en los médanos, y sigue la forma del terreno
   MOTOR.shader('pasto', ({ vs }) => ({
@@ -358,10 +394,10 @@ float plMata(vec2 q,float d){return vn(q*.109375)*.30+vn(q*.53125)*.42+vn(q*1.70
           () => FORMA + MATAS + 'void main(){',
         ),
         'const float gy = 0.;',
-        () => 'highp float plD=plCosta(bp),gy=plD>-uMr.z?plTerr(plD,bp.y):0.;',
+        () => 'highp float plD=plCosta(bp),gy=plD>-plAn?plTerr(plD,bp.y):0.;',
       ),
       'h *= fl',
-      () => 'if(plD>-uMr.z){float M=plMata(bq,plD)+(sd-.5)*.07;h*=M<0.||plD>-26.?0.:.55+.55*smoothstep(0.,.16,M);}h *= fl',
+      () => 'if(plD>-plAn){float M=plMata(bq,plD)+(sd-.5)*.07;h*=M<0.||plD>-26.?0.:.55+.55*smoothstep(0.,.16,M);}h *= fl',
     ),
   }));
   MOTOR.shader('pasto liviano', ({ vs }) => ({
@@ -373,7 +409,7 @@ float plMata(vec2 q,float d){return vn(q*.109375)*.30+vn(q*.53125)*.42+vn(q*1.70
       ),
       'gl_Position=uVP*vec4(p,1.);',
       () =>
-        '{highp float D=plCosta(bp);if(D>-uMr.z){float M=plMata(bq,D)+(sd-.5)*.07;if(M<0.||D>-26.){gl_Position=vec4(2.,2.,2.,1.);return;}p.y=p.y*(.55+.55*smoothstep(0.,.16,M))+plTerr(D,bp.y);}}gl_Position=uVP*vec4(p,1.);',
+        '{highp float D=plCosta(bp);if(D>-plAn){float M=plMata(bq,D)+(sd-.5)*.07;if(M<0.||D>-26.){gl_Position=vec4(2.,2.,2.,1.);return;}p.y=p.y*(.55+.55*smoothstep(0.,.16,M))+plTerr(D,bp.y);}}gl_Position=uVP*vec4(p,1.);',
     ),
   }));
   for (const n of ['personaje', 'personaje liviano'])
@@ -404,7 +440,7 @@ float plFoam(float cu,float en){float u=1.-cu;return smoothstep(u,u+.16+cu*.25,e
         if (i < 0) return t;
         if (t.includes(FORMA)) t = t.replace(FORMA, '');
         return (
-          (t.slice(0, i) + FORMA + 'bool plMar(highp vec2 w){return plCosta(w)>-uMr.z;}\n' + t.slice(i))
+          (t.slice(0, i) + FORMA + 'bool plMar(highp vec2 w){return plCosta(w)>-plAn;}\n' + t.slice(i))
             .replace('float coAdentro(highp vec3 w){', '$&if(w.y<0.&&plMar(w.xz))return 0.;')
             // y todo el pasto de alrededor de una casa le quedaba apenas más oscuro, con un borde recto
             .replace('smoothstep(.0,.06,t.x-w.y)', 'smoothstep(.04,.10,t.x-w.y)')
@@ -456,7 +492,7 @@ precision highp float;precision highp sampler2D;precision highp sampler2DArray;i
 ${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${GLSL.ruido}${FORMA}${OLAS}${HONDO}${ENCAJE}
 ${MATAS}uniform float uT;
 float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-void main(){float d=plCosta(vW.xz);if(d<-uMr.z-6.)discard;
+void main(){float d=plCosta(vW.xz);if(d<-plAn-6.)discard;
  vec2 bp=mod(vW.xz,4096.);float dist=length(vW-uEye),cerca=1.-smoothstep(10.,38.,dist),y=plTerr(d,vW.z);
  // la tierra del pasto, igual que la del resto del mundo
  float dry=smoothstep(.42,.74,vn(bp*.046875)*.65+vn(bp*.171875+9.)*.35);vec3 gc=mix(mix(vec3(.25,.38,.13),vec3(.35,.45,.16),vn(bp*.296875)),vec3(.56,.50,.26),dry*.85);
@@ -467,7 +503,7 @@ void main(){float d=plCosta(vW.xz);if(d<-uMr.z-6.)discard;
  {vec2 q=bp*7.,i=floor(q);float g=gh(i+3.),lin=exp(-pow((d+13.+n1*7.)/5.,2.))*.75+.12;if(g>1.-.09*lin&&dist<30.){float c=1.-smoothstep(.16,.30,length(fract(q)-.5+(gh(i)-.5)*.3));ar=mix(ar,mix(vec3(.80,.74,.66),vec3(.42,.37,.33),gh(i+9.)),c*cerca);}}
  float m=1.-smoothstep(-.13,.05,plMata(bp,d)+(n3-.5)*.07);
  // inclinación: la del terreno y las arruguitas que hace el viento
- float e=max(.3,dist*.02),gx=(plTerr(d+e,vW.z)-plTerr(d-e,vW.z))/(2.*e)*uMr.y,gz=(plTerr(d,vW.z+e)-plTerr(d,vW.z-e))/(2.*e);
+ float e=max(.3,dist*.02),gz=(plTerr(d+e,vW.z)-plTerr(d-e,vW.z))/(2.*e);highp vec2 pD=plDir(vW.xz);float gx=gz*pD.x;gz=gz*pD.y+(plTerr(d,vW.z+e)-plTerr(d,vW.z-e))/(2.*e);
  vec3 O=plOrilla(vW.z);if(uPlN>.5)O.xy-=smoothstep(.03,.22,y-plTerr0(d,vW.z))*40.;float seco=smoothstep(O.y-.5,O.y+3.4+n1*2.,-d+(n1-.5)*3.6+(n2-.5)*1.6);
  ${liv ? '' : 'float ru=cos(bp.x*17.+bp.y*4.+n2*9.+n1*21.)*cerca*seco*m*smoothstep(.35,.65,n1+.12);gx-=ru*.11;gx+=(n3-.5)*.10*cerca;'}
  vec4 hp=vec4(0.);if(uHc.z>.5&&dist<30.){vec2 k=abs(vW.xz-uHc.xy);float b=(1.-smoothstep(14.,15.8,max(k.x,k.y)))*(1.-smoothstep(18.,30.,dist));if(b>0.){highp vec2 q=vW.xz/${L_HU}.;const float t=${(1.4 / N_HU).toFixed(6)};hp=textureLod(uHu,vec3(q,0.),0.)*b;vec2 a=textureLod(uHu,vec3(q+vec2(t,0.),0.),0.).rb-textureLod(uHu,vec3(q-vec2(t,0.),0.),0.).rb,c=textureLod(uHu,vec3(q+vec2(0.,t),0.),0.).rb-textureLod(uHu,vec3(q-vec2(0.,t),0.),0.).rb;vec2 h=vec2(-.055,.026)*b/(2.*t*${L_HU}.)*(1.-smoothstep(.1,.5,uMr.w-y));gx+=dot(a,h);gz+=dot(c,h);}}
@@ -488,7 +524,7 @@ void main(){float d=plCosta(vW.xz);if(d<-uMr.z-6.)discard;
  float x=O.x+d;if(d<5.&&(x>0.||ag>.01)&&(x>-9.||uMv.x>.02)){vec3 v=normalize(uEye-vW);float lam=smoothstep(0.,.25,x)*(1.-smoothstep(-.6,1.6,d));vec2 k=(texture(uOl,vec3(vW.xz/5.,0.),1.).rg-.5)*.5*lam;vec3 nn=normalize(vec3(-gx-k.x,1.,-gz-k.y));
   float F=(.02+.98*pow(1.-max(dot(nn,v),0.),5.))*mix(max(.55*ag*(1.-smoothstep(1.5,5.,-d-O.x)),.30*uMv.x*(.4+.6*n2)),1.,lam);vec3 R=reflect(-v,nn);R.y=abs(R.y);vec3 sk=mix(hz(R),uTop,max(pow(R.y,.45)-.06,0.));
   float sp=pow(max(dot(normalize(v+uSun),nn),0.),180.)*som;c=mix(c,c*vec3(.86,.93,.95),lam);c=mix(c,sk,F);c+=uSunC*sp*F*6.*max(lam,ag*.5);
-  float en=plEnc(vW.xz-vec2(uMr.y*x*.12,0.)),cu=(exp(-pow((x-.14)/.17,2.))*.80+lam*exp(-x*.30)*.50)*(.5+.5*O.z);{float eo;plAgua(d,vW.xz,eo);cu=max(cu,eo*.46*smoothstep(0.,.25,x));}fo=plFoam(cu,en)*smoothstep(.2,1.2,O.x);}
+  float en=plEnc(vW.xz-pD*x*.12),cu=(exp(-pow((x-.14)/.17,2.))*.80+lam*exp(-x*.30)*.50)*(.5+.5*O.z);{float eo;plAgua(d,vW.xz,eo);cu=max(cu,eo*.46*smoothstep(0.,.25,x));}fo=plFoam(cu,en)*smoothstep(.2,1.2,O.x);}
  c=mix(c,vec3(.93,.95,.95)*(uAmb+uSunC*som*.75)*.88,fo*(1.-smoothstep(.5,2.5,d)));
  /*FOCO c;b;vW*/c=plHondo(c,vW,uEye);
  float f=clamp((dist-24.)/196.,0.,1.);c=mix(c,hz(vW-uEye)*mix(1.,.86,f),f*mix(.74,.5,smoothstep(-6.,30.,d)));
@@ -502,7 +538,7 @@ void main(){float d=plCosta(vW.xz);if(d<-uMr.z-6.)discard;
   const MAR_VS = () => `#version 300 es
 precision highp float;precision highp sampler2DArray;${LUGAR}${FORMA}${OLAS}${SIMGL}out vec3 vW;out vec2 vI;out float vR;
 void main(){float r,e,q;vec2 w=lugar(r);float d=plCosta(w),y=uMr.w;vI=vec2(0.);
- if(d>-22.&&r<700.){y=plAgua(d,w,e);float h=max(.18,r*.012);vI=vec2(plAgua(d+uMr.y*h,w+vec2(h,0.),q)-y,plAgua(d,w+vec2(0.,h),q)-y)/h;float k=1.-smoothstep(260.,700.,r);y=mix(uMr.w,y,k);vI*=k;}if(uSc.z>.5&&d>-3.)y+=plSiH(w)*smoothstep(-3.,1.,d);
+ if(d>-22.&&r<700.){y=plAgua(d,w,e);float h=max(.18,r*.012);highp vec2 pD=plDir(w);vI=vec2(plAgua(d+pD.x*h,w+vec2(h,0.),q)-y,plAgua(d+pD.y*h,w+vec2(0.,h),q)-y)/h;float k=1.-smoothstep(260.,700.,r);y=mix(uMr.w,y,k);vI*=k;}if(uSc.z>.5&&d>-3.)y+=plSiH(w)*smoothstep(-3.,1.,d);
  vR=r;vW=vec3(w.x,y,w.y);gl_Position=uVP*vec4(vW,1.);gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);}`;
   // el cielo reflejado, con las mismas nubes que se ven arriba
   const REFLEJO = liv => `uniform vec3 uTop,uClC,uClD;uniform vec2 uCO;uniform sampler2D uNb;uniform vec4 uMo;uniform float uVe;
@@ -604,7 +640,8 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
     CERCA_D = d;
     hayMar = d > -1500 * crece(v.eye[1]) - 60 && v.eye[1] < 3900;
     U_MR[0] = clamp(CFG.lejos * CFG.lado - WR.x, -1e7, 1e7);
-    U_MR[1] = CFG.lado;
+    enMapa = deMapa(x, z);
+    U_MR[1] = enMapa ? 1 : CFG.lado;
     U_MR[2] = ANCHO;
     U_MR[3] = NIVEL;
     U_MT[0] = ((VEL_OLA * t) / LARGO_OLA) % 64;
@@ -618,7 +655,7 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
       if (r && r.s !== undefined && v.eye[1] < r.s - 0.01 && v.eye[1] > r.g - 0.3) ojoPile = r.s;
     }
     ojoAbajo =
-      ojoPile !== null || (d > -20 && v.eye[1] < alturaAgua(d, x, z, t) - 0.02 && v.eye[1] > terreno(d, z) - 0.5) ? 1 : 0;
+      ojoPile !== null || (d > -20 && v.eye[1] < alturaAgua(d, x, z, t) - 0.02 && v.eye[1] > terreno(d, z, x) - 0.5) ? 1 : 0;
     // lo allanado que está más cerca de quien mira
     nLlanos = 0;
     if (LLANOS.length && hayMar) {
@@ -648,7 +685,7 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
           if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && e > q.y0 && e < q.y1) ojoSeco = true;
         }
     U_MT[3] = drenar ? 1 : ojoAbajo;
-    MAR.forEach((m, i) => (U_MF[i] = (m.w * t + m.f + m.kx * CFG.lado * WR.x) % TAU));
+    MAR.forEach((m, i) => (U_MF[i] = (m.w * t + m.f + m.kx * U_MR[1] * WR.x) % TAU));
     const q = AGUAS[CFG.agua],
       y = Math.max(LD[1], 0.1);
     for (let i = 0; i < 3; i++) {
@@ -1340,7 +1377,7 @@ vec3 plMoja(vec3 c,highp vec3 w,vec3 n0,vec2 t){for(int i=0;i<4;i++){float m=uMj
     const to = window.CLIMA ? CLIMA.tormenta : 0,
       k = clamp(to + (FU - 1.1) * 0.6, 0, 1.4),
       j = JUG[0];
-    if (k < 0.25 || !hayMar || Math.abs(CERCA_D) > 90 || j.P.y > 40) return;
+    if (enMapa || k < 0.25 || !hayMar || Math.abs(CERCA_D) > 90 || j.P.y > 40) return;
     tViento += dt * k * (MOBILE ? 9 : 26);
     while (tViento > 1) {
       tViento--;
@@ -1560,8 +1597,8 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
       d = costa(x, z),
       r = SOBRE.length ? encima(x, z, (j.P.g || 0) + j.P.y) : null,
       pile = !!r && r.s !== undefined; // una pileta: agua quieta, a su propia altura
-    if ((d <= -ANCHO && !pile) || (r && r.seco)) return null;
-    const g = r && r.g !== undefined ? r.g : terreno(d, z),
+    if ((d <= -anchoEn(x, z) && !pile) || (r && r.seco)) return null;
+    const g = r && r.g !== undefined ? r.g : terreno(d, z, x),
       s = pile ? r.s : d > -12 ? alturaAgua(d, x, z, ahora()) : -99;
     return { x, z, d: pile ? 300 : d, g, s, hondo: Math.max(0, s - g), media: (pile ? s : NIVEL) - g, pile };
   }
@@ -1774,7 +1811,12 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
     P.z += P.vz * dt;
     y += P.vy * dt;
     // las olas que rompen empujan para la orilla
-    if (!E.hundido && w.d < 40) P.x -= CFG.lado * clamp((w.s - NIVEL) * 1.1, 0, 0.9) * dt;
+    if (!E.hundido && w.d < 40) {
+      const k = clamp((w.s - NIVEL) * 1.1, 0, 0.9) * dt,
+        [a, b] = haciaElMar(w.x, w.z);
+      P.x -= a * k;
+      P.z -= b * k;
+    }
     if (y < w.g) {
       y = w.g;
       P.vy = Math.max(0, P.vy);
@@ -2399,10 +2441,10 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
       const q = de(casa),
         r = SOBRE.length ? encima(X, Z, casa.P.g + casa.P.y) : null;
       const aca = SOBRE.length ? encima(casa.P.x + casa.WR.x, casa.P.z + casa.WR.z, casa.P.g + casa.P.y) : null;
-      if (aca && aca.seco) return (r && r.g !== undefined ? r.g : terreno(d, Z)) + 0.2;
+      if (aca && aca.seco) return (r && r.g !== undefined ? r.g : terreno(d, Z, X)) + 0.2;
       if (r && r.s !== undefined) return Math.max(r.g + 0.25, q.nada && q.nada.hundido ? -99 : r.s + 0.28);
-      if (d <= -ANCHO + 4) return antes(x, z);
-      const g = r && r.g !== undefined ? r.g : terreno(d, Z);
+      if (d <= -anchoEn(X, Z) + 4) return antes(x, z);
+      const g = r && r.g !== undefined ? r.g : terreno(d, Z, X);
       if (casa.P.g > 0.05 && !SOBRE.length) return antes(x, z);
       // flotando o parado, no se mete abajo del agua sola; buceando, sí
       const s = d > -12 ? alturaAgua(d, X, Z, ahora()) : -99;
@@ -2411,7 +2453,8 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
   }
   // y que no crea que la cámara está metida en la tierra
   // (con un mod que construye en el agua, de eso se ocupa él)
-  const enPlaya = j => !SOBRE.length && j.P.g < -0.02 && costa(j.P.x + j.WR.x, j.P.z + j.WR.z) > -ANCHO;
+  const enPlaya = j =>
+    !SOBRE.length && j.P.g < -0.02 && costa(j.P.x + j.WR.x, j.P.z + j.WR.z) > -anchoEn(j.P.x + j.WR.x, j.P.z + j.WR.z);
   let camAntes = null;
   MOTOR._sumar(MOTOR.vistas, { orden: 1, fn: c => (camAntes = enPlaya(c.j) ? [c.lejos, c.j.CAM.c] : null) });
   MOTOR._sumar(MOTOR.vistas, { orden: 90, fn: c => camAntes && ([c.lejos, c.j.CAM.c] = camAntes) });
@@ -2561,7 +2604,7 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
         e = Math.pow(sua(0.25, 0.62, f), 2) * (1 - sua(0.62, 1.7, f));
       pon(r.g.gain, e * a * (0.1 + 0.42 * FU), 0.08);
       pon(r.k.frequency, 500 + 1100 * e, 0.1);
-      if (r.p.pan) pon(r.p.pan, clamp(Math.cos(q.yaw) * CFG.lado * sua(4, 40, -d) * 0.7 + (i ? 0.25 : -0.25), -1, 1));
+      if (r.p.pan) pon(r.p.pan, clamp(Math.cos(q.yaw) * ladoEn(x, z) * sua(4, 40, -d) * 0.7 + (i ? 0.25 : -0.25), -1, 1));
     });
     pon(MARS.siseo.g.gain, (orilla(z, t) / 9) * 0.05);
   });
@@ -2604,6 +2647,7 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
   MOTOR.cuando('conectado', () => de(casa).nada && enviar(['playa-n', 1]));
   function irALaPlaya() {
     con(casa);
+    if (deMapa(P.x + WR.x, P.z + WR.z)) return aviso('En la ciudad, a la playa se va caminando, o desde su mapa');
     const z = P.z + WR.z,
       d = -20,
       x = CFG.lado * (d + CFG.lejos - vaiven(z));
@@ -2614,7 +2658,7 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
     P.pitch = -0.05;
     if (!vuela(casa)) {
       P.y = 0;
-      P.g = de(casa).g = terreno(costa(x, z), z);
+      P.g = de(casa).g = terreno(costa(x, z), z, x);
     }
     envolver();
   }
@@ -2681,11 +2725,13 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
 
   // para otros mods: a cuánto está la orilla, qué altura tienen el piso y el agua, y si alguien nada
   window.AGUA = {
-    version: 3,
+    version: 4,
     ancho: ANCHO,
     nivel: NIVEL,
     costa,
-    piso: (x, z) => terreno(costa(x, z), z),
+    anchoEn,
+    haciaElMar,
+    piso: (x, z) => terreno(costa(x, z), z, x),
     altura: (x, z) => {
       const d = costa(x, z);
       return d > -12 ? alturaAgua(d, x, z, ahora()) : null;
@@ -2698,7 +2744,12 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
     config: () => ({ ...CFG }),
     // rectángulos [x0, z0, x1, z1, altura, modo] donde la arena se empareja a esa altura (0: la del pasto). modo 1: solo cava. Reemplaza a los de antes
     allanar,
-    natural: (x, z) => terreno0(costa(x, z), z),
+    natural: (x, z) => terreno0(costa(x, z), z, anchoEn(x, z)),
+    // la costa de una ciudad: ver MAPA, arriba de todo
+    mapear: o => (MAPA = o),
+    get enMapa() {
+      return enMapa;
+    },
     // Algo que un mod pone en el agua o arriba de ella:
     //   en(x, z, y)   null, o { g, s }: a qué altura se pisa viniendo con los pies en y, y, si ahí hay una pileta, la altura de su agua
     //                 o { g, seco: true }: ahí no entra el agua, aunque esté abajo del mar

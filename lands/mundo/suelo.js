@@ -53,6 +53,7 @@ const PF = segunModo(
   GVAO = vao([-1, -1, 1, -1, -1, 1, 1, 1], 2),
   GVAO_LIV = vao([-1, -1, -0.1, -1, -1, 1, -0.1, -1, -0.1, 1, -1, 1, 0.1, -1, 1, -1, 0.1, 1, 1, -1, 1, 1, 0.1, 1], 2);
 MOTOR.pase('suelo', 230, v => {
+  if (MUNDO.sinRuta) return;
   const { p, u } = PF();
   gl.useProgram(p);
   cargarLuz(u, v);
