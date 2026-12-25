@@ -1,8 +1,8 @@
 // @mod progresion
 // @nombre Progresión
-// @version 5
+// @version 6
 // @autor Demián
-// @descripcion Varias partidas, libres o de progresión, con una pantalla para elegirlas al abrir el juego. En progresión empezás en una carpa al lado de la ruta, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
+// @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
 // @necesita construir, pesca, cocina
 // @motor 6
 
@@ -21,7 +21,7 @@ const C = window.CONSTRUIR,
 // El mundo son varias cosas guardadas por varios mods, cada una con su nombre. La partida que se juega está en su lugar de siempre;
 // las demás esperan enteras en la base del navegador. Para cambiar de una a otra se guarda esta, se pone la otra y se abre el juego de nuevo.
 const ES_MUNDO =
-    /^(construir-mundo|construir-teles|pesca-.+|cocina-.+|electrical|waypoints|plata-.+|playa-cfg|progresion-mundo)$/,
+    /^(construir-mundo|construir-teles|pesca-.+|cocina-.+|electrical|waypoints|plata-.+|playa-cfg|planeta|progresion-mundo)$/,
   PRE = JUEGO.clave + '-',
   claveMundo = k => typeof k === 'string' && k.startsWith(PRE) && ES_MUNDO.test(k.slice(PRE.length));
 const LS = Storage.prototype,
@@ -124,9 +124,21 @@ async function irA(id) {
   poner('partida-cambio', id);
   await terminarCambio(id);
 }
-async function crearPartida(nombre, modo) {
-  const p = { id: idNuevo(), nombre: nombre.slice(0, 30), modo, sinRuta: true, dia: 1, jugada: Date.now() };
-  await archivar(p.id, modo === 'progresion' ? mundoNuevo() : {});
+// planeta: { t, lon, lat, k }, ver 26-mapa.js. mini: su dibujito para la lista
+async function crearPartida(nombre, modo, planeta, mini) {
+  const p = {
+    id: idNuevo(),
+    nombre: nombre.slice(0, 30),
+    modo,
+    sinRuta: true,
+    dia: 1,
+    jugada: Date.now(),
+    ...(mini ? { mini } : {}),
+  };
+  await archivar(p.id, {
+    ...(modo === 'progresion' ? mundoNuevo() : { 'playa-cfg': JSON.stringify({ lado: 1, lejos: LEJOS_MAR, olas: 1, agua: 0 }) }),
+    ...(planeta ? { planeta: JSON.stringify(planeta) } : {}),
+  });
   guardarLista([...leerLista(), p]);
   await irA(p.id);
 }
@@ -549,6 +561,576 @@ function verRuta() {
   if (q === rutaAfuera) return;
   rutaAfuera = MUNDO.sinRuta = q;
 }
+
+// ==================== el planeta ====================
+// Cada partida nueva es un planeta pintado a mano. Es mil veces más chico que la Tierra: 40.960 m de vuelta y 20.480 m de polo a polo.
+// Lo pintado son 512 x 256 casilleros de 80 m (tierra o agua). De ahí sale a cuánto está la orilla en cada lugar, con recovecos.
+// Para caminar es un mapa plano que se repite; desde el espacio se ve redondo.
+// Lugar en el planeta: [lon, lat] en metros. lon va de 0 a 40960 y da la vuelta; lat va de -10240 (polo norte) a 10240
+const PL = { AN: 512, AL: 256, C: 80, VUELTA: 40960, POLO: 10240, R: 40960 / (2 * Math.PI) },
+  TOPE_LAT = 238 / 256; // más cerca de los polos siempre es mar
+// ---- guardar lo pintado: cuántos casilleros seguidos hay de cada cosa, empezando por agua ----
+function apretar(m) {
+  const b = [];
+  let v = 0,
+    n = 0;
+  const soltar = () => {
+    while (n > 127) {
+      b.push((n & 127) | 128);
+      n >>>= 7;
+    }
+    b.push(n);
+  };
+  for (let i = 0; i < m.length; i++) {
+    if (m[i] === v) n++;
+    else {
+      soltar();
+      v = m[i];
+      n = 1;
+    }
+  }
+  soltar();
+  let s = '';
+  for (const c of b) s += String.fromCharCode(c);
+  return btoa(s);
+}
+function estirar(t) {
+  const s = atob(t),
+    m = new Uint8Array(PL.AN * PL.AL);
+  let i = 0,
+    v = 0;
+  for (let k = 0; k < s.length; v ^= 1) {
+    let n = 0,
+      d = 0,
+      c;
+    do {
+      c = s.charCodeAt(k++);
+      n += (c & 127) * 2 ** d;
+      d += 7;
+    } while (c & 128 && k < s.length);
+    if (v) m.fill(1, i, Math.min(m.length, i + n));
+    i += n;
+  }
+  return m;
+}
+// ---- a cuántos casilleros está la orilla: positivo en el mar, negativo en la tierra ----
+const distancias = (() => {
+  const { AN, AL } = PL,
+    M = AN * 2, // media vuelta de más de cada lado, porque el mapa da la vuelta
+    f = new Float32Array(M),
+    d = new Float32Array(M),
+    v = new Int32Array(M),
+    z = new Float32Array(M + 1);
+  // la cuenta de Felzenszwalb: distancia al cuadrado, primero por columnas y después por filas
+  function una(n) {
+    let k = 0;
+    v[0] = 0;
+    z[0] = -1e20;
+    z[1] = 1e20;
+    for (let q = 1; q < n; q++) {
+      let s;
+      do {
+        const r = v[k];
+        s = (f[q] + q * q - f[r] - r * r) / (2 * q - 2 * r);
+      } while (s <= z[k] && --k > -1);
+      v[++k] = q;
+      z[k] = s;
+      z[k + 1] = 1e20;
+    }
+    k = 0;
+    for (let q = 0; q < n; q++) {
+      while (z[k + 1] < q) k++;
+      d[q] = (q - v[k]) ** 2 + f[v[k]];
+    }
+  }
+  const hasta = (m, que) => {
+    const o = new Float32Array(AN * AL);
+    for (let x = 0; x < AN; x++) {
+      for (let y = 0; y < AL; y++) f[y] = m[y * AN + x] === que ? 0 : 1e7;
+      una(AL);
+      for (let y = 0; y < AL; y++) o[y * AN + x] = d[y];
+    }
+    for (let y = 0; y < AL; y++) {
+      for (let x = 0; x < M; x++) f[x] = o[y * AN + ((x + AN / 2) % AN)];
+      una(M);
+      for (let x = 0; x < AN; x++) o[y * AN + x] = d[AN / 2 + x];
+    }
+    return o;
+  };
+  return m => {
+    const a = hasta(m, 1),
+      b = hasta(m, 0),
+      s = new Float32Array(AN * AL);
+    for (let i = 0; i < s.length; i++) s[i] = Math.min(m[i] ? 0.5 - Math.sqrt(b[i]) : Math.sqrt(a[i]) - 0.5, 300);
+    return s;
+  };
+})();
+// ---- los recovecos: tres mantas de azar, que en la vuelta entera entran justas ----
+const MANTAS = (() => {
+  let q = 77;
+  const az = () => (q = (q * 48271) % 2147483647) / 2147483647;
+  return [
+    [2048, 95],
+    [512, 40],
+    [160, 8],
+  ].map(([lado, fuerza]) => {
+    const w = PL.VUELTA / lado,
+      h = PL.VUELTA / 2 / lado + 2;
+    return { lado, fuerza, w, h, t: Float32Array.from({ length: w * h }, () => az() * 2 - 1) };
+  });
+})();
+function manta(m, x, y) {
+  x = x / m.lado;
+  y = Math.max(0, (y + PL.POLO) / m.lado);
+  let i = Math.floor(x),
+    k = Math.floor(y),
+    a = x - i,
+    b = y - k;
+  a = a * a * (3 - 2 * a);
+  b = b * b * (3 - 2 * b);
+  i = ((i % m.w) + m.w) % m.w;
+  k = Math.min(k, m.h - 2);
+  const j = (i + 1) % m.w,
+    t = m.t,
+    p = k * m.w,
+    r = p + m.w;
+  return (t[p + i] * (1 - a) + t[p + j] * a) * (1 - b) + (t[r + i] * (1 - a) + t[r + j] * a) * b;
+}
+// un planeta para preguntarle cosas. en(lon, lat): metros hasta la orilla
+function hacerPlaneta(m) {
+  const { AN, AL, C: c } = PL,
+    S = distancias(m);
+  function en(lon, lat, fino = true) {
+    // suavizado con los nueve casilleros de alrededor: sin esquinas
+    const u = lon / c,
+      v = (lat + PL.POLO) / c,
+      i = Math.floor(u),
+      k = Math.floor(v),
+      a = u - i,
+      b = v - k,
+      a0 = ((1 - a) * (1 - a)) / 2,
+      a2 = (a * a) / 2,
+      a1 = 1 - a0 - a2,
+      b0 = ((1 - b) * (1 - b)) / 2,
+      b2 = (b * b) / 2,
+      x1 = ((i % AN) + AN) % AN,
+      x0 = x1 ? x1 - 1 : AN - 1,
+      x2 = x1 === AN - 1 ? 0 : x1 + 1,
+      f0 = Math.max(0, Math.min(AL - 1, k - 1)) * AN,
+      f1 = Math.max(0, Math.min(AL - 1, k)) * AN,
+      f2 = Math.max(0, Math.min(AL - 1, k + 1)) * AN;
+    let s =
+      (S[f0 + x0] * a0 + S[f0 + x1] * a1 + S[f0 + x2] * a2) * b0 +
+      (S[f1 + x0] * a0 + S[f1 + x1] * a1 + S[f1 + x2] * a2) * (1 - b0 - b2) +
+      (S[f2 + x0] * a0 + S[f2 + x1] * a1 + S[f2 + x2] * a2) * b2;
+    s = s * c + manta(MANTAS[0], lon, lat) * MANTAS[0].fuerza + manta(MANTAS[1], lon, lat) * MANTAS[1].fuerza;
+    return fino ? s + manta(MANTAS[2], lon, lat) * MANTAS[2].fuerza : s;
+  }
+  return { m, S, en, arena: (lon, lat) => 56 + 13 * manta(MANTAS[1], lon + 9000, lat) };
+}
+// la costa más parecida a la que hace falta para el campamento, cerca de donde se tocó: el mar para un lado parejo, y bastante derecha.
+// Devuelve { lon, lat, k }: el lugar de la orilla, y para qué lado queda el mar (0 este, 1 sur, 2 oeste, 3 norte)
+const RUMBOS = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+];
+function buscarCosta(pl, lon, lat) {
+  const { AN, AL, C: c } = PL,
+    ci = Math.floor(lon / c),
+    ck = Math.floor((lat + PL.POLO) / c);
+  for (const radio of [14, 40, 130, 400]) {
+    let mejor = null;
+    const paso = radio > 100 ? 3 : 1;
+    for (let k = Math.max(16, ck - radio); k <= Math.min(AL - 17, ck + radio); k += paso)
+      for (let i = -Math.min(radio, AN / 2); i < Math.min(radio, AN / 2); i += paso) {
+        const col = (((ci + i) % AN) + AN) % AN;
+        if (Math.abs(pl.S[k * AN + col]) > 1.6) continue;
+        let x = (col + 0.5) * c,
+          y = (k + 0.5) * c - PL.POLO,
+          nx = 0,
+          ny = 0;
+        for (let n = 0; n < 3; n++) {
+          nx = pl.en(x + 110, y) - pl.en(x - 110, y);
+          ny = pl.en(x, y + 110) - pl.en(x, y - 110);
+          const l = Math.hypot(nx, ny) || 1;
+          nx /= l;
+          ny /= l;
+          const d = pl.en(x, y);
+          x -= nx * d;
+          y -= ny * d;
+        }
+        let g = 0;
+        for (let q = 1; q < 4; q++) if (nx * RUMBOS[q][0] + ny * RUMBOS[q][1] > nx * RUMBOS[g][0] + ny * RUMBOS[g][1]) g = q;
+        const [rx, ry] = RUMBOS[g],
+          torcida = 1 - (nx * rx + ny * ry),
+          // a los costados tiene que seguir siendo orilla; para adentro, tierra; para afuera, mar
+          curva =
+            Math.abs(pl.en(x - ry * 260, y + rx * 260)) + Math.abs(pl.en(x + ry * 260, y - rx * 260)) + Math.abs(pl.en(x, y)) * 3,
+          chica = Math.max(0, 200 + pl.en(x - rx * 260, y - ry * 260)) + Math.max(0, 200 - pl.en(x + rx * 260, y + ry * 260)),
+          p =
+            Math.hypot(x - lon - Math.round((x - lon) / PL.VUELTA) * PL.VUELTA, y - lat) / 1500 +
+            torcida * 3 +
+            curva / 260 +
+            chica / 130;
+        if (!mejor || p < mejor.p) mejor = { p, lon: x, lat: y, k: g };
+      }
+    if (mejor)
+      return {
+        lon: +((mejor.lon % PL.VUELTA) + (mejor.lon < 0 ? PL.VUELTA : 0)).toFixed(1),
+        lat: +mejor.lat.toFixed(1),
+        k: mejor.k,
+      };
+  }
+  return null;
+}
+
+// ---- el planeta donde se está jugando ----
+// El campamento está siempre en el mismo lugar del mundo, con el mar para el mismo lado: lo que se corre y se gira es el planeta
+const ANCLA = [100, -645], // LEJOS_MAR y Z0: ese punto de la orilla es { lon, lat } del planeta
+  LADO_MAPA = 512,
+  LADO_T = 64;
+let MUNDO_P = null; // { d: lo guardado, pl, ... }
+const aPlaneta = (x, z) => {
+    const { lon, lat, k } = MUNDO_P.d,
+      [c, s] = RUMBOS[k],
+      a = x - ANCLA[0],
+      b = z - ANCLA[1];
+    return [lon + a * c - b * s, lat + a * s + b * c];
+  },
+  deCorrida = (a, b) => {
+    const [c, s] = RUMBOS[MUNDO_P.d.k];
+    return [a * c + b * s, b * c - a * s];
+  };
+const vaivenPlaya = z => {
+  const w = (z * Math.PI * 2) / 4096;
+  return 15 * Math.sin(w * 5 + 0.6) + 7 * Math.sin(w * 13 + 2) + 2.4 * Math.sin(w * 41 + 4);
+};
+// los números que ven la placa y las piernas son los mismos: se calculan en puntos cada 8 m (cerca) o cada 40 m (lejos), y en el medio van derecho
+const PASO_P = [8, 40],
+  TEJAS = new Map();
+function tejaEn(n, tx, tz) {
+  const k = n + '|' + tx + '|' + tz;
+  let t = TEJAS.get(k);
+  if (t) return t;
+  if (TEJAS.size > 520) for (const q of [...TEJAS.keys()].slice(0, 200)) TEJAS.delete(q);
+  t = new Float32Array(LADO_T * LADO_T * 2);
+  const p = PASO_P[n],
+    { pl } = MUNDO_P;
+  for (let k = 0, o = 0; k < LADO_T; k++)
+    for (let i = 0; i < LADO_T; i++, o += 2) {
+      const x = (tx * LADO_T + i) * p,
+        z = (tz * LADO_T + k) * p,
+        [lon, lat] = aPlaneta(x, z);
+      let d = pl.en(lon, lat, !n),
+        a = pl.arena(lon, lat);
+      // alrededor del campamento la orilla es la de siempre, así todo queda bien apoyado
+      const r = Math.hypot(x - ANCLA[0] + 30, z - ANCLA[1]);
+      if (r < 440) {
+        const w = clamp((440 - r) / 270, 0, 1),
+          q = w * w * (3 - 2 * w);
+        d += (x - ANCLA[0] + vaivenPlaya(z) - d) * q;
+        a += (56 - a) * q;
+      }
+      t[o] = clamp(d, -20000, 20000);
+      t[o + 1] = a;
+    }
+  TEJAS.set(k, t);
+  return t;
+}
+let ultT = null,
+  ultX = 0,
+  ultZ = 0;
+function punto(i, k, c) {
+  const tx = i >> 6,
+    tz = k >> 6;
+  if (!ultT || tx !== ultX || tz !== ultZ) ((ultT = tejaEn(0, tx, tz)), (ultX = tx), (ultZ = tz));
+  return ultT[((k & 63) * LADO_T + (i & 63)) * 2 + c];
+}
+function entre(x, z, c) {
+  const u = x / 8,
+    v = z / 8,
+    i = Math.floor(u),
+    k = Math.floor(v),
+    a = u - i,
+    b = v - k;
+  return (
+    (punto(i, k, c) * (1 - a) + punto(i + 1, k, c) * a) * (1 - b) +
+    (punto(i, k + 1, c) * (1 - a) + punto(i + 1, k + 1, c) * a) * b
+  );
+}
+// ---- las fotos para la placa: dos de cerca, dos de lejos (mientras se ve una se arma la otra) y la del planeta entero ----
+const FOTOS = [
+  { n: 0, capa: 0, o: null, sig: null },
+  { n: 1, capa: 2, o: null, sig: null },
+];
+let texP = null;
+function subirTeja(capa, x, y, d) {
+  gl.activeTexture(gl.TEXTURE0 + 10);
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, texP);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, x, y, capa, LADO_T, LADO_T, 1, gl.RG, gl.FLOAT, d);
+  gl.activeTexture(gl.TEXTURE0);
+}
+function sacarFotos(x, z, ya) {
+  const fin = performance.now() + (MOBILE ? 1.5 : 2.5);
+  for (const f of FOTOS) {
+    const p = PASO_P[f.n],
+      lado = LADO_MAPA * p,
+      // en pedazos de teja, así las que ya están hechas sirven
+      tx = Math.round(x / p / LADO_T) - 4,
+      tz = Math.round(z / p / LADO_T) - 4,
+      lejos = f.o && Math.max(Math.abs(x - f.o[0] - lado / 2), Math.abs(z - f.o[1] - lado / 2));
+    if (!f.o || lejos > lado * 0.35 || ya) {
+      f.sig = { tx, tz, i: 0 };
+    } else if (!f.sig && lejos > lado * 0.09 && (tx * LADO_T * p !== f.o[0] || tz * LADO_T * p !== f.o[1]))
+      f.sig = { tx, tz, i: 0 };
+    if (!f.sig) continue;
+    const s = f.sig,
+      capa = f.o ? f.capa ^ 1 : f.capa,
+      apuro = !f.o || lejos > lado * 0.35 || ya;
+    while (s.i < 64 && (apuro || performance.now() < fin)) {
+      const a = s.i & 7,
+        b = s.i >> 3;
+      subirTeja(capa, a * LADO_T, b * LADO_T, tejaEn(f.n, s.tx + a, s.tz + b));
+      s.i++;
+    }
+    if (s.i < 64) continue;
+    f.capa = capa;
+    f.o = [s.tx * LADO_T * p, s.tz * LADO_T * p];
+    f.sig = null;
+  }
+}
+// pone un planeta { t, lon, lat, k }, o lo saca con null
+function ponerPlaneta(d) {
+  if (!d && !MUNDO_P) return;
+  TEJAS.clear();
+  ultT = null;
+  for (const f of FOTOS) f.o = f.sig = null;
+  if (!d) {
+    MUNDO_P = null;
+    AGUA.mapear(null);
+    document.body.classList.remove('planeta');
+    return;
+  }
+  MUNDO_P = { d, pl: hacerPlaneta(estirar(d.t)) };
+  if (!texP) {
+    texP = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + 10);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, texP);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RG16F, LADO_MAPA, LADO_MAPA, 5);
+    for (const [a, b] of [
+      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+    ])
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, a, b);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+  // el planeta entero, para verlo desde el espacio
+  const t = new Float32Array(LADO_T * LADO_T * 2);
+  for (let b = 0; b < 8; b++)
+    for (let a = 0; a < 8; a++) {
+      for (let k = 0, o = 0; k < LADO_T; k++)
+        for (let i = 0; i < LADO_T; i++, o += 2)
+          t[o] = MUNDO_P.pl.en(
+            ((a * LADO_T + i + 0.5) / LADO_MAPA) * PL.VUELTA,
+            ((b * LADO_T + k + 0.5) / LADO_MAPA - 0.5) * 2 * PL.POLO,
+            false,
+          );
+      subirTeja(4, a * LADO_T, b * LADO_T, t);
+    }
+  document.body.classList.add('planeta');
+  AGUA.mapear({
+    hay: () => true,
+    costa: (x, z) => entre(x, z, 0),
+    ancho: (x, z) => entre(x, z, 1),
+    vista() {
+      const [c, l] = FOTOS;
+      if (!c.o) return null;
+      const lc = LADO_MAPA * PASO_P[0],
+        ll = LADO_MAPA * PASO_P[1];
+      return {
+        // el punto 0 está en el medio del primer cuadradito de la foto
+        cerca: [WR.x - c.o[0] + PASO_P[0] / 2, WR.z - c.o[1] + PASO_P[0] / 2, lc, 1],
+        lejos: [WR.x - l.o[0] + PASO_P[1] / 2, WR.z - l.o[1] + PASO_P[1] / 2, ll, 0],
+        centro: [c.o[0] + lc / 2 - WR.x, c.o[1] + lc / 2 - WR.z, c.capa, l.capa],
+        giro: [1, 0],
+      };
+    },
+  });
+}
+MOTOR.estilo(
+  'body.planeta #plIr,body.planeta #plL,body.planeta #plaDist,body.planeta label[for=plaDist],body.planeta #plTodo>p:nth-of-type(3){display:none}',
+);
+// las fotos siguen a quien mira
+MOTOR.pase('', 103, v => {
+  if (MUNDO_P) sacarFotos(v.eye[0] + WR.x, v.eye[2] + WR.z);
+});
+// dar la vuelta al mundo: por el costado se sale del otro lado; por un polo, se baja por el otro lado del planeta
+MOTOR.cuando(
+  'paso',
+  () => {
+    if (!MUNDO_P) return;
+    const P = casa.P,
+      W = casa.WR,
+      { d } = MUNDO_P,
+      x = P.x + W.x,
+      z = P.z + W.z;
+    let [lon, lat] = aPlaneta(x, z),
+      giro = false;
+    if (Math.abs(lat) > PL.POLO) {
+      lat = Math.sign(lat) * 2 * PL.POLO - lat;
+      lon += PL.VUELTA / 2;
+      giro = true;
+    }
+    const v = Math.round((lon - d.lon) / PL.VUELTA);
+    if (!v && !giro) return;
+    lon -= v * PL.VUELTA;
+    const [a, b] = deCorrida(lon - d.lon, lat - d.lat);
+    // el mundo se repite cada 4096 m: lo que se corre es siempre un múltiplo
+    W.x = Math.round((a + ANCLA[0] - P.x) / 4096) * 4096;
+    W.z = Math.round((b + ANCLA[1] - P.z) / 4096) * 4096;
+    P.x = a + ANCLA[0] - W.x;
+    P.z = b + ANCLA[1] - W.z;
+    if (giro) {
+      P.yaw += Math.PI;
+      P.vx = -P.vx;
+      P.vz = -P.vz;
+      casa.AC.rd += Math.PI;
+    }
+  },
+  19,
+);
+// ---- los dibujos ----
+{
+  // en la orilla de un mapa el pasto terminaba de golpe: acá se va perdiendo de a matas, como en la playa de siempre
+  const CORTE = 'if(uCi.w>.5)return -1.;';
+  MOTOR.shader('*', ({ vs, fs }) =>
+    vs.includes(CORTE) || fs.includes(CORTE) ? { vs: vs.replace(CORTE, ''), fs: fs.replace(CORTE, '') } : {},
+  );
+
+  // desde el espacio: uPz es { 1 si hay planeta pintado, lon, lat, para dónde está girado }, uPw { altura en radios, radio, cuánto es ya una bola }
+  const DE = [
+    ['float a=uA.x,R=uA.y,', 'highp float a=uPz.x>.5?uPw.x:uA.x,R=uPz.x>.5?uPw.y:uA.y;float '],
+    // lo que se ve es chico: los colores de los campos y las nubes, también
+    ['430000.', '52000.'],
+    ['510000.', '61000.'],
+    ['30000.;float g1', '3600.;float g1'],
+    ['340000.', '27000.'],
+    ['83000.', '9000.'],
+    ['410000.', '31000.'],
+    ['57000.', '6500.'],
+    ['390000.', '43000.'],
+    ['120000.', '15000.'],
+    ['150000.', '21000.'],
+    ['170000.', '23000.'],
+    ['7000.;}', '1100.;}'],
+  ];
+  MOTOR.shader('icaro planeta', ({ fs }) => {
+    const mar = /plD=uMw\.y\*.*?\*plF,/;
+    if (!mar.test(fs) || !fs.includes(DE[0][0])) return {};
+    // la versión de siempre queda para los mundos sin planeta: se elige con un si
+    let t = fs;
+    for (const [a, b] of DE.slice(1))
+      t = t.split(a).join('(uPz.x>.5?' + b.replace(/;.*/, '') + ':' + a.replace(/;.*/, '') + ')' + (/;.*/.exec(a)?.[0] || ''));
+    t = t.replace(DE[0][0], () => DE[0][1]).replace(mar, q => 'plD=uPz.x>.5?plBola(ra,s):' + q.slice(4, -1) + ',');
+    t = t.replace('smoothstep(100.,9000.,plD)', '(uPz.x>.5?smoothstep(20.,1500.,plD):smoothstep(100.,9000.,plD))');
+    return {
+      fs: t.replace(
+        'void main(){',
+        () => `uniform highp vec4 uPz,uPw;uniform highp sampler2DArray uPt;
+highp float plBola(highp vec2 ra,highp float s){highp float r=max(length(ra),1e-4),c=uPz.w<.5?1.:uPz.w<1.5?0.:uPz.w<2.5?-1.:0.,n=uPz.w<.5?0.:uPz.w<1.5?1.:uPz.w<2.5?0.:-1.;
+ highp vec2 g=vec2(ra.x*c-ra.y*n,ra.x*n+ra.y*c),e=g/r,q=g;highp float A=s/${PL.R.toFixed(2)},L=uPz.z/${PL.R.toFixed(2)};
+ // el punto de la bola: para arriba, para el este y para el sur de quien mira
+ highp vec3 p=vec3(cos(L),sin(L),0.)*cos(A)+(vec3(0.,0.,1.)*e.x+vec3(-sin(L),cos(L),0.)*e.y)*sin(A);
+ highp vec2 b=vec2(atan(p.z,p.x)*${PL.R.toFixed(2)},asin(clamp(p.y,-1.,1.))*${PL.R.toFixed(2)}-uPz.z);q=mix(q,b,uPw.z);
+ highp vec2 l=vec2(fract((uPz.y+q.x)/${PL.VUELTA}.),clamp((uPz.z+q.y)/${2 * PL.POLO}.+.5,0.,1.));return textureLod(uPt,vec3(l,4.),0.).r;}
+void main(){`,
+      ),
+    };
+  });
+  // las estrellas que tapa el planeta son las de la bola que se ve
+  MOTOR.shader('icaro estrellas', ({ vs }) => {
+    const q = 'void main(){vec3 d=aE.xyz;';
+    return vs.includes(q)
+      ? {
+          vs: vs
+            .replace('uniform float uA,', 'uniform highp float uPa;uniform float uA,')
+            .replace(q, 'void main(){float A=uPa>0.?uPa:uA;vec3 d=aE.xyz;')
+            .replace(
+              'c=2.*uA+uA*uA,b=-d.y*(1.+uA),el=asin(d.y)+asin(sqrt(c)/(1.+uA))',
+              'c=2.*A+A*A,b=-d.y*(1.+A),el=asin(d.y)+asin(sqrt(c)/(1.+A))',
+            ),
+        }
+      : {};
+  });
+}
+// Al salir del aire se arranca viendo casi plano, como siempre, y a los 7000 m ya es la bola de verdad
+const BOLA = { a: 0, R: 1, k: 0, lon: 0, lat: 0 },
+  ARRIBA = 7000;
+MOTOR.pase('', 102, v => {
+  const e = PROGS.find(p => p.nombre === 'icaro estrellas');
+  if (e && v.eye[1] > 1900 && e.u.uPa) {
+    gl.useProgram(e.p);
+    gl.uniform1f(e.u.uPa, MUNDO_P ? BOLA.a : 0);
+  }
+  if (!MUNDO_P) return;
+  const y = Math.max(1, v.eye[1]),
+    s = clamp((y - 1900) / (ARRIBA - 1900), 0, 1);
+  BOLA.a = y >= ARRIBA ? y / PL.R : Math.exp(Math.log(0.0006) * (1 - s) + Math.log(ARRIBA / PL.R) * s);
+  BOLA.R = y / BOLA.a;
+  const k = clamp((y - 2600) / (ARRIBA - 2600), 0, 1);
+  BOLA.k = k * k * (3 - 2 * k);
+  [BOLA.lon, BOLA.lat] = aPlaneta(v.eye[0] + WR.x, v.eye[2] + WR.z);
+});
+MOTOR.luz(u => {
+  if (!u.uPz) return;
+  gl.uniform1i(u.uPt, 10);
+  gl.uniform4f(u.uPz, MUNDO_P ? 1 : 0, ((BOLA.lon % PL.VUELTA) + PL.VUELTA) % PL.VUELTA, BOLA.lat, MUNDO_P ? MUNDO_P.d.k : 0);
+  gl.uniform4f(u.uPw, BOLA.a, BOLA.R, BOLA.k, 0);
+});
+
+// ---- cuál toca: el de esta partida, o el de quien la creó ----
+const planetaGuardado = t => {
+  try {
+    const d = JSON.parse(t || 'null');
+    return d && typeof d.t === 'string' && [d.lon, d.lat].every(Number.isFinite) && [0, 1, 2, 3].includes(d.k)
+      ? { t: d.t, lon: d.lon, lat: d.lat, k: d.k }
+      : null;
+  } catch (_) {
+    return null;
+  }
+};
+const MI_PLANETA = PRESTADO ? null : planetaGuardado(leer('planeta'));
+if (MI_PLANETA) ponerPlaneta(MI_PLANETA);
+// a quien entra se le manda en pedazos
+MOTOR.cuando('bienvenida', mandarle => {
+  if (!MI_PLANETA) return;
+  const { t, lon, lat, k } = MI_PLANETA,
+    n = Math.ceil(t.length / 12000);
+  for (let i = 0; i < n; i++) mandarle(['progresion-planeta', i, n, t.slice(i * 12000, (i + 1) * 12000), lon, lat, k]);
+});
+let llegando = [];
+MOTOR.mensaje(
+  'progresion-planeta',
+  (m, de) => {
+    if (!visita() || de !== 0 || typeof m[3] !== 'string' || !(m[2] > 0 && m[2] < 40)) return;
+    if (!m[1]) llegando = [];
+    llegando[m[1] | 0] = m[3];
+    if (llegando.filter(q => q !== undefined).length < m[2]) return;
+    const d = planetaGuardado(JSON.stringify({ t: llegando.join(''), lon: m[4], lat: m[5], k: m[6] }));
+    llegando = [];
+    if (d) ponerPlaneta(d);
+  },
+  { permiso: () => false },
+);
+MOTOR.cuando('red', () => {
+  if (!NET.on && MUNDO_P?.d !== MI_PLANETA) ponerPlaneta(MI_PLANETA);
+});
 
 // ==================== 3. los días, y dormir ====================
 const DIA = { n: 1, cama: 'm|carpa', gente: 1 };
@@ -1632,8 +2214,8 @@ function vender() {
   for (const b of C.muebles().filter(m => m.mueble === 'progresion:baul')) {
     const queda_ = [];
     for (const q of P_.adentro(b.clave)) {
-      // solo crudo y fresco
-      if (P_.estado(q) !== 'fresco' || q[5] + q[6] > 0.1) queda_.push(q);
+      // solo crudo y fresco. Si apenas tocó el fuego todavía es crudo: la misma cuenta que usa Pesca para el nombre
+      if (P_.estado(q) !== 'fresco' || q[5] + q[6] > 0.6) queda_.push(q);
       else ((n += 1), (c += valeCred(q)));
     }
     if (n) P_.poner(b.clave, queda_);
@@ -1928,6 +2510,7 @@ const INICIO = {
   async hacer(texto, fn) {
     if (ocupada) return;
     ocupada = true;
+    CAJA.classList.remove('prPl');
     CAJA.replaceChildren(nodo('h2', '', texto));
     try {
       await fn();
@@ -1949,10 +2532,12 @@ const INICIO = {
   },
   pintar() {
     if (ocupada || INI.hidden) return;
+    CAJA.classList.toggle('prPl', ['pintar', 'lugar'].includes(INICIO.ver));
     CAJA.replaceChildren(...VISTAS[INICIO.ver](INICIO.de));
     INI.scrollTop = 0;
   },
 };
+const directoDeOtro = () => PRESTADO || /^#\d{4}$/.test(location.hash) || !!vuelta.sala || visita();
 const jugar = p => {
   if (p.id === ACTUAL?.id) {
     INICIO.cerrar();
@@ -1973,6 +2558,12 @@ const VISTAS = {
         b = nodo('button', '', '', () => jugar(p)),
         m = nodo('button', 'prM', '•••', () => INICIO.ir('una', p));
       b.append(nodo('b', '', p.nombre), nodo('small', '', detalle(p)));
+      if (typeof p.mini === 'string' && p.mini.startsWith('data:image/png')) {
+        const i = nodo('img', 'prMini');
+        i.src = p.mini;
+        i.alt = '';
+        b.prepend(i);
+      }
       m.setAttribute('aria-label', 'Opciones de ' + p.nombre);
       f.append(b, m);
       r.push(f);
@@ -2004,14 +2595,15 @@ const VISTAS = {
     n.maxLength = 30;
     n.placeholder = 'Nombre de la partida';
     n.setAttribute('aria-label', 'Nombre de la partida');
-    const empezar = () =>
-      INICIO.hacer('Armando la partida…', () =>
-        crearPartida(n.value.trim() || (INICIO.modo === 'libre' ? 'Mundo libre' : 'La playa'), INICIO.modo),
-      );
+    n.value = INICIO.nombre || '';
+    const empezar = () => {
+      INICIO.nombre = n.value.trim();
+      INICIO.ir('pintar');
+    };
     n.addEventListener('keydown', e => e.key === 'Enter' && empezar());
     f.append(
       nodo('button', '', 'Volver', () => INICIO.ir('lista')),
-      nodo('button', 'prG', 'Empezar', empezar),
+      nodo('button', 'prG', 'Seguir', empezar),
     );
     return [nodo('h2', '', 'Nueva partida'), n, ...op, f];
   },
@@ -2191,11 +2783,19 @@ MOTOR.seccion(
 MOTOR.cuando(
   'listo',
   () => {
-    let directo = PRESTADO || /^#\d{4}$/.test(location.hash) || !!vuelta.sala || visita();
+    let directo = directoDeOtro();
     try {
       if (sessionStorage.getItem(PRE + 'partida-entra')) directo = true;
       sessionStorage.removeItem(PRE + 'partida-entra');
     } catch (_) {}
+    // en un planeta, el modo libre también arranca en la costa que se eligió
+    if (MI_PLANETA && ACTUAL?.modo === 'libre' && !Number.isFinite(vuelta.x) && !directoDeOtro()) {
+      casa.P.x = X0 + 2;
+      casa.P.z = Z0 - 4096 * Math.floor(Z0 / 4096);
+      casa.WR.x = 0;
+      casa.WR.z = 4096 * Math.floor(Z0 / 4096);
+      casa.P.yaw = Math.PI / 2;
+    }
     if (!PRESTADO && ACTUAL?.modo === 'progresion') {
       let d = {};
       try {
@@ -2243,6 +2843,437 @@ MOTOR.cuando(
   },
   120,
 );
+
+// ==================== pintar el planeta ====================
+// Se pinta directo sobre la bola, con el dedo o el mouse: tierra o agua. Después se toca la costa donde se quiere empezar
+const V3 = (lon, lat) => [Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)];
+// azar parejo en todo el planeta, sin costuras
+const azar3 = semilla => {
+  const h = (x, y, z) => {
+      let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1274126177) + semilla) | 0;
+      n = Math.imul(n ^ (n >>> 13), 1103515245);
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+    },
+    s = t => t * t * (3 - 2 * t);
+  return (x, y, z) => {
+    const i = Math.floor(x),
+      j = Math.floor(y),
+      k = Math.floor(z),
+      a = s(x - i),
+      b = s(y - j),
+      c = s(z - k),
+      l = (p, q, t) => p + (q - p) * t;
+    return l(
+      l(l(h(i, j, k), h(i + 1, j, k), a), l(h(i, j + 1, k), h(i + 1, j + 1, k), a), b),
+      l(l(h(i, j, k + 1), h(i + 1, j, k + 1), a), l(h(i, j + 1, k + 1), h(i + 1, j + 1, k + 1), a), b),
+      c,
+    );
+  };
+};
+const RUIDO_P = azar3(5);
+function planetaAlAzar() {
+  const { AN, AL } = PL,
+    r = azar3((Math.random() * 1e9) | 0),
+    v = new Float32Array(AN * AL),
+    f = 1.3 + Math.random() * 1.5; // de pocos continentes grandes a muchas islas
+  for (let y = 0; y < AL; y++)
+    for (let x = 0; x < AN; x++) {
+      const p = V3(((x + 0.5) / AN) * 2 * Math.PI, ((y + 0.5) / AL - 0.5) * Math.PI);
+      let s = 0,
+        a = 0.5,
+        k = f;
+      for (let o = 0; o < 5; o++, a *= 0.52, k *= 2.1) s += a * r(p[0] * k + 9, p[1] * k + 9, p[2] * k + 9);
+      v[y * AN + x] = s - Math.max(0, Math.abs((y + 0.5) / AL - 0.5) * 2 - 0.72) * 1.4;
+    }
+  // cuánta tierra: entre un quinto y casi la mitad
+  const orden = Float32Array.from({ length: 4096 }, (_, i) => v[(i * 7919) % v.length]).sort(),
+    corte = orden[Math.floor(4096 * (0.55 + Math.random() * 0.27))],
+    m = new Uint8Array(AN * AL);
+  for (let i = 0; i < m.length; i++) m[i] = v[i] > corte ? 1 : 0;
+  return sinPolos(m);
+}
+function sinPolos(m) {
+  const n = Math.ceil((PL.AL * (1 - TOPE_LAT)) / 2);
+  m.fill(0, 0, n * PL.AN);
+  m.fill(0, (PL.AL - n) * PL.AN);
+  return m;
+}
+const PINTOR = {
+  m: null, // lo pintado
+  col: new Uint32Array(PL.AN * PL.AL), // y de qué color se ve cada casillero
+  lon: 0,
+  lat: 0, // qué punto queda adelante, en vueltas de la bola (radianes)
+  que: 1, // 1 tierra, 0 agua, 2 girar
+  tam: 1,
+  antes: [],
+  lugar: null, // dónde se empieza
+  pl: null,
+  // los colores: pasto con manchas, arena en la orilla, y el mar más oscuro cuanto más hondo
+  colorear() {
+    const { AN, AL } = PL,
+      S = distancias(PINTOR.m),
+      c = PINTOR.col;
+    for (let y = 0, i = 0; y < AL; y++)
+      for (let x = 0; x < AN; x++, i++) {
+        const d = S[i],
+          n = MANCHA[i];
+        let r, g, b;
+        if (d < -1.1) {
+          const k = n > 0.56 ? 1 : n > 0.44 ? 0.5 : 0;
+          r = 74 + 58 * k;
+          g = 118 + 22 * k;
+          b = 46 + 26 * k;
+          if (n < 0.33) ((r = 48), (g = 92), (b = 42));
+        } else if (d < 0) [r, g, b] = [214, 192, 138];
+        else if (d < 2) [r, g, b] = [72, 156, 168];
+        else if (d < 6 + n * 5) [r, g, b] = [40, 112, 146];
+        else if (d < 20 + n * 14) [r, g, b] = [26, 80, 122];
+        else [r, g, b] = [18, 60, 102];
+        c[i] = 0xff000000 | (b << 16) | (g << 8) | r;
+      }
+  },
+  // dibuja la bola en un lienzo de n x n puntos
+  bola(k, n, r = n * 0.47) {
+    const g = k.getContext('2d'),
+      im = g.createImageData(n, n),
+      p = new Uint32Array(im.data.buffer),
+      { AN, AL } = PL,
+      [U, E, S] = PINTOR.ejes(),
+      c = n / 2;
+    for (let y = 0, i = 0; y < n; y++)
+      for (let x = 0; x < n; x++, i++) {
+        const a = (x + 0.5 - c) / r,
+          b = (y + 0.5 - c) / r,
+          q = a * a + b * b;
+        if (q > 1) {
+          // el aire: un borde celeste finito
+          const h = (Math.sqrt(q) - 1) * 26;
+          if (h < 1) p[i] = (((1 - h) * 120) << 24) | 0xffc88c;
+          continue;
+        }
+        const z = Math.sqrt(1 - q),
+          vx = U[0] * z + E[0] * a + S[0] * b,
+          vy = U[1] * z + E[1] * a + S[1] * b,
+          vz = U[2] * z + E[2] * a + S[2] * b,
+          lo = Math.atan2(vz, vx) / (2 * Math.PI) + 1,
+          la = Math.asin(vy > 1 ? 1 : vy < -1 ? -1 : vy) / Math.PI + 0.5,
+          w = PINTOR.col[Math.min(AL - 1, (la * AL) | 0) * AN + (((lo * AN) | 0) % AN)],
+          // el sol viene de arriba a la izquierda; en escalones, como todo lo pixelado
+          l = Math.round(clamp(0.34 + 0.82 * (z * 0.78 - a * 0.42 - b * 0.42), 0.16, 1.08) * 9 + ((x ^ y) & 1) * 0.5) / 9,
+          t = (1 - z) ** 3 * 0.55;
+        p[i] =
+          0xff000000 |
+          (Math.min(255, ((w >> 16) & 255) * l * (1 - t) + 235 * t * l) << 16) |
+          (Math.min(255, ((w >> 8) & 255) * l * (1 - t) + 190 * t * l) << 8) |
+          Math.min(255, (w & 255) * l * (1 - t) + 130 * t * l);
+      }
+    g.putImageData(im, 0, 0);
+  },
+  ejes() {
+    const { lon, lat } = PINTOR;
+    return [
+      V3(lon, lat),
+      [-Math.sin(lon), 0, Math.cos(lon)],
+      [-Math.sin(lat) * Math.cos(lon), Math.cos(lat), -Math.sin(lat) * Math.sin(lon)],
+    ];
+  },
+  // qué punto de la bola está debajo del dedo. a, b: de -1 a 1 desde el centro
+  tocado(a, b) {
+    const q = a * a + b * b;
+    if (q > 1) return null;
+    const z = Math.sqrt(1 - q),
+      [U, E, S] = PINTOR.ejes();
+    return [0, 1, 2].map(i => U[i] * z + E[i] * a + S[i] * b);
+  },
+  pintar(p) {
+    const { AN, AL } = PL,
+      R = [0.045, 0.1, 0.21][PINTOR.tam],
+      lat = Math.asin(clamp(p[1], -1, 1)),
+      y0 = Math.max(0, Math.floor(((lat - R * 1.3) / Math.PI + 0.5) * AL)),
+      y1 = Math.min(AL - 1, Math.ceil(((lat + R * 1.3) / Math.PI + 0.5) * AL)),
+      f = 0.55 / R;
+    let algo = false;
+    for (let y = y0; y <= y1; y++)
+      for (let x = 0; x < AN; x++) {
+        const i = y * AN + x;
+        if (PINTOR.m[i] === PINTOR.que) continue;
+        const v = V3(((x + 0.5) / AN) * 2 * Math.PI, ((y + 0.5) / AL - 0.5) * Math.PI),
+          d = v[0] * p[0] + v[1] * p[1] + v[2] * p[2];
+        if (d < Math.cos(R * 1.3)) continue;
+        // el borde del pincel no es redondo: sale costa, y no un círculo
+        const r =
+          0.6 * RUIDO_P(v[0] * f * 3 + 50, v[1] * f * 3 + 50, v[2] * f * 3 + 50) +
+          0.4 * RUIDO_P(v[0] * f * 8 + 50, v[1] * f * 8 + 50, v[2] * f * 8 + 50);
+        if (Math.acos(Math.min(1, d)) > R * (0.62 + 0.72 * r)) continue;
+        PINTOR.m[i] = PINTOR.que;
+        algo = true;
+      }
+    if (algo) sinPolos(PINTOR.m);
+    return algo;
+  },
+  hayTierra: () => {
+    let n = 0;
+    for (const v of PINTOR.m) n += v;
+    return n > 60;
+  },
+  mirarA(lon, lat) {
+    PINTOR.lon = (lon / PL.VUELTA) * 2 * Math.PI;
+    PINTOR.lat = clamp((lat / PL.POLO) * (Math.PI / 2), -1.45, 1.45);
+  },
+};
+const MANCHA = new Float32Array(PL.AN * PL.AL);
+for (let y = 0, i = 0; y < PL.AL; y++)
+  for (let x = 0; x < PL.AN; x++, i++) {
+    const v = V3(((x + 0.5) / PL.AN) * 2 * Math.PI, ((y + 0.5) / PL.AL - 0.5) * Math.PI);
+    MANCHA[i] =
+      0.65 * RUIDO_P(v[0] * 5 + 20, v[1] * 5 + 20, v[2] * 5 + 20) +
+      0.35 * RUIDO_P(v[0] * 14 + 20, v[1] * 14 + 20, v[2] * 14 + 20);
+  }
+MOTOR.estilo(`#prIni:has(.prPl){background:#0a0f16f0}#prIni .prMini{float:left;width:44px;height:44px;margin:-2px 12px -2px -4px;image-rendering:pixelated}
+#prIni .prC.prPl{width:min(1120px,100%);display:grid;grid-template-columns:min(74vh,54vw) minmax(230px,330px);gap:14px 34px;align-items:center;margin:auto;padding-right:max(28px,env(safe-area-inset-right))}
+#prIni .prPl canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;touch-action:none;cursor:crosshair;display:block}#prIni .prPl .prD{display:flex;flex-direction:column;gap:12px}
+#prIni .prPl .prF button{flex:1 1 72px;padding:11px 8px}#prIni .prPl button[aria-pressed=true]{background:#ffc56b;color:#17130b}
+@media (max-height:460px){#prIni .prC.prPl{padding-top:10px;padding-bottom:10px;grid-template-columns:min(92vh,46vw) minmax(220px,1fr);gap:20px}#prIni .prPl .prD{gap:7px}#prIni .prPl button{min-height:40px;padding:7px 6px;font-size:15px}#prIni .prPl h2{font-size:19px;margin:0}#prIni .prPl p{font-size:14px;line-height:1.3}}
+@media (max-aspect-ratio:1/1){#prIni .prC.prPl{grid-template-columns:1fr;justify-items:center;gap:8px;padding:20px}#prIni .prPl canvas{width:min(88vw,52vh)}#prIni .prPl .prCo{width:min(88vw,52vh)}#prIni .prPl .prD{width:100%}}`);
+// la bola en la pantalla. alTocar(punto, primera): el dedo está en ese punto; alSoltar()
+function lienzoBola(alTocar, alSoltar, girarSolo) {
+  const N = 260,
+    k = nodo('canvas'),
+    co = nodo('div', 'prCo'),
+    dedos = new Map();
+  k.width = k.height = N;
+  k.setAttribute('aria-label', 'El planeta');
+  co.append(k);
+  let pide = 0,
+    ult = null,
+    girando = false;
+  const dibujar = () => {
+    pide ||= requestAnimationFrame(() => {
+      pide = 0;
+      PINTOR.bola(k, N);
+      const l = PINTOR.lugar;
+      if (!girarSolo || !l) return;
+      // la carpa donde se empieza
+      const v = V3((l.lon / PL.VUELTA) * 2 * Math.PI, (l.lat / PL.POLO) * (Math.PI / 2)),
+        [U, E, S] = PINTOR.ejes(),
+        en = e => v[0] * e[0] + v[1] * e[1] + v[2] * e[2];
+      if (en(U) < 0.05) return;
+      const x = Math.round(N / 2 + en(E) * N * 0.47),
+        y = Math.round(N / 2 + en(S) * N * 0.47),
+        g = k.getContext('2d'),
+        F = ['.....#.....', '....#o#....', '...#ooo#...', '..#ooxoo#..', '.#oooxooo#.', '#oooxxxooo#', '###########'];
+      F.forEach((f, j) =>
+        [...f].forEach((c, i) => {
+          if (c === '.') return;
+          g.fillStyle = c === '#' ? '#1b140c' : c === 'x' ? '#5a2c12' : '#ff9a3c';
+          g.fillRect(x - 5 + i, y - 6 + j, 1, 1);
+        }),
+      );
+    });
+  };
+  const donde = e => {
+    const r = k.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width - 0.5) / 0.47, ((e.clientY - r.top) / r.height - 0.5) / 0.47];
+  };
+  k.addEventListener('contextmenu', e => e.preventDefault());
+  k.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    try {
+      k.setPointerCapture(e.pointerId);
+    } catch (_) {}
+    dedos.set(e.pointerId, donde(e));
+    const p = PINTOR.tocado(...donde(e));
+    // con el botón derecho, dos dedos o desde afuera de la bola, siempre se gira
+    girando = dedos.size > 1 || e.button > 0 || !p || (!girarSolo && PINTOR.que === 2);
+    ult = donde(e);
+    if (dedos.size > 1) alSoltar(true);
+    else if (!girando && !girarSolo) alTocar(p, true);
+  });
+  let movio = 0;
+  k.addEventListener('pointerdown', () => (movio = 0));
+  k.addEventListener('pointermove', e => {
+    if (!dedos.has(e.pointerId)) return;
+    const a = donde(e),
+      v = dedos.get(e.pointerId);
+    dedos.set(e.pointerId, a);
+    movio += Math.hypot(a[0] - v[0], a[1] - v[1]);
+    if (girando || girarSolo) {
+      if (girarSolo && movio < 0.04) return;
+      PINTOR.lon -= (a[0] - v[0]) / dedos.size / Math.max(0.35, Math.cos(PINTOR.lat));
+      PINTOR.lat = clamp(PINTOR.lat - (a[1] - v[1]) / dedos.size, -1.45, 1.45);
+      return dibujar();
+    }
+    // si el dedo fue rápido, se rellena el camino
+    const n = Math.min(12, Math.ceil(Math.hypot(a[0] - ult[0], a[1] - ult[1]) / 0.06));
+    for (let i = 1; i <= n; i++) {
+      const p = PINTOR.tocado(ult[0] + ((a[0] - ult[0]) * i) / n, ult[1] + ((a[1] - ult[1]) * i) / n);
+      if (p) alTocar(p, false);
+    }
+    ult = a;
+  });
+  const fin = e => {
+    if (!dedos.delete(e.pointerId)) return;
+    if (girarSolo && movio < 0.04 && e.type === 'pointerup') {
+      const p = PINTOR.tocado(...donde(e));
+      if (p) alTocar(p, true);
+    } else if (!girando) alSoltar(false);
+  };
+  k.addEventListener('pointerup', fin);
+  k.addEventListener('pointercancel', fin);
+  dibujar();
+  return { co, dibujar };
+}
+const elegir = (ops, cual, al) => {
+  const f = nodo('div', 'prF'),
+    b = ops.map(([v, t]) =>
+      nodo('button', '', t, () => {
+        al(v);
+        b.forEach((q, i) => q.setAttribute('aria-pressed', String(ops[i][0] === v)));
+      }),
+    );
+  b.forEach((q, i) => q.setAttribute('aria-pressed', String(ops[i][0] === cual)));
+  f.append(...b);
+  return f;
+};
+VISTAS.pintar = () => {
+  if (!PINTOR.m) {
+    PINTOR.m = planetaAlAzar();
+    PINTOR.lon = PINTOR.lat = 0;
+  }
+  PINTOR.colorear();
+  if (PINTOR.que === 2) PINTOR.que = 1;
+  const guardar = () => {
+      PINTOR.antes.push(PINTOR.m.slice());
+      if (PINTOR.antes.length > 20) PINTOR.antes.shift();
+      des.disabled = false;
+    },
+    cambio = () => {
+      PINTOR.colorear();
+      seguir.disabled = !PINTOR.hayTierra();
+      seguir.style.opacity = seguir.disabled ? 0.45 : 1;
+      B.dibujar();
+    };
+  let tocado = false;
+  const B = lienzoBola(
+    (p, primera) => {
+      if (primera) {
+        guardar();
+        tocado = false;
+      }
+      if (PINTOR.pintar(p)) {
+        tocado = true;
+        cambio();
+      }
+    },
+    cancela => {
+      // un segundo dedo: era para girar, no para pintar
+      if (cancela && tocado && PINTOR.antes.length) {
+        PINTOR.m = PINTOR.antes.pop();
+        cambio();
+      } else if (!tocado) PINTOR.antes.pop();
+      tocado = false;
+      des.disabled = !PINTOR.antes.length;
+    },
+  );
+  const des = nodo('button', '', 'Deshacer', () => {
+      if (PINTOR.antes.length) PINTOR.m = PINTOR.antes.pop();
+      des.disabled = !PINTOR.antes.length;
+      cambio();
+    }),
+    seguir = nodo('button', 'prG', 'Listo', () => INICIO.ir('lugar')),
+    d = nodo('div', 'prD'),
+    f1 = nodo('div', 'prF'),
+    f2 = nodo('div', 'prF');
+  des.disabled = !PINTOR.antes.length;
+  f1.append(
+    des,
+    nodo('button', '', 'Al azar', () => {
+      guardar();
+      PINTOR.m = planetaAlAzar();
+      cambio();
+    }),
+    nodo('button', '', 'Todo agua', () => {
+      guardar();
+      PINTOR.m = new Uint8Array(PL.AN * PL.AL);
+      cambio();
+    }),
+  );
+  f2.append(
+    nodo('button', '', 'Volver', () => INICIO.ir('nueva')),
+    seguir,
+  );
+  d.append(
+    nodo('h2', '', 'Pintá tu planeta'),
+    nodo('p', '', MOBILE ? 'Pintá con un dedo y giralo con dos.' : 'Pintá con el mouse. Con el botón derecho lo girás.'),
+    elegir(
+      [
+        [1, 'Tierra'],
+        [0, 'Agua'],
+        [2, 'Girar'],
+      ],
+      PINTOR.que,
+      v => (PINTOR.que = v),
+    ),
+    elegir(
+      [
+        [0, 'Fino'],
+        [1, 'Medio'],
+        [2, 'Grueso'],
+      ],
+      PINTOR.tam,
+      v => (PINTOR.tam = v),
+    ),
+    f1,
+    f2,
+  );
+  return [B.co, d];
+};
+VISTAS.lugar = () => {
+  PINTOR.pl = hacerPlaneta(PINTOR.m);
+  const centro = () => [((((PINTOR.lon / (2 * Math.PI)) % 1) + 1) % 1) * PL.VUELTA, (PINTOR.lat / (Math.PI / 2)) * PL.POLO];
+  PINTOR.lugar = buscarCosta(PINTOR.pl, ...centro());
+  if (PINTOR.lugar) PINTOR.mirarA(PINTOR.lugar.lon, PINTOR.lugar.lat);
+  const B = lienzoBola(
+      p => {
+        const l = buscarCosta(
+          PINTOR.pl,
+          (((Math.atan2(p[2], p[0]) / (2 * Math.PI)) % 1) + 1) * PL.VUELTA,
+          (Math.asin(clamp(p[1], -1, 1)) / (Math.PI / 2)) * PL.POLO,
+        );
+        if (l) PINTOR.lugar = l;
+        B.dibujar();
+      },
+      () => {},
+      true,
+    ),
+    d = nodo('div', 'prD'),
+    f = nodo('div', 'prF');
+  f.append(
+    nodo('button', '', 'Volver', () => INICIO.ir('pintar')),
+    nodo('button', 'prG', 'Empezar acá', () =>
+      INICIO.hacer('Armando el planeta…', async () => {
+        const l = PINTOR.lugar,
+          k = nodo('canvas');
+        PINTOR.mirarA(l.lon, l.lat);
+        k.width = k.height = 44;
+        PINTOR.bola(k, 44);
+        await crearPartida(
+          INICIO.nombre || (INICIO.modo === 'libre' ? 'Mundo libre' : 'Mi planeta'),
+          INICIO.modo,
+          { t: apretar(PINTOR.m), ...l },
+          k.toDataURL('image/png'),
+        );
+      }),
+    ),
+  );
+  d.append(
+    nodo('h2', '', '¿Dónde querés empezar?'),
+    nodo('p', '', 'Tocá una costa y ahí te espera la carpa. Arrastrá para girar el planeta.'),
+    f,
+  );
+  if (INICIO.modo === 'libre') d.children[1].textContent = 'Tocá una costa y arrancás ahí. Arrastrá para girar el planeta.';
+  return [B.co, d];
+};
 
 // ==================== qué se ve en el celular ====================
 // En progresión las apps van apareciendo cuando hacen falta. Los Mensajes, en cualquier modo, solo si se juega con alguien

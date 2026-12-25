@@ -61,6 +61,7 @@ const INICIO = {
   async hacer(texto, fn) {
     if (ocupada) return;
     ocupada = true;
+    CAJA.classList.remove('prPl');
     CAJA.replaceChildren(nodo('h2', '', texto));
     try {
       await fn();
@@ -78,10 +79,12 @@ const INICIO = {
   },
   pintar() {
     if (ocupada || INI.hidden) return;
+    CAJA.classList.toggle('prPl', ['pintar', 'lugar'].includes(INICIO.ver));
     CAJA.replaceChildren(...VISTAS[INICIO.ver](INICIO.de));
     INI.scrollTop = 0;
   },
 };
+const directoDeOtro = () => PRESTADO || /^#\d{4}$/.test(location.hash) || !!vuelta.sala || visita();
 const jugar = p => {
   if (p.id === ACTUAL?.id) {
     INICIO.cerrar();
@@ -102,6 +105,12 @@ const VISTAS = {
         b = nodo('button', '', '', () => jugar(p)),
         m = nodo('button', 'prM', '•••', () => INICIO.ir('una', p));
       b.append(nodo('b', '', p.nombre), nodo('small', '', detalle(p)));
+      if (typeof p.mini === 'string' && p.mini.startsWith('data:image/png')) {
+        const i = nodo('img', 'prMini');
+        i.src = p.mini;
+        i.alt = '';
+        b.prepend(i);
+      }
       m.setAttribute('aria-label', 'Opciones de ' + p.nombre);
       f.append(b, m);
       r.push(f);
@@ -133,9 +142,13 @@ const VISTAS = {
     n.maxLength = 30;
     n.placeholder = 'Nombre de la partida';
     n.setAttribute('aria-label', 'Nombre de la partida');
-    const empezar = () => INICIO.hacer('Armando la partida…', () => crearPartida(n.value.trim() || (INICIO.modo === 'libre' ? 'Mundo libre' : 'La playa'), INICIO.modo));
+    n.value = INICIO.nombre || '';
+    const empezar = () => {
+      INICIO.nombre = n.value.trim();
+      INICIO.ir('pintar');
+    };
     n.addEventListener('keydown', e => e.key === 'Enter' && empezar());
-    f.append(nodo('button', '', 'Volver', () => INICIO.ir('lista')), nodo('button', 'prG', 'Empezar', empezar));
+    f.append(nodo('button', '', 'Volver', () => INICIO.ir('lista')), nodo('button', 'prG', 'Seguir', empezar));
     return [nodo('h2', '', 'Nueva partida'), n, ...op, f];
   },
   codigo() {
@@ -262,11 +275,19 @@ MOTOR.seccion('construir', 5, '<p id="prCons" hidden>En progresión, las paredes
 MOTOR.cuando(
   'listo',
   () => {
-    let directo = PRESTADO || /^#\d{4}$/.test(location.hash) || !!vuelta.sala || visita();
+    let directo = directoDeOtro();
     try {
       if (sessionStorage.getItem(PRE + 'partida-entra')) directo = true;
       sessionStorage.removeItem(PRE + 'partida-entra');
     } catch (_) {}
+    // en un planeta, el modo libre también arranca en la costa que se eligió
+    if (MI_PLANETA && ACTUAL?.modo === 'libre' && !Number.isFinite(vuelta.x) && !directoDeOtro()) {
+      casa.P.x = X0 + 2;
+      casa.P.z = Z0 - 4096 * Math.floor(Z0 / 4096);
+      casa.WR.x = 0;
+      casa.WR.z = 4096 * Math.floor(Z0 / 4096);
+      casa.P.yaw = Math.PI / 2;
+    }
     if (!PRESTADO && ACTUAL?.modo === 'progresion') {
       let d = {};
       try {

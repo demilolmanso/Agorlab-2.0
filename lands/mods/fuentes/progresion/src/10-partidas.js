@@ -1,8 +1,8 @@
 // @mod progresion
 // @nombre Progresión
-// @version 5
+// @version 6
 // @autor Demián
-// @descripcion Varias partidas, libres o de progresión, con una pantalla para elegirlas al abrir el juego. En progresión empezás en una carpa al lado de la ruta, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
+// @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
 // @necesita construir, pesca, cocina
 // @motor 6
 
@@ -20,7 +20,7 @@ const C = window.CONSTRUIR,
 // ==================== 1. las partidas ====================
 // El mundo son varias cosas guardadas por varios mods, cada una con su nombre. La partida que se juega está en su lugar de siempre;
 // las demás esperan enteras en la base del navegador. Para cambiar de una a otra se guarda esta, se pone la otra y se abre el juego de nuevo.
-const ES_MUNDO = /^(construir-mundo|construir-teles|pesca-.+|cocina-.+|electrical|waypoints|plata-.+|playa-cfg|progresion-mundo)$/,
+const ES_MUNDO = /^(construir-mundo|construir-teles|pesca-.+|cocina-.+|electrical|waypoints|plata-.+|playa-cfg|planeta|progresion-mundo)$/,
   PRE = JUEGO.clave + '-',
   claveMundo = k => typeof k === 'string' && k.startsWith(PRE) && ES_MUNDO.test(k.slice(PRE.length));
 const LS = Storage.prototype,
@@ -123,9 +123,13 @@ async function irA(id) {
   poner('partida-cambio', id);
   await terminarCambio(id);
 }
-async function crearPartida(nombre, modo) {
-  const p = { id: idNuevo(), nombre: nombre.slice(0, 30), modo, sinRuta: true, dia: 1, jugada: Date.now() };
-  await archivar(p.id, modo === 'progresion' ? mundoNuevo() : {});
+// planeta: { t, lon, lat, k }, ver 26-mapa.js. mini: su dibujito para la lista
+async function crearPartida(nombre, modo, planeta, mini) {
+  const p = { id: idNuevo(), nombre: nombre.slice(0, 30), modo, sinRuta: true, dia: 1, jugada: Date.now(), ...(mini ? { mini } : {}) };
+  await archivar(p.id, {
+    ...(modo === 'progresion' ? mundoNuevo() : { 'playa-cfg': JSON.stringify({ lado: 1, lejos: LEJOS_MAR, olas: 1, agua: 0 }) }),
+    ...(planeta ? { planeta: JSON.stringify(planeta) } : {}),
+  });
   guardarLista([...leerLista(), p]);
   await irA(p.id);
 }

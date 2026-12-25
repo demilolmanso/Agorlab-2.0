@@ -78,3 +78,15 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Las apps aparecen cuando hacen falta (`SE_VE`, en `45-celular.js`): Construir con la primera plata, Cocina con el primer plato, Tele y Electrical con el primer aparato. Clima y Playa no están.
 - Mensajes, en cualquier modo, solo si hay alguien conectado.
 - `PESCA.espera = [15, 60]`: de cuántos a cuántos segundos tarda en picar. Progresión lo pone; en modo libre queda como siempre.
+
+### Progresión 6: el planeta pintado
+
+- Cada partida nueva, libre o de progresión, es un planeta: se pinta (`41-pintar.js`), se toca una costa y se arranca ahí. Las de antes quedan como estaban.
+- Mide 40.960 m de vuelta y 20.480 m de polo a polo. Lo pintado son 512 x 256 casilleros de tierra o agua, guardados en la clave `planeta`: `{ t, lon, lat, k }`.
+- `26-mapa.js` saca de ahí a cuánto está la orilla y se lo da al motor con `AGUA.mapear`. El campamento está siempre en el mismo lugar del mundo: lo que se corre y se gira es el planeta.
+- Al dar toda la vuelta se vuelve al mismo lugar. Todo lo que se corre es múltiplo de 4096 m.
+- Desde el espacio se ve el mismo mapa, redondo (`icaro planeta`). Cambia la altura en radios: a los 7000 m ya es la bola de verdad.
+- A quien entra se le manda con `progresion-planeta`, en pedazos.
+- Para saber dónde hay mar, siempre `AGUA.costa(x, z)` y `AGUA.haciaElMar(x, z)`: no dar por hecho que queda para el lado de x.
+
+La camioneta compra el pescado fresco que apenas tocó el fuego (hasta 0,6 sumando los dos lados). Más que eso, Pesca 15 lo llama "a medio cocinar".

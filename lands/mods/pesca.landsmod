@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 14
+// @version 15
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -2805,7 +2805,15 @@ const nombrePieza = q => {
     c = Math.min(p[5], p[6]);
   return (
     nombreTrozo(p[0], p[2], p[3]) +
-    (Math.max(p[5], p[6]) > 2 ? ' quemada' : c > 0.55 ? (p[7] ? ' a la parrilla' : ' a la sartén') : '') +
+    (Math.max(p[5], p[6]) > 2
+      ? ' quemada'
+      : c > 0.55
+        ? p[7]
+          ? ' a la parrilla'
+          : ' a la sartén'
+        : p[5] + p[6] > 0.6
+          ? ' a medio cocinar'
+          : '') +
     (window.PESCA.frescura && vidaDe(p) >= 1 ? ', ' + estadoDe(p) : '')
   );
 };

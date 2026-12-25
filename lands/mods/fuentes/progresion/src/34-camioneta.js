@@ -171,8 +171,8 @@ function vender() {
   for (const b of C.muebles().filter(m => m.mueble === 'progresion:baul')) {
     const queda_ = [];
     for (const q of P_.adentro(b.clave)) {
-      // solo crudo y fresco
-      if (P_.estado(q) !== 'fresco' || q[5] + q[6] > 0.1) queda_.push(q);
+      // solo crudo y fresco. Si apenas tocó el fuego todavía es crudo: la misma cuenta que usa Pesca para el nombre
+      if (P_.estado(q) !== 'fresco' || q[5] + q[6] > 0.6) queda_.push(q);
       else ((n += 1), (c += valeCred(q)));
     }
     if (n) P_.poner(b.clave, queda_);
