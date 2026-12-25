@@ -264,10 +264,11 @@ function gastarLena(dt) {
 }
 
 // ---------- dónde arranca todo ----------
-// del lado del mar, donde la playa llega más cerca de la ruta: la carpa se abre a la arena y el baúl queda atrás, contra el asfalto
+// del lado del mar, donde la playa llega más cerca de la ruta: la carpa se abre a la arena, y el baúl queda a un costado, con lugar para que baje la camioneta
 const LEJOS_MAR = 100,
   X0 = 36.5, // donde termina el pasto
-  Z0 = -645;
+  Z0 = -645,
+  BAUL = [X0 + 3.4, 0, Z0 + 8.6];
 function mundoNuevo() {
   const m = [
     ['m|carpa', ['progresion:carpa', 0, X0, 0, Z0, 2, 0, 0, 0]],
@@ -275,7 +276,7 @@ function mundoNuevo() {
     ['m|lena', ['progresion:lena', 0, X0 + 2.6, 0, Z0 - 3.1, 2, 0, TRONCOS, 0]],
     ['m|cana1', ['pesca:cana', 0, X0 + 2.5, 0, Z0 + 2.6, 3, 0, 0, 0]],
     ['m|balde', ['pesca:balde', 0, X0 + 3.6, 0, Z0 + 3.4, 1, 0, 0, 0]],
-    ['m|baul', ['progresion:baul', 0, 8.6, 0, Z0 + 0.4, 2, 0, 0, 0]],
+    ['m|baul', ['progresion:baul', 0, ...BAUL, 2, 0, 0, 0]],
   ];
   return {
     'construir-mundo': JSON.stringify(m),

@@ -187,6 +187,7 @@ function reloj(dt) {
 MOTOR.tecla('KeyT', () => (progresion() ? 'alto' : undefined), 5);
 
 MOTOR.cuando('cuadro', dt => {
+  verRuta();
   dibujar(dt);
   reloj(dt);
   if (progresion()) {
@@ -197,7 +198,7 @@ MOTOR.cuando('cuadro', dt => {
 
 // ---------- en línea ----------
 MOTOR.cuando('bienvenida', mandarle => {
-  mandarle(['progresion', progresion() ? 1 : 0, DIA.n]);
+  mandarle(['progresion', progresion() ? 1 : 0, DIA.n, sinRuta() ? 1 : 0]);
   for (const [j, d] of DUERMEN) {
     const m = ['progresion-duerme', 1, d.x, d.z, d.yaw, d.lado];
     mandarle(j === casa ? m : ['@', j.id, m]);
@@ -208,7 +209,7 @@ MOTOR.mensaje(
   'progresion',
   (m, de) => {
     if (!visita() || de !== 0) return;
-    REMOTO = { prog: !!m[1] };
+    REMOTO = { prog: !!m[1], sinRuta: !!m[3] };
     DIA.n = Math.max(1, m[2] | 0);
     if (!REMOTO.prog) document.body.classList.remove('progre');
     INICIO.cerrar();

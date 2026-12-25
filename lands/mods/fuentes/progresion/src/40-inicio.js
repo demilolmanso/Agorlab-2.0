@@ -293,6 +293,9 @@ MOTOR.cuando(
               .filter(([k]) => k[0] === 'm')
               .map(([k, v]) => [k, [v[0], 0, v[2], +AGUA.piso(v[2], v[4]).toFixed(3), ...v.slice(4)]]),
           );
+        // en las primeras, el baúl estaba al costado de la ruta
+        const b = JSON.parse(C.exportar()).find(([k, v]) => k === 'm|baul' && v[2] === 8.6);
+        if (b) C.cambiar([[b[0], ['progresion:baul', 0, BAUL[0], +AGUA.piso(BAUL[0], BAUL[2]).toFixed(3), BAUL[2], ...b[1].slice(5)]]]);
         pararEn(m);
         if (!C.muebles().some(q => q.mueble === 'progresion:atado')) traerRamas();
       };

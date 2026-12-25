@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 1
+// @version 2
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión, con una pantalla para elegirlas al abrir el juego. En progresión empezás en una carpa al lado de la ruta, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
 // @necesita construir, pesca, cocina
@@ -124,7 +124,7 @@ async function irA(id) {
   await terminarCambio(id);
 }
 async function crearPartida(nombre, modo) {
-  const p = { id: idNuevo(), nombre: nombre.slice(0, 30), modo, dia: 1, jugada: Date.now() };
+  const p = { id: idNuevo(), nombre: nombre.slice(0, 30), modo, sinRuta: true, dia: 1, jugada: Date.now() };
   await archivar(p.id, modo === 'progresion' ? mundoNuevo() : {});
   guardarLista([...leerLista(), p]);
   await irA(p.id);
@@ -136,7 +136,7 @@ async function borrarPartida(id) {
 }
 // de progresión a libre se puede; al revés, no
 async function pasarALibre(id) {
-  guardarLista(leerLista().map(p => (p.id === id ? { ...p, modo: 'libre' } : p)));
+  guardarLista(leerLista().map(p => (p.id === id ? { ...p, modo: 'libre', sinRuta: true } : p)));
   // la que está puesta se abre de nuevo, como estaba a la mañana
   if (id === ACTUAL?.id) {
     trabado = true;
@@ -162,5 +162,5 @@ if (!PRESTADO) {
   if (!cambio) archivar(ACTUAL.id, juntar()).catch(() => {});
 }
 // de quién es el mundo donde se está jugando, y cómo se juega
-let REMOTO = null; // en lo de otro: { prog, dia }
+let REMOTO = null; // en lo de otro: { prog, sinRuta }
 const progresion = () => (visita() ? !!REMOTO?.prog : ACTUAL?.modo === 'progresion');

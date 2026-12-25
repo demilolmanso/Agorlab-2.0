@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 1
+// @version 2
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión, con una pantalla para elegirlas al abrir el juego. En progresión empezás en una carpa al lado de la ruta, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
 // @necesita construir, pesca, cocina
@@ -125,7 +125,7 @@ async function irA(id) {
   await terminarCambio(id);
 }
 async function crearPartida(nombre, modo) {
-  const p = { id: idNuevo(), nombre: nombre.slice(0, 30), modo, dia: 1, jugada: Date.now() };
+  const p = { id: idNuevo(), nombre: nombre.slice(0, 30), modo, sinRuta: true, dia: 1, jugada: Date.now() };
   await archivar(p.id, modo === 'progresion' ? mundoNuevo() : {});
   guardarLista([...leerLista(), p]);
   await irA(p.id);
@@ -137,7 +137,7 @@ async function borrarPartida(id) {
 }
 // de progresión a libre se puede; al revés, no
 async function pasarALibre(id) {
-  guardarLista(leerLista().map(p => (p.id === id ? { ...p, modo: 'libre' } : p)));
+  guardarLista(leerLista().map(p => (p.id === id ? { ...p, modo: 'libre', sinRuta: true } : p)));
   // la que está puesta se abre de nuevo, como estaba a la mañana
   if (id === ACTUAL?.id) {
     trabado = true;
@@ -163,7 +163,7 @@ if (!PRESTADO) {
   if (!cambio) archivar(ACTUAL.id, juntar()).catch(() => {});
 }
 // de quién es el mundo donde se está jugando, y cómo se juega
-let REMOTO = null; // en lo de otro: { prog, dia }
+let REMOTO = null; // en lo de otro: { prog, sinRuta }
 const progresion = () => (visita() ? !!REMOTO?.prog : ACTUAL?.modo === 'progresion');
 
 // ==================== 2. el campamento ====================
@@ -473,10 +473,11 @@ function gastarLena(dt) {
 }
 
 // ---------- dónde arranca todo ----------
-// del lado del mar, donde la playa llega más cerca de la ruta: la carpa se abre a la arena y el baúl queda atrás, contra el asfalto
+// del lado del mar, donde la playa llega más cerca de la ruta: la carpa se abre a la arena, y el baúl queda a un costado, con lugar para que baje la camioneta
 const LEJOS_MAR = 100,
   X0 = 36.5, // donde termina el pasto
-  Z0 = -645;
+  Z0 = -645,
+  BAUL = [X0 + 3.4, 0, Z0 + 8.6];
 function mundoNuevo() {
   const m = [
     ['m|carpa', ['progresion:carpa', 0, X0, 0, Z0, 2, 0, 0, 0]],
@@ -484,13 +485,65 @@ function mundoNuevo() {
     ['m|lena', ['progresion:lena', 0, X0 + 2.6, 0, Z0 - 3.1, 2, 0, TRONCOS, 0]],
     ['m|cana1', ['pesca:cana', 0, X0 + 2.5, 0, Z0 + 2.6, 3, 0, 0, 0]],
     ['m|balde', ['pesca:balde', 0, X0 + 3.6, 0, Z0 + 3.4, 1, 0, 0, 0]],
-    ['m|baul', ['progresion:baul', 0, 8.6, 0, Z0 + 0.4, 2, 0, 0, 0]],
+    ['m|baul', ['progresion:baul', 0, ...BAUL, 2, 0, 0, 0]],
   ];
   return {
     'construir-mundo': JSON.stringify(m),
     'playa-cfg': JSON.stringify({ lado: 1, lejos: LEJOS_MAR, olas: 1, agua: 0 }),
     'progresion-mundo': JSON.stringify({ dia: 1, hora: 7, cama: 'm|carpa', gente: 1, nuevo: 1 }),
   };
+}
+
+// ==================== sin ruta ====================
+// Las partidas nuevas son un lugar donde todavía no hizo nada nadie: no hay ruta. La de antes la conserva, porque ya hay cosas al costado.
+// uSr corre la ruta lejísimos en cada dibujo que la tiene en cuenta: 0 está, 99 no está
+const sinRuta = () => (visita() ? !!REMOTO?.sinRuta : !!ACTUAL && (ACTUAL.modo === 'progresion' || !!ACTUAL.sinRuta));
+let rutaAfuera = false;
+{
+  const declarar = t => t.replace(/^(#version 300 es\n)/, '$1uniform highp float uSr;\n'),
+    correr = (t, que) => (t && t.includes(que) ? t.split(que).join('(' + que + '+uSr)') : t),
+    // cambia los dos textos, y solo pide el dato en el que lo usa
+    listo = (vs, fs) => ({ vs: vs.includes('uSr') ? declarar(vs) : vs, fs: fs.includes('uSr') ? declarar(fs) : fs });
+  for (const n of ['suelo', 'suelo liviano'])
+    MOTOR.shader(n, ({ vs, fs }) => {
+      for (const q of ['abs(vW.x)', 'abs(w.x)', 'abs(p.x)', 'abs(w.x+uSunK.x*y)']) fs = correr(fs, q);
+      return listo(vs.replaceAll('sign(aP.x)*6.95', 'sign(aP.x)*max(0.,6.95-uSr)'), fs);
+    });
+  for (const n of ['pasto', 'pasto liviano']) MOTOR.shader(n, ({ vs, fs }) => listo(correr(vs, 'abs(bp.x)'), fs));
+  // desde el espacio era un hilo
+  MOTOR.shader('icaro planeta', ({ vs, fs }) => listo(vs, fs.replace('rl*.85*', 'rl*.85*step(uSr,1.)*')));
+  // ni charcos ni salpicaduras donde estaba el asfalto
+  MOTOR.shader('*', ({ vs, fs }) =>
+    /float ax=abs\(m\.x\);/.test(fs) || vs.includes('step(abs(w.x+uA.w),7.)')
+      ? listo(
+          vs.replace('step(abs(w.x+uA.w),7.)', 'step(abs(w.x+uA.w)+uSr,7.)'),
+          fs.replace('float ax=abs(m.x);', 'float ax=abs(m.x)+uSr;'),
+        )
+      : {},
+  );
+  MOTOR.luz(u => {
+    if (u.uSr) gl.uniform1f(u.uSr, rutaAfuera ? 99 : 0);
+  });
+  // con sinRuta el motor tampoco dibuja el suelo del campo, y acá sí hace falta
+  MOTOR.reemplazar('suelo', antes => v => {
+    const s = MUNDO.sinRuta;
+    if (rutaAfuera) MUNDO.sinRuta = false;
+    antes(v);
+    MUNDO.sinRuta = s;
+  });
+  const camara_ = MUNDO.camaraMin;
+  MUNDO.camaraMin = (x, z) => {
+    const s = MUNDO.sinRuta;
+    if (rutaAfuera) MUNDO.sinRuta = false;
+    const y = camara_(x, z);
+    MUNDO.sinRuta = s;
+    return y;
+  };
+}
+function verRuta() {
+  const q = sinRuta();
+  if (q === rutaAfuera) return;
+  rutaAfuera = MUNDO.sinRuta = q;
 }
 
 // ==================== 3. los días, y dormir ====================
@@ -710,6 +763,7 @@ function reloj(dt) {
 MOTOR.tecla('KeyT', () => (progresion() ? 'alto' : undefined), 5);
 
 MOTOR.cuando('cuadro', dt => {
+  verRuta();
   dibujar(dt);
   reloj(dt);
   if (progresion()) {
@@ -720,7 +774,7 @@ MOTOR.cuando('cuadro', dt => {
 
 // ---------- en línea ----------
 MOTOR.cuando('bienvenida', mandarle => {
-  mandarle(['progresion', progresion() ? 1 : 0, DIA.n]);
+  mandarle(['progresion', progresion() ? 1 : 0, DIA.n, sinRuta() ? 1 : 0]);
   for (const [j, d] of DUERMEN) {
     const m = ['progresion-duerme', 1, d.x, d.z, d.yaw, d.lado];
     mandarle(j === casa ? m : ['@', j.id, m]);
@@ -731,7 +785,7 @@ MOTOR.mensaje(
   'progresion',
   (m, de) => {
     if (!visita() || de !== 0) return;
-    REMOTO = { prog: !!m[1] };
+    REMOTO = { prog: !!m[1], sinRuta: !!m[3] };
     DIA.n = Math.max(1, m[2] | 0);
     if (!REMOTO.prog) document.body.classList.remove('progre');
     INICIO.cerrar();
@@ -1126,6 +1180,12 @@ MOTOR.cuando(
               .filter(([k]) => k[0] === 'm')
               .map(([k, v]) => [k, [v[0], 0, v[2], +AGUA.piso(v[2], v[4]).toFixed(3), ...v.slice(4)]]),
           );
+        // en las primeras, el baúl estaba al costado de la ruta
+        const b = JSON.parse(C.exportar()).find(([k, v]) => k === 'm|baul' && v[2] === 8.6);
+        if (b)
+          C.cambiar([
+            [b[0], ['progresion:baul', 0, BAUL[0], +AGUA.piso(BAUL[0], BAUL[2]).toFixed(3), BAUL[2], ...b[1].slice(5)]],
+          ]);
         pararEn(m);
         if (!C.muebles().some(q => q.mueble === 'progresion:atado')) traerRamas();
       };

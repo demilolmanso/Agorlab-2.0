@@ -43,6 +43,7 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - `window.PESCA`: comentado adentro del mod. `llevar()` suma cosas que se agarran, y `taller()` les presta a otros lo de adentro.
 - `PESCA.guarda(mueble, {...})` suma un mueble donde se guardan pescados, y `COCINA.fogon(mueble, {...})` un fuego donde se cocina. Están comentados adentro de cada mod.
 - **Las partidas.** Progresión cambia de partida cambiando lo que está guardado en el navegador y recargando. Si un mod nuevo guarda algo que es del mundo, su nombre tiene que entrar en `ES_MUNDO` (`fuentes/progresion/src/10-partidas.js`), o se mezclaría entre partidas. En progresión, lo que se escribe con `poner` queda en memoria hasta que el jugador duerme.
+- **La ruta.** Las partidas nuevas no la tienen (`src/25-planeta.js` de Progresión); la que cada uno ya tenía la conserva. No dar por hecho que está en x = 0.
 - **No ponerle a una función nueva un nombre que ya exista en `CONSTRUIR`.** Ya pasó con `pared`: pisó la que suma paredes y dejó congelado el juego.
 - Las claves de los muebles son `m|` y de 4 a 24 letras minúsculas o números. Si una está mal, `cambiar()` devuelve `false` y no pone nada.
 
