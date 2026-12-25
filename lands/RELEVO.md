@@ -66,9 +66,12 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
 5. **Agricultura.** Después, ganado y talar.
 6. **Pasarse cosas de mano en mano** entre jugadores.
 7. **Rutas y calles** en el mod Construir.
-8. **Verdulería atendida por un amigo.** Quién compra se decide más adelante: no volver a preguntarlo ahora.
-9. **Espacio:** la primera nave habilita jugar en línea en progresión, se viaja a los planetas de otros, y portales.
-10. **Al final de todo, empaquetar el juego en Tauri**, que ande sin internet. Internet solo para actualizar mods y jugar con otros.
+8. **Espacio:** la primera nave habilita jugar en línea en progresión, se viaja a los planetas de otros, y portales.
+9. **Al final de todo, empaquetar el juego en Tauri**, que ande sin internet. Internet solo para actualizar mods y jugar con otros.
+
+Descartado: la verdulería atendida por un amigo. No volver a proponerla.
+
+Él nota que el juego anda cada vez más lento (25/12/2026). Falta averiguar si es a medida que se juega o con cada versión. Medido sin placa de video: lo que más cuesta es el pasto, y los mods casi nada. Aligerarlo es tocar el motor: esperar su sí.
 
 Ideas que se charlaron y **no** confirmó: juntar almejas y caracoles en la orilla a la mañana; ver los planetas de las otras partidas en el cielo de noche.
 
