@@ -493,7 +493,7 @@ void main(){float r;vec2 w=lugar(r);float d=plCosta(w);vW=vec3(w.x,plTerr(d,w.y)
   const ARENA_FS = liv => `#version 300 es
 precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC,uTop;uniform sampler2DArray uOl,uHu;uniform highp vec3 uHc;uniform vec3 uMv;uniform float uGk;out vec4 o;
 ${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${GLSL.ruido}${FORMA}${OLAS}${HONDO}${ENCAJE}
-${MATAS}uniform float uPa,uT,uAnE;
+${MATAS}uniform float uPa,uT;
 float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){float d=plCosta(vW.xz);if(d<-plAn-6.)discard;
  vec2 bp=mod(vW.xz,4096.);float dist=length(vW-uEye),cerca=1.-smoothstep(10.,38.,dist),y=plTerr(d,vW.z);
@@ -524,10 +524,10 @@ void main(){float d=plCosta(vW.xz);if(d<-plAn-6.)discard;
  if(m<.999){${liv ? 'float gg=dist<40.?mix(vn(bp*7.3),.5,smoothstep(12.,40.,dist)):.5;vec3 bg=gc*(.95+gg*.16)' : 'float gg=mix(gh(floor(bp*9.))*.5+gh(floor(bp*3.125))*.5,.5,smoothstep(12.,40.,dist)),gw=sin(uT*1.3+dot(bp,vec2(.8,.45))*.22)*.5+.5;vec3 bg=gc*(.92+gg*.16+gw*gw*.06)'};
   bg*=chAo(vW)*mix(1.,.72+.56*vn(bp*.0071+3.),smoothstep(40.,300.,uEye.y));c=mix(bg*(uAmb+uSunC*chSh(vW)*mix(.55,1.,smoothstep(0.,.5,uSun.y))*mix(.3,1.,cloudSun(vW))*mix(uPa,.80,smoothstep(12.,34.,dist)))*mix(.9,.95,smoothstep(8.,40.,dist)),c,m);b=mix(bg,b,m);}
  // el agua finita que corre por la arena: brilla, y la espuma va en el borde
- float x=O.x+d,aE=max(.17,fwidth(x)*uAnE);if(d<5.&&(x>0.||ag>.01)&&(x>-9.||uMv.x>.02)){vec3 v=normalize(uEye-vW);float lam=smoothstep(0.,.25,x)*(1.-smoothstep(-.6,1.6,d));vec2 k=(texture(uOl,vec3(vW.xz/5.,0.),1.).rg-.5)*.5*lam;vec3 nn=normalize(vec3(-gx-k.x,1.,-gz-k.y));
+ float x=O.x+d;if(d<5.&&(x>0.||ag>.01)&&(x>-9.||uMv.x>.02)){vec3 v=normalize(uEye-vW);float lam=smoothstep(0.,.25,x)*(1.-smoothstep(-.6,1.6,d));vec2 k=(texture(uOl,vec3(vW.xz/5.,0.),1.).rg-.5)*.5*lam;vec3 nn=normalize(vec3(-gx-k.x,1.,-gz-k.y));
   float F=(.02+.98*pow(1.-max(dot(nn,v),0.),5.))*mix(max(.55*ag*(1.-smoothstep(1.5,5.,-d-O.x)),.30*uMv.x*(.4+.6*n2)),1.,lam);vec3 R=reflect(-v,nn);R.y=abs(R.y);vec3 sk=mix(hz(R),uTop,max(pow(R.y,.45)-.06,0.));
   float sp=pow(max(dot(normalize(v+uSun),nn),0.),180.)*som;c=mix(c,c*vec3(.86,.93,.95),lam);c=mix(c,sk,F);c+=uSunC*sp*F*6.*max(lam,ag*.5);
-  float en=plEnc(vW.xz-pD*x*.12),cu=(exp(-pow((x-.14)/aE,2.))*.80*mix(1.,.17/aE,.35)+lam*exp(-x*.30)*.50)*(.5+.5*O.z);{float eo;plAgua(d,vW.xz,eo);cu=max(cu,eo*.46*smoothstep(0.,.25,x));}fo=plFoam(cu,en)*smoothstep(.2,1.2,O.x);}
+  float en=plEnc(vW.xz-pD*x*.12),cu=(exp(-pow((x-.14)/.17,2.))*.80+lam*exp(-x*.30)*.50)*(.5+.5*O.z);{float eo;plAgua(d,vW.xz,eo);cu=max(cu,eo*.46*smoothstep(0.,.25,x));}fo=plFoam(cu,en)*smoothstep(.2,1.2,O.x);}
  c=mix(c,vec3(.93,.95,.95)*(uAmb+uSunC*som*.75)*.88,fo*(1.-smoothstep(.5,2.5,d)));
  /*FOCO c;b;vW*/c=plHondo(c,vW,uEye);
  float f=clamp((dist-24.)/196.,0.,1.);c=mix(c,hz(vW-uEye)*mix(1.,.86,f),f*mix(.74,.5,smoothstep(-6.,30.,d)));
@@ -717,32 +717,18 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
   const lejosDe = v => 1380 * crece(v.eye[1]);
   MOTOR.pase('playa arena', 231, v => {
     if (!hayMar) return;
-    const r = RUEDAS(),
-      pinta = P => {
-        const { p, u } = P;
-        gl.useProgram(p);
-        cargarLuz(u, v);
-        gl.uniform1i(u.uNz, 2);
-        gl.uniform1f(u.uT, v.t % 1000);
-        gl.uniform1f(u.uFar, lejosDe(v));
-        gl.uniform1f(u.uGk, crece(v.eye[1]));
-        gl.uniform3fv(u.uTop, TOP);
-        return u;
-      },
-      traza = () => gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, 0);
-    if (conMitad(v)) {
-      aMitad(() => {
-        // la espuma finita del borde, nunca más angosta que un punto de la imagen chica: si no, se corta en rayitas
-        gl.uniform1f(pinta(P_ARENA()).uAnE, 0.9);
-        gl.bindVertexArray(r.v);
-        traza();
-      });
-      deMitad(pinta(P_ARENA_M));
-    } else gl.uniform1f(pinta(P_ARENA()).uAnE, 0);
+    const { p, u } = P_ARENA(),
+      r = RUEDAS();
+    gl.useProgram(p);
+    cargarLuz(u, v);
+    gl.uniform1i(u.uNz, 2);
+    gl.uniform1f(u.uT, v.t % 1000);
+    gl.uniform1f(u.uFar, lejosDe(v));
+    gl.uniform1f(u.uGk, crece(v.eye[1]));
+    gl.uniform3fv(u.uTop, TOP);
     gl.bindVertexArray(r.v);
-    traza();
+    gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, 0);
     gl.bindVertexArray(null);
-    sinMitad();
   });
   // una copia de lo que ya se dibujó, para reflejarlo y torcerlo
   const COP = { w: 0, h: 0 },
@@ -776,110 +762,25 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
     gl.bindFramebuffer(gl.FRAMEBUFFER, SC.f);
     gl.viewport(0, 0, bw, bh);
   }
-  // ---------- en Liviano, la arena y el mar se calculan en una imagen de la mitad (un cuarto de los puntos) ----------
-  // Primero se pintan ahí, y después se dibuja la misma malla en la imagen entera, que solo copia el color:
-  // los bordes contra las casas, el barco y el horizonte quedan tan filosos como antes
-  const MIT = { w: 0, h: 0 },
-    P_HONDURA = prog(
-      VQ,
-      `#version 300 es
-precision highp float;uniform highp sampler2D uD;uniform vec2 uK;out vec4 o;
-void main(){ivec2 m=textureSize(uD,0)-1,c=ivec2(floor(gl_FragCoord.xy*uK-1.5));float z=0.;for(int i=0;i<4;i++)for(int j=0;j<4;j++)z=max(z,texelFetch(uD,clamp(c+ivec2(i,j),ivec2(0),m),0).r);gl_FragDepth=z;o=vec4(0.);}`,
-      'playa hondura',
-    ),
-    // el color de los puntos de alrededor, sin contar los que cayeron en otra cosa. Se corre apenas el lugar de donde sale cada uno,
-    // siguiendo los granitos o las olitas: así no queda lavado
-    JUNTA_FS = arena => `#version 300 es
-precision highp float;precision highp sampler2DArray;in vec3 vW;uniform sampler2DArray uMi;uniform vec2 uK;uniform highp vec3 uEye;${arena ? '' : 'uniform sampler2DArray uOl;'}out vec4 o;
-${arena ? 'float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}' : ''}
-void main(){${
-      arena
-        ? 'vec2 b=mod(vW.xz,4096.);float g=gh(floor(b*22.)),l=gh(floor(b*9.)),ce=1.-smoothstep(10.,38.,length(vW-uEye));vec2 k=(vec2(g,l)-.5)*ce*.6;'
-        : 'vec4 a=texture(uOl,vec3(vW.xz/5.1,0.));vec2 k=(a.rg-.5)*2.2;'
-    }vec2 q=gl_FragCoord.xy*uK-.5+k;ivec2 m=textureSize(uMi,0).xy-1,i=ivec2(floor(q));vec2 f=smoothstep(.15,.85,q-vec2(i));vec4 s=vec4(0.);float n=0.;
- for(int k=0;k<4;k++){ivec2 e=ivec2(k&1,k>>1);vec4 c=texelFetch(uMi,ivec3(clamp(i+e,ivec2(0),m),0),0);float w=((e.x==1?f.x:1.-f.x)*(e.y==1?f.y:1.-f.y)+.0001)*step(.002,c.a);s+=c*w;n+=w;}
- if(n<.00005)discard;o=s/n;${arena ? 'o=vec4(o.rgb*(1.+(g*.6+l*.4-.5)*.11*ce),1.);' : ''}}`,
-    P_ARENA_M = prog(ARENA_VS, JUNTA_FS(true), 'playa arena mitad'),
-    P_MAR_M = segunModo(
-      () => prog(MAR_VS(), JUNTA_FS(false), 'playa mar mitad'),
-      () => prog(MAR_VS(), JUNTA_FS(false), 'playa mar mitad'),
-    );
-  // mientras se pinta en ella no puede estar puesta para leer, y las piletas leen de ese lugar su copia
-  function sinMitad(ya) {
-    if (!ya && !enLiviano()) return;
-    gl.activeTexture(gl.TEXTURE0 + U_CO);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, COP.c || null);
-  }
-  // lejos de la playa se ve apenas una franja: ahí no conviene
-  const conMitad = v => enLiviano() && CERCA_D > -36 - v.eye[1] * 4;
-  function aMitad(pinta) {
-    const w = (bw + 1) >> 1,
-      h = (bh + 1) >> 1;
-    if (MIT.w !== w || MIT.h !== h) {
-      if (MIT.f) (gl.deleteFramebuffer(MIT.f), gl.deleteTexture(MIT.c), gl.deleteRenderbuffer(MIT.z));
-      Object.assign(MIT, { w, h, f: gl.createFramebuffer(), c: gl.createTexture(), z: gl.createRenderbuffer() });
-      gl.activeTexture(gl.TEXTURE0 + U_CO);
-      gl.bindTexture(gl.TEXTURE_2D_ARRAY, MIT.c);
-      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, w, h, 1);
-      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      gl.bindRenderbuffer(gl.RENDERBUFFER, MIT.z);
-      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, MIT.f);
-      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, MIT.c, 0, 0);
-      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, MIT.z);
-      sinMitad(true);
-    }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, MIT.f);
-    gl.viewport(0, 0, w, h);
-    // lo que ya está dibujado tapa: ahí no se calcula nada. De cada cuatro puntos, vale el más lejano
-    gl.depthFunc(gl.ALWAYS);
-    gl.useProgram(P_HONDURA.p);
-    gl.uniform1i(P_HONDURA.u.uD, 6);
-    gl.uniform2f(P_HONDURA.u.uK, bw / w, bh / h);
-    gl.bindVertexArray(VAO_PANTALLA);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.depthFunc(gl.LESS);
-    pinta();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, SC.f);
-    gl.viewport(0, 0, bw, bh);
-  }
-  function deMitad(u) {
-    gl.activeTexture(gl.TEXTURE0 + U_CO);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, MIT.c);
-    gl.uniform1i(u.uMi, U_CO);
-    gl.uniform2f(u.uK, MIT.w / bw, MIT.h / bh);
-  }
   MOTOR.pase('playa mar', 240, v => {
     if (!hayMar || drenar) return;
     // sin la copia, el mar no busca qué reflejar de lo que hay cerca ni tuerce lo de abajo
     const copia = !enLiviano() && v.eye[1] < 60 && CERCA_D > -90;
     if (copia) copiar();
-    const r = RUEDAS(),
-      pinta = P => {
-        const { p, u } = P;
-        gl.useProgram(p);
-        cargarMar(u, v, copia);
-        return u;
-      },
-      traza = () => {
-        gl.enable(gl.POLYGON_OFFSET_FILL);
-        gl.polygonOffset(-1, -2);
-        gl.bindVertexArray(r.v);
-        gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, 0);
-        gl.polygonOffset(0, 0);
-        gl.disable(gl.POLYGON_OFFSET_FILL);
-      };
-    if (conMitad(v)) {
-      aMitad(() => (pinta(P_MAR()), traza()));
-      deMitad(pinta(P_MAR_M()));
-    } else pinta(P_MAR());
+    const { p, u } = P_MAR(),
+      r = RUEDAS();
+    gl.useProgram(p);
+    cargarMar(u, v, copia);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-    traza();
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(-1, -2);
+    gl.bindVertexArray(r.v);
+    gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, 0);
+    gl.polygonOffset(0, 0);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
-    sinMitad();
   });
   // las piletas: { v: vao, n: puntos, of: [x, y, z] }
   MOTOR.pase('playa piletas', 240.5, v => {

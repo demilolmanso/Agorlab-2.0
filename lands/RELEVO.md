@@ -123,7 +123,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 ## Historial
 
 - **26/12/2026** — Progresión 33 y Waypoints 5: el mapa, app del celular (tecla M), con niebla en progresión y waypoints tocando.
-- **26/12/2026** — Motor, con su "dale": en Liviano, la arena y el mar se calculan en una imagen de la mitad (`aMitad` y `deMitad`, en `mundo/playa.js`) y la malla se dibuja de nuevo a tamaño entero solo para copiar el color: los bordes quedan filosos. A más de 36 m de la orilla va como antes. Medido sin placa, en la orilla: arena de 20 a 9 ms, mar de 17 a 13, cuadro de 79 a 66; nadando, de 86 a 67. Falta que cuente cómo le anda, y mirar una pileta. Prepara tres shaders chicos nuevos.
+- **26/12/2026** — Motor: se probó calcular la arena y el mar a la mitad de tamaño en Liviano (9fcf540) y **se sacó**: "se pixelea demasiado todo". No volver a proponer bajarles la resolución. En la orilla ahorraba un 16 % por cuadro, medido sin placa.
 - **26/12/2026** — Construir 38: sin la línea que quedaba en el vidrio a la altura del cielorraso de antes, ni la rayita adentro donde se juntan dos techos.
 - **26/12/2026** — Construir 37, pedido por él: casa que es todo techo (Techo, "Desde el piso"), con piso y puerta. Las que ya se habían hecho desde el subsuelo se convierten solas.
 - **26/12/2026** — Construir 36, pedido por él: con un techo inclinado ya no hay cielorraso plano en el medio; el cuarto llega hasta arriba, las lámparas suben solas y "Techo de adentro" pinta el inclinado.

@@ -43,7 +43,6 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `peces.js [cel, dos]` | Los peces del mar: buceando, desde arriba, el susto, y que dos vean los mismos |
 | `mapa.js [cel, dos]` | El mapa: tocar, marcar, acercar, la niebla, el compañero, y que quede guardado |
 | `linea.js`, `linea2.js` | Casa de vidrio en L: sin línea a la altura del cielorraso viejo, desde afuera a seis horas y desde adentro |
-| `mitad.js antes\|ahora [cel]`, `mitad2.js` | Liviano: cuánto cuestan la arena y el mar (antes: `/tmp/playa-viejo.js`), y sus bordes contra barco, casa y pantalla dividida |
 | `casat.js [cel]` | La casa que es todo techo: hacerla con el mouse, entrar, chocar, y convertir la del subsuelo |
 | `aguas.js` | Una casa en ele con dos techos: sin cielorraso, lámparas, tabique y pintar por adentro |
 | `techos.js` | Techos sobre vidrio, pared negra, ladrillo y mezclas |
