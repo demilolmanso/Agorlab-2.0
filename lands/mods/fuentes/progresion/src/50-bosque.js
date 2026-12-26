@@ -260,8 +260,8 @@ MOTOR.pase('bosque', 218, v => {
       const s = e * clamp((hasta - d) / (hasta * (F.hasta < ver ? 0.14 : 0.05)), 0, 1),
         n = d < (F.tronco ? 22 : 10) ? 0 : d < (F.tronco ? 65 : 30) ? 1 : 2;
       F.l[enLiviano() ? Math.min(2, n + 1) : n].l.push(x - WR.x, 0, z - WR.z, s, Math.sin(g), Math.cos(g), cl, am);
-      // casi todos un poco; uno de cada tantos, bien inclinado. Lo chico, en cualquier posición
-      if (F.tronco || F.hasta < 60) { const q = F.l[enLiviano() ? Math.min(2, n + 1) : n].l, a = (g * 5.7) % 1; q[q.length - 7] = f[0] === 'r' && f !== 'rojo' ? 0 : a > 0.88 ? 0.36 : a * 0.2; }
+      // casi todos un poco; uno de cada tantos, algo más (0,15 son unos 9 grados: con 20 le pareció demasiado). Lo chico, en cualquier posición
+      if (F.tronco || F.hasta < 60) { const q = F.l[enLiviano() ? Math.min(2, n + 1) : n].l, a = (g * 5.7) % 1; q[q.length - 7] = f[0] === 'r' && f !== 'rojo' ? 0 : a > 0.93 ? 0.15 : a * 0.09; }
       if (F.sombra && d < 130) SOM_B.l.push(x - WR.x, F.hasta > 900 ? 3.4 * e : 0, z - WR.z, F.sombra * s);
     }
   const { p, u } = P_BOS;
