@@ -852,7 +852,7 @@ void main(){vec2 k=vU*2.-1.;vec3 d=normalize(uF+uR*k.x*uTan.x+uU*k.y*uTan.y);flo
     gl.uniform4f(u.uTe, C.te, a, k * (0.35 + 0.65 * Math.max(ll, 0.2)) + (1 - k) * ll, ll);
     gl.bindVertexArray(VAO_PANTALLA);
     gl.enable(gl.BLEND);
-    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); // y tapa las estrellas
     gl.depthMask(false);
     gl.depthFunc(gl.LEQUAL);
     gl.depthRange(1, 1);

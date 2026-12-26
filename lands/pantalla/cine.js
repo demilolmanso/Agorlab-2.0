@@ -4,14 +4,14 @@ MOTOR.pieza('cine', ['graficos', 'hora']);
 const FX = 1; // fuerza del efecto, de 0 a 1
 const BR_FS = `#version 300 es
 precision highp float;in vec2 vU;uniform sampler2D uC;uniform float uTh;out vec4 o;
-void main(){vec2 p=1./vec2(textureSize(uC,0));vec3 c=vec3(0.);for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec3 k=texture(uC,vU+(vec2(x,y)*2.-1.)*p).rgb;c+=k*smoothstep(uTh,uTh+.09,dot(k,vec3(.3,.59,.11)));}o=vec4(c*.25,1.);}`;
+void main(){vec2 p=1./vec2(textureSize(uC,0));vec3 c=vec3(0.);for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec3 k=textureLod(uC,vU+(vec2(x,y)*2.-1.)*p,0.).rgb;c+=k*smoothstep(uTh,uTh+.09,dot(k,vec3(.3,.59,.11)));}o=vec4(c*.25,1.);}`;
 const FIN_FS = `#version 300 es
 precision highp float;in vec2 vU;uniform sampler2D uC,uB,uD,uX;uniform vec2 uNF;uniform vec3 uSP;uniform float uFx,uNt,uT,uAs;uniform vec3 uTint;out vec4 o;
 float gh(vec2 p,vec2 c,float r){return 1.-smoothstep(0.,r,length(p-c));}
-void main(){vec3 c=texture(uC,vU).rgb;if(uFx>.001){vec2 px=1./vec2(textureSize(uC,0));
- float z=texture(uD,vU).r,d=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x)),far=z<1.?smoothstep(45.,260.,d):0.;
- if(far>0.){vec3 b=c*2.+texture(uC,vU+px*vec2(1.2,0.)).rgb+texture(uC,vU-px*vec2(1.2,0.)).rgb+texture(uC,vU+px*vec2(0.,.8)).rgb+texture(uC,vU-px*vec2(0.,.8)).rgb;c=mix(c,b/6.,far*uFx);}
- vec3 b=texture(uX,vU).rgb*1.28205;c=1.-(1.-c)*(1.-clamp(b*mix(vec3(1.),uTint,.6)*.62*uFx,0.,1.));
+void main(){vec3 c=textureLod(uC,vU,0.).rgb;if(uFx>.001){vec2 px=1./vec2(textureSize(uC,0));
+ float z=textureLod(uD,vU,0.).r,d=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x)),far=z<1.?smoothstep(45.,260.,d):0.;
+ if(far>0.){vec3 b=c*2.+textureLod(uC,vU+px*vec2(1.2,0.),0.).rgb+textureLod(uC,vU-px*vec2(1.2,0.),0.).rgb+textureLod(uC,vU+px*vec2(0.,.8),0.).rgb+textureLod(uC,vU-px*vec2(0.,.8),0.).rgb;c=mix(c,b/6.,far*uFx);}
+ vec3 b=textureLod(uX,vU,0.).rgb*1.28205;c=1.-(1.-c)*(1.-clamp(b*mix(vec3(1.),uTint,.6)*.62*uFx,0.,1.));
  if(uSP.z>0.){vec2 s=uSP.xy,q=(vU-.5)*vec2(uAs,1.),k=(s-.5)*vec2(uAs,1.);float vis=uSP.z*smoothstep(.02,.30,dot(textureLod(uB,s,2.).rgb,vec3(.333)))*uFx;
   if(vis>.001){vec3 f=vec3(1.,.72,.42)*gh(q,-k*.45,.10)*.10+vec3(.55,.85,.62)*gh(q,-k*.85,.17)*.055+vec3(.95,.60,.75)*gh(q,-k*1.35,.07)*.08+vec3(.55,.70,1.)*gh(q,k*.40,.05)*.07;
    f+=uTint*exp(-abs(q.y-k.y)*70.)*exp(-abs(q.x-k.x)*2.6)*.16;c=1.-(1.-c)*(1.-clamp(f*vis,0.,1.));}}

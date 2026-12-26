@@ -856,17 +856,14 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(uN0,0)-1,b=min(p/2,m);v
 precision highp float;in vec2 vU;uniform sampler2D uNb;uniform vec3 uR,uU,uF,uSun,uFogC,uTop,uAmb,uSunC,uClC;uniform vec2 uTan,uPos,uNu;uniform vec4 uA,uMo;uniform float uK,uRu,uT;out vec4 o;
 ${GLSL.aire}const float N=${numero(512)};float fo;
 float tx(vec2 m,float p,int c){vec4 v=textureLod(uNb,m/p,max(log2(fo*N/p),0.));return c==0?v.r:v.g;}
-// la Vía Láctea, una banda que da la vuelta entera sin costuras (las estrellas van aparte)
-const vec3 VL=vec3(.4204,.5505,-.7212),VX=vec3(.7947,-.6070,0.),VY=vec3(-.4378,-.5731,-.6927);
-vec3 lactea(vec3 d){float l=dot(d,VL);vec2 v=vec2(atan(dot(d,VY),dot(d,VX))*.31831,l*.8);float bz=exp(-l*l*16.),n=textureLod(uNb,v,2.).r*.6+textureLod(uNb,v*3.+.3,2.).g*.4,os=smoothstep(.45,.75,textureLod(uNb,v*2.+.6,1.5).r)*exp(-l*l*90.);
- return mix(vec3(.16,.18,.34),vec3(.42,.36,.40),exp(-l*l*50.))*bz*n*n*(1.-os*.7)*.62;}
+uniform mat3 uGi;${VIA_LACTEA}
 void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);float a=uA.x,R=uA.y,e=uA.z,c=2.*a+a*a,b=-d.y*(1.+a),D=b*b-c,dip=asin(sqrt(c)/(1.+a));
  vec3 hr=hz(d),k,azul=vec3(.30,.54,1.);float es=smoothstep(0.,.62,e);
  if(D<=0.||b<=0.){ // cielo: el mismo de siempre al principio, y se va apagando desde arriba
   float el=max(asin(clamp(d.y,-1.,1.))+dip,0.);k=mix(hr,uTop,max(pow(sin(min(el,1.5707)),.45)-.06,0.));
   float hT=b>0.?(1.+a)*sqrt(max(1.-d.y*d.y,0.))-1.:a+d.y*.6;hT+=el*.30*exp(-a*7.);vec3 nT=normalize(vec3(0.,1.+a,0.)+d*max(b,0.));float nl=dot(nT,uSun),di=smoothstep(-.22,.18,nl);
   vec3 at=mix(vec3(1.,.42,.14),mix(azul,vec3(.62,.80,1.),exp(-hT/.010)),smoothstep(-.10,.24,nl));float g=exp(-hT/.030);
-  vec3 z=lactea(d)*(1.-g*di*.9);float sa=acos(clamp(dot(d,uSun),-1.,1.)),ma=acos(clamp(-dot(d,uSun),-1.,1.));
+  vec3 z=lactea(d*uGi)*(1.-g*di*.9);float sa=acos(clamp(dot(d,uSun),-1.,1.)),ma=acos(clamp(-dot(d,uSun),-1.,1.));
   z+=vec3(1.,.96,.88)*((1.-smoothstep(.022,.030,sa))*1.6+exp(-sa/.035)*.55+exp(-sa*sa/.03)*.16);
   if(ma<.045){vec2 y=vec2(dot(d,normalize(cross(uSun,vec3(0.,1.,.01)))),d.y+uSun.y)/.034;float r=length(y),m=smoothstep(.40,.66,textureLod(uNb,y*.09+.2,2.).r);z=mix(z,mix(vec3(.96,.95,.90),vec3(.62,.63,.66),m*.8),1.-smoothstep(.93,1.03,r));}
   z+=at*g*di*(.95+.5*pow(max(dot(d,uSun),0.),6.))+vec3(.05,.10,.24)*g*.5;
@@ -935,7 +932,7 @@ void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);flo
     gl.depthMask(false);
     gl.depthRange(w, w);
     gl.enable(gl.BLEND);
-    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.BLEND);
     gl.depthRange(0, 1);
@@ -945,15 +942,17 @@ void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);flo
   // las estrellas: miles de puntos sueltos, parejos en todo el cielo y más juntos en la Vía Láctea
   const ESTRELLAS = prog(
       `#version 300 es
-precision highp float;layout(location=0) in vec4 aE;layout(location=1) in vec4 aC;uniform mat4 uVP;uniform vec3 uE,uSun;uniform float uA,uZ,uK,uPx;out vec4 vC;
-void main(){vec3 d=aE.xyz;vec4 p=uVP*vec4(uE+d*900.,1.);float c=2.*uA+uA*uA,b=-d.y*(1.+uA),el=asin(d.y)+asin(sqrt(c)/(1.+uA)),s=dot(d,uSun);
+precision highp float;layout(location=0) in vec4 aE;layout(location=1) in vec4 aC;uniform mat4 uVP;uniform mat3 uGi;uniform vec3 uE,uSun;uniform float uA,uZ,uK,uPx,uTi,uT;out vec4 vC;
+void main(){vec3 d=aE.xyz;d=uGi*d;vec4 p=uVP*vec4(uE+d*900.,1.);float c=2.*uA+uA*uA,b=-d.y*(1.+uA),el=asin(d.y)+asin(sqrt(c)/(1.+uA)),s=dot(d,uSun);
  bool no=(b>0.&&b*b>c)||p.w<0.||s>.9990||s<-.9992;gl_Position=no?vec4(2.,2.,2.,1.):vec4(p.xy,p.w*uZ,p.w);
- gl_PointSize=max(1.,aE.w*uPx);vC=vec4(aC.rgb*aC.a*uK*smoothstep(.0,.14,el)*(1.-.75*smoothstep(.93,.999,s)),aE.w*uPx);}`,
+ gl_PointSize=max(1.,aE.w*uPx);// desde el suelo titilan, más cuanto más bajas, y cerca del horizonte se las come el aire
+ float ti=1.-uTi*(.12+.3*exp(-el*3.))*(.5+.5*sin(uTi*uT*(2.+aC.a*3.)+aE.x*911.+aE.z*613.));
+ vC=vec4(aC.rgb*aC.a*uK*ti*smoothstep(.0,.14+.4*uTi,el)*(1.-.75*smoothstep(.93,.999,s)),aE.w*uPx);}`,
       `#version 300 es
 precision mediump float;in vec4 vC;out vec4 o;void main(){float r=length(gl_PointCoord-.5)*2.;o=vec4(vC.rgb*(vC.a<1.6?1.:exp(-r*r*3.2)*(1.-smoothstep(.8,1.,r))*1.25),0.);}`,
       'icaro estrellas',
     ),
-    N_EST = MOBILE ? 2200 : 5200,
+    N_EST = MOBILE ? 3000 : 9000,
     EST_V = gl.createVertexArray();
   {
     // siempre las mismas, para que los dos vean el mismo cielo
@@ -986,22 +985,28 @@ precision mediump float;in vec4 vC;out vec4 o;void main(){float r=length(gl_Poin
     gl.bindVertexArray(null);
   }
   MOTOR.pase('', 303, v => {
-    const k = paso01(0.05, 0.6, vacio(v.eye[1]));
+    // desde el suelo también se ven, de noche: no hay ciudades que las tapen. Más suaves que en el espacio, porque hay aire en el medio
+    const arriba = paso01(0.05, 0.6, vacio(v.eye[1])),
+      k = Math.max(arriba, NIGHT * NIGHT * 0.72);
     if (k <= 0) return;
     const { p, u } = ESTRELLAS;
     gl.useProgram(p);
     gl.uniformMatrix4fv(u.uVP, false, v.VP);
+    luz(u);
+    gl.uniform1f(u.uTi, 1 - arriba);
+    gl.uniform1f(u.uT, v.t % 1000);
     gl.uniform3fv(u.uE, v.eye);
     gl.uniform3fv(u.uSun, SUN);
     gl.uniform1f(u.uA, planeta(v.eye[1]).a);
     gl.uniform1f(u.uZ, (v.f + v.n) / (v.f - v.n) - (2 * v.f * v.n) / ((v.f - v.n) * 1100));
     gl.uniform1f(u.uK, k);
-    gl.uniform1f(u.uPx, Math.max(0.8, bh / 420));
+    gl.uniform1f(u.uPx, Math.max(Math.min(0.8, bh / 300), bh / 420)); // en Liviano los puntos son grandes: más chicas
     gl.bindVertexArray(EST_V);
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(false);
     gl.enable(gl.BLEND);
-    gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+    // la transparencia que deja el cielo dice cuánto lo tapan las nubes
+    gl.blendFuncSeparate(gl.DST_ALPHA, gl.ONE, gl.ZERO, gl.ONE);
     gl.drawArrays(gl.POINTS, 0, N_EST);
     gl.disable(gl.BLEND);
     gl.depthMask(true);

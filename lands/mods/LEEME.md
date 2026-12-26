@@ -87,6 +87,10 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Todos los archivos de `src/` de un mod comparten nombres: dos funciones que se llaman igual se pisan sin avisar. `listar.mjs` ahora lo revisa y corta.
 - `archivar`, `respaldar` y `traer`, en `10-partidas.js`: copias en fila, 6 respaldos por partida, y nunca algo vacío encima de algo.
 
+### Construir 40: texturas adentro de los `if` (26/12/2026)
+
+En `40-dibujo.js`, adentro de un `if` o un `for` va `textureGrad` (con las derivadas sacadas afuera) o `textureLod`, nunca `texture`: en Windows la placa termina haciendo siempre todas las ramas.
+
 ### Construir 39: más liviano en la playa (26/12/2026)
 
 - En los dibujos de la arena y del mar, `coPl` contesta siempre que sí: ya se sabe que están al aire libre (`enPlaya`, en `40-dibujo.js`).

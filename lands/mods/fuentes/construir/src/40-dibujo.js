@@ -134,12 +134,14 @@ void main(){int m=vM.x;
  if(vI.x>.5&&(m&2)==0&&vW.y>uBase+${CORTE_Y.toFixed(2)})discard;
  vec3 n=normalize(vN),v=-vP;float dist=length(v);v/=dist;if(dot(n,v)<0.)n=-n;
  vec3 k=vC,np=n;vec4 M=(vM.y&2)!=0?vec4(.3,.45,0.,0.):vec4(.5,0.,0.,.25);float h=1.;
- ${liv ? '' : 'vec3 dx=dFdx(vP),dy=dFdy(vP);vec2 tx=dFdx(vT),ty=dFdy(vT);'}
- if(vM.z<255){float c=float(vM.z);vec4 t=texture(uTx,vec3(vT,c));k*=t.rgb;h=t.a;M=vM.z<96?uMa[vM.z]:vec4(.75,0.,.35,.6);
+ ${liv ? '' : 'vec3 dx=dFdx(vP),dy=dFdy(vP);'}
+ // adentro de un "if" va textureGrad, nunca texture: con texture, en Windows la placa hace siempre las dos ramas
+ vec2 tx=dFdx(vT),ty=dFdy(vT);
+ if(vM.z<255){float c=float(vM.z);vec4 t=textureGrad(uTx,vec3(vT,c),tx,ty);k*=t.rgb;h=t.a;M=vM.z<96?uMa[vM.z]:vec4(.75,0.,.35,.6);
   ${
     liv
       ? ''
-      : `if(M.z>0.&&dist<26.){const float e=1./64.;vec2 g=vec2(texture(uTx,vec3(vT+vec2(e,0.),c)).a-texture(uTx,vec3(vT-vec2(e,0.),c)).a,texture(uTx,vec3(vT+vec2(0.,e),c)).a-texture(uTx,vec3(vT-vec2(0.,e),c)).a)*M.z*smoothstep(26.,9.,dist);
+      : `if(M.z>0.&&dist<26.){const float e=1./64.;vec2 g=vec2(textureGrad(uTx,vec3(vT+vec2(e,0.),c),tx,ty).a-textureGrad(uTx,vec3(vT-vec2(e,0.),c),tx,ty).a,textureGrad(uTx,vec3(vT+vec2(0.,e),c),tx,ty).a-textureGrad(uTx,vec3(vT-vec2(0.,e),c),tx,ty).a)*M.z*smoothstep(26.,9.,dist);
    vec3 p2=cross(dy,n),p1=cross(n,dx),T=p2*tx.x+p1*ty.x,B=p2*tx.y+p1*ty.y;np=normalize(n-(T*g.x+B*g.y)*inversesqrt(max(dot(T,T),dot(B,B))+1e-20));}`
   }}
  if((m&64)!=0){vec3 e=k*1.35;if((m&128)!=0){vec2 q=vec2(vW.x+vW.z,vW.y);float t=uT*.55,a=sin(q.x*3.1+t)+sin(q.y*4.3-t*1.3)+sin((q.x-q.y)*2.3+t*.7),b=sin(q.x*1.7-t*.9)+sin(q.y*2.9+t*.6);e=mix(vec3(.16,.27,.55),vec3(.80,.68,.58),smoothstep(-1.6,2.2,a))*(.62+.2*b);}
@@ -164,7 +166,7 @@ void main(){int m=vM.x;
  ${
    MAR && !vidrio
      ? `// en un cuarto abajo del mar, la luz de afuera llega azulada, y el sol, bailando
- if(uSn>.5&&vW.y<-.1&&plSeco(vW+n*.12)>0.){float hu=max(uMr.w-vW.y,0.);vec3 T6=exp(-hu*.8*uMc*vec3(.42,1.,1.));A*=T6;S*=T6;${liv ? '' : 'vec2 q6=vW.xz+uSunK.xz*hu*.7+vW.y*.4;float t6=uMt.z*.05;float k6=smoothstep(.35,.95,min(texture(uOl,vec3(q6/6.3+vec2(t6,t6*.6),1.),1.).x,texture(uOl,vec3(mat2(.8,.6,-.6,.8)*q6/4.9-vec2(t6*.8,-t6),1.),1.).x));S*=.45+k6*k6*2.6*smoothstep(0.,.8,hu)+.55*(1.-smoothstep(0.,.8,hu));'}}`
+ if(uSn>.5&&vW.y<-.1&&plSeco(vW+n*.12)>0.){float hu=max(uMr.w-vW.y,0.);vec3 T6=exp(-hu*.8*uMc*vec3(.42,1.,1.));A*=T6;S*=T6;${liv ? '' : 'vec2 q6=vW.xz+uSunK.xz*hu*.7+vW.y*.4;float t6=uMt.z*.05;float k6=smoothstep(.35,.95,min(textureLod(uOl,vec3(q6/6.3+vec2(t6,t6*.6),1.),log2(1.+dist*.35)).x,textureLod(uOl,vec3(mat2(.8,.6,-.6,.8)*q6/4.9-vec2(t6*.8,-t6),1.),log2(1.+dist*.35)).x));S*=.45+k6*k6*2.6*smoothstep(0.,.8,hu)+.55*(1.-smoothstep(0.,.8,hu));'}}`
      : ''
  }
  // el pasto y el piso soleados devuelven luz para arriba
@@ -184,7 +186,7 @@ void main(){int m=vM.x;
  x+=mix(entorno(R,ru),(A+F)*mix(.35,.8,smoothstep(-.2,.7,R.y)),ad)*(f0*fg.x+fg.y)*ao;
  ${
    MAR && !liv
-     ? `if((vM.y&8)!=0&&vW.y<${P_AGUA}){float hu=${P_AGUA}-vW.y;vec2 q=vW.xz+(pared?vec2(vW.y*.6):vec2(0.))+uSunK.xz*hu*.7,z2=(texture(uOl,vec3(q/9.,0.),1.).rg-.5)*.7;float t=uMt.z*.05,a5=texture(uOl,vec3((q+z2)/6.1+vec2(t,t*.6),1.),hu*.3).x,b5=texture(uOl,vec3(mat2(.8,.6,-.6,.8)*(q-z2)/4.7-vec2(t*.8,-t),1.),hu*.3).x,k5=smoothstep(.40,.95,min(a5,b5));x*=mix(1.,.86+k5*k5*1.5,smoothstep(.02,.4,hu)*(1.-smoothstep(25.,70.,dist)));}`
+     ? `if((vM.y&8)!=0&&vW.y<${P_AGUA}){float hu=${P_AGUA}-vW.y;vec2 q=vW.xz+(pared?vec2(vW.y*.6):vec2(0.))+uSunK.xz*hu*.7,z2=(textureLod(uOl,vec3(q/9.,0.),log2(1.+dist*.25)).rg-.5)*.7;float t=uMt.z*.05,l5=log2(1.+dist*.18)+hu*.3,a5=textureLod(uOl,vec3((q+z2)/6.1+vec2(t,t*.6),1.),l5).x,b5=textureLod(uOl,vec3(mat2(.8,.6,-.6,.8)*(q-z2)/4.7-vec2(t*.8,-t),1.),l5).x,k5=smoothstep(.40,.95,min(a5,b5));x*=mix(1.,.86+k5*k5*1.5,smoothstep(.02,.4,hu)*(1.-smoothstep(25.,70.,dist)));}`
      : ''
  }
  o=vec4(tono(x),1.);

@@ -7,6 +7,7 @@ const GRASS_VS = () => `#version 300 es
 precision highp float; precision highp sampler2D;
 layout(location=0) in vec2 aV;
 layout(location=1) in vec4 aI;
+layout(location=2) in float aK;
 uniform mat4 uVP; uniform float uN; uniform vec3 uRo; uniform vec2 uO; uniform float uT, uTile, uWide, uWet, uTrS; uniform vec3 uPl; uniform vec2 uWind; uniform vec4 uShk; uniform sampler2D uTr; uniform vec4 uPr[8]; uniform vec4 uBk[8]; uniform vec4 uPa[24]; uniform vec4 uCq; uniform vec3 uRc; uniform vec2 uPv; uniform float uLodQ, uFar, uHeli; uniform sampler2D uHT; uniform float uTer; uniform float uLod, uPx; uniform vec3 uEyeL, uEyeP; uniform vec4 uDr;
 uniform vec3 uSunK; out float vS; out float vH; out vec3 vW; out vec3 vC; out vec3 vN; out float vF; out vec3 vB;
 float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -16,7 +17,7 @@ float slT(vec2 q){ ivec2 c = ivec2(floor(q)); float a = thA(c), b = thA(c + ivec
 float ghT(vec2 q){ ivec2 c = ivec2(floor(q)); vec2 f = q - vec2(c); float a = thA(c), b = thA(c + ivec2(1, 0)), e = thA(c + ivec2(0, 1)); if (f.x + f.y <= 1.) return a + f.x * (b - a) + f.y * (e - a); float d = thA(c + ivec2(1, 1)); return d + (1. - f.x) * (e - d) + (1. - f.y) * (b - d); }
 float pathM(vec2 p) { float m = 0.; for (int i = 0; i < 12; i++) { vec4 a = uPa[i * 2], b = uPa[i * 2 + 1]; if (b.x <= 0.) break; vec2 d = a.zw - a.xy, q = p - a.xy; float t = clamp(dot(q, d) / max(dot(d, d), 1e-4), 0., 1.); m = max(m, (1. - smoothstep(b.x * .35, b.x, length(q - d * t))) * b.y); } return m; }
 void main(){
-  float sd = aI.w, idf = (float(gl_InstanceID) + .5) / uN; vec2 lp = aI.xy - .5; if (uRo.z > .5) lp = lp.yx; vec2 bp = uO + (lp * uRo.xy + .5) * uTile;
+  float sd = aI.w, idf = (aK * 65535. + .5) / uN; vec2 lp = aI.xy - .5; if (uRo.z > .5) lp = lp.yx; vec2 bp = uO + (lp * uRo.xy + .5) * uTile;
 
   { float q = idf, k = pow(clamp(10. / max(length(bp - uEyeL.xz), .001), .07, 1.), 1.8) * uLodQ; vec4 v = uVP * vec4(bp.x, .3, bp.y, 1.);
     if (q >= k || abs(bp.x) < 7.2 || v.w < -1.5 || abs(v.x) > v.w + 1.6 || abs(v.y) > v.w + 1.6) { gl_Position = vec4(2., 2., 2., 1.); return; } }
@@ -118,12 +119,12 @@ void main(){
 // de personajes, cosas ni casas (el suelo de abajo sí): solo la de las nubes, con una consulta
 const GRASS_VS_LIV = `#version 300 es
 precision highp float;precision highp sampler2D;
-layout(location=0) in vec2 aV;layout(location=1) in vec4 aI;
+layout(location=0) in vec2 aV;layout(location=1) in vec4 aI;layout(location=2) in float aK;
 uniform mat4 uVP;uniform float uN,uT,uTile,uTrS,uLodQ,uPx;uniform vec3 uRo,uPl,uRc,uEyeL,uSun,uSunC,uAmb,uFogC;uniform vec2 uO,uWind;uniform sampler2D uTr,uNz;out mediump vec3 vC;
 uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;
 float vn(vec2 p){return textureLod(uNz,p/64.,0.).r;}
 void main(){
- float sd=aI.w,idf=(float(gl_InstanceID)+.5)/uN;vec2 lp=aI.xy-.5;if(uRo.z>.5)lp=lp.yx;vec2 bp=uO+(lp*uRo.xy+.5)*uTile;
+ float sd=aI.w,idf=(aK*65535.+.5)/uN;vec2 lp=aI.xy-.5;if(uRo.z>.5)lp=lp.yx;vec2 bp=uO+(lp*uRo.xy+.5)*uTile;
  float dE=length(bp-uEyeL.xz),rala=mix(1.,.4,smoothstep(8.,38.,dE)),lodB=pow(clamp(10./max(dE,.001),.07,1.),1.8)*uLodQ*rala,ax=abs(bp.x);vec4 v=uVP*vec4(bp.x,.3,bp.y,1.);
  if(idf>=lodB||ax<7.2||v.w<-1.5||abs(v.x)>v.w+3.){gl_Position=vec4(2.,2.,2.,1.);return;}
  vec2 bq=mod(bp,4096.);float n1=vn(bq*.046875),n2=vn(bq*.90625),dry=smoothstep(.42,.74,n1*.65+vn(bq*.171875+9.)*.35);
@@ -152,6 +153,40 @@ const PG_ = [],
 const CELL = 4,
   GRANDE = 16,
   CN = Math.round(GR.N / 4);
+// las tres formas de una mata: siete, cinco o tres puntas
+const FORMAS = {};
+for (const [k, d] of Object.entries({
+  near: [-1, 0, 1, 0, -1, 0.33, 1, 0.33, -1, 0.66, 1, 0.66, 0, 1],
+  far: [-1, 0, 1, 0, -0.75, 0.45, 0.75, 0.45, 0, 1],
+  punta: [-1, 0, 1, 0, 0, 1],
+})) {
+  FORMAS[k] = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, FORMAS[k]);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW);
+}
+function grupo(U) {
+  const g = { n: U.length / 6, v: gl.createBuffer() };
+  gl.bindVertexArray(null);
+  gl.bindBuffer(gl.ARRAY_BUFFER, g.v);
+  gl.bufferData(gl.ARRAY_BUFFER, U, gl.STATIC_DRAW);
+  return g;
+}
+// cada grupo se prepara para la forma que se le pide, recién cuando se le pide
+function formaDe(g, cual) {
+  if (g[cual]) return g[cual];
+  const v = (g[cual] = gl.createVertexArray());
+  gl.bindVertexArray(v);
+  gl.bindBuffer(gl.ARRAY_BUFFER, FORMAS[cual]);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, g.v);
+  for (const [i, n, o] of [[1, 4, 0], [2, 1, 8]]) {
+    gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(i, n, gl.UNSIGNED_SHORT, true, 12, o);
+    gl.vertexAttribDivisor(i, 1);
+  }
+  return v;
+}
 function plot(edge) {
   const D = [];
   for (let k = 0; k < CN; k++) {
@@ -161,25 +196,55 @@ function plot(edge) {
       r = Math.random();
     if (edge > 0 && 4 + x * 4 < 7.2) continue;
     if (edge < 0 && 8 - x * 4 < 7.2) continue;
-    D.push(x * 65535, z * 65535, a * 65535, r * 65535);
+    // el último es qué número de mata es: de eso depende hasta qué distancia se ve
+    D.push(x * 65535, z * 65535, a * 65535, r * 65535, D.length / 6, 0);
   }
-  const b = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, b);
-  gl.bufferData(gl.ARRAY_BUFFER, new Uint16Array(D), gl.STATIC_DRAW);
-  const mk = d => {
-    const v = vao(d, 2);
-    gl.bindBuffer(gl.ARRAY_BUFFER, b);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 4, gl.UNSIGNED_SHORT, true, 0, 0);
-    gl.vertexAttribDivisor(1, 1);
-    return v;
-  };
-  return {
-    n: D.length / 4,
-    near: mk([-1, 0, 1, 0, -1, 0.33, 1, 0.33, -1, 0.66, 1, 0.66, 0, 1]),
-    far: mk([-1, 0, 1, 0, -0.75, 0.45, 0.75, 0.45, 0, 1]),
-    punta: mk([-1, 0, 1, 0, 0, 1]),
-  };
+  const U = new Uint16Array(D);
+  return { ...grupo(U), U };
+}
+// En los médanos la mayoría de las matas de una parcela no crecen, y a la placa le costaba lo mismo descartarlas que dibujarlas.
+// Acá se arma una sola vez, por parcela, la lista de las que sí. MUNDO.mata(x, z, sd) (la pone playa.js) dice si ahí puede crecer:
+// deja pasar las dudosas, porque la última palabra la tiene el dibujo. MUNDO.matas(x, z, lado): si esa parcela tiene de las que no.
+const RALAS = new Map();
+let ralasDe = '',
+  armadas = 0;
+function rala(pl, i, j, C, rx, rz, gira) {
+  const k = i + ',' + j + ',' + C;
+  let g = RALAS.get(k);
+  if (g || armadas >= 4) return g;
+  armadas++;
+  const U = pl.U,
+    D = [];
+  for (let q = 0; q < U.length; q += 6) {
+    let a = U[q] / 65535 - 0.5,
+      b = U[q + 1] / 65535 - 0.5;
+    if (gira) [a, b] = [b, a];
+    if (MUNDO.mata((i + a * rx + 0.5) * C, (j + b * rz + 0.5) * C, U[q + 3] / 65535)) for (let e = 0; e < 6; e++) D.push(U[q + e]);
+  }
+  const V = new Uint16Array(D);
+  g = V.length ? { ...grupo(V), U: V } : { n: 0 };
+  RALAS.set(k, g);
+  if (RALAS.size > 900) {
+    const [viejo, h] = RALAS.entries().next().value;
+    borrarRala(h);
+    RALAS.delete(viejo);
+  }
+  return g;
+}
+function borrarRala(h) {
+  if (h.v) gl.deleteBuffer(h.v);
+  for (const c in FORMAS) if (h[c]) gl.deleteVertexArray(h[c]);
+}
+// cuántas de la lista tienen un número menor que m
+function hasta(U, m) {
+  let a = 0,
+    b = U.length / 6;
+  while (a < b) {
+    const c = (a + b) >> 1;
+    if (U[c * 6 + 4] < m) a = c + 1;
+    else b = c;
+  }
+  return a;
 }
 const PLOTS = Array.from({ length: 12 }, () => plot(0)),
   EDR = Array.from({ length: 6 }, () => plot(1)),
@@ -278,6 +343,13 @@ MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
       }
   }
   TL.sort((p, q) => p[0] - q[0]);
+  armadas = 0;
+  const de = WR.x + ',' + WR.z + ',' + (MUNDO.matasDe?.() ?? '');
+  if (de !== ralasDe) {
+    ralasDe = de;
+    RALAS.forEach(borrarRala);
+    RALAS.clear();
+  }
   let lado = 0;
   for (const [dn, i, j, C] of TL) {
     const jm = ((j % 1024) + 1024) % 1024,
@@ -298,9 +370,16 @@ MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
     }
     gl.uniform2f(u.uO, i * C, j * C);
     gl.uniform1f(u.uN, pl.n);
-    gl.uniform3f(u.uRo, ed || hs & 64 ? 1 : -1, hs & 128 ? 1 : -1, !ed && hs & 256 ? 1 : 0);
-    gl.bindVertexArray(pl[cual]);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, { near: 7, far: 5, punta: 3 }[cual], Math.min(pl.n, Math.ceil(pl.n * lod) + 1));
+    const rx = ed || hs & 64 ? 1 : -1,
+      rz = hs & 128 ? 1 : -1,
+      gira = !ed && hs & 256 ? 1 : 0,
+      m1 = Math.min(pl.n, Math.ceil(pl.n * lod) + 1),
+      ra = MUNDO.matas?.(i * C, j * C, C) ? rala(pl, i, j, C, rx, rz, gira) : null,
+      cu = ra ? (ra.n ? hasta(ra.U, m1) : 0) : m1;
+    if (!cu) continue;
+    gl.uniform3f(u.uRo, rx, rz, gira);
+    gl.bindVertexArray(formaDe(ra || pl, cual));
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, { near: 7, far: 5, punta: 3 }[cual], cu);
   }
 });
 

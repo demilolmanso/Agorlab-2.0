@@ -385,6 +385,39 @@ vec3 plHondo(vec3 c,highp vec3 w,highp vec3 ojo){return plHondoA(c,w,ojo,uMr.w);
   const MATAS = `float plRalo(float d){return smoothstep(-plAn,-plAn+27.,d);}
 float plMata(vec2 q,float d){if(uCi.w>.5)return -1.;return vn(q*.109375)*.30+vn(q*.53125)*.42+vn(q*1.703125)*.28-mix(-.12,.80,plRalo(d))-.5*smoothstep(-plAn+20.,-plAn+32.,d);}
 `;
+  // lo mismo en la compu, para no mandarle a la placa las que no crecen (pasto.js). Con un margen: las dudosas las decide el dibujo
+  {
+    const ru = (x, z) => {
+        x -= 0.5;
+        z -= 0.5;
+        const a = Math.floor(x),
+          b = Math.floor(z),
+          f = x - a,
+          g = z - b,
+          q = (i, j) => nz[((j & 63) << 6) | (i & 63)] / 255;
+        return (q(a, b) * (1 - f) + q(a + 1, b) * f) * (1 - g) + (q(a, b + 1) * (1 - f) + q(a + 1, b + 1) * f) * g;
+      },
+      s = (a, b, x) => ((x = clamp((x - a) / (b - a), 0, 1)), x * x * (3 - 2 * x)),
+      m4 = x => ((x % 4096) + 4096) % 4096;
+    MUNDO.matas = (x, z, C) => {
+      const X = x + C / 2 + WR.x,
+        Z = z + C / 2 + WR.z;
+      return costa(X, Z) + C * 0.8 > -anchoEn(X, Z);
+    };
+    MUNDO.matasDe = () => CFG.lado + ',' + CFG.lejos + ',' + (MAPA && enMapa ? 1 : 0);
+    MUNDO.mata = (x, z, sd) => {
+      const d = costa(x + WR.x, z + WR.z),
+        // si la costa sale del mapa, el dibujo la lee de una foto y puede diferir en unos centímetros: más margen
+        A = anchoEn(x + WR.x, z + WR.z),
+        mg = MAPA && enMapa ? 0.05 : 0.015;
+      if (d <= -A + 0.3) return true;
+      if (d > -25.6) return false;
+      const X = m4(x),
+        Z = m4(z),
+        r = s(-A, -A + 27, d);
+      return ru(X * 0.109375, Z * 0.109375) * 0.3 + ru(X * 0.53125, Z * 0.53125) * 0.42 + ru(X * 1.703125, Z * 1.703125) * 0.28 - (-0.12 + 0.92 * r) - 0.5 * s(-A + 20, -A + 32, d) + (sd - 0.5) * 0.07 > -mg;
+    };
+  }
   const SECO = 'vec3(.50,.47,.26)'; // el pasto de los médanos es más amarillo
   // donde empieza la arena, el suelo de siempre no se dibuja. La arena sigue unos metros abajo de él: si terminaran justo juntos,
   // por la rendija se vería el cielo
@@ -402,10 +435,10 @@ float plMata(vec2 q,float d){if(uCi.w>.5)return -1.;return vn(q*.109375)*.30+vn(
           () => FORMA + MATAS + 'void main(){',
         ),
         'const float gy = 0.;',
-        () => 'highp float plD=plCosta(bp);if(plD>-26.){gl_Position=vec4(2.,2.,2.,1.);return;}highp float gy=plD>-plAn?plTerr(plD,bp.y):0.;',
+        () => 'highp float plD=plCosta(bp);if(plD>-26.){gl_Position=vec4(2.,2.,2.,1.);return;}float plM=1.;if(plD>-plAn){plM=plMata(bq,plD)+(sd-.5)*.07;if(plM<0.){gl_Position=vec4(2.,2.,2.,1.);return;}}highp float gy=plD>-plAn?plTerr(plD,bp.y):0.;',
       ),
       'h *= fl',
-      () => 'if(plD>-plAn){float M=plMata(bq,plD)+(sd-.5)*.07;h*=M<0.||plD>-26.?0.:.55+.55*smoothstep(0.,.16,M);}h *= fl',
+      () => 'if(plD>-plAn)h*=.55+.55*smoothstep(0.,.16,plM);h *= fl',
     ),
   }));
   MOTOR.shader('pasto liviano', ({ vs }) => ({

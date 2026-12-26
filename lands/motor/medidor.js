@@ -50,7 +50,8 @@ function medir(ms, cpu) {
       let s = 0;
       for (const k in MD.ms) s += MD.ms[k];
       L.push('placa ' + s.toFixed(1) + ' ms');
-      for (const k in MD.ms) L.push('  ' + k + ' ' + MD.ms[k].toFixed(2));
+      const l = Object.entries(MD.ms).sort((a, b) => b[1] - a[1]);
+      for (const [k, v] of l.filter(q => q[1] >= 0.3)) L.push('  ' + k + ' ' + v.toFixed(1));
     } else L.push('(este navegador no deja medir la placa)');
     md.textContent = L.join('\n');
     MD.t = ms;

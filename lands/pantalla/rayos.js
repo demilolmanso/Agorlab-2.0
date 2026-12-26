@@ -22,7 +22,7 @@ void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*uTan.y;float rl=lengt
  float NS=clamp(ceil(8.+L*.06),8.,${STEPS}.);for(int i=0;i<${STEPS};i++){if(float(i)>=NS)break;float a=(float(i)+1.)/NS;float t1=L*a*sqrt(a),dt=t1-prev,t=prev+dt*j;prev=t1;
   vec3 w=uEye+d*t;float v=mix(fl,1.,clamp((textureLod(uCS,(w.xz-uSunK.xz*w.y-uCM.xy)*uCM.z+.5,.3+1.2*low/uRy+t/2200.).r-.68)*uRy+.68,0.,1.));
   float k=exp(-dt*DENS*(.55+.45*exp(-w.y/277.)));S+=T*(1.-k)*mix(shd,lit*(.84+.16*min(ph,1.6)),v);T*=k;}
- if(z>=1.){float sa=acos(clamp(mu,-1.,1.)),v=texture(uCS,(uEye.xz-uSunK.xz*uEye.y-uCM.xy)*uCM.z+.5).r;S+=(vec3(1.,.93,.74)*(1.-smoothstep(.020,.036,sa))*smoothstep(.25,.85,v)+uVF*(.30*exp(-sa*sa/.012)*mix(.45,1.,v)+.22*exp(-sa*sa/.07)*mix(1.,.5,v)))*uVD;}
+ if(z>=1.){float sa=acos(clamp(mu,-1.,1.)),v=textureLod(uCS,(uEye.xz-uSunK.xz*uEye.y-uCM.xy)*uCM.z+.5,0.).r;S+=(vec3(1.,.93,.74)*(1.-smoothstep(.020,.036,sa))*smoothstep(.25,.85,v)+uVF*(.30*exp(-sa*sa/.012)*mix(.45,1.,v)+.22*exp(-sa*sa/.07)*mix(1.,.5,v)))*uVD;}
  o=vec4(S*uHf,T);}`.replace('DENS', '(.00115*uDn)');
 // junta escena y aire; el filtro 4x4 borra el punteado sin pasarse de los bordes.
 // Lo que está a otra distancia (r > .3) casi no cuenta: si no, abajo del agua queda un halo claro al lado de las cosas finas
