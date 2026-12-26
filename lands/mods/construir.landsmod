@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 31
+// @version 32
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -5354,6 +5354,59 @@ function lienzoSombra() {
   SOMF = { t, f, l };
   sombraVieja = true;
 }
+// Las cosas sueltas (MOTOR.cosa) que tienen proyecta: true también hacen sombra de sol: un barco, una camioneta, una carpa.
+// Si alguna se movió, el dibujo de la sombra se rehace; quietas no cuestan nada
+const P_SOMBRA_C = () =>
+  (P_SOMBRA_C.p ||= prog(
+    `#version 300 es
+precision highp float;layout(location=0) in vec3 aP;uniform mat4 uVP;uniform vec3 uA,uB,uC,uO;
+void main(){gl_Position=uVP*vec4(uA*aP.x+uB*aP.y+uC*aP.z+uO,1.);}`,
+    `#version 300 es
+precision highp float;void main(){}`,
+    'construir sombra de cosas',
+  ));
+let CERCA_C = [],
+  firmaC = '',
+  turnoC = 0;
+function mirarCosas() {
+  const [cx, cz] = centro();
+  CERCA_C = COSAS.filter(c => c.proyecta && c.visible && Math.abs(c.x - cx) < RADIO_S + 6 && Math.abs(c.z - cz) < RADIO_S + 6);
+  // en liviano, un cuadro sí y uno no
+  if (liviano() && (turnoC ^= 1)) return;
+  let f = '';
+  // proyecta: 2 es algo que se hamaca sin irse (un barco amarrado): no vale la pena rehacerla por eso
+  for (const c of CERCA_C)
+    f +=
+      (c.proyecta === 2
+        ? [c.x * 12, c.z * 12, c.giro * 40]
+        : [c.x * 25, c.y * 25, c.z * 25, c.giro * 60, c.cabeceo * 60, c.vuelco * 60]
+      ).map(Math.round) + ';';
+  if (f !== firmaC) sombraVieja = true;
+  firmaC = f;
+}
+function sombraDeCosas(M) {
+  if (!CERCA_C.length) return;
+  const { p, u } = P_SOMBRA_C(),
+    ga = a => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
+  gl.useProgram(p);
+  gl.uniformMatrix4fv(u.uVP, false, M);
+  for (const c of CERCA_C) {
+    const q = qmul(qmul(ga(c.giro), [Math.sin(c.cabeceo / 2), 0, 0, Math.cos(c.cabeceo / 2)]), [
+        0,
+        0,
+        Math.sin(c.vuelco / 2),
+        Math.cos(c.vuelco / 2),
+      ]),
+      e = c.escala;
+    gl.uniform3f(u.uA, ...qrot(q, e, 0, 0));
+    gl.uniform3f(u.uB, ...qrot(q, 0, e, 0));
+    gl.uniform3f(u.uC, ...qrot(q, 0, 0, e));
+    gl.uniform3f(u.uO, c.x - ORIGEN[0], c.y, c.z - ORIGEN[1]);
+    gl.bindVertexArray(c.malla.v);
+    gl.drawArrays(gl.TRIANGLES, 0, c.malla.n);
+  }
+  gl.bindVertexArray(null);
+}
 const SOL_S = [0, 0, 0],
   CS = [1e9, 1e9];
 function hacerSombra() {
@@ -5394,6 +5447,7 @@ function hacerSombra() {
   listarSombra(M);
   dibujarTrozos(null, false);
   dibujarCopias(null, false);
+  sombraDeCosas(M);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   return true;
 }
@@ -5620,6 +5674,7 @@ MOTOR.cuando(
       cambioVista();
     }
     mirarVentana();
+    mirarCosas();
     if (hacerSombra()) lienzos();
     // del lugar de la casa al del jugador
     const ox = ORIGEN[0] - JUG[0].WR.x,
@@ -5631,7 +5686,7 @@ MOTOR.cuando(
     CO.C[1] = ultimo.z - JUG[0].WR.z;
     CO.C[2] = hayAfuera ? 1 : 0;
     // sin nada cerca, los demás dibujos del juego no gastan nada en esto
-    CO.C[3] = hayTapa ? 1 : 0;
+    CO.C[3] = hayTapa || CERCA_C.length ? 1 : 0;
   },
   40,
 );
@@ -6601,6 +6656,13 @@ const pies = j => {
   return q;
 };
 // lo más alto que se puede pisar en un punto sin saltar, viniendo con los pies a esa altura
+// El que salta lleva su altura en el cuerpo que anda (root); human.position es una copia. Con cambiar solo la copia,
+// el que saltaba desde un muelle aparecía de golpe en el fondo del mar: el piso bajaba y él no quedaba en el aire
+const subirCuerpo = (L, dy) => {
+  const y = Math.max(0.002, L.human.position.y + dy);
+  L.human.position.y = y;
+  if (L.root) L.root.position.y = y;
+};
 // lo que se mueve y se pisa (un barco): lo pone otro mod en CONSTRUIR.pisos, (x, z, pie) => altura o null
 function suelo(x, z, pie) {
   let y = sueloFijo(x, z, pie);
@@ -6692,7 +6754,8 @@ function llevar(q, alto, max, nada) {
     c = l > max ? { x: q.x, y: q.y, z: q.z } : { x: q.ax, y: q.ay, z: q.az },
     paso = l > max ? [0, 0, 0] : [dx / n, dy / n, dz / n],
     // ¿entra parado en ese lugar?
-    entra = (x, z, y) => tope(x, z, y) - alto >= suelo(x, z, y) - 0.03;
+    // y a la altura a la que va: el que viene saltando y da contra el canto de un piso no pasa para abajo de golpe
+    entra = (x, z, y) => tope(x, z, y) - alto >= Math.max(suelo(x, z, y) - 0.03, y - 0.35);
   for (let i = 0; i < n; i++) {
     const { x, y, z } = c;
     c.ax = x;
@@ -6959,7 +7022,7 @@ MOTOR.cuando(
         z = c.z;
         if (Math.abs(c.y - y) > 1e-4 && q.y > 0.001) {
           const nueva = Math.max(0.002, c.y - e.g);
-          if (L) L.human.position.y = Math.max(0.002, L.human.position.y + nueva - q.y);
+          if (L) subirCuerpo(L, nueva - q.y);
           q.y = nueva;
         }
         if (c.golpe) {
@@ -6978,8 +7041,8 @@ MOTOR.cuando(
           const y = Math.max(0.002, q.y - d),
             corre = y - q.y;
           q.y = y;
-          const L = j.AC.L?.human;
-          if (L && L.position && !(j.paso && j === JUG[0])) L.position.y = Math.max(0.002, L.position.y + corre);
+          const L = j.AC.L;
+          if (L?.human?.position && !(j.paso && j === JUG[0])) subirCuerpo(L, corre);
         }
         e.v = 0;
       } else if (d > 0) {

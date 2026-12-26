@@ -6,6 +6,13 @@ const pies = j => {
   return q;
 };
 // lo más alto que se puede pisar en un punto sin saltar, viniendo con los pies a esa altura
+// El que salta lleva su altura en el cuerpo que anda (root); human.position es una copia. Con cambiar solo la copia,
+// el que saltaba desde un muelle aparecía de golpe en el fondo del mar: el piso bajaba y él no quedaba en el aire
+const subirCuerpo = (L, dy) => {
+  const y = Math.max(0.002, L.human.position.y + dy);
+  L.human.position.y = y;
+  if (L.root) L.root.position.y = y;
+};
 // lo que se mueve y se pisa (un barco): lo pone otro mod en CONSTRUIR.pisos, (x, z, pie) => altura o null
 function suelo(x, z, pie) {
   let y = sueloFijo(x, z, pie);
@@ -97,7 +104,8 @@ function llevar(q, alto, max, nada) {
     c = l > max ? { x: q.x, y: q.y, z: q.z } : { x: q.ax, y: q.ay, z: q.az },
     paso = l > max ? [0, 0, 0] : [dx / n, dy / n, dz / n],
     // ¿entra parado en ese lugar?
-    entra = (x, z, y) => tope(x, z, y) - alto >= suelo(x, z, y) - 0.03;
+    // y a la altura a la que va: el que viene saltando y da contra el canto de un piso no pasa para abajo de golpe
+    entra = (x, z, y) => tope(x, z, y) - alto >= Math.max(suelo(x, z, y) - 0.03, y - 0.35);
   for (let i = 0; i < n; i++) {
     const { x, y, z } = c;
     c.ax = x;
@@ -353,7 +361,7 @@ MOTOR.cuando(
         z = c.z;
         if (Math.abs(c.y - y) > 1e-4 && q.y > 0.001) {
           const nueva = Math.max(0.002, c.y - e.g);
-          if (L) L.human.position.y = Math.max(0.002, L.human.position.y + nueva - q.y);
+          if (L) subirCuerpo(L, nueva - q.y);
           q.y = nueva;
         }
         if (c.golpe) {
@@ -372,8 +380,8 @@ MOTOR.cuando(
           const y = Math.max(0.002, q.y - d),
             corre = y - q.y;
           q.y = y;
-          const L = j.AC.L?.human;
-          if (L && L.position && !(j.paso && j === JUG[0])) L.position.y = Math.max(0.002, L.position.y + corre);
+          const L = j.AC.L;
+          if (L?.human?.position && !(j.paso && j === JUG[0])) subirCuerpo(L, corre);
         }
         e.v = 0;
       } else if (d > 0) {

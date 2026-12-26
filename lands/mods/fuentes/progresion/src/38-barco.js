@@ -9,6 +9,7 @@ const BA = 'progresion:barco',
   RED = { max: 18, kg: 90, cada: 22, hondo: 2 }, // cuántos y cuántos kilos entran, cada cuántos metros cae uno, y cuánta agua necesita
   BODEGA = { n: 120, kg: 450 }, // cinco tiradas llenas
   CORRE = 18, // metros por segundo; con la red en el agua, mucho menos
+  TIRARLA = 3.4, // segundos en salir entera
   BARCOS = new Map(), // clave -> dónde está, para dónde va y qué hace
   CUCHA = [1.08, 2.92], // de dónde a dónde va la cucheta, en la proa
   TIMON = [0, 0.2], // dónde se para el que lo lleva
@@ -355,7 +356,7 @@ function flotar(B, dt) {
 }
 // la red va atrás, tirada de las sogas
 function arrastrar(B, dt) {
-  B.sale = clamp(B.sale + (B.red ? dt / 1.6 : -dt / (B.tarda || 1.6)), 0, 1);
+  B.sale = clamp(B.sale + (B.red ? dt / TIRARLA : -dt / (B.tarda || TIRARLA)), 0, 1);
   const [x, , z] = popa(B),
     d = Math.hypot(B.rx - x, B.rz - z) || 1;
   if (!B.sale) return void ([B.rx, B.rz] = [x - Math.sin(B.giro) * 12, z - Math.cos(B.giro) * 12]);
@@ -521,9 +522,10 @@ function usarRed(B) {
     n = enRed(B);
   B.red = sube ? 0 : 1;
   // llena pesa: cuesta más subirla
-  B.tarda = sube ? num(3 + n * 0.14) : 1.6;
+  B.tarda = sube ? num(4 + n * 0.14) : TIRARLA;
+  if (sube) elegirPesca(B);
   if (!sube) B.metros = B.agua = 0;
-  TIRA.on = { B, sube, t: 0, dura: sube ? B.tarda + 0.3 : 1.5 };
+  TIRA.on = { B, sube, t: 0, dura: sube ? B.tarda + 0.3 : TIRARLA * 0.75 };
   casa.AC.cro = false;
   casa.paso = tirando;
   enviar(['progresion-red', ...cualRed(B)]);
@@ -533,21 +535,26 @@ function sonarRed(B) {
   const p = popa(B);
   if (B.red) {
     suena('tela', 0.8);
-    setTimeout(() => AGUA.chapuzon(p[0] - Math.sin(B.giro) * 5, p[2] - Math.cos(B.giro) * 5, 0.42), 700);
+    setTimeout(() => AGUA.chapuzon(p[0] - Math.sin(B.giro) * 5, p[2] - Math.cos(B.giro) * 5, 0.42), 1300);
   } else for (let i = 0; i < B.tarda / 0.42; i++) suena(i % 2 ? 'tela' : 'madera', 0.35, i * 0.42);
 }
-// lo que salió va a la bodega. Lo que no entra vuelve al agua
-function vaciarRed(B) {
-  const l = [],
-    hay = window.PESCA.adentro(B.clave);
-  let kg = 0,
-    pesa = pesoD(hay);
+// qué salió: se decide al empezar a subirla, así lo que viene enredado es lo mismo que después cae en la bodega
+function elegirPesca(B) {
+  B.pesca = [];
+  let kg = 0;
   for (let i = enRed(B); i > 0; i--) {
     const q = loQueCae(B.agua);
     if (!q || kg + q[1] > RED.kg) continue;
     kg += q[1];
-    l.push(q);
+    B.pesca.push(q);
   }
+}
+// lo que salió va a la bodega. Lo que no entra vuelve al agua
+function vaciarRed(B) {
+  const l = B.pesca || [],
+    hay = window.PESCA.adentro(B.clave);
+  let pesa = pesoD(hay);
+  B.pesca = null;
   B.metros = B.agua = 0;
   enviar(['progresion-red', ...cualRed(B)]);
   const entran = l.filter(q => hay.length < BODEGA.n && pesa + q[1] <= BODEGA.kg && ((pesa += q[1]), hay.push(q)));
@@ -686,36 +693,100 @@ MOTOR.cuando('pose', (j, T_) => {
 // ---------- dibujarlo ----------
 const ESC_B = 4;
 function sacarDibujo(B) {
-  for (const c of B.cosas || []) c.quitar();
-  B.cosas = null;
+  for (const c of [...(B.cosas || []), ...(B.enredados || [])]) c.quitar();
+  B.cosas = B.enredados = null;
+}
+// La red es una cadena de tramos de un metro, siempre del mismo tamaño: primero la red recogida y atrás las dos sogas.
+// Sale del montón, sube al arco, baja hasta el agua y sigue por arriba de ella. Cuando salió toda, se hunde y se abre.
+const ESLABONES = [...Array.from({ length: 8 }, (_, i) => ({ n: 'tramo', i, x: 0 })), ...Array.from({ length: 18 }, (_, i) => ({ n: 'soga', i: 8 + (i >> 1), x: i & 1 ? 1 : -1 }))],
+  SUBE_R = 2.1, // del montón al arco
+  BAJA_H = 4.6, // a cuántos metros del arco toca el agua
+  LARGO_R = 17;
+function dibujarRed(B, red, redA, tramos, pone) {
+  const s = B.sale,
+    fuera = Math.min(1, s / 0.76) * LARGO_R,
+    abre = clamp((s - 0.76) / 0.24, 0, 1),
+    A = popa(B),
+    // para dónde va la red
+    h = Math.hypot(B.rx - A[0], B.rz - A[2]) || 1,
+    [dx, dz] = [(B.rx - A[0]) / h, (B.rz - A[2]) / h],
+    baja = Math.hypot(BAJA_H, A[1] - AGUA.nivel),
+    agua = (x, z) => AGUA.altura(x, z) ?? AGUA.nivel,
+    // el punto de la cadena que está a esa distancia del montón, corrido al costado
+    en = (q, lado) => {
+      if (q < SUBE_R) {
+        const k = Math.max(0, q / SUBE_R);
+        return delBarco(B, lado * 0.72, CUB + 0.25 + (1.5 + 0.1 * Math.sin(k * 3)) * k, -2.62 - 0.58 * k);
+      }
+      const u = q - SUBE_R,
+        m = u < baja ? (u / baja) * BAJA_H : BAJA_H + u - baja,
+        ancho = lado * (0.72 + 1.85 * clamp(m / 7, 0, 1)),
+        x = A[0] + dx * m - dz * ancho,
+        z = A[2] + dz * m + dx * ancho,
+        y = agua(x, z) - 0.04;
+      // un poco combada, como cuelga una soga
+      return [x, u < baja ? A[1] + (y - A[1]) * (u / baja) - 0.35 * Math.sin((u / baja) * Math.PI) : y, z];
+    };
+  // el montón baja a medida que sale: no se achica, se va gastando
+  red.visible = s < 0.74;
+  pone(red, 0, CUB - 0.46 * Math.min(1, fuera / 8.5), -2.62);
+  const donde_ = [];
+  ESLABONES.forEach((e, i) => {
+    const c = tramos[i],
+      q = fuera - e.i - 0.5,
+      esRed = e.n === 'tramo';
+    // las sogas van atadas al arco: adentro del barco no se ven
+    c.visible = q > (esRed ? 0 : SUBE_R - 0.45) && !(esRed && abre >= 1);
+    if (!c.visible) return;
+    const a = en(q - 0.5, e.x),
+      b = en(q + 0.5, e.x),
+      l = Math.hypot(b[0] - a[0], b[2] - a[2]),
+      hunde = esRed ? abre * 2.6 : 0;
+    Object.assign(c, { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 - hunde, z: (a[2] + b[2]) / 2, giro: Math.atan2(b[0] - a[0], b[2] - a[2]), cabeceo: -Math.atan2(b[1] - a[1], l), vuelco: esRed ? e.i * 1.9 : 0 });
+    if (esRed) donde_[e.i] = c;
+  });
+  // ya en el agua, se abre: las boyas salen a flote
+  redA.visible = abre > 0;
+  if (redA.visible) {
+    const x = A[0] + dx * 11,
+      z = A[2] + dz * 11,
+      e = abre * abre * (3 - 2 * abre);
+    Object.assign(redA, { x: A[0], y: agua(x, z) - 0.1 * Math.min(1, B.metros / (RED.cada * RED.max)) - 2.4 * (1 - e), z: A[2], giro: Math.atan2(-dx, -dz), cabeceo: 0, vuelco: 0 });
+  }
+  // subiendo, los pescados vienen enredados
+  const l = !B.red && s > 0 ? (B.pesca || []).slice(0, 10) : [];
+  B.enredados ||= [];
+  for (let i = 0; i < Math.max(l.length, B.enredados.length); i++) {
+    const p = l[i],
+      m = donde_[i % 8],
+      t = p && m && m.visible && T.trozo(p[0], -0.5, 0.5);
+    let c = B.enredados[i];
+    if (!t) {
+      if (c) c.visible = false;
+      continue;
+    }
+    c ||= B.enredados[i] = MOTOR.cosa({ malla: t.malla, sombra: false });
+    const k = i * 2.4;
+    Object.assign(c, { malla: t.malla, visible: true, escala: Math.min(T.largoPez(p[0], p[1]), 0.8), x: m.x + Math.sin(k) * 0.16, y: m.y + 0.04 + 0.1 * Math.cos(k), z: m.z + Math.cos(k * 1.7) * 0.16, giro: m.giro + k, cabeceo: 0.5 * Math.sin(k), vuelco: 1.2 });
+  }
 }
 function dibujarBarco(B) {
   const lejos = Math.hypot(B.x - casa.P.x - casa.WR.x, B.z - casa.P.z - casa.WR.z);
   if (lejos > 900) return sacarDibujo(B);
-  B.cosas ||= ['casco', 'tapa', 'rueda', 'motor', 'red', 'redA'].map((n, i) =>
-    MOTOR.cosa({ malla: mallaBar(n, n === 'casco' || n === 'redA' ? ESC_B : 1), escala: n === 'casco' || n === 'redA' ? ESC_B : 1, sombra: !i }),
+  B.cosas ||= ['casco', 'tapa', 'rueda', 'motor', 'red', 'redA', ...ESLABONES.map(q => q.n)].map(n =>
+    MOTOR.cosa({ malla: mallaBar(n, n === 'casco' || n === 'redA' ? ESC_B : 1), escala: n === 'casco' || n === 'redA' ? ESC_B : 1, sombra: false, proyecta: /casco|motor/.test(n) }),
   );
-  const [casco, tapa, rueda, motor, red, redA] = B.cosas,
+  const [casco, tapa, rueda, motor, red, redA, ...tramos] = B.cosas,
     pone = (c, x, y, z, giro = 0, cab = 0, vue = 0) => {
       [c.x, c.y, c.z] = delBarco(B, x, y, z);
       Object.assign(c, { giro: B.giro + giro, cabeceo: B.cab + cab, vuelco: B.vuelco + vue });
     };
   pone(casco, 0, 0, 0);
+  casco.proyecta = motor.proyecta = B.piloto || Math.abs(B.v) > 0.1 ? 1 : 2;
   pone(tapa, 0, CUB + 0.1, -0.42, 0, -1.3 * window.PESCA.abierto(B.clave));
   pone(rueda, 0, CUB + 0.95, 0.52, 0, 0, B.timon * 1.9);
   pone(motor, 0, 0.72, -3.72, -B.timon * 0.42);
-  // a bordo es un montón; tirada, sale del arco y se estira hasta el agua
-  const s = B.sale;
-  red.visible = s < 0.95;
-  pone(red, 0, CUB, -2.62);
-  red.escala = Math.max(0.05, 1 - s);
-  redA.visible = s > 0.04;
-  if (redA.visible) {
-    const p = popa(B),
-      e = s * s * (3 - 2 * s),
-      nivel = (AGUA.altura(B.rx, B.rz) ?? AGUA.nivel) - 0.1 * Math.min(1, B.metros / (RED.cada * RED.max));
-    Object.assign(redA, { x: p[0], y: p[1], z: p[2], giro: Math.atan2(p[0] - B.rx, p[2] - B.rz), cabeceo: Math.atan2(p[1] - nivel - BARCO.al, 11) * -1, vuelco: 0, escala: ESC_B * Math.max(0.03, e) });
-  }
+  dibujarRed(B, red, redA, tramos, pone);
   return lejos;
 }
 // la estela: manchas de espuma que quedan en el agua, se abren y se van deshaciendo
@@ -926,6 +997,8 @@ MOTOR.mensaje('progresion-red', (m, de) => {
   B.agua = m[4];
   B.tarda = clamp(m[5], 0.5, 9);
   if (antes === B.red) return;
+  // los demás ven unos pescados parecidos: los de verdad los cuenta quien la sube
+  B.red ? (B.pesca = null) : elegirPesca(B);
   const j = porId(de);
   if (j) JALAN.set(j, performance.now() + (B.red ? 1.5 : B.tarda) * 1000);
   if (Math.hypot(B.x - casa.P.x - casa.WR.x, B.z - casa.P.z - casa.WR.z) < 60) sonarRed(B);

@@ -968,6 +968,49 @@ function lienzoSombra() {
   SOMF = { t, f, l };
   sombraVieja = true;
 }
+// Las cosas sueltas (MOTOR.cosa) que tienen proyecta: true también hacen sombra de sol: un barco, una camioneta, una carpa.
+// Si alguna se movió, el dibujo de la sombra se rehace; quietas no cuestan nada
+const P_SOMBRA_C = () =>
+  (P_SOMBRA_C.p ||= prog(
+    `#version 300 es
+precision highp float;layout(location=0) in vec3 aP;uniform mat4 uVP;uniform vec3 uA,uB,uC,uO;
+void main(){gl_Position=uVP*vec4(uA*aP.x+uB*aP.y+uC*aP.z+uO,1.);}`,
+    `#version 300 es
+precision highp float;void main(){}`,
+    'construir sombra de cosas',
+  ));
+let CERCA_C = [],
+  firmaC = '',
+  turnoC = 0;
+function mirarCosas() {
+  const [cx, cz] = centro();
+  CERCA_C = COSAS.filter(c => c.proyecta && c.visible && Math.abs(c.x - cx) < RADIO_S + 6 && Math.abs(c.z - cz) < RADIO_S + 6);
+  // en liviano, un cuadro sí y uno no
+  if (liviano() && (turnoC ^= 1)) return;
+  let f = '';
+  // proyecta: 2 es algo que se hamaca sin irse (un barco amarrado): no vale la pena rehacerla por eso
+  for (const c of CERCA_C) f += (c.proyecta === 2 ? [c.x * 12, c.z * 12, c.giro * 40] : [c.x * 25, c.y * 25, c.z * 25, c.giro * 60, c.cabeceo * 60, c.vuelco * 60]).map(Math.round) + ';';
+  if (f !== firmaC) sombraVieja = true;
+  firmaC = f;
+}
+function sombraDeCosas(M) {
+  if (!CERCA_C.length) return;
+  const { p, u } = P_SOMBRA_C(),
+    ga = a => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
+  gl.useProgram(p);
+  gl.uniformMatrix4fv(u.uVP, false, M);
+  for (const c of CERCA_C) {
+    const q = qmul(qmul(ga(c.giro), [Math.sin(c.cabeceo / 2), 0, 0, Math.cos(c.cabeceo / 2)]), [0, 0, Math.sin(c.vuelco / 2), Math.cos(c.vuelco / 2)]),
+      e = c.escala;
+    gl.uniform3f(u.uA, ...qrot(q, e, 0, 0));
+    gl.uniform3f(u.uB, ...qrot(q, 0, e, 0));
+    gl.uniform3f(u.uC, ...qrot(q, 0, 0, e));
+    gl.uniform3f(u.uO, c.x - ORIGEN[0], c.y, c.z - ORIGEN[1]);
+    gl.bindVertexArray(c.malla.v);
+    gl.drawArrays(gl.TRIANGLES, 0, c.malla.n);
+  }
+  gl.bindVertexArray(null);
+}
 const SOL_S = [0, 0, 0],
   CS = [1e9, 1e9];
 function hacerSombra() {
@@ -1008,6 +1051,7 @@ function hacerSombra() {
   listarSombra(M);
   dibujarTrozos(null, false);
   dibujarCopias(null, false);
+  sombraDeCosas(M);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   return true;
 }
@@ -1214,6 +1258,7 @@ MOTOR.cuando(
       cambioVista();
     }
     mirarVentana();
+    mirarCosas();
     if (hacerSombra()) lienzos();
     // del lugar de la casa al del jugador
     const ox = ORIGEN[0] - JUG[0].WR.x,
@@ -1225,7 +1270,7 @@ MOTOR.cuando(
     CO.C[1] = ultimo.z - JUG[0].WR.z;
     CO.C[2] = hayAfuera ? 1 : 0;
     // sin nada cerca, los demás dibujos del juego no gastan nada en esto
-    CO.C[3] = hayTapa ? 1 : 0;
+    CO.C[3] = hayTapa || CERCA_C.length ? 1 : 0;
   },
   40,
 );

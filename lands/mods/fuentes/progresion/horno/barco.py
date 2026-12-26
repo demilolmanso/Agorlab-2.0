@@ -168,11 +168,10 @@ for i in range(3):
     for j in range(N):
         p=[m_(i+1,j+1),m_(i+1,j),m_(i,j),m_(i,j+1)];quad(montones,p,'red',((( j+1)/N,(i+1)/3),(j/N,(i+1)/3),(j/N,i/3),((j+1)/N,i/3)))
 for j in range(7): a=j*.95;r=.3+.07*(j%4);caja(montones,(math.cos(a)*r*1.3,.36-.25*(r-.3)*2,math.sin(a)*r*.8),(.13,.1,.1),'naranja',a)
-# la red en el agua. El cero es el arco de popa, y el agua está AL más abajo: las sogas, la hilera de boyas y la bolsa que cuelga
-AL=2.3;redA=[]
-borde=[(math.sin(a)*2.6,-AL,-9.5-math.cos(a)*5.5) if abs(a)<1.571 else None for a in np.linspace(-1.57,1.57,17)]
+# la red abierta en el agua. El cero es abajo del arco de popa, a la altura del agua: la hilera de boyas y la bolsa que cuelga
+AL=0.;redA=[]
+borde=[(math.sin(a)*2.6,-AL,-9.5-math.cos(a)*5.5) for a in np.linspace(-1.57,1.57,17)]
 borde=[(-2.6,-AL,-7)]+borde+[(2.6,-AL,-7)]
-for s in (-1,1): palo(redA,(s*.75,0,0),(s*1.9,-AL*.86,-4.2),'red',.022,4);palo(redA,(s*1.9,-AL*.86,-4.2),(s*2.6,-AL,-7),'red',.022,4)
 for i,(p,q) in enumerate(zip(borde,borde[1:])):
     palo(redA,p,q,'red',.02,4)
     hondo=lambda P: (P[0]*.62,P[1]-1.5,P[2]+(-1.1 if P[2]<-9 else -.4))
@@ -180,6 +179,17 @@ for i,(p,q) in enumerate(zip(borde,borde[1:])):
     quad(redA,A_,'red',uv);quad(redA,A_[::-1],'red',uv[::-1])
     caja(redA,(p[0],p[1]+.03,p[2]),(.17,.15,.17),'naranja',i*.7)
 caja(redA,(0,-AL+.09,-15.2),(.34,.3,.34),'naranja',.6)
+# un metro de red recogida, como sale y como vuelve: un rollo flojo, con su boya. Y un metro de soga. A lo largo de z, con el cero en el medio
+tramo,soga=[],[]
+random.seed(11)
+AN=[[(math.cos(k/7*2*math.pi)*(.2+random.uniform(-.05,.06)),math.sin(k/7*2*math.pi)*(.12+random.uniform(-.03,.04))) for k in range(7)] for _ in range(4)]
+AN.append(AN[0])
+for a in range(4):
+    for k in range(7):
+        z0_,z1_=-.54+a*.27,-.54+(a+1)*.27;P=lambda an,k,z:(AN[an][k%7][0],AN[an][k%7][1],z)
+        quad(tramo,[P(a,k,z0_),P(a,k+1,z0_),P(a+1,k+1,z1_),P(a+1,k,z1_)][::-1],'red',((k/7,1),((k+1)/7,1),((k+1)/7,0),(k/7,0)))
+caja(tramo,(.13,.12,.1),(.16,.14,.16),'naranja',.5);caja(tramo,(-.15,.06,-.32),(.13,.12,.13),'naranja',1.1)
+palo(soga,(0,0,-.53),(0,0,.53),'red',.022,5)
 # ==================== la pintura ====================
 random.seed(3);np.random.seed(3)
 im=Image.new('RGB',(L,L),(120,124,128));d=ImageDraw.Draw(im)
@@ -240,6 +250,6 @@ def foto():
         z[c:d_,a:b][m]=zz[m];buf[c:d_,a:b][m]=np.concatenate([np.clip(co,0,255),np.full(co.shape[:2]+(1,),255.)],2)[m]
     f=Image.fromarray(buf.astype('uint8'),'RGBA');f=f.crop(f.getbbox());f.thumbnail((640,480));g=Image.new('RGBA',(640,480),(0,0,0,0));g.paste(f,((640-f.width)//2,(480-f.height)//2));g=g.resize((240,180),Image.LANCZOS)
     b=io.BytesIO();g.save(b,'WEBP',quality=88);g.save('/tmp/fotobarco.png');return 'data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode()
-T={'casco':casco,'tapa':tapa,'rueda':rueda,'motor':motor,'red':montones,'redA':redA}
+T={'casco':casco,'tapa':tapa,'rueda':rueda,'motor':motor,'red':montones,'redA':redA,'tramo':tramo,'soga':soga}
 json.dump({'im':'data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode(),'t':{k:bin_(v) for k,v in T.items()},'c':{'casco':tonos(casco)},'S':[[q[0],q[1]] for q in S],'u':U_,'al':AL,'foto':foto()},open(AQ+'/barco.json','w'))
 print({k:len(v)//3 for k,v in T.items()},os.path.getsize(AQ+'/barco.json')//1024,'KB');im.save('/tmp/barco.png')

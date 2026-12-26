@@ -67,7 +67,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - **Sin historia de fondo (lore):** no está convencido. No meter restos de alguien que vivió antes.
 - **Jugar con otros queda abierto desde el principio**, en los dos modos. La nave habilita viajar a los planetas de otros.
 - **Construir, Pesca, Cocina, Electrical, Chat, Waypoints y Progresión son parte del juego** (26/12/2026), no mods. Cambiarlos sigue sin necesitar permiso; el resto del motor, sí.
-- **El barco** (26/12/2026): lo maneja uno y la red se tira a mano. Nada de robots ni gente tripulándolo. Sirve para explorar, llegar a otras costas y, más adelante, para el invierno. Tiene su propia bodega, que **no se vende sola**, y una cucheta para dormir (y guardar) en el mar.
+- **El barco** (26/12/2026): lo maneja uno y la red se tira a mano. Nada de gente tripulándolo. Sirve para explorar, llegar a otras costas y, más adelante, para el invierno. Tiene su propia bodega, que **no se vende sola**, y una cucheta para dormir (y guardar) en el mar.
 - **Otras bases** (26/12/2026): una cama y un contenedor cerca ya son una base, y el juego la reconoce solo. Lo que esté en un baúl o contenedor del Gremio se vende **esté donde esté**, sin plataformas ni nada extra. Lo que se compra llega a la base donde se durmió. Cada base es un waypoint. Cualquier cama sirve para dormir. La idea que le entusiasma: dejar una base automática trabajando e irse a armar otra.
 - La pesca tiene que terminar siendo una parte chica del juego (1 a 5 %), pero con su ciclo cerrado.
 - **Dormir** (26/12/2026): hasta la mañana se puede desde las 20, para que nadie haga pasar los días volando. A cualquier hora, siesta de 2 horas, que guarda. De noche se elige entre las dos. Dormir es siempre opcional.
@@ -86,13 +86,14 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
 - **Cocinar más intuitivo**, por color, sonido y humo, sin carteles: se charló, falta su sí.
 
 1. **Un mapa.** Lo pidió el 26/12/2026 para después del barco y las bases. Falta hablar cómo: el planeta ya está pintado (`26-mapa.js`) y las bases ya son waypoints.
-2. **Agricultura**, cerca del campamento y sobre pasto. A mano al principio (azada, semillas, balde), de a poco automática. Una planta sin regar no se muere: deja de crecer, como en Stardew. Lechuga, papa, tomate, zapallo y trigo para harina. Después, ganado y talar.
+2. **Capitán robot para el barco.** Le gustó el 26/12/2026 (antes había dicho que nada de robots a bordo: cambió de idea). Más adelante. Se compra caro y se pone al timón: sale solo, tira y sube la red, vuelve al muelle y descarga en el contenedor. Rinde menos que uno y se carga en una batería entre viajes. Lo del invierno lo ve después.
+3. **Agricultura**, cerca del campamento y sobre pasto. A mano al principio (azada, semillas, balde), de a poco automática. Una planta sin regar no se muere: deja de crecer, como en Stardew. Lechuga, papa, tomate, zapallo y trigo para harina. Después, ganado y talar.
    - **Estaciones** de 14 días (tiene que ser múltiplo de 7), nieve, guerra de bolas de nieve y precios por estación. En invierno la costa y las trampas casi no dan: ahí salvan el barco con la red, o vender leña.
    - **Relieve y biomas** (montañas; las costas siguen planas). Terreno que se cava, quizás después del concurso.
-3. **Pasarse cosas de mano en mano** entre jugadores.
-4. **Rutas y calles** en el mod Construir.
-5. **Espacio:** la primera nave habilita jugar en línea en progresión, se viaja a los planetas de otros, y portales.
-6. **Al final de todo, empaquetar el juego en Tauri**, que ande sin internet. Internet solo para actualizar mods y jugar con otros.
+4. **Pasarse cosas de mano en mano** entre jugadores.
+5. **Rutas y calles** en el mod Construir.
+6. **Espacio:** la primera nave habilita jugar en línea en progresión, se viaja a los planetas de otros, y portales.
+7. **Al final de todo, empaquetar el juego en Tauri**, que ande sin internet. Internet solo para actualizar mods y jugar con otros.
 
 Descartado, no volver a proponer: la verdulería atendida por un amigo; y el 25/12/2026, el ahumador, juntar cosas en la playa (almejas, caracoles) y arrancar en una balsa en los planetas de puro agua; el 26/12/2026, tesoros o restos hundidos (uno es el primero en el planeta), y plataformas de aterrizaje para la camioneta. Bucear por perlas o corales y una app del Gremio con cada base se charlaron, sin confirmar.
 
@@ -116,6 +117,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **26/12/2026** — Progresión 30 y Construir 32: sombra de sol para el barco y las cosas sueltas, sin la mancha negra; saltar sobre el agua ya no manda al fondo; la red sale por tramos y no se achica.
 - **26/12/2026** — Progresión 29: dormir hasta la mañana, desde las 20; siesta de 2 horas a cualquier hora, que también guarda.
 - **26/12/2026** — Progresión 28, Construir 31 y Pesca 24: carrito para cancelar compras, el día en el celular, aviso de que algo quedó en Construir, y los baldes ya no tiemblan.
 - **26/12/2026** — Progresión 27 y Construir 30: se duerme en la cucheta del barco, en medio del mar.

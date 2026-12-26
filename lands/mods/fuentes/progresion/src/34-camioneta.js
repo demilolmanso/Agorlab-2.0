@@ -149,7 +149,7 @@ function moverCamioneta(dt, fila, VAN) {
   }
   if (!VAN.cosas) {
     VAN.cosas = [
-      MOTOR.cosa({ malla: camionetaDe('caja', 'van'), sombra: true }),
+      MOTOR.cosa({ malla: camionetaDe('caja', 'van'), sombra: true, proyecta: true }),
       ...RUEDAS.map(() => MOTOR.cosa({ malla: camionetaDe('rueda', 'vanR'), sombra: false })),
       ...RUEDAS.map(() => MOTOR.cosa({ malla: mallaChorro(), sombra: false })),
     ];

@@ -107,6 +107,13 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 - `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
 - `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.
 
+### Progresión 30 y Construir 32: sombras, el salto sobre el agua y la red
+
+- **La mancha negra:** el motor dibuja la sombra de abajo de cada cosa a la altura del pasto, así que en la arena y en el agua flotaba. `46-sombras.js` la apaga ahí y dibuja una apoyada en la arena.
+- **Sombra de sol de las cosas sueltas:** `MOTOR.cosa({ proyecta: 1 })` entra en el dibujo de sombras de Construir (`mirarCosas`, `sombraDeCosas`). Con 2, algo que se hamaca sin irse no lo rehace en cada cuadro. Los drones volando no la tienen, para no rehacerlo todo el tiempo.
+- **Saltar sobre el agua:** la altura del que salta está en `AC.L.root.position`; `human.position` es una copia. Construir corregía solo la copia y uno aparecía en el fondo (`subirCuerpo`). Y el que da contra el canto de un piso ya no pasa para abajo. Lo mide `pruebas/salto.js`.
+- **La red** es una cadena de tramos de un metro (`ESLABONES`, `dibujarRed`), siempre del mismo tamaño. Qué pescados vienen se decide al empezar a subirla (`elegirPesca`).
+
 ### Progresión 29: la siesta
 
 - `30-dias.js`. Desde las 20 se duerme hasta las 6 (`amanecer`); a cualquier hora, 2 horas (`dormirSiesta`). De noche, parado es dormir y agachado es siesta. Las dos guardan, así que la partida puede abrirse a cualquier hora, no solo a la mañana.

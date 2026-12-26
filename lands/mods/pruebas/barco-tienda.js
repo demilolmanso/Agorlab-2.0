@@ -62,6 +62,7 @@ fs.readFileSync = (f, ...a) => {
       j.P.pitch = -0.2;
       j.CAM.fp = true;
     });
+  await p.evaluate(() => setHour(21));
   await cama();
   await W(1500);
   console.log('dormir:', await p.E1());
@@ -110,6 +111,7 @@ fs.readFileSync = (f, ...a) => {
   await p.screenshot({ path: './t4.png' });
   await p.evaluate(() => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })));
   await W(500);
+  await p.evaluate(() => setHour(21));
   await cama();
   await W(1500);
   console.log('dormir:', await p.E1());
