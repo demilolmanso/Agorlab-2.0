@@ -58,6 +58,8 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `bosque.js`, `bosque2.js` | El bosque: fotos y cuánto pesa; y que no crezca sobre lo construido y los troncos frenen |
 | `mapab.js` | Un mapa de dónde hay bosque y borde, y cuántos árboles grandes quedaron casi solos |
 | `ruta3.js` | El mundo con ruta sigue sin árboles |
+| `salta.js` | Que nada aparezca ni desaparezca solo al entrar al bosque: tiene que dar cerca de 0 % |
+| `arriba.js` | El bosque con la cámara lejos, mirando para abajo |
 | `matas.js` | El pasto con la lista de matas y sin ella: tiene que decir 0 distintos |
 | `estre.js`, `nubla.js` | El cielo de noche: despejado, nublado, con tormenta y subiendo |
 | `casa.js` | Cuánto cuesta cada cosa adentro de una casa de vidrio en la playa |

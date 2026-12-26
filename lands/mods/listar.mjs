@@ -19,6 +19,12 @@ for (const f of readdirSync(aca).sort()) {
     if (vistos.has(n)) throw new Error(f + ': hay dos funciones que se llaman "' + n + '". Cambiale el nombre a una');
     vistos.add(n);
   }
+  // que por lo menos se pueda leer: un nombre repetido o una llave de más, y el juego arranca sin ese mod
+  try {
+    new Function(t);
+  } catch (e) {
+    throw new Error(f + ': no carga. ' + e.message);
+  }
   lista.push({
     id: d.mod,
     nombre: d.nombre || d.mod,
