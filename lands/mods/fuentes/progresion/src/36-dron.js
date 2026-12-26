@@ -230,9 +230,10 @@ PARTES[DR] = m => {
 // ---------- el viaje ----------
 // a qué contenedor va: al más vacío de la fila, donde pasa la camioneta, así cada dron termina con el suyo y se llenan parejos.
 // Si la fila está llena, a cualquier otro. saco: lo que ya le prometieron los otros drones. d: el dron, que en un empate va al más cerca
-function haceLugar(l, saco = new Map(), d = null) {
+function haceLugar(l, saco = new Map(), d = null, cerca = d) {
   const M = C.muebles(),
-    f = filaDe(M),
+    // la fila de su base; las de otras costas, no
+    f = cerca ? filaCerca(M, cerca) : [],
     elegir = L => {
       let mejor = null,
         menos = 1e9;
@@ -245,7 +246,7 @@ function haceLugar(l, saco = new Map(), d = null) {
       }
       return mejor;
     };
-  return elegir(f) || elegir(M.filter(m => esBaul(m) && !f.includes(m)));
+  return elegir(f) || elegir(M.filter(m => esBaul(m) && !f.includes(m) && (!cerca || Math.hypot(m.x - cerca.x, m.z - cerca.z) < LEJOS_D)));
 }
 // menos: con cuántos kilos vale la pena salir. puede: a quién le toca, y si le da el tiempo para ese viaje
 function repartir(menos = 0, puede = () => true) {
@@ -313,7 +314,7 @@ function juntar(v, k) {
   if (n) window.PESCA.poner(k, no);
 }
 function dejar(v) {
-  const a = [donde(v.a), haceLugar(v.lleva)].find(m => m && esBaul(m));
+  const a = [donde(v.a), haceLugar(v.lleva, undefined, null, donde(v.van[0]))].find(m => m && esBaul(m));
   // si se quedó sin dónde dejarlo, vuelve a la trampa, vivo
   const k = a ? a.clave : v.van.find(donde);
   if (k && v.lleva.length) window.PESCA.poner(k, [...window.PESCA.adentro(k), ...v.lleva]);

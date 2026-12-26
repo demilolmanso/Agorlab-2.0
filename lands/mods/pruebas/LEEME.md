@@ -34,6 +34,8 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `pausa.js`, `pausa-de-a-dos.js` | Que Escape congele todo, los paneles, salir, y con otros en línea |
 | `trampas.js`, `trampas-de-a-dos.js` | Engancharlas, que pesquen, vaciarlas con el balde, dormir y volver |
 | `tiembla.js` | Que nada se sacuda solo al aparecer, quieto y caminando |
+| `barco.js`, `barco-costado.js`, `barco-de-a-dos.js`, `barco-tienda.js` | Comprarlo, manejarlo, la red, subir del agua, pasajeros, y que quede guardado |
+| `otra-base.js` | El muelle, vender en otra costa, los paquetes donde se durmió y el waypoint |
 | `espacio.js` | Subir volando y ver el planeta |
 
 La última línea son los errores: tiene que ser `[]`. Avisos de que no se pudo llegar a Google o a Firebase son de la red, no del juego.

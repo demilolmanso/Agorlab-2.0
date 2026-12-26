@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 22
+// @version 23
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -163,6 +163,7 @@ window.PESCA = {
   poner: (k, l) => ponerDentro(k, l),
   abrir: m => abrirVentana(m),
   //   soloSacar: true si uno no puede meter nada (una trampa)
+  //   llenaCubos: true si con un balde o una carretilla vacíos se saca de a muchos; con algo adentro, se vuelcan ahí (la bodega de un barco)
   // PESCA.frescura = true prende que los pescados se pasen. Fresco, pasado (se come, no se vende) y podrido (nada)
   // PESCA.pasarHoras(h)  las horas del juego que pasaron. Cada aparato hace la misma cuenta
   // PESCA.estado(pescado) -> 'fresco', 'pasado' o 'podrido'
@@ -3291,10 +3292,13 @@ const esFrio = m => m.mueble === 'pesca:freezer' || !!HELADERAS[m.mueble],
     ...(CAJONES.get(m.clave) || []).map((q, i) => ({ q, i })),
     ...(esFrio(m) ? dentro(m.clave).map((p, i) => ({ q: ['pez', '', larga(p)], i, frio: true })) : []),
   ];
+// ¿tocar ese balde lo llena, en vez de volcarlo?
+const llenaCubo = (m, q) => !!HELADERAS[m.mueble]?.llenaCubos && esCubo(q) && !dentro(q[1]).length && dentro(m.clave).length > 0;
 // por qué no se puede guardar eso ahí, o '' si se puede
 function porQueNo(m, q) {
   // de una trampa solo se saca, y con un balde se saca de a muchos
   if (HELADERAS[m.mueble]?.soloSacar) return !esCubo(q) ? 'Acá no se guarda' : loDe(m).length ? '' : 'No hay nada para pasar';
+  if (llenaCubo(m, q)) return '';
   if (loDe(m).length >= lugares(m)) return 'No hay más lugar';
   if (q[0] === 'carretilla' && !(esFrio(m) && dentro(q[1]).length)) return 'No entra';
   if (esFrio(m)) {
@@ -3346,7 +3350,7 @@ function guardarDeMano(m, mano) {
   const h = (MANOS.get(casa) || []).slice(),
     q = h[mano];
   if (!q || porQueNo(m, q)) return golpe(0.04);
-  if (HELADERAS[m.mueble]?.soloSacar) return pasarAlBalde(m, q[1]);
+  if (HELADERAS[m.mueble]?.soloSacar || llenaCubo(m, q)) return pasarAlBalde(m, q[1]);
   if (esFrio(m) && esCubo(q)) return volcar(m, q[1]);
   h[mano] = 0;
   if (esFrio(m) && q[0] === 'pez') ponerDentro(m.clave, [...dentro(m.clave), corta(q[2])]);
@@ -3555,7 +3559,7 @@ function pintarVentana() {
         ? casilla(
             h[i],
             porQueNo(m, h[i]) ||
-              (HELADERAS[m.mueble]?.soloSacar
+              (HELADERAS[m.mueble]?.soloSacar || llenaCubo(m, h[i])
                 ? h[i][0] === 'balde'
                   ? 'Pasar al balde'
                   : 'Pasar a la carretilla'

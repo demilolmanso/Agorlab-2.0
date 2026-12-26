@@ -153,11 +153,42 @@ mueble({
 });
 mueble({ id: 'carpa', nombre: 'Carpa', pelado: 2.7, caja: [-1.25, 1.25, 0, 1.6, -1.4, 1.5], usos: [{ texto: () => (progresion() ? 'Dormir' : ''), hacer: m => acostarse(m) }] });
 // ya con casa, se duerme en cualquier cama
-for (const id of ['cama1', 'cama2', 'cucheta']) C.uso(id, { texto: () => (progresion() ? 'Dormir' : ''), hacer: m => acostarse(m) });
+// cualquier cama sirve, también las que traiga un pack
+const CAMAS = new Set(),
+  verCamas = () => {
+    for (const id of C.hay().muebles) {
+      if (CAMAS.has(id) || !/^(cama|cucheta|litera|catre|colch[oó]n)/i.test(id.split(':').pop() + '') && !/^(cama|cucheta|litera|catre|colch[oó]n)/i.test(C.ficha('mueble', id)?.nombre || '')) continue;
+      CAMAS.add(id);
+      C.uso(id, { texto: () => (progresion() ? 'Dormir' : ''), hacer: m => acostarse(m) });
+    }
+  },
+  esCama = m => m.mueble === 'progresion:carpa' || CAMAS.has(m.mueble);
+verCamas();
+MOTOR.cuando('listo', verCamas);
 // donde pasa a buscar la camioneta: el baúl, o el contenedor que lo reemplaza
 const esBaul = m => m.mueble === 'progresion:baul' || m.mueble === 'progresion:contenedor',
   // el del campamento, aunque haya más contenedores: ahí va la camioneta y al lado quedan las cajas
-  elBaul = l => l.find(m => m.clave === 'm|baul' && esBaul(m)) || l.find(esBaul);
+  baulDeCasa = l => l.find(m => m.clave === 'm|baul' && esBaul(m)) || l.find(esBaul),
+  // Una base es un contenedor con una cama a menos de 80 metros. Lo que se compra llega a la base donde se durmió
+  CERCA_BASE = 80,
+  elBaul = l => {
+    const b = baulDeCasa(l),
+      c = b && camaDe(DIA.cama),
+      a = c ? m => Math.hypot(m.x - c.x, m.z - c.z) : null;
+    if (!c || a(b) < CERCA_BASE) return b;
+    return l.filter(m => esBaul(m) && a(m) < CERCA_BASE).sort((p, q) => a(p) - a(q))[0] || b;
+  },
+  // todas las bases: [{ m: el contenedor que la nombra, l: todos los de ahí }]. La primera, la del campamento
+  lasBases = l => {
+    const camas = l.filter(esCama),
+      casa_ = baulDeCasa(l),
+      B = [];
+    for (const m of l.filter(esBaul).sort((p, q) => (q === casa_) - (p === casa_))) {
+      const b = B.find(b => b.l.some(o => Math.hypot(o.x - m.x, o.z - m.z) < CERCA_BASE * 1.5));
+      b ? b.l.push(m) : B.push({ m, l: [m] });
+    }
+    return B.filter(b => b.l.some(m => camas.some(c => Math.hypot(c.x - m.x, c.z - m.z) < CERCA_BASE)));
+  };
 mueble({ id: 'baul', nombre: 'Baúl', pelado: 1.1, caja: [-0.51, 0.51, 0, 0.66, -0.31, 0.31] });
 window.PESCA.guarda('progresion:baul', {
   nombre: 'Baúl',

@@ -45,6 +45,15 @@ window.CONSTRUIR = {
     return FOTOS.get(k);
   },
   blancos: [], // para que se pueda apuntar a cosas que no son muebles
+  pisos: [], // para que se pueda pisar algo que se mueve: (x, z, pie) => altura o null
+  fijo: null, // lo que dice el cartel mientras se maneja algo
+  // a qué altura se pisa en un lugar viniendo con los pies en y, sin contar lo que se mueve
+  suelo: (x, z, y) => sueloFijo(x, z, y),
+  // correr un mueble sin guardarlo, para uno que se mueve en cada cuadro. Donde queda se guarda con cambiar()
+  mover(clave, x, y, z, giro) {
+    const m = MUE.get(clave);
+    if (m) [m.x, m.y, m.z, m.a] = [x, y, z, giro];
+  },
   abrir: () => construir(true),
   hay: () => ({ paredes: listaDe(PAREDES), aberturas: listaDe(ABERTURAS), techos: listaDe(TECHOS), muebles: listaDe(MUEBLES) }),
   // lo construido, para mods que quieran usarlo (un mapa, un trabajo, un servidor)

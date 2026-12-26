@@ -67,6 +67,9 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - **Sin historia de fondo (lore):** no está convencido. No meter restos de alguien que vivió antes.
 - **Jugar con otros queda abierto desde el principio**, en los dos modos. La nave habilita viajar a los planetas de otros.
 - **Construir, Pesca, Cocina, Electrical, Chat, Waypoints y Progresión son parte del juego** (26/12/2026), no mods. Cambiarlos sigue sin necesitar permiso; el resto del motor, sí.
+- **El barco** (26/12/2026): lo maneja uno y la red se tira a mano. Nada de robots ni gente tripulándolo. Sirve para explorar, llegar a otras costas y, más adelante, para el invierno. Tiene su propia bodega, que **no se vende sola**.
+- **Otras bases** (26/12/2026): una cama y un contenedor cerca ya son una base, y el juego la reconoce solo. Lo que esté en un baúl o contenedor del Gremio se vende **esté donde esté**, sin plataformas ni nada extra. Lo que se compra llega a la base donde se durmió. Cada base es un waypoint. Cualquier cama sirve para dormir. La idea que le entusiasma: dejar una base automática trabajando e irse a armar otra.
+- La pesca tiene que terminar siendo una parte chica del juego (1 a 5 %), pero con su ciclo cerrado.
 - **El menú principal es lo primero que se ve.** Nada antes: solo la pantalla de carga con el título.
 
 ## Ahora mismo
@@ -81,14 +84,16 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
 
 - **Cocinar más intuitivo**, por color, sonido y humo, sin carteles: se charló, falta su sí.
 
-1. **Barquito y redes.** Su razón de ser no es ganar más que las trampas: es explorar, cruzar a los otros continentes, con peces que no hay en la costa y lugar para otra base. Y mar adentro, bucear y encontrar tesoros para vender, que se guardan en el baúl como lo demás. Le gustó (25/12/2026). Más adelante: navegar y traer decenas de peces de una. Dijo que más adelante podría mandar gente tripulándolo.
-2. **Agricultura.** Después, ganado y talar.
+1. **Un mapa.** Lo pidió el 26/12/2026 para después del barco y las bases. Falta hablar cómo: el planeta ya está pintado (`26-mapa.js`) y las bases ya son waypoints.
+2. **Agricultura**, cerca del campamento y sobre pasto. A mano al principio (azada, semillas, balde), de a poco automática. Una planta sin regar no se muere: deja de crecer, como en Stardew. Lechuga, papa, tomate, zapallo y trigo para harina. Después, ganado y talar.
+   - **Estaciones** de 14 días (tiene que ser múltiplo de 7), nieve, guerra de bolas de nieve y precios por estación. En invierno la costa y las trampas casi no dan: ahí salvan el barco con la red, o vender leña.
+   - **Relieve y biomas** (montañas; las costas siguen planas). Terreno que se cava, quizás después del concurso.
 3. **Pasarse cosas de mano en mano** entre jugadores.
 4. **Rutas y calles** en el mod Construir.
 5. **Espacio:** la primera nave habilita jugar en línea en progresión, se viaja a los planetas de otros, y portales.
 6. **Al final de todo, empaquetar el juego en Tauri**, que ande sin internet. Internet solo para actualizar mods y jugar con otros.
 
-Descartado, no volver a proponer: la verdulería atendida por un amigo; y el 25/12/2026, el ahumador, juntar cosas en la playa (almejas, caracoles) y arrancar en una balsa en los planetas de puro agua.
+Descartado, no volver a proponer: la verdulería atendida por un amigo; y el 25/12/2026, el ahumador, juntar cosas en la playa (almejas, caracoles) y arrancar en una balsa en los planetas de puro agua; el 26/12/2026, tesoros o restos hundidos (uno es el primero en el planeta), y plataformas de aterrizaje para la camioneta. Bucear por perlas o corales, dormir en el barco y una app del Gremio con cada base se charlaron, sin confirmar.
 
 Él nota que el juego anda cada vez más lento (25/12/2026). Falta averiguar si es a medida que se juega o con cada versión. Medido sin placa de video: lo que más cuesta es el pasto, y los mods casi nada. Aligerarlo es tocar el motor: esperar su sí.
 
@@ -102,6 +107,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 - Nada de lo último se probó en un teléfono de verdad: solo con la pantalla de uno simulada.
 - No se escuchó ningún sonido: se sabe que suenan, no cómo.
+- El barco: el sonido del motor está hecho a mano y nadie lo escuchó. Dar la vuelta al planeta navegando está escrito y no se probó.
 - Los precios son una primera propuesta, a ajustar cuando él juegue varios días.
 - En el planeta, dos jugadores justo a los dos lados de la "costura" (a 20 km del campamento) no se ven entre sí.
 - Del motor, sin tocar: en un planeta, si se cae volando justo donde estaba la carretera (x cerca de 0), el pozo y el polvo salen grises, de asfalto (`personaje/icaro.js`, `calle`).
@@ -109,6 +115,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **26/12/2026** — Progresión 25, Pesca 23, Construir 29 y Waypoints 4: el barco con su red, otras bases, la camioneta pasa por todos los contenedores, las bases como waypoints.
 - **26/12/2026** — Los siete mods pasan a ser parte del juego, pantalla de carga, capítulo de electricidad en el cuaderno (Progresión 24, Electrical 8).
 - **26/12/2026** — Progresión 23 y Pesca 22: la heladera y el freezer se enchufan a una batería y gastan luz.
 - **25/12/2026** — Progresión 22: el logo del Gremio en el dron y su base. El balde y la carretilla quedan con el pescado.

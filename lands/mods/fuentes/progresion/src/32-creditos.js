@@ -40,6 +40,7 @@ const PRECIOS = {
     'progresion:trampa': 1500,
     'progresion:dron': 3000,
     'progresion:contenedor': 2200,
+    'progresion:barco': 25000,
     'pesca:cuchillo': 110,
     'pesca:tabla': 80,
     'cocina:sarten': 140,
@@ -114,8 +115,10 @@ function cobrarObra(cambios) {
   for (const [k, a, b] of cambios) {
     n += valorObra(k, b) - valorObra(k, a);
     if (k[0] !== 'm') continue;
+    if (a && b && a[0] === 'progresion:barco') return 'El barco se mueve manejándolo';
     if (a && !b) {
       if (/^progresion:(caja|leno|atado|trampa|trampapuesta|dron)$/.test(a[0])) return a[0] === 'progresion:caja' ? 'Primero abrila' : 'Eso se agarra con la mano';
+      if (a[0] === 'progresion:barco') return 'El barco no se guarda';
       if (a[0] === 'progresion:cuaderno') return 'El cuaderno se puede mover, pero no sacar';
       if (window.PESCA.adentro(k).length) return 'Tiene cosas adentro: vacialo primero';
     }
@@ -328,6 +331,12 @@ PARTES['progresion:conservadora'] = m => [[mallaConserv()], [mallaTapaC(), 0, 0.
 function llegaron() {
   mejorarBaul();
   ponerEnFila();
+  // el barco no viene en una caja. Si no hay agua honda cerca, se queda esperando
+  const barcos = amarrarBarcos();
+  llegaronCajas();
+  CUENTA.pide.push(...barcos);
+}
+function llegaronCajas() {
   const b = elBaul(C.muebles()) || camaDe(DIA.cama);
   if (!b || !CUENTA.pide.length) return;
   const ops = [],
@@ -348,10 +357,10 @@ function llegaron() {
 }
 
 // ---------- la Tienda, en el celular ----------
-const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!conservadora|contenedor|dron$|trampa$))/;
+const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!conservadora|contenedor|barco$|dron$|trampa$))/;
 const seVende = f => !!f && !NO_SE_VENDE.test(f.id) && !enElMomento(f);
 const SECCIONES = [
-  ['Para empezar', ['progresion:conservadora', 'progresion:trampa', 'electrical:solar', 'electrical:bateria', 'progresion:dron', 'progresion:contenedor', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
+  ['Para empezar', ['progresion:conservadora', 'progresion:trampa', 'electrical:solar', 'electrical:bateria', 'progresion:dron', 'progresion:contenedor', 'progresion:barco', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
 ];
 let TI = { sec: 0, ver: null };
 function secciones() {
@@ -399,6 +408,8 @@ const DIBUJADAS = new Map(),
     },
     'progresion:trampa':
       'Pesca sola: algo cada tres horas, y queda vivo adentro. Se engancha al borde de un muelle o de cualquier piso que esté arriba del agua. Cuanto más hondo, más grande lo que saca. ',
+    'progresion:barco':
+      'Lo manejás vos: con él se llega a otras costas. Atrás lleva una red, que se tira y se sube a mano, y tiene una bodega para 120 cosas y 300 kilos. Mañana está en el agua, cerca de donde dormís. ',
     get 'progresion:contenedor'() {
       return (
         'Entran 160 cosas y 160 kilos. ' +
@@ -415,6 +426,7 @@ function fotoDe(id) {
     return DIBUJADAS.get(id);
   }
   if (id === 'progresion:contenedor') return CONT_FOTO();
+  if (id === 'progresion:barco') return BARCO.foto;
   if (id === 'progresion:trampa') {
     if (!DIBUJADAS.has(id)) DIBUJADAS.set(id, fotoTrampa());
     return DIBUJADAS.get(id);
@@ -546,7 +558,7 @@ function verCosa(V, id) {
   c.append(i, d);
   d.append(
     nodo('b', '', f.nombre),
-    nodo('p', '', (QUE_HACE[id] || '') + (id === 'progresion:contenedor' ? '' : 'Llega mañana en una caja, al lado del baúl. ' + (DE_MANO[id] ? 'Al abrirla la tenés en la mano.' : 'Al abrirla la ponés desde Construir.'))),
+    nodo('p', '', (QUE_HACE[id] || '') + (id === 'progresion:contenedor' || id === 'progresion:barco' ? '' : 'Llega mañana en una caja, al lado del contenedor donde dormiste. ' + (DE_MANO[id] ? 'Al abrirla la tenés en la mano.' : 'Al abrirla la ponés desde Construir.'))),
   );
   V.replaceChildren(c, q);
 }

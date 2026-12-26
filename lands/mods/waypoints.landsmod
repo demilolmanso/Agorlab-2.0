@@ -1,6 +1,6 @@
 // @mod waypoints
 // @nombre Waypoints
-// @version 3
+// @version 4
 // @autor Demián
 // @descripcion Marcás lugares con la tecla P o desde el celular, con nombre y color. Con la L los escondés o los mostrás. Se ven desde lejos con un haz de luz y la distancia, y desde el espacio como un puntito.
 // @motor 2
@@ -18,10 +18,10 @@ try {
   PUNTOS = JSON.parse(leer('waypoints') || '[]')
     .filter(p => p && [p.x, p.y, p.z].every(Number.isFinite) && typeof p.n === 'string' && /^#[0-9a-f]{6}$/.test(p.c))
     .slice(0, MUCHOS)
-    .map((p, i) => ({ id: i + 1, n: p.n.slice(0, 24), c: p.c, x: p.x, y: p.y, z: p.z, v: p.v === 0 ? 0 : 1 }));
+    .map((p, i) => ({ id: i + 1, n: p.n.slice(0, 24), c: p.c, x: p.x, y: p.y, z: p.z, v: p.v === 0 ? 0 : 1, b: p.b ? 1 : 0 }));
 } catch (_) {}
 let otroId = PUNTOS.length + 1;
-const guardar = () => poner('waypoints', JSON.stringify(PUNTOS.map(({ n, c, x, y, z, v }) => ({ n, c, x, y, z, v }))));
+const guardar = () => poner('waypoints', JSON.stringify(PUNTOS.map(({ n, c, x, y, z, v, b }) => (b ? { n, c, x, y, z, v, b } : { n, c, x, y, z, v }))));
 MOTOR.ajuste({ id: 'wpVer', orden: 150, texto: 'Ver los waypoints', tipo: 'si', original: true });
 
 const donde = () => [casa.P.x + casa.WR.x, casa.P.y + (casa.P.g || 0), casa.P.z + casa.WR.z],
@@ -49,6 +49,35 @@ function marcar() {
   sonar();
   return p;
 }
+// las bases las marca el juego: WAYPOINTS.bases([[x, y, z], ...]). Se les cambia el nombre y el color, y se esconden, pero no se borran:
+// se van cuando la base deja de estar. b: 1 en esos puntos
+window.WAYPOINTS = {
+  bases(l) {
+    let cambio = false;
+    const usados = new Set();
+    for (const [x, y, z] of l) {
+      let p = PUNTOS.find(p => p.b && !usados.has(p) && Math.hypot(p.x - x, p.z - z) < 120);
+      if (!p) {
+        let n = 1;
+        while (PUNTOS.some(p => p.n === 'Base ' + n)) n++;
+        PUNTOS.push((p = { id: otroId++, n: 'Base ' + n, c: COLORES[(n - 1) % COLORES.length], x: num(x), y: num(y), z: num(z), v: 1, b: 1 }));
+        cambio = true;
+      } else if (Math.hypot(p.x - x, p.y - y, p.z - z) > 0.5) {
+        [p.x, p.y, p.z] = [x, y, z].map(num);
+        cambio = true;
+      }
+      usados.add(p);
+    }
+    const antes = PUNTOS.length;
+    PUNTOS = PUNTOS.filter(p => !p.b || usados.has(p));
+    if (cambio || PUNTOS.length !== antes) {
+      guardar();
+      MOTOR.pintar('waypoints');
+    }
+  },
+};
+// estando en la base, su marca no hace falta
+const enSuBase = p => p.b && lejos(p) < 90;
 function sonar() {
   try {
     const a = MOTOR.audio(),
@@ -146,7 +175,7 @@ MOTOR.pase('waypoints', 304.5, v => {
   if (k <= 0) return;
   let listo = false;
   for (const p of PUNTOS) {
-    if (!p.v) continue;
+    if (!p.v || enSuBase(p)) continue;
     let x = p.x - WR.x - v.eye[0],
       y = p.y - v.eye[1],
       z = p.z - WR.z - v.eye[2];
@@ -218,7 +247,7 @@ function dibujarCarteles() {
     cy = innerHeight / 2;
   if (v && AJ.wpVer)
     for (const p of PUNTOS) {
-      if (!p.v) continue;
+      if (!p.v || enSuBase(p)) continue;
       const l = lejos(p);
       if (l < 4) continue;
       const { d, tapa } = rumbo(p, v);
@@ -360,6 +389,7 @@ function armarLista() {
           pintar();
         });
       const [ver, sacar] = e.querySelectorAll('.f button');
+      sacar.hidden = !!p.b;
       ver.addEventListener('click', () => {
         p.v = p.v ? 0 : 1;
         guardar();

@@ -204,6 +204,7 @@ const HECHOS = {
     contenedor: () => ({ im: CONTENEDOR.im, l: [[mallaCont('cuerpo')], [mallaCont('tapa'), 0, 0.7965, -0.4635], [mallaCont('luz', true)]] }),
     dron: () => ({ im: DRON.im, l: [[mallaD('dron')], ...DRON.he.map(([x, z], i) => [mallaD('helice'), x, DRON.hy, z, i * 0.7])] }),
     camioneta: () => ({ im: CAMIONETA.im, l: [[camionetaDe('caja', 'van')], ...RUEDAS.map(([x, z]) => [camionetaDe('rueda', 'vanR'), x, 0.42, z])], mira: [0.85, 0.32, 0.6] }),
+    barco: () => ({ im: BARCO.im, l: [[mallaBar('casco')], [mallaBar('tapa'), 0, CUB + 0.1, -0.42], [mallaBar('rueda'), 0, CUB + 0.95, 0.52], [mallaBar('motor'), 0, 0.72, -3.72], [mallaBar('red'), 0, CUB, -2.62]], mira: [0.85, 0.42, 0.6] }),
     trampa: () => ({ l: [[mallaJaula()]], mira: [0.5, 0.5, 0.85], raya: 0.4 }),
     conservadora: () => ({ l: [[mallaConserv()], [mallaTapaC(), 0, 0.32, -0.184]] }),
     'pesca:balde': () => ({ ...T.mallasDe('balde'), mira: [0.5, 0.42, 0.75] }),
@@ -325,7 +326,7 @@ const CAPITULOS = [
     c: '#b8902a',
     d: 'M3 1h5v1h1v1h1v5H9v1H8v1H3V9H2V8H1V3h1V2h1zM5 3v1H4v1h1v1h1v1H4v1h1v1h1V8h1V6H6V5H5V4h2V3z',
     p: [
-      ['La camioneta', () => `${dibs(['camioneta', '', 240, 140])}<p>Es del <b>Gremio Orbital de Comercio</b>, los que compran lo que producís. Baja <b>dos veces por día</b>: a las <b>12</b> y a las <b>20</b>.</p>${puntos_('Se lleva lo <b>fresco</b> que haya en el baúl y en los contenedores de la fila.', 'No hace falta que estés: también pasa mientras dormís.', 'Los créditos te llegan <b>a la mañana</b>.')}${nota('dejá libre el lugar de adelante del baúl, del lado del mar: ahí baja.')}`],
+      ['La camioneta', () => `${dibs(['camioneta', '', 240, 140])}<p>Es del <b>Gremio Orbital de Comercio</b>, los que compran lo que producís. Baja <b>dos veces por día</b>: a las <b>12</b> y a las <b>20</b>.</p>${puntos_('Se lleva lo <b>fresco</b> que haya en el baúl y en <b>todos</b> los contenedores, también los de otras bases.', 'No hace falta que estés: también pasa mientras dormís.', 'Los créditos te llegan <b>a la mañana</b>.')}${nota('dejá libre el lugar de adelante del baúl, del lado del mar: ahí baja.')}`],
       [
         'Que no se pase',
         () =>
@@ -339,9 +340,19 @@ const CAPITULOS = [
     c: '#6b7f94',
     d: 'M2 2h7v1h1v2H1V3h1zM1 6h3v1h3V6h3v4H1zM5 5h1v1H5z',
     p: [
-      ['Baúl y contenedores', () => `${dibs(['baul', '40 cosas, 120 kilos', 150, 105], ['contenedor', '160 cosas, 160 kilos', 170, 115])}${puntos_(`Se abren con ${tecla('E', 'el cartel')}. Tocás algo para agarrarlo, y lo de tu mano para guardarlo.`, 'Un <b>balde</b> o una <b>carretilla</b> se vuelcan enteros.', 'El tachito tira a la basura: hay que tocar dos veces.', 'El primer <b>contenedor</b> reemplaza al baúl, con todo lo de adentro. Los siguientes se ponen solos, en fila.')}${nota('si movés un contenedor a otro lado sirve para guardar, pero ahí no llega la camioneta.')}`],
+      ['Baúl y contenedores', () => `${dibs(['baul', '40 cosas, 120 kilos', 150, 105], ['contenedor', '160 cosas, 160 kilos', 170, 115])}${puntos_(`Se abren con ${tecla('E', 'el cartel')}. Tocás algo para agarrarlo, y lo de tu mano para guardarlo.`, 'Un <b>balde</b> o una <b>carretilla</b> se vuelcan enteros.', 'El tachito tira a la basura: hay que tocar dos veces.', 'El primer <b>contenedor</b> reemplaza al baúl, con todo lo de adentro. Los siguientes se ponen solos, en fila.')}${nota('lo que pongas en un contenedor se vende, esté donde esté. Para guardar cosas usá la heladera u otro mueble.')}`],
       ['La carretilla', () => `${dibs(['pesca:carretilla', '', 210, 140])}${puntos_(`Agarrala con ${tecla('E', 'el cartel')} y empujala caminando. Con ${tecla('E', 'el botón de apoyar')} la soltás.`, 'Lo que tengas en la otra mano viaja <b>arriba</b>.', 'Con un balde lleno en la mano, apuntale y lo <b>volcás</b> adentro.', 'Con la caña arriba, mirá al agua y tirá: se apoya sola y te queda la caña lista.')}`],
       ['Guardar en frío', () => `${dibs(['conservadora', 'Se lleva en la mano', 130, 100], ['heladera', 'Heladera', 90, 120], ['pesca:freezer', 'Freezer', 130, 100])}<p>Para <b>juntar varios días</b> de pesca sin que se pase.</p>${puntos_(`La <b>conservadora</b> se abre con ${tecla('E', 'el cartel')}. Para levantarla, ${AGACHADO()}. Entran 14 cosas.`, 'La <b>heladera</b> y el <b>freezer</b> son muebles.' + (hayMod('electrical:solar') ? ` Con ${tecla('E', 'el cartel')} se <b>enchufan</b> a una batería, a menos de 20 metros.` : ' Van en tu casa.'))}${hayMod('electrical:solar') ? nota('luz <b>roja</b>: no enfría. Un panel alcanza para dos freezers.') : ''}`],
+    ],
+  },
+  {
+    n: 'El barco y otras bases',
+    c: '#2f7fa8',
+    d: 'M6 0h1v2h3v1H7v2h5L10 8H2L0 5h6z',
+    p: [
+      ['El barco', () => `${dibs(['barco', '', 250, 150])}<p>Se compra en la Tienda. A la mañana está en el agua, contra tu <b>muelle</b> si tenés uno.</p>${puntos_(`Del muelle se baja caminando. Para volver, mirá el muelle y ${USAR()}.`, 'Desde el agua se sube por la <b>escalerita</b> de atrás' + (MOBILE ? '.' : ', o por el costado con <b>Espacio</b>.'), `En el timón, ${USAR()} y manejalo como si caminaras. ${MOBILE ? 'Tocando el cartel' : 'Con otra E'} lo soltás.`, 'En lo playo no entra: frena solo.')}`],
+      ['Pescar con la red', () => `${pasos('Andá a donde el agua sea honda y frená.', `En la parte de atrás, mirá la red y ${USAR()}: la tirás.`, 'Volvé al timón y navegá. Con la red en el agua el barco va <b>despacio</b>.', 'Cuando atrás el agua <b>hierve</b> de pescados, frená y subila.')}${puntos_('Entran hasta 18 pescados o 90 kilos por vez. Lejos y hondo salen más grandes.', 'Caen en la <b>bodega</b>, en el medio de la cubierta: 120 cosas, 300 kilos.', 'Con un <b>balde</b> o una <b>carretilla</b> vacíos se saca de a muchos.')}${nota('la bodega no se vende sola: hay que pasar todo a un contenedor.')}`],
+      ['Otra base', () => `${dibs(['cama1', '', 120, 90], ['contenedor', '', 120, 90])}<p>Una <b>cama</b> y un <b>contenedor</b> cerca ya son una base, en cualquier costa.</p>${puntos_('El Gremio pasa a buscar por <b>todos</b> los contenedores, estés donde estés.', 'Lo que comprás llega a la base donde <b>dormiste</b>.', 'Las trampas, los drones y los paneles que dejaste siguen trabajando.', 'Cada base queda marcada con un haz de luz y su distancia.' + (MOBILE ? '' : ' Con la <b>L</b> se esconden.'))}${nota('el nombre y el color de cada base se cambian en la pausa, en Waypoints.', 'dato')}`],
     ],
   },
   {

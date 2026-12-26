@@ -186,7 +186,8 @@ function aplicarIndice(cambios) {
     if (t === 'm') {
       const viejo = MUE.get(k);
       if (viejo) {
-        trozoEn(viejo.n, viejo.x, viejo.z).muebles.delete(viejo);
+        // por dónde estaba anotado: mientras se mueve (CONSTRUIR.mover) está en otro lado
+        trozoEn(viejo.n, viejo.v[2], viejo.v[4]).muebles.delete(viejo);
         MUE.delete(k);
         tocarMueble(viejo, luces);
       }

@@ -6,7 +6,16 @@ const pies = j => {
   return q;
 };
 // lo más alto que se puede pisar en un punto sin saltar, viniendo con los pies a esa altura
+// lo que se mueve y se pisa (un barco): lo pone otro mod en CONSTRUIR.pisos, (x, z, pie) => altura o null
 function suelo(x, z, pie) {
+  let y = sueloFijo(x, z, pie);
+  for (const f of window.CONSTRUIR?.pisos || []) {
+    const h = f(x, z, pie);
+    if (h !== null && h <= pie + 0.5 && h > y) y = h;
+  }
+  return y;
+}
+function sueloFijo(x, z, pie) {
   const c = claveC(Math.floor(x), Math.floor(z)),
     tope = pie + 0.5;
   // el suelo del mundo, si no estás abajo de él ni hay un hueco
@@ -669,6 +678,9 @@ const contextoDe = m => ({
 });
 const textoUso = (u, m) => (typeof u.texto === 'function' ? u.texto(contextoDe(m)) : u.texto);
 function buscarMira() {
+  // manejando algo: lo único que se puede es dejarlo. CONSTRUIR.fijo = { texto, nombre, hacer }
+  const fijo = window.CONSTRUIR.fijo;
+  if (fijo) return { nombre: fijo.nombre || '', uso: fijo };
   if (!HAY || ED.on || window.CONSTRUIR.ocupado || (MOTOR.menuAbierto && MOTOR.menuAbierto()) || (JUG[0].paso && !estaSentado())) return null;
   const v = MOTOR.ojo,
     j = JUG[0],

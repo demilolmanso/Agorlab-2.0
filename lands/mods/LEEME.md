@@ -107,6 +107,17 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 - `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
 - `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.
 
+### Progresión 25, Pesca 23, Construir 29 y Waypoints 4: el barco y otras bases (26/12/2026)
+
+- **El barco**, 25.000 créditos (`38-barco.js`, modelo propio en `horno/barco.py`: el cero es la línea del agua, la proa va a +z). Es un mueble (`progresion:barco`) guardado con su lugar y, en `estado`, para dónde mira en décimas de grado. Mientras se mueve vive en `BARCOS` y Construir lo corre con `C.mover`; se guarda cuando queda quieto después de soltar el timón.
+- Se pisa con `CONSTRUIR.pisos`, y `AGUA.sumar` avisa que en la cubierta no hay agua. El que está a bordo se corre con el barco en el paso 18, antes de caminar. Los demás se dibujan por su lugar en la cubierta (`progresion-abordo`).
+- Al caminar, el motor lleva `P.g` a cero y Construir la corrige en el paso 25: lo que mire la altura en el medio tiene que usar la de antes (`pisaba`).
+- **La red:** un pescado cada 22 metros con 2 m de agua o más, hasta 18 o 90 kilos (`RED`). Qué cae sale de `loQueCae`, con la hondura promedio. Una tirada llena vale unos 1.500 a 2.000 créditos.
+- Llega con `amarrarBarcos()`: contra un muelle, o en el agua más cercana. Si no hay dónde, queda esperando en `CUENTA.pide`.
+- **Bases:** `lasBases` y `elBaul`, en `20-campamento.js`. Contenedor y cama a menos de 80 metros. `elBaul` ahora es el de la base donde se durmió.
+- **Camionetas:** `filasDe` arma las filas de todo el mundo y baja una por fila. Se dibujan las que están a menos de 700 metros.
+- Pesca: `PESCA.guarda(..., { llenaCubos: true })`, un balde o una carretilla vacíos se llenan de ahí. Construir: `pisos`, `mover`, `suelo`, `fijo`. Waypoints: `WAYPOINTS.bases([[x, y, z]])`.
+
 ### Parte del juego, Progresión 24 y Electrical 8 (26/12/2026)
 
 - Los siete dejaron de ser mods opcionales: ver "Las partes del juego" en `../LEEME.md`. Se siguen editando igual, acá.

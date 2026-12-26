@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 28
+// @version 29
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -1690,7 +1690,8 @@ function aplicarIndice(cambios) {
     if (t === 'm') {
       const viejo = MUE.get(k);
       if (viejo) {
-        trozoEn(viejo.n, viejo.x, viejo.z).muebles.delete(viejo);
+        // por dónde estaba anotado: mientras se mueve (CONSTRUIR.mover) está en otro lado
+        trozoEn(viejo.n, viejo.v[2], viejo.v[4]).muebles.delete(viejo);
         MUE.delete(k);
         tocarMueble(viejo, luces);
       }
@@ -6600,7 +6601,16 @@ const pies = j => {
   return q;
 };
 // lo más alto que se puede pisar en un punto sin saltar, viniendo con los pies a esa altura
+// lo que se mueve y se pisa (un barco): lo pone otro mod en CONSTRUIR.pisos, (x, z, pie) => altura o null
 function suelo(x, z, pie) {
+  let y = sueloFijo(x, z, pie);
+  for (const f of window.CONSTRUIR?.pisos || []) {
+    const h = f(x, z, pie);
+    if (h !== null && h <= pie + 0.5 && h > y) y = h;
+  }
+  return y;
+}
+function sueloFijo(x, z, pie) {
   const c = claveC(Math.floor(x), Math.floor(z)),
     tope = pie + 0.5;
   // el suelo del mundo, si no estás abajo de él ni hay un hueco
@@ -7309,6 +7319,9 @@ const contextoDe = m => ({
 });
 const textoUso = (u, m) => (typeof u.texto === 'function' ? u.texto(contextoDe(m)) : u.texto);
 function buscarMira() {
+  // manejando algo: lo único que se puede es dejarlo. CONSTRUIR.fijo = { texto, nombre, hacer }
+  const fijo = window.CONSTRUIR.fijo;
+  if (fijo) return { nombre: fijo.nombre || '', uso: fijo };
   if (
     !HAY ||
     ED.on ||
@@ -14162,6 +14175,15 @@ window.CONSTRUIR = {
     return FOTOS.get(k);
   },
   blancos: [], // para que se pueda apuntar a cosas que no son muebles
+  pisos: [], // para que se pueda pisar algo que se mueve: (x, z, pie) => altura o null
+  fijo: null, // lo que dice el cartel mientras se maneja algo
+  // a qué altura se pisa en un lugar viniendo con los pies en y, sin contar lo que se mueve
+  suelo: (x, z, y) => sueloFijo(x, z, y),
+  // correr un mueble sin guardarlo, para uno que se mueve en cada cuadro. Donde queda se guarda con cambiar()
+  mover(clave, x, y, z, giro) {
+    const m = MUE.get(clave);
+    if (m) [m.x, m.y, m.z, m.a] = [x, y, z, giro];
+  },
   abrir: () => construir(true),
   hay: () => ({ paredes: listaDe(PAREDES), aberturas: listaDe(ABERTURAS), techos: listaDe(TECHOS), muebles: listaDe(MUEBLES) }),
   // lo construido, para mods que quieran usarlo (un mapa, un trabajo, un servidor)

@@ -1,6 +1,6 @@
 
 // ==================== la camioneta ====================
-// Baja del cielo al mediodía y a las ocho de la noche, junta lo fresco del baúl y se va para arriba. Si hay más contenedores en la fila, para en cada uno. Dónde está sale de la hora, así
+// Baja del cielo al mediodía y a las ocho de la noche, junta lo fresco de los contenedores y se va para arriba: para en cada uno de la fila, y hay una por cada fila. Dónde está sale de la hora, así
 // todos la ven igual sin contarse nada. Vuela con las ruedas acostadas, tirando para abajo
 /*CAMIONETA*/
 const PASADAS = [12, 20],
@@ -10,17 +10,30 @@ const PASADAS = [12, 20],
 // cuánto le dedica a cada uno, y cuánto está abajo en total
 const cadaUno = n => Math.min(6, 240 / n),
   abajoS = n => QUEDA_S + (n - 1) * cadaUno(n);
-// el del campamento y los que siguen en la fila, en orden. Los que se llevaron a otro lado son para guardar: ahí no llega
-function filaDe(l) {
-  const b = elBaul(l);
-  if (!b) return [];
-  return l
-    .filter(esBaul)
-    .map(m => [m, ...aLaFila(b, m)])
-    .filter(([m, x, z]) => m === b || (Math.abs(z) < 2.5 && x < 6 && x > -400 && Math.abs(m.y - b.y) < 2.5))
-    .sort((p, q) => q[1] - p[1])
-    .map(q => q[0]);
+// Todos los que haya, estén donde estén, en filas: los que están uno al lado del otro van juntos, y a cada fila baja una camioneta.
+// La primera es la del campamento
+function filasDe(l) {
+  const F = [],
+    casa_ = baulDeCasa(l);
+  let quedan = l.filter(esBaul).sort((p, q) => (q === casa_) - (p === casa_));
+  while (quedan.length) {
+    const b = quedan[0],
+      largo = b === casa_ ? 400 : 60,
+      f = quedan
+        .map(m => [m, ...aLaFila(b, m)])
+        .filter(([m, x, z]) => m === b || (Math.abs(z) < 2.5 && x < (b === casa_ ? 6 : 60) && x > -largo && Math.abs(m.y - b.y) < 2.5))
+        .sort((p, q) => q[1] - p[1])
+        .map(q => q[0]);
+    F.push(f);
+    quedan = quedan.filter(m => !f.includes(m));
+  }
+  return F;
 }
+// la fila más cercana a un lugar
+const filaCerca = (l, p) => {
+  const a = f => Math.min(...f.map(m => Math.hypot(m.x - p.x, m.z - p.z)));
+  return filasDe(l).sort((f, g) => a(f) - a(g))[0] || [];
+};
 const aLaFila = (b, m) => {
   const s = Math.sin(b.giro),
     c = Math.cos(b.giro),
@@ -67,7 +80,7 @@ const RUEDAS = [
     [1.28, -1.96],
     [-1.28, -1.96],
   ],
-  VAN = { cosas: null, foco: null, motor: null, antes: null, abrio: -1 };
+  VANES = new Map(); // el primero de cada fila -> su camioneta: { cosas, foco, motor, abrio }
 const bez = (P, u) => [0, 1, 2].map(i => P[0][i] * (1 - u) ** 3 + 3 * P[1][i] * (1 - u) ** 2 * u + 3 * P[2][i] * (1 - u) * u * u + P[3][i] * u ** 3);
 // s: segundos desde que llega (negativo: viene). null si no está
 function dondeVa(s, fila) {
@@ -104,10 +117,26 @@ function dondeVa(s, fila) {
   return { p, i, b, corre: k > 0 && k < 1, abajo, va: s - i * T_, giro: abajo ? a : Math.atan2(d[0], d[2]), cab: abajo ? Math.sin(k * Math.PI * 2) * 0.05 : -Math.atan2(d[1], h) * 0.45, cerca: Math.max(0, 1 - (p[1] - y) / 7) };
 }
 const segundosDe = (h, n) => PASADAS.map(q => (h - q) * 60).find(s => s >= -15 && s <= abajoS(n) + 16);
-function moverCamioneta(dt) {
+function moverCamionetas(dt) {
   const hoy = progresion() && (JUGANDO || visita()) && segundosDe(HOUR, 400) !== undefined,
-    fila = hoy ? filaDe(DE_ACA) : [],
-    s = fila.length ? segundosDe(HOUR, fila.length) : undefined,
+    [x, z] = lugarDe(casa),
+    // las que están del otro lado del mar cargan igual, pero no hace falta dibujarlas
+    filas = hoy ? filasDe(DE_ACA).filter(f => f.some(m => Math.hypot(m.x - x, m.z - z) < 700)) : [];
+  let sopla = 0;
+  for (const f of filas) {
+    const k = f[0].clave;
+    if (!VANES.has(k)) VANES.set(k, { cosas: null, foco: null, motor: null, abrio: -1 });
+    sopla = Math.max(sopla, moverCamioneta(dt, f, VANES.get(k)) || 0);
+  }
+  for (const [k, V] of VANES)
+    if (!filas.some(f => f[0].clave === k)) {
+      moverCamioneta(dt, [], V);
+      VANES.delete(k);
+    }
+  if (sopla || (AIRE && AIRE.v)) soplar(sopla);
+}
+function moverCamioneta(dt, fila, VAN) {
+  const s = fila.length ? segundosDe(HOUR, fila.length) : undefined,
     w = s !== undefined && dondeVa(s, fila);
   if (!w) {
     if (VAN.cosas) {
@@ -162,12 +191,12 @@ function moverCamioneta(dt) {
     VAN.motor.volumen = 0.5 * clamp(1 - lejos / 210, 0, 1) ** 1.7;
     VAN.motor.velocidad = s > 0 && !w.abajo ? 1.15 : quieta ? 0.8 : 0.95;
   }
-  soplar(clamp(1 - lejos / 90, 0, 1) ** 2 * (quieta ? 0.55 : 1));
   // la tapa se levanta sola mientras carga
   if (quieta && w.va > 1.2 && VAN.abrio !== w.i) {
     VAN.abrio = w.i;
     MOTOR.mensajes['pesca-tapa']?.recibir(['pesca-tapa', w.b.clave, Math.min(4, cadaUno(fila.length) - 1.6), -1]);
   }
+  return clamp(1 - lejos / 90, 0, 1) ** 2 * (quieta ? 0.55 : 1);
 }
 // el aire de las cuatro ruedas: un soplido parejo, sin nota
 let AIRE = null;
@@ -197,8 +226,7 @@ function soplar(v) {
   } catch (_) {}
 }
 MOTOR.cuando('cuadro', dt => {
-  moverCamioneta(dt);
-  if (!VAN.cosas && AIRE && AIRE.v) soplar(0);
+  moverCamionetas(dt);
 });
 // ---------- lo que se lleva ----------
 // los créditos de un pescado: su precio por kilo, a escala de lo que cuestan las cosas
@@ -209,8 +237,9 @@ const crudoVende = q => !(q[5] + q[6] > 0.6),
 const valeCred = q => Math.max(1, Math.round((T.PEZ.get(q[0]).vale * q[1] * masPorCocido(q)) / 40));
 // cuando ya cargó de cada uno, en horas del juego: [[a qué hora, el contenedor], ...]
 const cargas = p => {
-  const f = filaDe(C.muebles());
-  return f.map((b, i) => [p + (i * cadaUno(f.length) + Math.min(CARGA_S, cadaUno(f.length) * 0.66)) / 60, b]);
+  return filasDe(C.muebles())
+    .flatMap(f => f.map((b, i) => [p + (i * cadaUno(f.length) + Math.min(CARGA_S, cadaUno(f.length) * 0.66)) / 60, b]))
+    .sort((a, b) => a[0] - b[0]);
 };
 // p: en qué pasada. Lo de una misma pasada se anota junto
 let anotada = '';
