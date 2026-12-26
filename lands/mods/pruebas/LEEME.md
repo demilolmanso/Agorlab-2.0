@@ -19,6 +19,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `choques.js` | Caminar contra cada cosa, a pie y con la carretilla. Lo chato (caña, leña, sartén, tabla) se pisa |
 | `dron.js`, `dron-de-a-dos.js` | Un viaje entero, dormir tres días, comprarlo, y que el otro lo vea en el mismo lugar |
 | `borrar-partidas.js` | Borrar la puesta, todas, y volver a crear. Y que F11 pase |
+| `muchas-trampas.js` | Cuánto pesan 10, 60 y 150 trampas, y que una se levante sola |
 | `clima.js` | Que amanezca despejado, de a dos |
 | `vuelta-al-mundo.js` | Dar la vuelta al planeta, los polos y otras costas |
 | `pausa.js`, `pausa-de-a-dos.js` | Que Escape congele todo, los paneles, salir, y con otros en línea |

@@ -104,6 +104,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 Lo más nuevo arriba. Una línea por tanda.
 
+- **25/12/2026** — Progresión 17: las trampas se dibujan todas juntas, para que tener muchas no pese. Entre esto y agrandarlas (una que valga por cinco) eligió esto.
 - **25/12/2026** — Progresión 16: el dron que vacía las trampas, trampas sin tope a 1.500, borrar cualquier partida, F11 en el menú.
 - **25/12/2026** — Progresión 15, Pesca 20 y Construir 27: choques del balde, la carretilla, la trampa suelta y la camioneta.
 - **25/12/2026** — Motor: sin pasto en Liviano, más largo y más liviano en los demás; el mouse vuelve solo al cerrar un menú.

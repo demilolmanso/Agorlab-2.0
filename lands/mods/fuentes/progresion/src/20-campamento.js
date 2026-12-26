@@ -203,7 +203,7 @@ function dibujar(dt) {
       let c = v.cosas[i];
       if (!p) return c && (c.visible = false);
       const [q, px = 0, py = 0, pz = 0, g = 0, cab = 0, esc = 1] = p;
-      c ||= v.cosas[i] = MOTOR.cosa({ malla: q, sombra: !i && m.mueble !== 'progresion:atado' });
+      c ||= v.cosas[i] = MOTOR.cosa({ malla: q, sombra: !i && !/atado|trampapuesta/.test(m.mueble) });
       c.malla = q;
       c.visible = true;
       [c.x, c.y, c.z] = alMundo(m, px, py, pz);
