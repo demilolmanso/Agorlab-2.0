@@ -135,7 +135,8 @@ function moverCamioneta(dt) {
     ladeo = quieta ? Math.sin(t * 1.3) * 0.012 : 0,
     q = qmul(qmul([0, Math.sin(w.giro / 2), 0, Math.cos(w.giro / 2)], [Math.sin(w.cab / 2), 0, 0, Math.cos(w.cab / 2)]), [0, 0, Math.sin(ladeo / 2), Math.cos(ladeo / 2)]),
     [caja, ...R] = VAN.cosas;
-  Object.assign(caja, { x: w.p[0], y, z: w.p[2], giro: w.giro, cabeceo: w.cab, vuelco: ladeo });
+  // abajo no se la atraviesa; volando no choca con nadie
+  Object.assign(caja, { x: w.p[0], y, z: w.p[2], giro: w.giro, cabeceo: w.cab, vuelco: ladeo, solido: w.cerca > 0.85 });
   RUEDAS.forEach(([rx, rz], i) => {
     const l = Math.sign(rx),
       o = qrot(q, rx, 0.42, rz),

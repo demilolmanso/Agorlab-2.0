@@ -135,7 +135,7 @@ function pescarSolas(horas) {
 
 // ---------- los muebles ----------
 window.PESCA.llevar('trampa', { mueble: TRAPS[0], nombre: 'Trampa', radio: 0.4, enMano: deMano(() => [[mallaJaula()]], 0.55) });
-mueble({ id: 'trampa', nombre: 'Trampa', pasa: true, caja: [-0.5, 0.5, 0, 0.5, -0.28, 0.28], usos: AGARRAR });
+mueble({ id: 'trampa', nombre: 'Trampa', caja: [-0.5, 0.5, 0, 0.5, -0.28, 0.28], usos: AGARRAR });
 mueble({
   id: 'trampapuesta',
   nombre: 'Trampa',

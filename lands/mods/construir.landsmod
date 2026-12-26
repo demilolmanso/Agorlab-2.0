@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 26
+// @version 27
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -6865,7 +6865,8 @@ function chocar(q, pie, nada) {
     for (const m of mueblesEn(n, q.x - 4, q.z - 4, q.x + 4, q.z + 4)) {
       const def = m.def;
       if (!def || def.en === 'a' || def.pasa || Math.abs(m.x - q.x) > 4 || Math.abs(m.z - q.z) > 4) continue;
-      const c = def.caja;
+      // choque: si para chocar cuenta menos que para apuntarle
+      const c = def.choque || def.caja;
       if (pie > m.y + c[3] - 0.15 || pie + 1.7 < m.y + c[2] || c[3] - c[2] < 0.12) continue;
       const tr = TRONCO[def.id] ?? def.tronco;
       if (tr !== undefined) {
@@ -14139,6 +14140,13 @@ window.CONSTRUIR = {
   gabinete: estantesDe,
   // arriba de qué mueble cae la mirada, y a cuántos metros hay una pared
   apoyo: apoyoEn,
+  // alguien parado ahí, ¿adónde lo corre lo que hay? Para lo que se lleva adelante (una carretilla): devuelve [x, z]
+  correr(x, z, pie) {
+    const q = { x, z };
+    chocar(q, pie, false);
+    chocar(q, pie, false);
+    return [q.x, q.z];
+  },
   hayPared: (o, d, max = 3) => rayoPared(o, d, max, 0)?.t ?? null,
   // la foto de un mueble, para mostrarla en una lista. null si todavía no se puede
   foto(id, color) {

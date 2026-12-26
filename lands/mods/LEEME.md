@@ -107,6 +107,12 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 - `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
 - `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.
 
+### Progresión 15, Pesca 20 y Construir 27: choques
+
+- El balde, la carretilla y la trampa suelta ya no se atraviesan. Tampoco la camioneta mientras está abajo.
+- Empujando la carretilla, lo de adelante también choca (`CONSTRUIR.correr(x, z, pie)`).
+- Construir: un mueble puede traer `choque`, una caja distinta de `caja` para chocar.
+
 ### Progresión 14, Pesca 19 y Construir 26: la carretilla y los contenedores en fila
 
 - **Carretilla**, 800 créditos: lo mismo que un balde, con 60 kilos (`CUBOS`, en Pesca). Llega en una caja y sale a las manos. Va siempre en el primer lugar de `MANOS` y ocupa las dos manos; lo que se lleve en el otro viaja arriba. Con la caña arriba, tocar el agua la apoya y deja la caña lista. La E la suelta. Un balde lleno se vuelca adentro con la E.

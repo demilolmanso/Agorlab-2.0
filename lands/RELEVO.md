@@ -56,6 +56,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - La carretilla es de plástico gris oscuro, 800 créditos, cuatro baldes.
 - Pasto: "o con o sin". En Liviano, sin. En los demás, bajarle la calidad antes que cortarlo cerca: no tiene que verse un círculo alrededor de uno.
 - Al cerrar cualquier menú el mouse vuelve solo al juego, sin otro clic (`hayMenu`, en `controles/teclado.js`). Un mod nuevo con ventana propia: usar `CONSTRUIR.ocupado` o un `MOTOR.panel`, y ya queda.
+- Las cosas no se atraviesan. Lo chato que se lleva en la mano (caña, leña, sartén, tabla, cuchillo) se puede pisar.
 
 ## Ahora mismo
 
@@ -102,6 +103,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 Lo más nuevo arriba. Una línea por tanda.
 
+- **25/12/2026** — Progresión 15, Pesca 20 y Construir 27: choques del balde, la carretilla, la trampa suelta y la camioneta.
 - **25/12/2026** — Motor: sin pasto en Liviano, más largo y más liviano en los demás; el mouse vuelve solo al cerrar un menú.
 - **25/12/2026** — Motor: en Liviano, también en compu, el mar y la arena más livianos, sin shaders nuevos.
 - **25/12/2026** — Motor: en Liviano, también en compu, la sombra de las nubes es más chica y se rehace menos seguido.

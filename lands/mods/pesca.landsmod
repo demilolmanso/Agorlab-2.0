@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 19
+// @version 20
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -1401,6 +1401,30 @@ function empujar(j, c, dt) {
   const sube = y + CARRO.mano - c.y_ - CARRO.mango[0] + Math.sin(c.t * 9) * 0.008 * v;
   c.mover(X, c.y_, Z, Math.PI - yaw, Math.asin(clamp(sube / -CARRO.mango[1], -0.25, 0.5)));
 }
+// lo que se empuja también choca: si la batea o la rueda dan contra algo, uno no avanza
+MOTOR.cuando(
+  'paso',
+  () => {
+    const j = casa;
+    if (!C.correr || !llevaCarro(j) || soltados(j) || j.paso) return;
+    const P = j.P,
+      yaw = enPrimera(j) ? P.yaw : j.AC.by,
+      pie = P.y + (P.g || 0);
+    for (const d of [0.85, 1.4]) {
+      const [x, z] = lugarDe(j),
+        X = x + Math.sin(yaw) * d,
+        Z = z - Math.cos(yaw) * d,
+        [a, b] = C.correr(X, Z, pie),
+        l = Math.hypot(a - X, b - Z);
+      if (l < 1e-4) continue;
+      // de a poco: girando contra una pared, corre a uno para atrás sin dar un salto
+      const k = Math.min(1, 0.12 / l);
+      P.x += (a - X) * k;
+      P.z += (b - Z) * k;
+    }
+  },
+  30,
+);
 // lo de la otra mano viaja en la batea
 function arribaDelCarro(q, c, carro) {
   if (!carro?.p) return;
@@ -3677,6 +3701,8 @@ C.mueble({
   id: 'balde',
   nombre: 'Balde',
   en: 'p',
+  pasa: false,
+  tronco: 0.13,
   suelto: true,
   modelo: tonosH(0, 1, ['balde'], ['manija0']),
   caja: [-0.18, 0.18, 0, 0.36, -0.18, 0.2],
@@ -3687,6 +3713,8 @@ C.mueble({
   id: 'carretilla',
   nombre: 'Carretilla',
   en: 'p',
+  pasa: false,
+  choque: [-0.3, 0.3, 0, 0.66, -0.55, 0.7],
   suelto: true,
   modelo: tonosH(CARRO.atras, 1.75, ['carro'], ['rueda', CARRO.r]),
   caja: [-0.35, 0.35, 0, 0.66, -0.91, 0.75],

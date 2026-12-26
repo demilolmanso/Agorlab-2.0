@@ -22,6 +22,13 @@ window.CONSTRUIR = {
   gabinete: estantesDe,
   // arriba de qué mueble cae la mirada, y a cuántos metros hay una pared
   apoyo: apoyoEn,
+  // alguien parado ahí, ¿adónde lo corre lo que hay? Para lo que se lleva adelante (una carretilla): devuelve [x, z]
+  correr(x, z, pie) {
+    const q = { x, z };
+    chocar(q, pie, false);
+    chocar(q, pie, false);
+    return [q.x, q.z];
+  },
   hayPared: (o, d, max = 3) => rayoPared(o, d, max, 0)?.t ?? null,
   // la foto de un mueble, para mostrarla en una lista. null si todavía no se puede
   foto(id, color) {

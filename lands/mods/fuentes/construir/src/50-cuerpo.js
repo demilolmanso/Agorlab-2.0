@@ -266,7 +266,8 @@ function chocar(q, pie, nada) {
   for (let n = Math.max(MINN, nPie - 1); n <= Math.min(NIVELES, nPie + 1); n++) for (const m of mueblesEn(n, q.x - 4, q.z - 4, q.x + 4, q.z + 4)) {
     const def = m.def;
     if (!def || def.en === 'a' || def.pasa || Math.abs(m.x - q.x) > 4 || Math.abs(m.z - q.z) > 4) continue;
-    const c = def.caja;
+    // choque: si para chocar cuenta menos que para apuntarle
+    const c = def.choque || def.caja;
     if (pie > m.y + c[3] - 0.15 || pie + 1.7 < m.y + c[2] || c[3] - c[2] < 0.12) continue;
     const tr = TRONCO[def.id] ?? def.tronco;
     if (tr !== undefined) {
