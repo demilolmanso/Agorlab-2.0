@@ -107,6 +107,13 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 - `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
 - `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.
 
+### Progresión 20 y Electrical 7: los drones se cargan con baterías
+
+- La base se enchufa con la E a la batería más cercana, hasta 20 metros (`estado` 1 en el mueble; el cable va a la que esté más cerca). Sin enchufar, o con la batería vacía, el dron no sale: luz roja que titila. Al volver se carga 15 segundos (`CARGA_D`) y sale de nuevo. Agachado, la E lo agarra aunque haya una batería para enchufar. Si no está el mod Electrical, andan sin nada.
+- Cada viaje gasta 80 (`GASTA_D`); un panel da unos 1.000 por día y una batería guarda 3.000. O sea, un panel por dron. Medido durmiendo, 60 trampas, 6 drones y 6 contenedores: sin batería 0; 1 panel 5.500 créditos por día; 3 paneles 17.000; 6 paneles y 2 baterías 28.600; con 10, igual.
+- Electrical ofrece `window.ELECTRICAL`: `bateria(x, z, radio)`, `hay(b)`, `gastar(w, b)`, `red(b)` y `pasarHoras(desde, horas)`. Con eso, mientras uno duerme los paneles cargan y las luces gastan. Es lo que hay que usar para que la heladera y el freezer gasten luz.
+- Las barritas de la batería muestran la carga (`ponerNiveles`).
+
 ### Progresión 18, Pesca 21 y Construir 28: el cuaderno, y drones que reparten
 
 - **El cuaderno** (`48-libro.js`): la guía de todo, incluso construir. Solo explica, no controla nada. Se abre con Q, con E en el que está al lado del fogón (`m|cuaderno`, aparece solo también en partidas viejas) o desde la pausa. El mundo sigue mientras se lee. Los textos están en `CAPITULOS`: si cambia una regla o un precio, revisar ahí.

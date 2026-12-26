@@ -30,6 +30,7 @@ MOTOR.estilo(`#prLib{--tinta:#22364a;--celeste:#3f93bd;--rojo:#c4552f;position:f
 #prLib .cierra{position:absolute;left:-34px;top:20px;width:40px;height:44px;border:0;border-radius:9px 0 0 9px;background:#c4552f;color:#fff;font:700 19px/1 system-ui,sans-serif;cursor:pointer}#prLib button:focus-visible{outline:3px solid #ffc56b;outline-offset:1px}
 #prLib .portada{align-items:center;justify-content:center;text-align:center}#prLib .portada h2{font-size:42px}#prLib .portada h2::after{margin-inline:auto}
 #prLib.una .tapa{width:min(560px,calc(100vw - 84px))}
+#prLib .cadena{align-items:center;gap:4px}#prLib .cadena svg{flex:none}
 #prLib .txt{flex:1;min-height:0;display:flex;flex-direction:column;gap:inherit;overflow:hidden auto;scrollbar-width:none;margin:0 -8px;padding:0 8px}#prLib .txt>*{flex:none}#prLib .portada .txt{justify-content:center;align-items:center}
 #prLib .txt.mas{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),#0003);mask-image:linear-gradient(#000 calc(100% - 34px),#0003)}
 @media (max-height:480px){#prLib{font-size:15px;line-height:1.36}#prLib .tapa{margin-bottom:4px;padding:7px 8px 8px;height:calc(var(--alto,100vh) - 10px)}#prLib .pag{padding:12px 18px 32px;gap:6px}#prLib h2{font-size:22px}#prLib figure i{width:calc(var(--w,130px)*.62);height:calc(var(--h,98px)*.62)}#prLib .dibs{min-height:0}#prLib .pest{top:8px;gap:3px}#prLib .pest button{height:34px}#prLib .ind button{font-size:16px;padding:4px 6px}#prLib .portada h2{font-size:30px}#prLib.una .tapa{width:min(660px,calc(100vw - 84px))}#prLib .nota{font-size:14px;padding:5px 10px}#prLib table{font-size:14px}#prLib td,#prLib th{padding:1.5px 6px}#prLib td.p i{height:26px}#prLib ol,#prLib ul{gap:4px}#prLib ol li::before{width:17px;height:17px;border-width:1.5px;font-size:11px;line-height:17px;left:2px;top:1px}}
@@ -276,6 +277,9 @@ const pecesDe = (a, b) => {
   const l = [...T.PEZ.values()].sort((p, q) => p.hondo - q.hondo).slice(a, b);
   return tabla(['', 'Pez', 'Dónde y cuándo'], l.map(p => ['pez:' + p.id, `<b>${p.n}</b><br>${String(p.kg[0]).replace('.', ',')} a ${String(p.kg[1]).replace('.', ',')} kg`, p.pista]));
 };
+// el panel pegado a la batería, y de ahí el cable al dron
+const CADENA = () =>
+  `<div class="dibs cadena">${dibs(['electrical:solar', 'Panel', 96, 84], ['electrical:bateria', 'Batería', 62, 92]).slice(18, -6)}<svg viewBox="0 0 70 40" width="70" height="40" aria-hidden="true"><path d="M2 30C16 40 24 34 32 24S52 10 68 20" fill="none" stroke="#22364a" stroke-width="4" stroke-linecap="round"/><path d="M36 6l-8 13h7l-3 11 11-15h-8l5-9z" fill="#e0a92e" stroke="#22364a" stroke-width="1.5" stroke-linejoin="round"/></svg>${dibs(['dron', 'Dron', 130, 92]).slice(18, -6)}</div>`;
 // cada capítulo: nombre, color, dibujito de la pestaña (en una grilla de 11) y sus páginas: [título, función que da el contenido]
 const CAPITULOS = [
   {
@@ -346,7 +350,7 @@ const CAPITULOS = [
     d: 'M0 2h4v1H3v1h1v1h3V4h1V3H7V2h4v1h-1v1H9v1H8v3H7v1H4V8H3V5H2V4H1V3H0zM5 6v1h1V6z',
     p: [
       ['Las trampas', () => `${dibs(['trampa', '', 170, 125])}${pasos('Hacé un <b>muelle</b>, o cualquier piso que quede arriba del agua.', 'Con la trampa en la mano, mirá el <b>borde</b> y enganchala.', `Para vaciarla, apuntale y ${USAR()}. Con un balde se pasa todo junto.`, `Para sacarla, vacía, ${AGACHADO()}.`)}${puntos_('Cae algo cada <b>3 horas</b>, de día y de noche. Entran 12.', 'Lo que cae queda vivo: no se pasa nunca.')}${nota('más hondo, más grande lo que saca. Conviene la punta del muelle.', 'dato')}`],
-      ['El dron', () => `${dibs(['dron', '', 210, 130])}${pasos('Apoyalo en el piso. Ahí queda su <b>base</b>.', 'Nada más. Ya trabaja solo.')}${puntos_('Sale <b>cada tres horas</b>, y otra vez si quedó pescado. Lo reparte parejo entre los contenedores.', 'Lleva <b>15 kilos</b> por viaje. Con muchas trampas, conviene más de uno.', 'De noche espera, para que el pescado no se pase antes de la camioneta.')}${nota('las trampas tienen que estar a menos de 500 metros de la base.')}`],
+      ['El dron', () => `${hayMod('electrical:solar') ? CADENA() + pasos('Poné una <b>batería</b> y, pegado, un <b>panel solar</b> al aire libre.', `Apoyá el dron a menos de 20 metros. Apuntale a su base y ${USAR()}: se <b>enchufa</b>.`, 'Vuela, vuelve y <b>se carga solo</b>.') : dibs(['dron', '', 210, 130]) + pasos('Apoyalo en el piso. Ahí queda su <b>base</b>.', 'Nada más. Ya trabaja solo.')}${puntos_('Junta <b>15 kilos</b> por viaje, hasta a 500 metros, y los reparte entre los contenedores.', 'De noche espera, para que el pescado no se pase.')}${nota(hayMod('electrical:solar') ? 'luz <b>roja</b>: está sin enchufar o la batería se vació. Calculá un panel por dron.' : 'las trampas tienen que estar a menos de 500 metros de la base.')}`],
       ['Ganar durmiendo', () => `${dibs(['trampa', '', 78, 74], ['dron', '', 94, 74], ['contenedor', '', 84, 74], ['camioneta', '', 94, 74])}<p>Con las tres cosas, la plata crece sola:</p>${pasos('Las <b>trampas</b> pescan.', 'El <b>dron</b> las vacía y llena los <b>contenedores</b>.', 'La <b>camioneta</b> pasa y se lleva todo.', 'Vos dormís, y a la mañana cobrás.')}${nota('empezá por dos o tres trampas y vacialas vos. Cuando te canses de ir y venir, comprá el dron.', 'dato')}`],
     ],
   },
@@ -368,7 +372,7 @@ if (hayMod('electrical:solar'))
   CAPITULOS.at(-1).p.push([
     'La electricidad',
     () =>
-      `${dibs(['electrical:solar', '', 110, 90], ['electrical:molino', '', 90, 110], ['electrical:bateria', '', 90, 80])}${puntos_('El <b>panel solar</b> da energía de día; el <b>molino</b>, con viento; el <b>generador</b>, cuando lo prendés.', 'La <b>batería</b> guarda lo que sobra para la noche.', 'Con <b>postes</b> y cables la llevás de un lugar a otro.', 'Los <b>interruptores</b> prenden las luces del cuarto.')}`,
+      `${dibs(['electrical:solar', '', 110, 90], ['electrical:molino', '', 90, 110], ['electrical:bateria', '', 90, 80])}${puntos_('El <b>panel solar</b> da energía de día; el <b>molino</b>, con viento; el <b>generador</b>, cuando lo prendés.', 'La <b>batería</b> guarda lo que sobra, para la noche y para los <b>drones</b>. Pegada al panel no necesita cables.', 'Con <b>postes</b> y cables la llevás de un lugar a otro.', 'Los <b>interruptores</b> prenden las luces del cuarto.')}`,
   ]);
 CAPITULOS.push({
   n: 'Si algo no sale',
@@ -383,7 +387,7 @@ CAPITULOS.push({
           ['El pescado volvió al agua', 'No había un balde cerca, o estaba lleno.'],
           ['La camioneta dejó pescados', 'No estaban frescos, o quedaron a medio hacer o quemados.'],
           ['No me pagaron', 'Se cobra a la mañana, cuando amanece.'],
-          ['El dron no sale', 'Las trampas están vacías, o no hay lugar en los contenedores.'],
+          ['El dron no sale', hayMod('electrical:solar') ? 'Luz roja: sin enchufar, o batería vacía. Si no, no hay pescado o no hay lugar.' : 'Las trampas están vacías, o no hay lugar en los contenedores.'],
           ['La trampa no se engancha', 'Está muy playo. Probá más adentro del mar.'],
           ['No encuentro lo que compré', 'La caja llega al otro día. Si es un mueble, después de abrirla está en Construir.'],
           ['Anda lento', 'En la pausa, Ajustes, poné los Gráficos en Liviano.'],

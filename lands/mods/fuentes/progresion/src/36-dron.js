@@ -10,9 +10,10 @@ const SALE = [1, 4, 7, 10, 13, 16],
   LEJOS_D = 500, // metros
   EN_TRAMPA = 4.2, // segundos en cada una, y abajo cuándo agarra
   AGARRA = 2.6,
+  GASTA_D = 80, // lo que gasta un viaje, en watts por minuto. Un panel da unos 1.000 por día: alcanza para un dron a pleno
   DR = 'progresion:dron';
-const mallaD = (n, brilla) =>
-    malla('dron-' + n, () => {
+const mallaD = (n, brilla, falta) =>
+    malla('dron-' + n + (falta ? '-falta' : ''), () => {
       const I = new Int16Array(Uint8Array.from(atob(DRON.t[n]), c => c.charCodeAt(0)).buffer),
         puntos = [],
         uv = [];
@@ -20,7 +21,7 @@ const mallaD = (n, brilla) =>
         puntos.push(I[i] / 10000, I[i + 1] / 10000, I[i + 2] / 10000);
         uv.push(I[i + 3] / 30000, I[i + 4] / 30000);
       }
-      return MOTOR.modelo(brilla ? { puntos, color: [130, 222, 255], brilla: 1 } : { puntos, uv, imagen: DRON.im });
+      return MOTOR.modelo(brilla ? { puntos, color: falta ? [255, 40, 24] : [130, 222, 255], brilla: 1 } : { puntos, uv, imagen: DRON.im });
     }),
   tonosD = () => {
     const puntos = [],
@@ -39,6 +40,120 @@ const pesoD = l => l.reduce((s, q) => s + q[1], 0),
   // uno enorme entra si va vacío, como en un balde
   cabeD = (l, q) => !l.length || pesoD(l) + q[1] <= LLEVA,
   donde = k => C.muebles().find(m => m.clave === k);
+// La base se enchufa a una batería del mod Electrical (estado 1: enchufada) y el dron se carga ahí, solo, cada vez que vuelve.
+// Sin ese mod no hay de dónde sacarla, y andan sin nada
+const CABLE_D = 20, // metros de cable
+  CARGA_D = 0.25, // cuánto tarda en cargarse, en horas del juego
+  VOLVIO = new Map(), // dron -> [a qué hora volvió, y en qué segundo]
+  enchufe = d => (window.ELECTRICAL && d.estado === 1 ? window.ELECTRICAL.bateria(d.x, d.z, CABLE_D) : null),
+  luzD = d => {
+    if (!window.ELECTRICAL) return 1e9;
+    const b = enchufe(d);
+    return b ? window.ELECTRICAL.hay(b) : 0;
+  },
+  redD = d => {
+    const b = enchufe(d);
+    return b ? window.ELECTRICAL.red(b) : '';
+  },
+  pagarLuz = k => {
+    const d = donde(k),
+      b = d && enchufe(d);
+    if (b) window.ELECTRICAL.gastar(GASTA_D, b);
+  },
+  cargando = k => VOLVIO.has(k) && performance.now() - VOLVIO.get(k)[1] < CARGA_D * 60000,
+  ARO_D = [0.468, 0.41], // el círculo de la base: de afuera y de adentro
+  MIRADA = new Map(); // dron -> { t, no: le falta energía, b: su batería, cerca: hay una para enchufar }
+const mirarD = m => {
+  let q = MIRADA.get(m.clave);
+  if (!q || performance.now() - q.t > 700 || q.e !== m.estado) {
+    const b = enchufe(m);
+    MIRADA.set(m.clave, (q = { t: performance.now(), e: m.estado, b, no: luzD(m) < GASTA_D, cerca: !b && !!window.ELECTRICAL?.bateria(m.x, m.z, CABLE_D) }));
+  }
+  return q;
+};
+// el cable, por el piso, de la base a la batería. Los puntos, vistos desde la base
+function mallaCable(m, b) {
+  return malla(['cable', m.x, m.z, m.giro, b.x, b.y, b.z].join(' '), () => {
+    const s = Math.sin(m.giro),
+      c = Math.cos(m.giro),
+      dx = b.x - m.x,
+      dz = b.z - m.z,
+      largo = Math.hypot(dx, dz) || 1,
+      N = Math.max(8, Math.ceil(largo * 3)),
+      // los dos en la tierra: sigue el piso. Si no, derecho
+      suelo = Math.abs(m.y - AGUA.piso(m.x, m.z)) < 0.35 && Math.abs(b.y - AGUA.piso(b.x, b.z)) < 0.35,
+      P = [];
+    for (let i = 0; i <= N; i++) {
+      const u = i / N,
+        // no va derechito: hace una onda, como cualquier cable tirado
+        w = Math.sin(u * Math.PI) * Math.sin(u * 7 + largo) * Math.min(0.35, largo * 0.08),
+        x = m.x + dx * u - (dz / largo) * w,
+        z = m.z + dz * u + (dx / largo) * w,
+        recto = m.y + (b.y - m.y) * u;
+      let y = (suelo ? AGUA.piso(x, z) : recto) + 0.018;
+      if (i === N) y = b.y + 0.24;
+      else if (i === N - 1) y = b.y + 0.05;
+      const X = x - m.x,
+        Z = z - m.z;
+      P.push([X * c - Z * s, y - m.y, X * s + Z * c]);
+    }
+    const puntos = [],
+      L = 5,
+      R = 0.016,
+      aro = P.map((p, i) => {
+        const a = P[Math.max(0, i - 1)],
+          q = P[Math.min(N, i + 1)],
+          d = [q[0] - a[0], q[1] - a[1], q[2] - a[2]],
+          l = Math.hypot(...d) || 1,
+          h = Math.hypot(d[0], d[2]) || 1,
+          A = [d[2] / h, 0, -d[0] / h],
+          B = [(d[1] * A[2] - 0 * d[2]) / l, (d[2] * A[0] - d[0] * A[2]) / l, (0 * d[0] - d[1] * A[0]) / l];
+        return Array.from({ length: L }, (_, k) => {
+          const t = (k / L) * Math.PI * 2;
+          return [0, 1, 2].map(e => p[e] + (A[e] * Math.cos(t) + B[e] * Math.sin(t)) * R);
+        });
+      });
+    for (let i = 0; i < N; i++)
+      for (let k = 0; k < L; k++) {
+        const [a, b_, d, e] = [aro[i][k], aro[i][(k + 1) % L], aro[i + 1][(k + 1) % L], aro[i + 1][k]];
+        puntos.push(...a, ...d, ...b_, ...a, ...e, ...d);
+      }
+    return MOTOR.modelo({ puntos, color: [38, 40, 44] });
+  });
+}
+// el faro del poste y el círculo de la base, que se ven de lejos
+// cual: 'si' celeste, 'no' roja, 'nada' apagada
+const mallaFaro = cual =>
+  malla('dronfaro-' + cual, () => {
+    const puntos = [],
+      N = 28,
+      p = (a, r, y) => [Math.cos(a) * r, y, Math.sin(a) * r],
+      cara = (a, b, c, d) => puntos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * 6.2832,
+        b = ((i + 1) / N) * 6.2832;
+      cara(p(a, ARO_D[0], 0.066), p(b, ARO_D[0], 0.066), p(b, ARO_D[1], 0.066), p(a, ARO_D[1], 0.066));
+    }
+    const [x, y, z, r, h] = [-0.56, 0.7, -0.56, 0.05, 0.1];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * 6.2832,
+        b = ((i + 1) / 8) * 6.2832,
+        q = (t, k, e) => [x + Math.cos(t) * r * k, y + e, z + Math.sin(t) * r * k];
+      cara(q(b, 1, 0), q(a, 1, 0), q(a, 1, h * 0.6), q(b, 1, h * 0.6));
+      cara(q(b, 1, h * 0.6), q(a, 1, h * 0.6), q(a, 0.5, h), q(b, 0.5, h));
+      puntos.push(...q(b, 0.5, h), ...q(a, 0.5, h), x, y + h, z);
+    }
+    return MOTOR.modelo({ puntos, color: { si: [110, 225, 255], no: [255, 30, 18], nada: [44, 50, 56] }[cual], brilla: cual === 'nada' ? 0 : 1 });
+  });
+const mallaFicha = () => malla('dronficha', () => conColores(pegar(cajaB([0, 0, 0], [0.075, 0.1, 0.06], 0.012, '#23262a'), cajaB([0, 0.03, 0], [0.079, 0.018, 0.064], 0.004, '#3f93bd'))));
+function enchufar(m) {
+  const b = window.ELECTRICAL?.bateria(m.x, m.z, CABLE_D);
+  if (!b) return suena('sordo', 0.4);
+  m.cambiar(1);
+  MIRADA.delete(m.clave);
+  C.suena?.('interruptor', 0.9);
+  MOTOR.chispas?.({ x: b.x, y: b.y + 0.24, z: b.z, cuantas: 5, color: [150, 225, 255], color2: [80, 160, 255], vel: 0.8, vida: 0.35, tam: 0.02 });
+}
 
 // ---------- el mueble: la base con el dron arriba ----------
 window.PESCA.llevar('dron', {
@@ -68,16 +183,44 @@ mueble({
   suelto: true,
   modelo: tonosD(),
   caja: [-0.62, 0.62, 0, 0.5, -0.62, 0.62],
-  usos: [{ texto: m => (VIAJES.has(m.clave) ? 'Está juntando' : T.manoLibre() ? 'Agarrar' : ''), hacer: m => (VIAJES.has(m.clave) ? suena('sordo', 0.4) : T.tomar(m)) }],
+  usos: [
+    {
+      // sin enchufar, la E enchufa y agachado se agarra. Ya enchufada, la E agarra
+      texto: m => {
+        if (VIAJES.has(m.clave)) return 'Está juntando';
+        const q = mirarD(m),
+          mano = T.manoLibre();
+        if (q.cerca && !agachado()) return 'Enchufar a la batería';
+        const falta = !q.no ? '' : q.b ? 'La batería está vacía' : 'Sin enchufar: poné una batería cerca';
+        return mano ? (falta ? falta + '. Agarrar' : 'Agarrar') : falta;
+      },
+      hacer(m) {
+        if (VIAJES.has(m.clave)) return suena('sordo', 0.4);
+        if (mirarD(m).cerca && !agachado()) return enchufar(m);
+        T.manoLibre() ? T.tomar(m) : suena('sordo', 0.4);
+      },
+    },
+  ],
 });
 PARTES[DR] = m => {
-  const en = !VIAJES.has(m.clave);
+  const en = !VIAJES.has(m.clave),
+    q = mirarD(m),
+    t = performance.now(),
+    // las lucecitas: celestes si está listo, celestes y lentas mientras se carga, rojas que titilan si no tiene energía
+    no = q.no && en,
+    luz = no ? t % 1100 < 500 : !(en && cargando(m.clave)) || t % 1600 < 1000,
+    [ex, ez] = q.b ? [q.b.x - m.x, q.b.z - m.z] : [0, 0],
+    gs = Math.sin(m.giro),
+    gc = Math.cos(m.giro);
   return [
     [mallaD('base')],
-    [mallaD('baseluz', true)],
+    luz ? [mallaD('baseluz', true, no)] : null,
+    [mallaFaro(!luz ? 'nada' : no ? 'no' : 'si')],
     en ? [mallaD('dron'), 0, 0.06, 0] : null,
-    en ? [mallaD('luz', true), 0, 0.06, 0] : null,
+    en && luz ? [mallaD('luz', true, no), 0, 0.06, 0] : null,
     ...DRON.he.map(([x, z], i) => (en ? [mallaD('helice'), x, DRON.hy + 0.06, z, i * 0.7] : null)),
+    q.b ? [mallaCable(m, q.b)] : null,
+    q.b ? [mallaFicha(), ex * gc - ez * gs, q.b.y - m.y + 0.27, ex * gs + ez * gc] : null,
   ];
 };
 
@@ -116,6 +259,7 @@ function repartir(menos = 0, puede = () => true) {
       return n;
     },
     sale = [];
+  const gasto = new Map(); // batería -> la energía que ya usan los que salen ahora
   // lo que van a juntar los que ya están en el aire
   for (const v of VIAJES.values()) {
     const l = v.lleva.slice();
@@ -123,7 +267,9 @@ function repartir(menos = 0, puede = () => true) {
     if (v.hizo <= v.van.length) promete(v.a, l);
   }
   for (const d of M) {
-    if (d.mueble !== DR || VIAJES.has(d.clave)) continue;
+    if (d.mueble !== DR || VIAJES.has(d.clave) ) continue;
+    const red = redD(d);
+    if (luzD(d) - (gasto.get(red) || 0) < GASTA_D) continue;
     let [x, z] = [d.x, d.z];
     const van = [],
       l = [],
@@ -143,6 +289,7 @@ function repartir(menos = 0, puede = () => true) {
       continue;
     }
     promete(a.clave, l);
+    gasto.set(red, (gasto.get(red) || 0) + GASTA_D);
     sale.push([d.clave, { van, a: a.clave }]);
   }
   return sale;
@@ -187,18 +334,20 @@ function viajesDormido(h) {
     if (!l.length) break;
     for (const [k, q] of l) {
       const v = { ...q, lleva: [], hizo: 0 };
-      va.set(k, (va.get(k) || 0) + tardaD(k, q));
+      va.set(k, (va.get(k) || 0) + tardaD(k, q) + CARGA_D);
       v.van.forEach(q => juntar(v, q));
       dejar(v);
+      pagarLuz(k);
     }
   }
 }
 const contarViaje = (k, v) => enviar(['progresion-dron', k, v.ini, v.van, v.a, v.lleva, v.hizo]);
 function salenDrones(h, menos = 0) {
-  repartir(menos, (k, q) => !menos || h + tardaD(k, q) <= finTurno(h)).forEach(([k, q], i) => {
+  repartir(menos, (k, q) => !menos || (h + tardaD(k, q) <= finTurno(h) && !(VOLVIO.has(k) && h >= VOLVIO.get(k)[0] && h - VOLVIO.get(k)[0] < CARGA_D))).forEach(([k, q], i) => {
     // el segundo sale un rato después, para no ir uno arriba del otro
     const v = { ...q, ini: h + (i * 5) / 60, lleva: [], hizo: 0 };
     VIAJES.set(k, v);
+    pagarLuz(k);
     contarViaje(k, v);
   });
 }
@@ -207,7 +356,7 @@ MOTOR.mensaje(
   m => {
     const [, k, ini, van, a, lleva, hizo] = m;
     if (typeof k !== 'string') return;
-    if (!ini) return void VIAJES.delete(k);
+    if (!ini) return VIAJES.has(k) && VOLVIO.set(k, [HOUR, performance.now()]), void VIAJES.delete(k);
     if (![ini, hizo].every(Number.isFinite) || !Array.isArray(van) || van.length > 400 || !Array.isArray(lleva) || lleva.length > 200) return;
     const v = VIAJES.get(k);
     if (v && v.ini === ini) Object.assign(v, { lleva, hizo });
@@ -407,6 +556,7 @@ MOTOR.cuando('cuadro', dt => {
     }
     if (!w) {
       sacarDron(k);
+      if (VIAJES.has(k)) VOLVIO.set(k, [HOUR, performance.now()]);
       if (mando && VIAJES.has(k)) {
         VIAJES.delete(k);
         enviar(['progresion-dron', k, 0]);

@@ -1,6 +1,6 @@
 // @mod electrical
 // @nombre Electrical
-// @version 6
+// @version 7
 // @autor Demián
 // @necesita construir
 // @motor 5
@@ -598,6 +598,8 @@ function energia(dt) {
           todo: 0,
           sol: 0,
           paneles: 0,
+          alSol: 0, // los que no están abajo de un techo
+          alViento: 0,
           viento: 0,
           molinos: 0,
           trafos: 0,
@@ -616,11 +618,13 @@ function energia(dt) {
       r.da += w;
       r.sol += w;
       r.paneles++;
+      if (!techado(m)) r.alSol++;
     } else if (m.mueble === MOLINO) {
       const w = W_MOLINO * ventea(m);
       r.da += w;
       r.viento += w;
       r.molinos++;
+      if (!techado(m)) r.alViento++;
     } else if (m.mueble === GENERADOR) {
       r.generadores.push(m);
       if (anda(m)) r.da += W_GENERADOR;
@@ -707,6 +711,78 @@ function avisarCorte(id, corte) {
   clic(!corte);
   aviso(corte ? 'Se cortó la luz: la energía no alcanza' : 'Volvió la luz', 4000);
 }
+// ---------- para otros mods ----------
+// bateria(x, z, radio) -> la más cercana, o null. hay(b): lo que guardan ella y las que están en su misma red, en watts por minuto.
+// gastar(w, b): lo saca de la más cargada; false si no alcanza. red(b): igual para todas las de una misma red
+const suRed = b => {
+    for (const r of REDES.values()) if (r.baterias.some(q => q.clave === b.clave)) return r.baterias.map(q => porClave.get(q.clave)).filter(Boolean);
+    return [porClave.get(b.clave) || b];
+  },
+  guarda_ = b => (manda() ? (FINO.get(b.clave) ?? cargaDe(b)) : cargaDe(b)) * CAPACIDAD,
+  guardarCarga = (b, f) => {
+    FINO.set(b.clave, f);
+    const n = 2 + Math.round(f * 97);
+    if (Math.abs(n - b.estado) > 3 || b.estado < 2 || (f === 0 && b.estado > 2) || (f === 1 && b.estado < 99)) escribir(b, n);
+  };
+window.ELECTRICAL = {
+  bateria(x, z, radio) {
+    let q = null;
+    for (const m of LISTA) {
+      const d = m.mueble === BATERIA && !ajeno(m) ? Math.hypot(m.x - x, m.z - z) : 1e9;
+      if (d < radio) [q, radio] = [m, d];
+    }
+    return q;
+  },
+  red: b =>
+    suRed(b)
+      .map(q => q.clave)
+      .sort()[0],
+  hay: b => suRed(b).reduce((s, q) => s + guarda_(q), 0),
+  gastar(w, b) {
+    const l = suRed(b).sort((a, b) => guarda_(b) - guarda_(a));
+    if (!manda() || l.reduce((s, b) => s + guarda_(b), 0) < w - 0.01) return false;
+    for (const b of l) {
+      const q = Math.min(w, guarda_(b));
+      if (q <= 0) break;
+      guardarCarga(b, clamp((guarda_(b) - q) / CAPACIDAD, 0, 1));
+      w -= q;
+    }
+    return true;
+  },
+  // pasaron horas de un saque (alguien durmió): lo que dieron el sol, el viento y los generadores, menos las luces prendidas
+  pasarHoras(desde, horas) {
+    if (!manda() || !(horas > 0)) return;
+    leerMuebles();
+    energia(0);
+    const PASO = 0.25;
+    for (const r of new Set(REDES.values())) {
+      if (!r.baterias.length && !r.generadores.length) continue;
+      let f = r.baterias.length ? r.baterias.reduce((s, b) => s + guarda_(b), 0) / CAPACIDAD / r.baterias.length : 0;
+      const nafta = r.generadores.filter(anda).map(g => [g, FINO.get(g.clave) ?? naftaDe(g)]);
+      for (let t = 0; t < horas; t += PASO) {
+        const d = Math.min(PASO, horas - t),
+          a = ((desde + t + d / 2 - 6) / 12) * Math.PI,
+          c = Math.cos(a),
+          n = Math.sin(a),
+          // lo mismo que hace el juego con el sol de cada hora
+          e = (n * 0.87) / Math.hypot(-c * 0.35 + n * 0.45, n * 0.87, c * 0.94);
+        let da = r.alSol * W_SOLAR * clamp(e * 1.7, 0, 1) + r.alViento * W_MOLINO * BRISA.despejado;
+        for (const g of nafta) {
+          if (g[1] <= 0) continue;
+          da += W_GENERADOR;
+          g[1] = Math.max(0, g[1] - d / NAFTA);
+        }
+        const pide = r.luces.reduce((s, m) => s + (m.estado === 1 || m.estado === 4 || ((m.estado === 0 || m.estado === 3) && (e < -0.1 || m.nivel < 0)) ? gasta(m) : 0), 0);
+        if (r.baterias.length) f = clamp(f + ((da - pide) * d) / CAPACIDAD / r.baterias.length, 0, 1);
+      }
+      for (const b of r.baterias) guardarCarga(b, f);
+      for (const [g, q] of nafta) {
+        FINO.set(g.clave, q);
+        escribir(g, codigoNafta(q, q > 0));
+      }
+    }
+  },
+};
 const pct = f => Math.round(f * 100) + ' %',
   watts = w => Math.round(w) + ' W';
 const usosSolar = [
@@ -1476,6 +1552,29 @@ function ponerAspas() {
     g.c.giro = m.giro;
   }
 }
+// las barritas de la batería dicen cuánto tiene: una chapita negra tapa las que se vaciaron
+const NIVELES = new Map(), // batería -> lo que la tapa
+  TAPITA = [];
+function ponerNiveles() {
+  const j = JUG[0],
+    x = j.P.x + j.WR.x,
+    z = j.P.z + j.WR.z,
+    hay = new Set();
+  for (const m of LISTA) {
+    if (m.mueble !== BATERIA || Math.hypot(m.x - x, m.z - z) > 60) continue;
+    const f = manda() ? (FINO.get(m.clave) ?? cargaDe(m)) : cargaDe(m),
+      n = f < 0.02 ? 0 : Math.min(4, Math.ceil(f * 4 - 0.02));
+    let c = NIVELES.get(m.clave);
+    if (n < 4) {
+      const y0 = 0.497 + n * 0.115;
+      TAPITA[n] ||= MOTOR.malla([[0, (y0 + 0.95) / 2, 0.147, 0.24, 0.95 - y0, 0.008, 0]], [[35, 39, 44]]);
+      hay.add(m.clave);
+      if (!c) NIVELES.set(m.clave, (c = MOTOR.cosa({ malla: TAPITA[n], sombra: false })));
+      Object.assign(c, { malla: TAPITA[n], x: m.x, y: m.y, z: m.z, giro: m.giro });
+    }
+  }
+  for (const [k, c] of NIVELES) if (!hay.has(k)) (c.quitar(), NIVELES.delete(k));
+}
 function girarAspas(dt) {
   for (const g of GIRAN.values()) {
     g.v += (g.quiere - g.v) * Math.min(1, dt * 0.6);
@@ -1537,6 +1636,7 @@ MOTOR.cuando('cuadro', dt => {
   dibujarTendido();
   rayos(paso);
   ponerAspas();
+  ponerNiveles();
   if (manda())
     for (const m of LISTA) {
       if (m.mueble === ID + 'sensor' && m.estado !== 2) {

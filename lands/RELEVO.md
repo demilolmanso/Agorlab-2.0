@@ -62,6 +62,8 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - **El cuaderno es solo guía:** cómodo, fácil de entender, lindo, y explica todo, incluso construir, pero nada se controla desde ahí. Lo de construir es aparte. Referencia: el libro de The Forest. Tocar afuera lo cierra: con algo tapando la pantalla, la cámara no se tiene que mover.
 - Los drones reparten parejo entre todos los contenedores y no paran mientras quede pescado: no tiene que haber un tope a lo que se gana por eso.
 
+- **Los drones necesitan electricidad** (25/12/2026): sin baterías cargadas no salen, tampoco los que ya tenía. La base se enchufa a la batería con un cable que se ve, y el dron vuelve solo a cargarse. Las trampas siguen sin necesitar nada.
+
 ## Ahora mismo
 
 Nadie está trabajando. Todo lo hecho está subido y no quedó nada por la mitad.
@@ -102,6 +104,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **25/12/2026** — Progresión 20 y Electrical 7: los drones se enchufan a una batería y se cargan solos.
 - **25/12/2026** — Progresión 19: tocar afuera del cuaderno lo cierra.
 - **25/12/2026** — Progresión 18, Pesca 21 y Construir 28: el cuaderno (la guía), y los drones usan todos los contenedores.
 

@@ -326,7 +326,7 @@ function llegaron() {
 const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!conservadora|contenedor|dron$|trampa$))/;
 const seVende = f => !!f && !NO_SE_VENDE.test(f.id) && !enElMomento(f);
 const SECCIONES = [
-  ['Para empezar', ['progresion:conservadora', 'progresion:trampa', 'progresion:dron', 'progresion:contenedor', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
+  ['Para empezar', ['progresion:conservadora', 'progresion:trampa', 'electrical:solar', 'electrical:bateria', 'progresion:dron', 'progresion:contenedor', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
 ];
 let TI = { sec: 0, ver: null };
 function secciones() {
@@ -357,7 +357,11 @@ const DIBUJADAS = new Map(),
     'pesca:balde': 'Entran 15 kilos de pescado. ',
     'pesca:carretilla': 'Como un balde, pero entran 60 kilos. Se empuja con las dos manos, y lo que lleves en la otra va arriba. ',
     'progresion:conservadora': 'El pescado crudo dura fresco un día y medio. Se lleva en la mano. ',
-    'progresion:dron': 'Vacía las trampas solo, también mientras dormís. Junta hasta 15 kilos por viaje y sigue saliendo mientras quede pescado. Si hay varios contenedores, los llena parejos. Con muchas trampas, conviene más de uno. ',
+    'electrical:solar': 'Con el sol carga la batería que tenga pegada, sin cables. Va al aire libre. Uno alcanza para un dron. ',
+    'electrical:bateria': 'Guarda la energía de los paneles. De ahí se cargan los drones. Ponela pegada a los paneles. ',
+    get 'progresion:dron'() {
+      return 'Vacía las trampas solo, también mientras dormís. ' + (ficha('electrical:bateria') ? 'Su base se enchufa a una batería: ahí se carga solo cada vez que vuelve. ' : '') + 'Junta hasta 15 kilos por viaje y sigue saliendo mientras quede pescado. Si hay varios contenedores, los llena parejos. Con muchas trampas, conviene más de uno. ';
+    },
     'progresion:trampa':
       'Pesca sola: algo cada tres horas, y queda vivo adentro. Se engancha al borde de un muelle o de cualquier piso que esté arriba del agua. Cuanto más hondo, más grande lo que saca. ',
     get 'progresion:contenedor'() {

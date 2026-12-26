@@ -155,6 +155,11 @@ function amanecer() {
   despejar(true);
   const horas = (((6 - HOUR) % 24) + 24) % 24,
     pasa = []; // [en cuántas horas, qué]
+  // y los paneles cargan las baterías
+  const pasar = h => {
+    window.ELECTRICAL?.pasarHoras(HOUR + ya, h);
+    pasarElTiempo(h);
+  };
   // la camioneta pasa igual mientras uno duerme: se lleva lo que a esa hora siga fresco
   let ya = 0;
   for (const p of PASADAS) {
@@ -170,11 +175,11 @@ function amanecer() {
     if (en > 0 && en <= horas) pasa.push([en, () => viajesDormido(h)]);
   }
   for (const [en, hacer] of pasa.sort((a, b) => a[0] - b[0])) {
-    pasarElTiempo(en - ya);
+    pasar(en - ya);
     ya = Math.max(ya, en);
     hacer();
   }
-  pasarElTiempo(horas - ya);
+  pasar(horas - ya);
   // el fuego se consume solo
   for (const m of C.muebles())
     if (m.mueble === 'progresion:fogon' && prendido(m)) {

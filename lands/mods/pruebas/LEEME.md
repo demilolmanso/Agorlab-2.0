@@ -19,6 +19,8 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `choques.js` | Caminar contra cada cosa, a pie y con la carretilla. Lo chato (caña, leña, sartén, tabla) se pisa |
 | `dron.js`, `dron-de-a-dos.js` | Un viaje entero, dormir tres días, comprarlo, y que el otro lo vea en el mismo lugar |
 | `cuaderno-clic-afuera.js` | Que un toque afuera lo cierre y el mouse vuelva al juego, y que adentro no (`cel` para celular) |
+| `drones-enchufados.js`, `drones-enchufados-de-a-dos.js` | Enchufar, volar, volver, cargarse, y que el otro lo vea |
+| `drones-energia.js` | Cuánto se gana por día según los paneles y baterías |
 | `drones-y-contenedores.js` | Con 6 y 6, cuánto se gana por día con 10, 30 y 60 trampas, y a cuál va cada uno |
 | `borrar-partidas.js` | Borrar la puesta, todas, y volver a crear. Y que F11 pase |
 | `muchas-trampas.js` | Cuánto pesan 10, 60 y 150 trampas, y que una se levante sola |

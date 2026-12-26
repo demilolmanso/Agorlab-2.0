@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 19
+// @version 20
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
 // @necesita construir, pesca, cocina
@@ -1373,6 +1373,11 @@ function amanecer() {
   despejar(true);
   const horas = (((6 - HOUR) % 24) + 24) % 24,
     pasa = []; // [en cuántas horas, qué]
+  // y los paneles cargan las baterías
+  const pasar = h => {
+    window.ELECTRICAL?.pasarHoras(HOUR + ya, h);
+    pasarElTiempo(h);
+  };
   // la camioneta pasa igual mientras uno duerme: se lleva lo que a esa hora siga fresco
   let ya = 0;
   for (const p of PASADAS) {
@@ -1395,11 +1400,11 @@ function amanecer() {
     if (en > 0 && en <= horas) pasa.push([en, () => viajesDormido(h)]);
   }
   for (const [en, hacer] of pasa.sort((a, b) => a[0] - b[0])) {
-    pasarElTiempo(en - ya);
+    pasar(en - ya);
     ya = Math.max(ya, en);
     hacer();
   }
-  pasarElTiempo(horas - ya);
+  pasar(horas - ya);
   // el fuego se consume solo
   for (const m of C.muebles())
     if (m.mueble === 'progresion:fogon' && prendido(m)) {
@@ -1946,6 +1951,8 @@ const SECCIONES = [
     [
       'progresion:conservadora',
       'progresion:trampa',
+      'electrical:solar',
+      'electrical:bateria',
       'progresion:dron',
       'progresion:contenedor',
       'pesca:cuchillo',
@@ -2001,8 +2008,15 @@ const DIBUJADAS = new Map(),
     'pesca:carretilla':
       'Como un balde, pero entran 60 kilos. Se empuja con las dos manos, y lo que lleves en la otra va arriba. ',
     'progresion:conservadora': 'El pescado crudo dura fresco un día y medio. Se lleva en la mano. ',
-    'progresion:dron':
-      'Vacía las trampas solo, también mientras dormís. Junta hasta 15 kilos por viaje y sigue saliendo mientras quede pescado. Si hay varios contenedores, los llena parejos. Con muchas trampas, conviene más de uno. ',
+    'electrical:solar': 'Con el sol carga la batería que tenga pegada, sin cables. Va al aire libre. Uno alcanza para un dron. ',
+    'electrical:bateria': 'Guarda la energía de los paneles. De ahí se cargan los drones. Ponela pegada a los paneles. ',
+    get 'progresion:dron'() {
+      return (
+        'Vacía las trampas solo, también mientras dormís. ' +
+        (ficha('electrical:bateria') ? 'Su base se enchufa a una batería: ahí se carga solo cada vez que vuelve. ' : '') +
+        'Junta hasta 15 kilos por viaje y sigue saliendo mientras quede pescado. Si hay varios contenedores, los llena parejos. Con muchas trampas, conviene más de uno. '
+      );
+    },
     'progresion:trampa':
       'Pesca sola: algo cada tres horas, y queda vivo adentro. Se engancha al borde de un muelle o de cualquier piso que esté arriba del agua. Cuanto más hondo, más grande lo que saca. ',
     get 'progresion:contenedor'() {
@@ -3117,9 +3131,10 @@ const SALE = [1, 4, 7, 10, 13, 16],
   LEJOS_D = 500, // metros
   EN_TRAMPA = 4.2, // segundos en cada una, y abajo cuándo agarra
   AGARRA = 2.6,
+  GASTA_D = 80, // lo que gasta un viaje, en watts por minuto. Un panel da unos 1.000 por día: alcanza para un dron a pleno
   DR = 'progresion:dron';
-const mallaD = (n, brilla) =>
-    malla('dron-' + n, () => {
+const mallaD = (n, brilla, falta) =>
+    malla('dron-' + n + (falta ? '-falta' : ''), () => {
       const I = new Int16Array(Uint8Array.from(atob(DRON.t[n]), c => c.charCodeAt(0)).buffer),
         puntos = [],
         uv = [];
@@ -3127,7 +3142,9 @@ const mallaD = (n, brilla) =>
         puntos.push(I[i] / 10000, I[i + 1] / 10000, I[i + 2] / 10000);
         uv.push(I[i + 3] / 30000, I[i + 4] / 30000);
       }
-      return MOTOR.modelo(brilla ? { puntos, color: [130, 222, 255], brilla: 1 } : { puntos, uv, imagen: DRON.im });
+      return MOTOR.modelo(
+        brilla ? { puntos, color: falta ? [255, 40, 24] : [130, 222, 255], brilla: 1 } : { puntos, uv, imagen: DRON.im },
+      );
     }),
   tonosD = () => {
     const puntos = [],
@@ -3151,6 +3168,148 @@ const pesoD = l => l.reduce((s, q) => s + q[1], 0),
   // uno enorme entra si va vacío, como en un balde
   cabeD = (l, q) => !l.length || pesoD(l) + q[1] <= LLEVA,
   donde = k => C.muebles().find(m => m.clave === k);
+// La base se enchufa a una batería del mod Electrical (estado 1: enchufada) y el dron se carga ahí, solo, cada vez que vuelve.
+// Sin ese mod no hay de dónde sacarla, y andan sin nada
+const CABLE_D = 20, // metros de cable
+  CARGA_D = 0.25, // cuánto tarda en cargarse, en horas del juego
+  VOLVIO = new Map(), // dron -> [a qué hora volvió, y en qué segundo]
+  enchufe = d => (window.ELECTRICAL && d.estado === 1 ? window.ELECTRICAL.bateria(d.x, d.z, CABLE_D) : null),
+  luzD = d => {
+    if (!window.ELECTRICAL) return 1e9;
+    const b = enchufe(d);
+    return b ? window.ELECTRICAL.hay(b) : 0;
+  },
+  redD = d => {
+    const b = enchufe(d);
+    return b ? window.ELECTRICAL.red(b) : '';
+  },
+  pagarLuz = k => {
+    const d = donde(k),
+      b = d && enchufe(d);
+    if (b) window.ELECTRICAL.gastar(GASTA_D, b);
+  },
+  cargando = k => VOLVIO.has(k) && performance.now() - VOLVIO.get(k)[1] < CARGA_D * 60000,
+  ARO_D = [0.468, 0.41], // el círculo de la base: de afuera y de adentro
+  MIRADA = new Map(); // dron -> { t, no: le falta energía, b: su batería, cerca: hay una para enchufar }
+const mirarD = m => {
+  let q = MIRADA.get(m.clave);
+  if (!q || performance.now() - q.t > 700 || q.e !== m.estado) {
+    const b = enchufe(m);
+    MIRADA.set(
+      m.clave,
+      (q = {
+        t: performance.now(),
+        e: m.estado,
+        b,
+        no: luzD(m) < GASTA_D,
+        cerca: !b && !!window.ELECTRICAL?.bateria(m.x, m.z, CABLE_D),
+      }),
+    );
+  }
+  return q;
+};
+// el cable, por el piso, de la base a la batería. Los puntos, vistos desde la base
+function mallaCable(m, b) {
+  return malla(['cable', m.x, m.z, m.giro, b.x, b.y, b.z].join(' '), () => {
+    const s = Math.sin(m.giro),
+      c = Math.cos(m.giro),
+      dx = b.x - m.x,
+      dz = b.z - m.z,
+      largo = Math.hypot(dx, dz) || 1,
+      N = Math.max(8, Math.ceil(largo * 3)),
+      // los dos en la tierra: sigue el piso. Si no, derecho
+      suelo = Math.abs(m.y - AGUA.piso(m.x, m.z)) < 0.35 && Math.abs(b.y - AGUA.piso(b.x, b.z)) < 0.35,
+      P = [];
+    for (let i = 0; i <= N; i++) {
+      const u = i / N,
+        // no va derechito: hace una onda, como cualquier cable tirado
+        w = Math.sin(u * Math.PI) * Math.sin(u * 7 + largo) * Math.min(0.35, largo * 0.08),
+        x = m.x + dx * u - (dz / largo) * w,
+        z = m.z + dz * u + (dx / largo) * w,
+        recto = m.y + (b.y - m.y) * u;
+      let y = (suelo ? AGUA.piso(x, z) : recto) + 0.018;
+      if (i === N) y = b.y + 0.24;
+      else if (i === N - 1) y = b.y + 0.05;
+      const X = x - m.x,
+        Z = z - m.z;
+      P.push([X * c - Z * s, y - m.y, X * s + Z * c]);
+    }
+    const puntos = [],
+      L = 5,
+      R = 0.016,
+      aro = P.map((p, i) => {
+        const a = P[Math.max(0, i - 1)],
+          q = P[Math.min(N, i + 1)],
+          d = [q[0] - a[0], q[1] - a[1], q[2] - a[2]],
+          l = Math.hypot(...d) || 1,
+          h = Math.hypot(d[0], d[2]) || 1,
+          A = [d[2] / h, 0, -d[0] / h],
+          B = [(d[1] * A[2] - 0 * d[2]) / l, (d[2] * A[0] - d[0] * A[2]) / l, (0 * d[0] - d[1] * A[0]) / l];
+        return Array.from({ length: L }, (_, k) => {
+          const t = (k / L) * Math.PI * 2;
+          return [0, 1, 2].map(e => p[e] + (A[e] * Math.cos(t) + B[e] * Math.sin(t)) * R);
+        });
+      });
+    for (let i = 0; i < N; i++)
+      for (let k = 0; k < L; k++) {
+        const [a, b_, d, e] = [aro[i][k], aro[i][(k + 1) % L], aro[i + 1][(k + 1) % L], aro[i + 1][k]];
+        puntos.push(...a, ...d, ...b_, ...a, ...e, ...d);
+      }
+    return MOTOR.modelo({ puntos, color: [38, 40, 44] });
+  });
+}
+// el faro del poste y el círculo de la base, que se ven de lejos
+// cual: 'si' celeste, 'no' roja, 'nada' apagada
+const mallaFaro = cual =>
+  malla('dronfaro-' + cual, () => {
+    const puntos = [],
+      N = 28,
+      p = (a, r, y) => [Math.cos(a) * r, y, Math.sin(a) * r],
+      cara = (a, b, c, d) => puntos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * 6.2832,
+        b = ((i + 1) / N) * 6.2832;
+      cara(p(a, ARO_D[0], 0.066), p(b, ARO_D[0], 0.066), p(b, ARO_D[1], 0.066), p(a, ARO_D[1], 0.066));
+    }
+    const [x, y, z, r, h] = [-0.56, 0.7, -0.56, 0.05, 0.1];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * 6.2832,
+        b = ((i + 1) / 8) * 6.2832,
+        q = (t, k, e) => [x + Math.cos(t) * r * k, y + e, z + Math.sin(t) * r * k];
+      cara(q(b, 1, 0), q(a, 1, 0), q(a, 1, h * 0.6), q(b, 1, h * 0.6));
+      cara(q(b, 1, h * 0.6), q(a, 1, h * 0.6), q(a, 0.5, h), q(b, 0.5, h));
+      puntos.push(...q(b, 0.5, h), ...q(a, 0.5, h), x, y + h, z);
+    }
+    return MOTOR.modelo({
+      puntos,
+      color: { si: [110, 225, 255], no: [255, 30, 18], nada: [44, 50, 56] }[cual],
+      brilla: cual === 'nada' ? 0 : 1,
+    });
+  });
+const mallaFicha = () =>
+  malla('dronficha', () =>
+    conColores(
+      pegar(cajaB([0, 0, 0], [0.075, 0.1, 0.06], 0.012, '#23262a'), cajaB([0, 0.03, 0], [0.079, 0.018, 0.064], 0.004, '#3f93bd')),
+    ),
+  );
+function enchufar(m) {
+  const b = window.ELECTRICAL?.bateria(m.x, m.z, CABLE_D);
+  if (!b) return suena('sordo', 0.4);
+  m.cambiar(1);
+  MIRADA.delete(m.clave);
+  C.suena?.('interruptor', 0.9);
+  MOTOR.chispas?.({
+    x: b.x,
+    y: b.y + 0.24,
+    z: b.z,
+    cuantas: 5,
+    color: [150, 225, 255],
+    color2: [80, 160, 255],
+    vel: 0.8,
+    vida: 0.35,
+    tam: 0.02,
+  });
+}
 
 // ---------- el mueble: la base con el dron arriba ----------
 window.PESCA.llevar('dron', {
@@ -3182,19 +3341,42 @@ mueble({
   caja: [-0.62, 0.62, 0, 0.5, -0.62, 0.62],
   usos: [
     {
-      texto: m => (VIAJES.has(m.clave) ? 'Está juntando' : T.manoLibre() ? 'Agarrar' : ''),
-      hacer: m => (VIAJES.has(m.clave) ? suena('sordo', 0.4) : T.tomar(m)),
+      // sin enchufar, la E enchufa y agachado se agarra. Ya enchufada, la E agarra
+      texto: m => {
+        if (VIAJES.has(m.clave)) return 'Está juntando';
+        const q = mirarD(m),
+          mano = T.manoLibre();
+        if (q.cerca && !agachado()) return 'Enchufar a la batería';
+        const falta = !q.no ? '' : q.b ? 'La batería está vacía' : 'Sin enchufar: poné una batería cerca';
+        return mano ? (falta ? falta + '. Agarrar' : 'Agarrar') : falta;
+      },
+      hacer(m) {
+        if (VIAJES.has(m.clave)) return suena('sordo', 0.4);
+        if (mirarD(m).cerca && !agachado()) return enchufar(m);
+        T.manoLibre() ? T.tomar(m) : suena('sordo', 0.4);
+      },
     },
   ],
 });
 PARTES[DR] = m => {
-  const en = !VIAJES.has(m.clave);
+  const en = !VIAJES.has(m.clave),
+    q = mirarD(m),
+    t = performance.now(),
+    // las lucecitas: celestes si está listo, celestes y lentas mientras se carga, rojas que titilan si no tiene energía
+    no = q.no && en,
+    luz = no ? t % 1100 < 500 : !(en && cargando(m.clave)) || t % 1600 < 1000,
+    [ex, ez] = q.b ? [q.b.x - m.x, q.b.z - m.z] : [0, 0],
+    gs = Math.sin(m.giro),
+    gc = Math.cos(m.giro);
   return [
     [mallaD('base')],
-    [mallaD('baseluz', true)],
+    luz ? [mallaD('baseluz', true, no)] : null,
+    [mallaFaro(!luz ? 'nada' : no ? 'no' : 'si')],
     en ? [mallaD('dron'), 0, 0.06, 0] : null,
-    en ? [mallaD('luz', true), 0, 0.06, 0] : null,
+    en && luz ? [mallaD('luz', true, no), 0, 0.06, 0] : null,
     ...DRON.he.map(([x, z], i) => (en ? [mallaD('helice'), x, DRON.hy + 0.06, z, i * 0.7] : null)),
+    q.b ? [mallaCable(m, q.b)] : null,
+    q.b ? [mallaFicha(), ex * gc - ez * gs, q.b.y - m.y + 0.27, ex * gs + ez * gc] : null,
   ];
 };
 
@@ -3233,6 +3415,7 @@ function repartir(menos = 0, puede = () => true) {
       return n;
     },
     sale = [];
+  const gasto = new Map(); // batería -> la energía que ya usan los que salen ahora
   // lo que van a juntar los que ya están en el aire
   for (const v of VIAJES.values()) {
     const l = v.lleva.slice();
@@ -3241,6 +3424,8 @@ function repartir(menos = 0, puede = () => true) {
   }
   for (const d of M) {
     if (d.mueble !== DR || VIAJES.has(d.clave)) continue;
+    const red = redD(d);
+    if (luzD(d) - (gasto.get(red) || 0) < GASTA_D) continue;
     let [x, z] = [d.x, d.z];
     const van = [],
       l = [],
@@ -3260,6 +3445,7 @@ function repartir(menos = 0, puede = () => true) {
       continue;
     }
     promete(a.clave, l);
+    gasto.set(red, (gasto.get(red) || 0) + GASTA_D);
     sale.push([d.clave, { van, a: a.clave }]);
   }
   return sale;
@@ -3304,18 +3490,24 @@ function viajesDormido(h) {
     if (!l.length) break;
     for (const [k, q] of l) {
       const v = { ...q, lleva: [], hizo: 0 };
-      va.set(k, (va.get(k) || 0) + tardaD(k, q));
+      va.set(k, (va.get(k) || 0) + tardaD(k, q) + CARGA_D);
       v.van.forEach(q => juntar(v, q));
       dejar(v);
+      pagarLuz(k);
     }
   }
 }
 const contarViaje = (k, v) => enviar(['progresion-dron', k, v.ini, v.van, v.a, v.lleva, v.hizo]);
 function salenDrones(h, menos = 0) {
-  repartir(menos, (k, q) => !menos || h + tardaD(k, q) <= finTurno(h)).forEach(([k, q], i) => {
+  repartir(
+    menos,
+    (k, q) =>
+      !menos || (h + tardaD(k, q) <= finTurno(h) && !(VOLVIO.has(k) && h >= VOLVIO.get(k)[0] && h - VOLVIO.get(k)[0] < CARGA_D)),
+  ).forEach(([k, q], i) => {
     // el segundo sale un rato después, para no ir uno arriba del otro
     const v = { ...q, ini: h + (i * 5) / 60, lleva: [], hizo: 0 };
     VIAJES.set(k, v);
+    pagarLuz(k);
     contarViaje(k, v);
   });
 }
@@ -3324,7 +3516,7 @@ MOTOR.mensaje(
   m => {
     const [, k, ini, van, a, lleva, hizo] = m;
     if (typeof k !== 'string') return;
-    if (!ini) return void VIAJES.delete(k);
+    if (!ini) return (VIAJES.has(k) && VOLVIO.set(k, [HOUR, performance.now()]), void VIAJES.delete(k));
     if (
       ![ini, hizo].every(Number.isFinite) ||
       !Array.isArray(van) ||
@@ -3563,6 +3755,7 @@ MOTOR.cuando('cuadro', dt => {
     }
     if (!w) {
       sacarDron(k);
+      if (VIAJES.has(k)) VOLVIO.set(k, [HOUR, performance.now()]);
       if (mando && VIAJES.has(k)) {
         VIAJES.delete(k);
         enviar(['progresion-dron', k, 0]);
@@ -4882,6 +5075,7 @@ MOTOR.estilo(`#prLib{--tinta:#22364a;--celeste:#3f93bd;--rojo:#c4552f;position:f
 #prLib .cierra{position:absolute;left:-34px;top:20px;width:40px;height:44px;border:0;border-radius:9px 0 0 9px;background:#c4552f;color:#fff;font:700 19px/1 system-ui,sans-serif;cursor:pointer}#prLib button:focus-visible{outline:3px solid #ffc56b;outline-offset:1px}
 #prLib .portada{align-items:center;justify-content:center;text-align:center}#prLib .portada h2{font-size:42px}#prLib .portada h2::after{margin-inline:auto}
 #prLib.una .tapa{width:min(560px,calc(100vw - 84px))}
+#prLib .cadena{align-items:center;gap:4px}#prLib .cadena svg{flex:none}
 #prLib .txt{flex:1;min-height:0;display:flex;flex-direction:column;gap:inherit;overflow:hidden auto;scrollbar-width:none;margin:0 -8px;padding:0 8px}#prLib .txt>*{flex:none}#prLib .portada .txt{justify-content:center;align-items:center}
 #prLib .txt.mas{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),#0003);mask-image:linear-gradient(#000 calc(100% - 34px),#0003)}
 @media (max-height:480px){#prLib{font-size:15px;line-height:1.36}#prLib .tapa{margin-bottom:4px;padding:7px 8px 8px;height:calc(var(--alto,100vh) - 10px)}#prLib .pag{padding:12px 18px 32px;gap:6px}#prLib h2{font-size:22px}#prLib figure i{width:calc(var(--w,130px)*.62);height:calc(var(--h,98px)*.62)}#prLib .dibs{min-height:0}#prLib .pest{top:8px;gap:3px}#prLib .pest button{height:34px}#prLib .ind button{font-size:16px;padding:4px 6px}#prLib .portada h2{font-size:30px}#prLib.una .tapa{width:min(660px,calc(100vw - 84px))}#prLib .nota{font-size:14px;padding:5px 10px}#prLib table{font-size:14px}#prLib td,#prLib th{padding:1.5px 6px}#prLib td.p i{height:26px}#prLib ol,#prLib ul{gap:4px}#prLib ol li::before{width:17px;height:17px;border-width:1.5px;font-size:11px;line-height:17px;left:2px;top:1px}}
@@ -5185,6 +5379,9 @@ const pecesDe = (a, b) => {
     ]),
   );
 };
+// el panel pegado a la batería, y de ahí el cable al dron
+const CADENA = () =>
+  `<div class="dibs cadena">${dibs(['electrical:solar', 'Panel', 96, 84], ['electrical:bateria', 'Batería', 62, 92]).slice(18, -6)}<svg viewBox="0 0 70 40" width="70" height="40" aria-hidden="true"><path d="M2 30C16 40 24 34 32 24S52 10 68 20" fill="none" stroke="#22364a" stroke-width="4" stroke-linecap="round"/><path d="M36 6l-8 13h7l-3 11 11-15h-8l5-9z" fill="#e0a92e" stroke="#22364a" stroke-width="1.5" stroke-linejoin="round"/></svg>${dibs(['dron', 'Dron', 130, 92]).slice(18, -6)}</div>`;
 // cada capítulo: nombre, color, dibujito de la pestaña (en una grilla de 11) y sus páginas: [título, función que da el contenido]
 const CAPITULOS = [
   {
@@ -5357,7 +5554,7 @@ const CAPITULOS = [
       [
         'El dron',
         () =>
-          `${dibs(['dron', '', 210, 130])}${pasos('Apoyalo en el piso. Ahí queda su <b>base</b>.', 'Nada más. Ya trabaja solo.')}${puntos_('Sale <b>cada tres horas</b>, y otra vez si quedó pescado. Lo reparte parejo entre los contenedores.', 'Lleva <b>15 kilos</b> por viaje. Con muchas trampas, conviene más de uno.', 'De noche espera, para que el pescado no se pase antes de la camioneta.')}${nota('las trampas tienen que estar a menos de 500 metros de la base.')}`,
+          `${hayMod('electrical:solar') ? CADENA() + pasos('Poné una <b>batería</b> y, pegado, un <b>panel solar</b> al aire libre.', `Apoyá el dron a menos de 20 metros. Apuntale a su base y ${USAR()}: se <b>enchufa</b>.`, 'Vuela, vuelve y <b>se carga solo</b>.') : dibs(['dron', '', 210, 130]) + pasos('Apoyalo en el piso. Ahí queda su <b>base</b>.', 'Nada más. Ya trabaja solo.')}${puntos_('Junta <b>15 kilos</b> por viaje, hasta a 500 metros, y los reparte entre los contenedores.', 'De noche espera, para que el pescado no se pase.')}${nota(hayMod('electrical:solar') ? 'luz <b>roja</b>: está sin enchufar o la batería se vació. Calculá un panel por dron.' : 'las trampas tienen que estar a menos de 500 metros de la base.')}`,
       ],
       [
         'Ganar durmiendo',
@@ -5432,7 +5629,7 @@ if (hayMod('electrical:solar'))
   CAPITULOS.at(-1).p.push([
     'La electricidad',
     () =>
-      `${dibs(['electrical:solar', '', 110, 90], ['electrical:molino', '', 90, 110], ['electrical:bateria', '', 90, 80])}${puntos_('El <b>panel solar</b> da energía de día; el <b>molino</b>, con viento; el <b>generador</b>, cuando lo prendés.', 'La <b>batería</b> guarda lo que sobra para la noche.', 'Con <b>postes</b> y cables la llevás de un lugar a otro.', 'Los <b>interruptores</b> prenden las luces del cuarto.')}`,
+      `${dibs(['electrical:solar', '', 110, 90], ['electrical:molino', '', 90, 110], ['electrical:bateria', '', 90, 80])}${puntos_('El <b>panel solar</b> da energía de día; el <b>molino</b>, con viento; el <b>generador</b>, cuando lo prendés.', 'La <b>batería</b> guarda lo que sobra, para la noche y para los <b>drones</b>. Pegada al panel no necesita cables.', 'Con <b>postes</b> y cables la llevás de un lugar a otro.', 'Los <b>interruptores</b> prenden las luces del cuarto.')}`,
   ]);
 CAPITULOS.push({
   n: 'Si algo no sale',
@@ -5449,7 +5646,12 @@ CAPITULOS.push({
             ['El pescado volvió al agua', 'No había un balde cerca, o estaba lleno.'],
             ['La camioneta dejó pescados', 'No estaban frescos, o quedaron a medio hacer o quemados.'],
             ['No me pagaron', 'Se cobra a la mañana, cuando amanece.'],
-            ['El dron no sale', 'Las trampas están vacías, o no hay lugar en los contenedores.'],
+            [
+              'El dron no sale',
+              hayMod('electrical:solar')
+                ? 'Luz roja: sin enchufar, o batería vacía. Si no, no hay pescado o no hay lugar.'
+                : 'Las trampas están vacías, o no hay lugar en los contenedores.',
+            ],
             ['La trampa no se engancha', 'Está muy playo. Probá más adentro del mar.'],
             ['No encuentro lo que compré', 'La caja llega al otro día. Si es un mueble, después de abrirla está en Construir.'],
             ['Anda lento', 'En la pausa, Ajustes, poné los Gráficos en Liviano.'],
