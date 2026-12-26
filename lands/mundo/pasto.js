@@ -17,10 +17,10 @@ float ghT(vec2 q){ ivec2 c = ivec2(floor(q)); vec2 f = q - vec2(c); float a = th
 float pathM(vec2 p) { float m = 0.; for (int i = 0; i < 12; i++) { vec4 a = uPa[i * 2], b = uPa[i * 2 + 1]; if (b.x <= 0.) break; vec2 d = a.zw - a.xy, q = p - a.xy; float t = clamp(dot(q, d) / max(dot(d, d), 1e-4), 0., 1.); m = max(m, (1. - smoothstep(b.x * .35, b.x, length(q - d * t))) * b.y); } return m; }
 void main(){
   float sd = aI.w, idf = (float(gl_InstanceID) + .5) / uN; vec2 lp = aI.xy - .5; if (uRo.z > .5) lp = lp.yx; vec2 bp = uO + (lp * uRo.xy + .5) * uTile;
-  vec2 bq = mod(bp, 4096.); const float gy = 0.;
 
   { float q = idf, k = pow(clamp(10. / max(length(bp - uEyeL.xz), .001), .07, 1.), 1.8) * uLodQ; vec4 v = uVP * vec4(bp.x, .3, bp.y, 1.);
     if (q >= k || abs(bp.x) < 7.2 || v.w < -1.5 || abs(v.x) > v.w + 1.6 || abs(v.y) > v.w + 1.6) { gl_Position = vec4(2., 2., 2., 1.); return; } }
+  vec2 bq = mod(bp, 4096.); const float gy = 0.;
   float pat = vn(bq * .046875) * .65 + vn(bq * .171875 + 9.) * .35, dry = smoothstep(.42, .74, pat);
   float h = (.38 + sd * .32) * mix(1.15, .8, dry) * (.85 + vn(bq * .90625) * .3);
   // donde termina se va perdiendo de a manchones, cada mata a su distancia: cortado parejo se veía un círculo alrededor de uno
@@ -229,6 +229,7 @@ MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
   gl.uniform4f(u.uFog, 24, 289, 1, 0); // la misma bruma que la tierra
   set1('uTile', CELL);
   const TL = [],
+    costa = window.AGUA?.costa,
     Fx = F[0],
     Fy = F[1],
     Fz = F[2],
@@ -247,7 +248,9 @@ MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
         vz = dx * Fx + dy * Fy + dz * Fz,
         vx = Math.abs(dx * R[0] + dy * R[1] + dz * R[2]),
         vy = Math.abs(dx * U[0] + dy * U[1] + dz * U[2]);
-      return vz < -rr || (vx - vz / a) / lx > rr || (vy - vz / b) / ly > rr ? -1 : dn;
+      if (vz < -rr || (vx - vz / a) / lx > rr || (vy - vz / b) / ly > rr) return -1;
+      // en la arena y en el mar no crece nada: esas parcelas ni se mandan. Mirando al mar eran casi todas (-26 es el mismo límite que usa playa.js)
+      return costa && costa(x0 + C / 2 + WR.x, z0 + C / 2 + WR.z) - C * 0.8 > -26 ? -1 : dn;
     },
     // las de 4 m que entran en ese pedazo
     chicas = (i0, i1, j0, j1) => {

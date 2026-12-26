@@ -402,7 +402,7 @@ float plMata(vec2 q,float d){if(uCi.w>.5)return -1.;return vn(q*.109375)*.30+vn(
           () => FORMA + MATAS + 'void main(){',
         ),
         'const float gy = 0.;',
-        () => 'highp float plD=plCosta(bp),gy=plD>-plAn?plTerr(plD,bp.y):0.;',
+        () => 'highp float plD=plCosta(bp);if(plD>-26.){gl_Position=vec4(2.,2.,2.,1.);return;}highp float gy=plD>-plAn?plTerr(plD,bp.y):0.;',
       ),
       'h *= fl',
       () => 'if(plD>-plAn){float M=plMata(bq,plD)+(sd-.5)*.07;h*=M<0.||plD>-26.?0.:.55+.55*smoothstep(0.,.16,M);}h *= fl',
