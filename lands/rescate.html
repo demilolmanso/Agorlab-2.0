@@ -1,0 +1,45 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Recuperar una partida</title>
+<style>body{font:17px/1.5 system-ui,sans-serif;background:#0b1422;color:#fff;margin:0;padding:32px;max-width:46em}button,label.b{display:inline-block;font:600 18px system-ui;padding:14px 22px;border:0;border-radius:10px;background:#ffc56b;color:#14100a;cursor:pointer}li{margin:14px 0}small{opacity:.75}input[type=file]{display:none}</style>
+<h1>Recuperar una partida</h1>
+<p>Elegí la carpeta <b>rescate-lands</b>, la que hizo PowerShell. Se lee acá, en tu compu: no se sube nada, y de esos archivos solo se mira lo de este juego.</p>
+<p><label class="b">Elegir la carpeta<input type="file" id="f" webkitdirectory multiple></label></p><p id="e"></p><ul id="l"></ul>
+<!-- Esta página NO carga el juego: al abrirse, el juego vuelve a guardar y puede pisar lo que se quiere rescatar -->
+<script>
+// lee los archivos de Chrome (LevelDB) y saca TODAS las versiones de lo del juego, también las pisadas. Solo lo de ese origen.
+var RESC=(()=>{
+const T8=s=>{const o=new Uint8Array(s.length);for(let i=0;i<s.length;i++)o[i]=s.charCodeAt(i);return o};
+const lat=(a,i=0,j=a.length)=>{let s='';for(;i<j;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,Math.min(j,i+8192)));return s};
+const u16=a=>{let s='';const n=a.length>>1,b=new Uint16Array(n);for(let i=0;i<n;i++)b[i]=a[i*2]|(a[i*2+1]<<8);for(let i=0;i<n;i+=4096)s+=String.fromCharCode.apply(null,b.subarray(i,Math.min(n,i+4096)));return s};
+const vi=(a,p)=>{let r=0,m=1,b;do{if(p.i>=a.length)throw 'fin';b=a[p.i++];r+=(b&127)*m;m*=128}while(b&128);return r};
+function snappy(a){const p={i:0},n=vi(a,p);if(n>1<<28)throw 'grande';const o=new Uint8Array(n);let q=0,i=p.i;while(i<a.length){const t=a[i++],k=t&3;let l,d;if(!k){l=t>>2;if(l>=60){const c=l-59;l=0;for(let j=0;j<c;j++)l+=a[i++]*2**(8*j)}l++;if(q+l>n||i+l>a.length)throw 'mal';o.set(a.subarray(i,i+l),q);i+=l;q+=l;continue}
+ if(k===1){l=((t>>2)&7)+4;d=((t>>5)<<8)|a[i++]}else if(k===2){l=(t>>2)+1;d=a[i]|(a[i+1]<<8);i+=2}else{l=(t>>2)+1;d=a[i]+a[i+1]*256+a[i+2]*65536+a[i+3]*16777216;i+=4}
+ if(!d||d>q||q+l>n)throw 'mal';for(let j=0;j<l;j++,q++)o[q]=o[q-d]}if(q!==n)throw 'corto';return o}
+const seq=(a,i)=>{let s=0;for(let j=6;j>=0;j--)s=s*256+a[i+j];return s};
+function lote(a,ve){let s=0;for(let j=7;j>=0;j--)s=s*256+a[j];const p={i:12};while(p.i<a.length){const t=a[p.i++];if(t>1)return;const kl=vi(a,p),k=a.subarray(p.i,p.i+kl);p.i+=kl;let v=null;if(t){const vl=vi(a,p);v=a.subarray(p.i,p.i+vl);p.i+=vl}ve(k,v,s++)}}
+function log(a,ve){let i=0,part=[];while(i+7<=a.length){const r=32768-i%32768;if(r<7){i+=r;continue}const l=a[i+4]|(a[i+5]<<8),t=a[i+6];if(!t&&!l){i+=r;continue}const d=a.subarray(i+7,i+7+l);i+=7+l;if(t===1)part=[d];else if(t===2)part=[d];else part.push(d);if(t===1||t===4){const n=part.reduce((s,x)=>s+x.length,0),b=new Uint8Array(n);let q=0;for(const x of part){b.set(x,q);q+=x.length}part=[];try{lote(b,ve)}catch(e){}}}}
+function bloque(a,h){const d=a.subarray(h[0],h[0]+h[1]),t=a[h[0]+h[1]];if(t===1)return snappy(d);if(t===0)return d;throw 'tipo '+t}
+function entradas(b,f){const n=b[b.length-4]|(b[b.length-3]<<8)|(b[b.length-2]<<16),fin=b.length-4-4*n;const p={i:0};let k=new Uint8Array(0);while(p.i<fin){const s=vi(b,p),u=vi(b,p),l=vi(b,p),q=new Uint8Array(s+u);q.set(k.subarray(0,s));q.set(b.subarray(p.i,p.i+u),s);p.i+=u;k=q;f(k,b.subarray(p.i,p.i+l));p.i+=l}}
+function ldb(a,ve,est){const p={i:a.length-48};vi(a,p);vi(a,p);const h=[vi(a,p),vi(a,p)];entradas(bloque(a,h),(k,v)=>{const q={i:0},hh=[vi(v,q),vi(v,q)];try{entradas(bloque(a,hh),(k,v)=>ve(k.slice(0,-8),k[k.length-8]?v:null,seq(k,k.length-7)))}catch(e){est.malos=(est.malos||0)+1}})}
+const texto=a=>a[0]?lat(a,1):u16(a.subarray(1));
+// los textos guardados adentro de una copia de la base
+function deCopia(v){const o={};let c=[v];for(let i=0;i<8;i++)try{c.push(snappy(v.subarray(i)))}catch(e){}for(const a of c){const s=lat(a);for(const m of s.matchAll(/"[\x04-\x20]((?:construir|pesca|cocina|plata|progresion)-[a-z]+|electrical|waypoints|playa-cfg|planeta|mapa)([\x00]*)(["c])/g)){const p={i:m.index+m[0].length};try{const l=vi(a,p),d=a.slice(p.i,p.i+l);if(l&&p.i+l<=a.length)o[m[1]]=m[3]==='"'?lat(d):u16(d)}catch(e){}}const q=s.indexOf('cuandoN');if(q>=0)o._cuando=new DataView(a.slice(q+7,q+15).buffer).getFloat64(0,true)}return o}
+// archivos: [{ruta, a: Uint8Array}] -> {ls: [[clave, valor|null, seq, archivo]], copias: [...]}
+function leer(archivos,origen){const ls=[],copias=[],est={archivos:0,errores:[]},pre='_'+origen+'\0';
+ for(const f of archivos){const n=f.ruta.split(/[\\/]/).pop(),idb=/indexeddb/.test(f.ruta);if(!/\.(log|ldb|sst)$/.test(n)&&!/\.blob/.test(f.ruta))continue;est.archivos++;
+  const ve=(k,v,s)=>{if(idb){if(v&&v.length>60&&k[0]===0){const o=deCopia(v);if(Object.keys(o).some(q=>q!=='_cuando')||o._cuando)copias.push({clave:lat(k).replace(/[^\w]/g,''),seq:s,archivo:n,...{datos:o}})}return}const t=lat(k);if(!t.startsWith(pre))return;let c;try{c=texto(k.subarray(pre.length))}catch(e){return}if(c.startsWith('ruta-'))ls.push([c.slice(5),v?texto(v):null,s,n])};
+  try{if(/\.blob/.test(f.ruta)){const o=deCopia(f.a);if(Object.keys(o).length)copias.push({clave:'blob',seq:0,archivo:n,datos:o})}else if(/\.log$/.test(n))log(f.a,ve);else ldb(f.a,ve,est)}catch(e){est.errores.push(n+' '+e)}}
+ ls.sort((a,b)=>a[2]-b[2]);return{ls,copias,est}}
+return{leer}})();
+if(typeof module!=='undefined')module.exports=RESC;
+const $=i=>document.getElementById(i),E=t=>($('e').textContent=t);
+const MUNDO=/^(construir-mundo|construir-teles|pesca-.+|cocina-.+|electrical|waypoints|plata-.+|playa-cfg|planeta|mapa|progresion-mundo)$/;
+const ficha=d=>{let n=0,p={};try{n=JSON.parse(d['construir-mundo']||'[]').length}catch(e){n=-1}try{p=JSON.parse(d['progresion-mundo']||'{}')}catch(e){}return{cosas:n,dia:p.dia||0,hora:p.hora,cuenta:p.cuenta}};
+// lo del navegador se escribió de a poco: se arma cómo estaba todo en cada momento en que se guardó el día
+function estados(ls){const o=[],d={};ls.forEach(([k,v,s],i)=>{if(!MUNDO.test(k))return;if(v===null)delete d[k];else d[k]=v;const sig=ls.slice(i+1).find(q=>MUNDO.test(q[0]));if(d['construir-mundo']&&(!sig||sig[2]-s>1||(sig[1]===null&&v!==null)))o.push({de:'navegador',seq:s,datos:{...d}})});return o}
+$('f').onchange=async()=>{try{E('Leyendo…');const A=[];for(const f of $('f').files){const r=f.webkitRelativePath||f.name;if(/\.(log|ldb|sst)$/.test(r)||/\.blob/.test(r))A.push({ruta:r,a:new Uint8Array(await f.arrayBuffer())})}
+ const perf={};for(const a of A){const p=a.ruta.split('/').slice(0,2).join('/');(perf[p]||=[]).push(a)}
+ window.RES=[];window.EST=[];for(const p in perf){const r=RESC.leer(perf[p],location.origin);EST.push([p,r.est,r.ls.length,r.copias.length]);for(const s of estados(r.ls))RES.push({perfil:p,...s});for(const c of r.copias)if(c.datos['construir-mundo'])RES.push({perfil:p,de:'copia',seq:c.seq,clave:c.clave,cuando:c.datos._cuando,datos:c.datos});(window.CRUDO||=[]).push(r)}
+ for(const r of RES)Object.assign(r,ficha(r.datos));
+ const v=new Set();window.RES=RES.filter(r=>{const k=r.dia+'|'+r.hora+'|'+(r.datos['construir-mundo']||'').length+'|'+Object.keys(r.datos).length;return!v.has(k)&&v.add(k)}).sort((a,b)=>b.dia-a.dia||(b.hora||0)-(a.hora||0)||b.cosas-a.cosas);
+ E(A.length?'Listo: '+RES.length+' versiones encontradas.':'En esa carpeta no hay archivos para leer.');$('l').innerHTML='';RES.slice(0,40).forEach(r=>{const li=document.createElement('li');li.textContent=(r.dia?'Día '+r.dia:'Modo libre')+' · '+r.cosas+' cosas construidas'+(r.cuando?' · guardada '+new Date(r.cuando).toLocaleString():'');$('l').append(li)})}catch(e){E('No se pudo: '+(e&&e.message||e))}};
+</script></html>
