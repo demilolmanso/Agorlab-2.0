@@ -498,16 +498,18 @@ float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){float d=plCosta(vW.xz);if(d<-plAn-6.)discard;
  vec2 bp=mod(vW.xz,4096.);float dist=length(vW-uEye),cerca=1.-smoothstep(10.,38.,dist),y=plTerr(d,vW.z);
  // la tierra del pasto, igual que la del resto del mundo
- float dry=smoothstep(.42,.74,vn(bp*.046875)*.65+vn(bp*.171875+9.)*.35);vec3 gc=mix(mix(vec3(.25,.38,.13),vec3(.35,.45,.16),vn(bp*.296875)),vec3(.56,.50,.26),dry*.85);
- gc=mix(vec3(dot(gc,vec3(.3,.59,.11))),gc,.80)*vec3(1.03,.97,.96);gc=mix(gc,${SECO},plRalo(d)*.6);
+ // pasando los médanos ya no hay pasto, y lejos de la orilla no llega la ola: ahí esas cuentas se saltean
+ bool pasto=d<-plAn+33.;vec3 gc=vec3(0.);
+ if(pasto){float dry=smoothstep(.42,.74,vn(bp*.046875)*.65+vn(bp*.171875+9.)*.35);gc=mix(mix(vec3(.25,.38,.13),vec3(.35,.45,.16),vn(bp*.296875)),vec3(.56,.50,.26),dry*.85);
+ gc=mix(vec3(dot(gc,vec3(.3,.59,.11))),gc,.80)*vec3(1.03,.97,.96);gc=mix(gc,${SECO},plRalo(d)*.6);}
  float n1=vn(bp*.109375),n2=vn(bp*.90625),n3=vn(bp*4.75),gr=mix(.5,gh(floor(bp*22.))*.6+gh(floor(bp*9.))*.4,cerca);
  vec3 ar=mix(vec3(.690,.600,.440),vec3(.620,.520,.365),n1*.55+n2*.45)*(.88+.24*gr);
  // piedritas y conchillas, en la línea donde las deja el agua
  {vec2 q=bp*7.,i=floor(q);float g=gh(i+3.),lin=exp(-pow((d+13.+n1*7.)/5.,2.))*.75+.12;if(g>1.-.09*lin&&dist<30.){float c=1.-smoothstep(.16,.30,length(fract(q)-.5+(gh(i)-.5)*.3));ar=mix(ar,mix(vec3(.80,.74,.66),vec3(.42,.37,.33),gh(i+9.)),c*cerca);}}
- float m=1.-smoothstep(-.13,.05,plMata(bp,d)+(n3-.5)*.07);
+ float m=pasto?1.-smoothstep(-.13,.05,plMata(bp,d)+(n3-.5)*.07):1.;
  // inclinación: la del terreno y las arruguitas que hace el viento
- float e=max(.3,dist*.02),gz=(plTerr(d+e,vW.z)-plTerr(d-e,vW.z))/(2.*e);highp vec2 pD=plDir(vW.xz);float gx=gz*pD.x;gz=gz*pD.y+(plTerr(d,vW.z+e)-plTerr(d,vW.z-e))/(2.*e);
- vec3 O=plOrilla(vW.z);if(uPlN>.5)O.xy-=smoothstep(.03,.22,y-plTerr0(d,vW.z))*40.;float seco=smoothstep(O.y-.5,O.y+3.4+n1*2.,-d+(n1-.5)*3.6+(n2-.5)*1.6);
+ float e=max(.3,dist*.02),gz=(plTerr(d+e,vW.z)-y)/e;highp vec2 pD=plDir(vW.xz);float gx=gz*pD.x;gz=gz*pD.y+(plTerr(d,vW.z+e)-y)/e;
+ vec3 O=d>-34.&&d<14.?plOrilla(vW.z):vec3(0.);if(uPlN>.5)O.xy-=smoothstep(.03,.22,y-plTerr0(d,vW.z))*40.;float seco=smoothstep(O.y-.5,O.y+3.4+n1*2.,-d+(n1-.5)*3.6+(n2-.5)*1.6);
  ${liv ? '' : 'float ru=cos(bp.x*17.+bp.y*4.+n2*9.+n1*21.)*cerca*seco*m*smoothstep(.35,.65,n1+.12);gx-=ru*.11;gx+=(n3-.5)*.10*cerca;'}
  vec4 hp=vec4(0.);if(uHc.z>.5&&dist<30.){vec2 k=abs(vW.xz-uHc.xy);float b=(1.-smoothstep(14.,15.8,max(k.x,k.y)))*(1.-smoothstep(18.,30.,dist));if(b>0.){highp vec2 q=vW.xz/${L_HU}.;const float t=${(1.4 / N_HU).toFixed(6)};hp=textureLod(uHu,vec3(q,0.),0.)*b;vec2 a=textureLod(uHu,vec3(q+vec2(t,0.),0.),0.).rb-textureLod(uHu,vec3(q-vec2(t,0.),0.),0.).rb,c=textureLod(uHu,vec3(q+vec2(0.,t),0.),0.).rb-textureLod(uHu,vec3(q-vec2(0.,t),0.),0.).rb;vec2 h=vec2(-.055,.026)*b/(2.*t*${L_HU}.)*(1.-smoothstep(.1,.5,uMr.w-y));gx+=dot(a,h);gz+=dot(c,h);}}
  vec3 n=normalize(vec3(-gx,1.,-gz));
@@ -644,7 +646,7 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
     U_AN = new Float32Array(32);
   const crece = y => 1 + Math.max(0, y - 60) / 260;
   let CERCA_D = -1e9; // a cuánto está la orilla de quien mira
-  MOTOR.pase('', 104, v => {
+  MOTOR.pase('olitas', 104, v => {
     // lo de este cuadro, para todos los que preguntan por el mar
     const x = v.eye[0] + WR.x,
       z = v.eye[2] + WR.z,
@@ -929,10 +931,43 @@ ${GLSL.nubes}${FORMA}void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*
   const empujar = (x0, z0, x1, z1, r, hunde, empuja, espuma, ancho = r) => {
     if (!FINO) return;
     EMPUJES.push([x0, z0, x1, z1, r, hunde, empuja, espuma, ancho]);
+    RASTRO.push({ t: 0, x0: Math.min(x0, x1), z0: Math.min(z0, z1), x1: Math.max(x0, x1), z1: Math.max(z0, z1), r: Math.max(3 * r, ancho), e: espuma > 0.05 ? Math.max(ancho, 0.9) * 1.2 : 0 });
     activa = 16;
   };
+  // Dónde se movió el agua hace poco. Se calcula solo ese pedazo del mapa: entero son 512 x 512 puntos por paso, tres veces la pantalla de Liviano
+  const RASTRO = [],
+    DURA_SI = 9,
+    DURA_ES = 25;
+  // el pedazo, en puntos del mapa contados desde el origen del mundo: [x0, z0, x1, z1], o null
+  function zonaDe(ondas, cx, cz, s, n) {
+    let a = 1e12,
+      b = 1e12,
+      c = -1e12,
+      d = -1e12;
+    for (const q of RASTRO) {
+      if (ondas ? q.t > DURA_SI : !q.e || q.t > DURA_ES) continue;
+      const m = ondas ? q.r + Math.min(10, 2.5 + 2.6 * q.t) : q.e + 3;
+      a = Math.min(a, q.x0 - m);
+      b = Math.min(b, q.z0 - m);
+      c = Math.max(c, q.x1 + m);
+      d = Math.max(d, q.z1 + m);
+    }
+    const i = Math.round(cx / s) - n / 2,
+      k = Math.round(cz / s) - n / 2,
+      z = [Math.max(Math.floor(a / s), i), Math.max(Math.floor(b / s), k), Math.min(Math.ceil(c / s), i + n), Math.min(Math.ceil(d / s), k + n)];
+    return z[0] < z[2] && z[1] < z[3] ? z : null;
+  }
+  // el mapa da la vuelta: un pedazo puede quedar partido en dos o en cuatro
+  const partir = (a, b, n) => {
+    const w = Math.min(b - a, n),
+      i = ((a % n) + n) % n;
+    return w <= 0 ? [] : i + w <= n ? [[i, w]] : [[i, n - i], [0, i + w - n]];
+  };
+  const porPedazos = (z, n, f) => {
+    for (const [x, w] of partir(z[0], z[2], n)) for (const [y, h] of partir(z[1], z[3], n)) (gl.scissor(x, y, w, h), f(x, y, w, h));
+  };
   const SIM_FS = ancha => `#version 300 es
-precision highp float;precision highp sampler2DArray;uniform sampler2DArray uAn1;uniform vec2 uCm,uMov,uCr;uniform float uPil;uniform vec4 uEa[${MAX_EM}],uEb[${MAX_EM}];uniform float uEn[${MAX_EM}];uniform int uNe;out vec4 o;
+precision highp float;precision highp sampler2DArray;uniform sampler2DArray uAn1;uniform vec2 uCm,uMov,uCr;uniform float uPil;uniform vec4 uZo;uniform vec4 uEa[${MAX_EM}],uEb[${MAX_EM}];uniform float uEn[${MAX_EM}];uniform int uNe;out vec4 o;
 ${FORMA}const float L=${ancha ? L_ES : L_SI}.;const int N=${ancha ? N_ES : N_SI};
 vec4 le(ivec2 p){return texelFetch(uAn1,ivec3(p&(N-1),0),0);}
 void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec2 m=gl_FragCoord.xy*L/float(N),d=m-uCm;d-=L*floor(d/L+.5);vec2 v=abs(d+uMov);
@@ -942,7 +977,7 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec2 m=gl_FragCoord.xy*L/float(N),d=m
      ? 'if(max(v.x,v.y)<L*.49){vec4 q=le(i+ivec2(1,0))+le(i-ivec2(1,0))+le(i+ivec2(0,1))+le(i-ivec2(0,1));s=mix(s,q*.25,.006);}float mz=.55+.9*fract(sin(dot(floor(m/1.7),vec2(12.9898,78.233)))*43758.5453);s.b=max(0.,s.b*(1.-.0022*mz)-.0012*mz);'
      : `float bo=max(abs(d.x),abs(d.y));if(max(v.x,v.y)<L*.5-.5){vec4 q=le(i+ivec2(1,0))+le(i-ivec2(1,0))+le(i+ivec2(0,1))+le(i-ivec2(0,1)),r=le(i+ivec2(1,1))+le(i-ivec2(1,1))+le(i+ivec2(-1,1))+le(i-ivec2(-1,1));vec4 p=q*.2+r*.05;
   s.g+=(p.r-s.r)*.30;s.g*=.9935;s.g=mix(s.g,p.g,.012);s.r+=s.g;s.r*=.9985;s.b=max(0.,mix(s.b,p.b,.02)*.989-.0012);s.b+=smoothstep(.035,.10,abs(s.g))*.05;}
- float hondo=uMr.w-plTerr(plCosta(uCr+d),uCr.y+d.y);s.rg*=max(smoothstep(-.05,.35,hondo),uPil)*(1.-smoothstep(L*.40,L*.5,bo)*.25);`
+ float hondo=uMr.w-plTerr(plCosta(uCr+d),uCr.y+d.y);s.rg*=max(smoothstep(-.05,.35,hondo),uPil)*(1.-smoothstep(L*.40,L*.5,bo)*.25);{vec2 zb=min(d-uZo.xy,uZo.zw-d);s.rg*=.75+.25*smoothstep(0.,2.5,min(zb.x,zb.y));}`
  }
  for(int k=0;k<${MAX_EM};k++){if(k>=uNe)break;vec2 a=uEa[k].xy,b=uEa[k].zw-a,q=d-a;float t=clamp(dot(q,b)/max(dot(b,b),1e-6),0.,1.),l=length(q-b*t),r=uEb[k].x;
   ${ancha ? 'float w=max(uEn[k],.9);s.b=max(s.b,uEb[k].w*(1.-smoothstep(w*.35,w*1.15,l)));' : 'float g=exp(-l*l/(r*r)),an=(1.-1.0*l*l/(r*r))*g;s.r+=uEb[k].y*an;s.g+=uEb[k].z*an;s.b=max(s.b,min(uEb[k].w,1.6)*(1.-smoothstep(uEn[k]*.5,uEn[k],l)));'}
@@ -982,7 +1017,20 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec2 m=gl_FragCoord.xy*L/float(N),d=m
     gl.uniform1fv(P_.u.uEn, U_EN);
     gl.uniform1i(P_.u.uNe, lista.length);
     gl.bindVertexArray(VAO_PANTALLA);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // afuera del pedazo todo tiene que quedar en cero: se borra lo que esta copia tenía de antes, y se calcula el de ahora
+    const D = S.tex[1 - S.k],
+      zo = zonaDe(S === SI, x, z, s, n);
+    gl.enable(gl.SCISSOR_TEST);
+    if (D.z || D.z === undefined) {
+      gl.clearColor(0, 0, 0, 0);
+      porPedazos(D.z || [0, 0, n, n], n, () => gl.clear(gl.COLOR_BUFFER_BIT));
+    }
+    if (zo) {
+      if (P_.u.uZo) gl.uniform4f(P_.u.uZo, zo[0] * s - x, zo[1] * s - z, zo[2] * s - x, zo[3] * s - z);
+      porPedazos(zo, n, () => gl.drawArrays(gl.TRIANGLES, 0, 3));
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    D.z = zo;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     S.k = 1 - S.k;
     S.c = [x, z];
@@ -992,9 +1040,11 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec2 m=gl_FragCoord.xy*L/float(N),d=m
   let tSim = 0;
   MOTOR.cuando('cuadro', dt => {
     activa = Math.max(0, activa - dt);
+    for (const q of RASTRO) q.t += dt;
+    while (RASTRO.length && RASTRO[0].t > DURA_ES) RASTRO.shift();
     tSim = Math.min(tSim + dt * 60, 4);
   });
-  MOTOR.pase('', 104.5, v => {
+  MOTOR.pase('ondas del agua', 104.5, v => {
     if (!FINO || v.vi || !hayAgua) return;
     if (activa <= 0) {
       if (SI.lleno) SI.lleno = ES.lleno = false;
@@ -1204,12 +1254,13 @@ void main(){vec3 a=texture(uOl,vec3(vU*.23,1.)).xyw,b=texture(uOl,vec3(mat2(.8,.
   const U_HUE = 16,
     L_HU = 32,
     N_HU = MOBILE ? 512 : 1024,
-    HU = { tex: null, k: 0, c: [0, 0], lleno: false },
+    HU = { tex: null, c: [0, 0], lleno: false },
     MARCAS = [], // { x, z, dx, dz, l, a, r, g }
     MAX_MA = 16;
   HU.tex = simTex(N_HU, gl.RGBA8);
-  let huViva = 0,
-    tHu = 0;
+  let huViva = 0;
+  const T_HU = 64, // cuadraditos de 2 m (4 en celular)
+    HU_C = new Map(); // los que tienen algo marcado
   const P_HU = prog(
     VQ,
     `#version 300 es
@@ -1218,7 +1269,7 @@ ${FORMA}${OLAS}const float L=${L_HU}.;const int N=${N_HU};
 void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec2 m=gl_FragCoord.xy*L/float(N),d=m-uCm;d-=L*floor(d/L+.5);vec2 v=abs(d+uMov);vec4 s=max(v.x,v.y)>L*.5?vec4(0.):texelFetch(uAn1,ivec3(i,0),0);
  float az=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+uSe.x*7.)*43758.5453);
  // lo mojado se seca; la lluvia emparejа las marcas de a poco, y la ola las borra
- s.g-=uSe.x/255.;s.rb-=step(az,uSe.y*.45)/255.*3.*uSe.x;float c=plCosta(uCr+d),x=plOrilla(uCr.y+d.y).x+c;if(x>.1)s.rb=s.rb*mix(1.,.90,uSe.x)-uSe.x/255.;
+ s.g-=uSe.x/255.;s.rb-=step(az,uSe.y*.45)/255.*3.*uSe.x;float c=plCosta(uCr+d),x=plOrilla(uCr.y+d.y).x+c;if(x>.1)s.rb=s.rb*pow(.90,uSe.x)-uSe.x/255.;
  for(int k=0;k<${MAX_MA};k++){if(k>=uNe)break;vec4 a=uEa[k],b=uEb[k];vec2 q=d-a.xy;q=vec2(dot(q,a.zw),q.x*-a.w+q.y*a.z);if(dot(q,q)>b.x*b.x*4.)continue;
   // los pies de las skins son bloques, y la marca es cuadrada. Los VRM tienen talón y punta. Si no tiene ancho, es una gota
   float r=b.y>0.?1.+max(abs(q.x)-b.x,abs(q.y)-b.y)*9.:b.y<0.?min(length((q-vec2(b.x*.38,0.))/vec2(b.x*.62,-b.y)),length((q+vec2(b.x*.52,0.))/vec2(b.x*.48,-b.y*.80))):length(q)/b.x;
@@ -1226,56 +1277,95 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec2 m=gl_FragCoord.xy*L/float(N),d=m
  o=clamp(s,0.,1.);}`,
     'playa pisadas',
   );
-  const U_MA = new Float32Array(MAX_MA * 4),
-    U_MB = new Float32Array(MAX_MA * 4);
   MOTOR.cuando('cuadro', dt => {
-    tHu += dt;
     huViva = Math.max(0, huViva - dt);
   });
-  MOTOR.pase('', 104.7, v => {
+  MOTOR.pase('pisadas', 104.7, v => {
     if (v.vi) return;
     if (MARCAS.length) huViva = 90;
     if (huViva <= 0 || !hayMar) {
       HU.lleno = false;
       return;
     }
-    if (!MARCAS.length && tHu < 0.2) return;
-    const S = HU,
-      s = L_HU / N_HU,
+    // Entero son 1024 x 1024 puntos: rehacerlo en cada paso daba tirones. Se toca solo donde se pisó, y el resto se va secando de a cuadraditos
+    const s = L_HU / N_HU,
+      n = N_HU,
       j = JUG[0],
-      x = Math.round((j.P.x + j.WR.x) / s) * s,
-      z = Math.round((j.P.z + j.WR.z) / s) * s,
-      seca = tHu >= 0.2 ? 1 : 0;
-    if (seca) tHu = 0;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, S.tex[1 - S.k].f);
-    gl.viewport(0, 0, N_HU, N_HU);
+      ix = Math.round((j.P.x + j.WR.x) / s),
+      iz = Math.round((j.P.z + j.WR.z) / s),
+      x = ix * s,
+      z = iz * s,
+      ll = window.CLIMA ? CLIMA.lluvia : 0,
+      ya = performance.now() / 1000,
+      [M, C] = HU.tex;
+    gl.viewport(0, 0, n, n);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, M.f);
+    gl.clearColor(0, 0, 0, 0);
+    const borrar = q => porPedazos(q, n, () => gl.clear(gl.COLOR_BUFFER_BIT)),
+      m = n / 2,
+      [ax, az_] = HU.i || [0, 0];
+    if (!HU.lleno || Math.abs(ix - ax) >= n || Math.abs(iz - az_) >= n) (borrar([0, 0, n, n]), HU_C.clear());
+    else {
+      // al caminar, el mapa se corre: lo que entra por el borde arranca liso
+      if (ix !== ax) borrar([Math.min(ix, ax) + (ix > ax ? m : -m), iz - m, Math.max(ix, ax) + (ix > ax ? m : -m), iz + m]);
+      if (iz !== az_) borrar([ix - m, Math.min(iz, az_) + (iz > az_ ? m : -m), ix + m, Math.max(iz, az_) + (iz > az_ ? m : -m)]);
+    }
+    HU.i = [ix, iz];
+    HU.c = [x, z];
+    HU.lleno = true;
     const { p, u } = P_HU;
     gl.useProgram(p);
     luz(u);
     gl.activeTexture(gl.TEXTURE0 + U_HUE);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, S.tex[S.k].t);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, C.t);
     gl.uniform1i(u.uAn1, U_HUE);
     gl.uniform2f(u.uCm, mod(x, L_HU), mod(z, L_HU));
-    gl.uniform2f(u.uMov, S.lleno ? clamp(x - S.c[0], -9e5, 9e5) : 9e5, S.lleno ? clamp(z - S.c[1], -9e5, 9e5) : 9e5);
+    gl.uniform2f(u.uMov, 0, 0);
     gl.uniform2f(u.uCr, x - WR.x, z - WR.z);
-    gl.uniform2f(u.uSe, seca, window.CLIMA ? CLIMA.lluvia : 0);
-    const l = MARCAS.splice(0, MAX_MA);
-    l.forEach((m, i) => {
-      U_MA.set([m.x - x, m.z - z, m.dx, m.dz], i * 4);
-      U_MB.set([m.l, m.a, m.r, m.g], i * 4);
-    });
-    gl.uniform4fv(u.uEa, U_MA);
-    gl.uniform4fv(u.uEb, U_MB);
-    gl.uniform1i(u.uNe, l.length);
     gl.bindVertexArray(VAO_PANTALLA);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // se copia el pedazo aparte y se lo vuelve a dibujar leyendo de la copia
+    const rehacer = q =>
+      porPedazos(q, n, (x, y, w, h) => {
+        gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, x, y, 0, x, y, w, h);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      });
+    gl.uniform1i(u.uNe, 1);
+    gl.uniform2f(u.uSe, 0, ll);
+    for (const q of MARCAS.splice(0, MAX_MA)) {
+      const r = Math.min(q.l * 2 + 0.05, 4),
+        z4 = [Math.floor((q.x - r) / s), Math.floor((q.z - r) / s), Math.ceil((q.x + r) / s), Math.ceil((q.z + r) / s)];
+      if (z4[0] < ix - m || z4[1] < iz - m || z4[2] > ix + m || z4[3] > iz + m) continue;
+      gl.uniform4f(u.uEa, q.x - x, q.z - z, q.dx, q.dz);
+      gl.uniform4f(u.uEb, q.l, q.a, q.r, q.g);
+      rehacer(z4);
+      for (let a = Math.floor(z4[0] / T_HU); a <= Math.floor(z4[2] / T_HU); a++)
+        for (let b = Math.floor(z4[1] / T_HU); b <= Math.floor(z4[3] / T_HU); b++) {
+          const c = HU_C.get(a + '|' + b);
+          if (c) c.v = ya;
+          else HU_C.set(a + '|' + b, { a, b, t: ya, v: ya, d: costa((a + 0.5) * T_HU * s, (b + 0.5) * T_HU * s) });
+        }
+    }
+    // lo mojado se seca en un minuto; después de eso solo cambian la lluvia y las olas
+    const toca = [];
+    for (const [k, c] of HU_C) {
+      if ((c.a + 1) * T_HU <= ix - m || c.a * T_HU >= ix + m || (c.b + 1) * T_HU <= iz - m || c.b * T_HU >= iz + m) HU_C.delete(k);
+      else if (ya - c.v > 60 && ll < 0.01 && c.d < -16) c.t = ya;
+      else if (ya - c.t >= 0.2) toca.push(c);
+    }
+    toca.sort((a, b) => a.t - b.t).length = Math.min(toca.length, Math.max(2, Math.ceil(HU_C.size / 24)));
+    gl.uniform1i(u.uNe, 0);
+    for (const c of toca) {
+      const k = Math.min(30, Math.floor((ya - c.t) / 0.2));
+      c.t = ya;
+      gl.uniform2f(u.uSe, k, ll);
+      rehacer([c.a * T_HU, c.b * T_HU, (c.a + 1) * T_HU, (c.b + 1) * T_HU]);
+    }
+    gl.disable(gl.SCISSOR_TEST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    S.k = 1 - S.k;
-    S.c = [x, z];
-    S.lleno = true;
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, S.tex[S.k].t);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, M.t);
   });
   // ---------- quién está mojado: hasta qué altura del cuerpo, y cuánto le falta para secarse ----------
   const U_MJA = new Float32Array(16),
