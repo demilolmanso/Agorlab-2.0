@@ -699,7 +699,7 @@ function girar1(k, v) {
   if (t === 's' || t === 'h' || t === 'q') return [[t, c[1], -c[3] - 1, c[2]].join('|'), v];
   if (t === 'e') return [[t, c[1], -c[3] - 1, c[2]].join('|'), [(v[0] + 1) & 3, ...v.slice(1)]];
   if (t === 'u') return [[t, c[1], -c[3] - 1, c[2]].join('|'), [v[0], v[1], (v[2] + 1) & 3]];
-  if (t === 't') return [[t, c[1], -c[5], c[2], -c[3], c[4]].join('|'), [...v.slice(0, 3), (v[3] + 3) & 3, ...v.slice(4)]];
+  if (t === 't') return [[t, c[1], -c[5], c[2], -c[3], c[4]].join('|'), [...v.slice(0, 3), ((v[3] + 3) & 3) | (v[3] & 4), ...v.slice(4)]];
   const muro = (x, z, d, a = 1) => (d ? [-z - a, x, 0] : [-z, x, 1]);
   if (t === 'p') return [[t, c[1], ...muro(c[2], c[3], c[4])].join('|'), c[4] ? v : [v[0], v[3], v[4], v[1], v[2]]];
   if (t === 'a') {
@@ -872,7 +872,7 @@ function copiarPieza() {
   }
   if (te && te.t <= t) {
     const v = te.v;
-    SEL.techo = [v[0], 0, v[1], v[2], v[4], v[5] || null, v[6] || 0];
+    SEL.techo = [v[0], v[3] & 4 ? 1 : 0, v[1], v[2], caidaDe(partir(te.k), v), v[5] || null, v[6] || 0];
     return listo('techo', 'techo');
   }
   if (b && b.t <= t + 0.06) {

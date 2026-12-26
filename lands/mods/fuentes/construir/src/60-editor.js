@@ -301,6 +301,57 @@ function techoEn(p) {
   }
   return mejor;
 }
+// una casa que es todo techo: cuánto sube, según la caída elegida; y la caída que sale de una que ya está
+const ALTO_CASA = pe => 2.55 + 1.3 * pe,
+  largoCasa = (t, c, g) => {
+    const [a, b] = [c[4] - c[2], c[5] - c[3]],
+      l = g & 1 ? a : b;
+    return t === 'agua1' ? l * 0.6 : l / 2;
+  },
+  pendienteCasa = (t, c, g, pe) => +(ALTO_CASA(pe) / largoCasa(t, c, g)).toFixed(4),
+  caidaDe = (c, v) => (v[3] & 4 ? +((v[4] * largoCasa(v[0], c, v[3]) - 2.55) / 1.3).toFixed(2) : v[4]);
+// las puertas y ventanas tienen que entrar abajo de la pendiente
+function entraEnCasa(n, x, z, d, def) {
+  const t = cortaPared(n, x, z, d);
+  if (!t) return true;
+  const F = (t.forma ||= formaTecho(t)),
+    y = n * H + def.hueco[3] - 0.02;
+  return [def.hueco[0], def.hueco[1]].every(u => (F.alto(d ? x : x + u, d ? z + u : z) ?? 0) >= y);
+}
+// el piso, las paredes y la puerta de una casa que es todo techo
+function armarCasaT(n, x0, z0, x1, z1, v, desde) {
+  const ops = [],
+    N = NIV[n],
+    t = PAREDES.get(SEL.pared[0])?.cierra ? SEL.pared[0] : 'entera',
+    muro = (x, z, d, mas) => N.pared.has(claveP(x, z, d)) || ops.push([`p|${n}|${x}|${z}|${d}`, [t, mas ? 'liso' : 'revoque', 0, mas ? 'revoque' : 'liso', 0]]);
+  for (let x = x0; x < x1; x++) muro(x, z0, 0, true), muro(x, z1, 0, false);
+  for (let z = z0; z < z1; z++) muro(x0, z, 1, true), muro(x1, z, 1, false);
+  for (let x = x0; x < x1; x++)
+    for (let z = z0; z < z1; z++) {
+      const q = N.piso.get(claveC(x, z));
+      if ((!q || q.solo) && !N.agujero.has(claveC(x, z)) && !N.pil.has(claveC(x, z))) ops.push([`s|${n}|${x}|${z}`, ['parquet', 0]]);
+    }
+  // la puerta va en el medio de un frente donde entre, del lado del que se mira
+  const w = { k: '', v, n, x0, z0, x1, z1, def: TECHOS.get(v[0]) },
+    F = formaTecho(w);
+  let mejor = null;
+  for (const id of ['doble', 'centrada', 'simple']) {
+    const def = ABERTURAS.get(id);
+    if (!def) continue;
+    for (const [d, f] of [[1, x0], [1, x1], [0, z0], [0, z1]]) {
+      const [a, b] = d ? [z0, z1] : [x0, x1];
+      for (let q = a; q + def.ancho <= b; q++) {
+        if (![def.hueco[0], def.hueco[1]].every(u => (F.alto(...(d ? [f, q + u] : [q + u, f])) ?? 0) >= n * H + def.hueco[3] - 0.02)) continue;
+        const m = q + def.ancho / 2,
+          // bien al medio, si se puede doble, y del lado del que se mira
+          lejos = Math.abs(m - (a + b) / 2) * 1e4 + ['doble', 'centrada', 'simple'].indexOf(id) * 1e3 + Math.min(900, Math.hypot((d ? f : m) - desde[0], (d ? m : f) - desde[1]));
+        if (!mejor || lejos < mejor[0]) mejor = [lejos, [`a|${n}|${d ? f : q}|${d ? q : f}|${d}`, [id, 0, 0]]];
+      }
+    }
+  }
+  if (mejor && ![...N.hueco.values()].some(h => h.o.x >= x0 && h.o.x <= x1 && h.o.z >= z0 && h.o.z <= z1)) ops.push(mejor[1]);
+  return ops;
+}
 const techoElegido = () => (SEL.techoK && DATOS.has(SEL.techoK) ? SEL.techoK : null);
 function elegirTecho(k) {
   if (k && !puede([k, null], YO, admin())) return aviso(porQue([k, null]));
@@ -309,7 +360,7 @@ function elegirTecho(k) {
   SEL.marca = performance.now() + 700;
   if (k) {
     const v = DATOS.get(k);
-    SEL.techo = [v[0], 0, v[1], v[2], v[4], v[5] || null, v[6] || 0];
+    SEL.techo = [v[0], v[3] & 4 ? 1 : 0, v[1], v[2], caidaDe(partir(k), v), v[5] || null, v[6] || 0];
   }
   pintarBarra();
 }
@@ -317,8 +368,13 @@ function elegirTecho(k) {
 function cambiarTecho(gira = 0, vivo = false) {
   const k = techoElegido();
   if (!k) return false;
-  const [t, , f, c, pe, fa, ca] = SEL.techo,
-    v = [t, f, c, (DATOS.get(k)[3] + gira) & 3, pe];
+  const [t_, , f, c, pe, fa, ca] = SEL.techo,
+    casa = DATOS.get(k)[3] & 4,
+    t = casa && !TECHOS.get(t_)?.hastiales ? DATOS.get(k)[0] : t_;
+  // girarla dejaría la puerta contra la caída
+  if (casa && gira) return (aviso('Esta casa no se gira: sacala y armala para el otro lado'), true);
+  const g = (DATOS.get(k)[3] + gira) & 3,
+    v = [t, f, c, g | casa, casa ? pendienteCasa(t, partir(k), g, pe) : pe];
   if (fa) v.push(fa, ca || 0);
   return vivo ? enVivo([[k, v]]) : hacer([[k, v]]);
 }
@@ -836,7 +892,9 @@ const TOOLS = {
     pista: () =>
       techoElegido()
         ? 'Elegí otra forma, tejas o color y cambia solo · R lo gira · Supr lo borra · Esc lo suelta'
-        : 'Arrastrá sobre la casa, de esquina a esquina · tocá un techo para cambiarlo · con Ctrl, lo sacás',
+        : SEL.techo[1] && ED.nivel >= 0
+          ? 'Arrastrá de esquina a esquina y sale una casa que es todo techo, con piso y puerta · R cambia el frente · con Ctrl, la sacás'
+          : 'Arrastrá sobre la casa, de esquina a esquina · tocá un techo para cambiarlo · con Ctrl, lo sacás',
     arrastra: p => Object.assign(nudo(p), { te: techoEn(p)?.k }),
     mirar: (p, a) => {
       const b = p.t ? nudo(p) : null;
@@ -850,8 +908,19 @@ const TOOLS = {
       const [x0, z0, x1, z1] = rect(a, b);
       if (x1 === x0 || z1 === z0) return { poste: b };
       if (x1 - x0 > 60 || z1 - z0 > 60) return { poste: b, mal: 'Hasta 60 metros de lado' };
-      const [t, , f, c, pe, fa, ca] = SEL.techo,
-        g = ((x1 - x0 >= z1 - z0 ? 0 : 1) + (SEL.giro >> 1)) & 3,
+      const [t_, enPiso, f, c, pe, fa, ca] = SEL.techo,
+        g = ((x1 - x0 >= z1 - z0 ? 0 : 1) + (SEL.giro >> 1)) & 3;
+      if (enPiso && ED.nivel >= 0) {
+        const t = TECHOS.get(t_)?.hastiales ? t_ : 'aguas2',
+          l = g & 1 ? x1 - x0 : z1 - z0;
+        if (l < 3) return { poste: b, mal: 'Para que se pueda estar adentro, al menos 3 metros de ancho' };
+        const k = `t|${ED.nivel}|${x0}|${z0}|${x1}|${z1}`,
+          v = [t, f, c, g | 4, pendienteCasa(t, partir(k), g, pe), ...(fa ? [fa, ca || 0] : [])];
+        let mal = '';
+        for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) mal ||= malPiso(x, z);
+        return { ops: [[k, v], ...armarCasaT(ED.nivel, x0, z0, x1, z1, v, [p.o[0], p.o[2]])], mal, poste: b, medida: [x1 - x0, z1 - z0] };
+      }
+      const t = t_,
         ops = [[`t|${ED.nivel}|${x0}|${z0}|${x1}|${z1}`, [t, f, c, g, pe, ...(fa ? [fa, ca || 0] : [])]]];
       return { ops, poste: b, medida: [x1 - x0, z1 - z0] };
     },
@@ -995,6 +1064,7 @@ function mirarAbertura(p, clase) {
     else if (!cierraDe(v)) mal = 'Va en una pared entera';
     if (q && q.o.k !== ops[0][0]) sacar.add(q.o.k);
   }
+  if (!mal && !entraEnCasa(ED.nivel, x, z, b.d, def)) mal = 'Ahí el techo está muy bajo para esa';
   for (const k of sacar) ops.push([k, null]);
   return { ops, mal };
 }
@@ -1431,9 +1501,16 @@ let F_DIB = null;
 function mallaDeOps(ops, P, c, FAN_ = FAN) {
   APOYO_F = new Map();
   for (const [k, v] of ops) if (k[0] === 's' && v[2] && v[2] < 3) APOYO_F.set(k.slice(2), v[2]);
+  // una casa que es todo techo: sus paredes se muestran ya cortadas
+  const te = ops.find(([k, v]) => k[0] === 't' && v && v[3] & 4);
+  if (te) {
+    const q = partir(te[0]);
+    FANTASMA_T = { k: te[0], v: te[1], n: q[1], x0: q[2], z0: q[3], x1: q[4], z1: q[5], def: TECHOS.get(te[1][0]) || TECHOS.get('aguas2') };
+  }
   try {
     return mallaDeOps_(ops, P, c, FAN_);
   } finally {
+    FANTASMA_T = null;
     APOYO_F = null;
   }
 }
@@ -1612,3 +1689,21 @@ MOTOR.pase('construccion grilla', 305, v => {
 function sonar(que) {
   suena(que === 'pone' ? 'pesado' : 'madera', que === 'pone' ? 0.9 : 0.6);
 }
+
+// Antes, para tener un techo al ras del piso había que ponerlo desde el subsuelo, sin nada abajo. Al salir de construir pasa a ser una casa de verdad
+let casaT = 0;
+MOTOR.cuando('cuadro', dt => {
+  if ((casaT -= dt) > 0 || ED.on || sucio || !HAY || !admin()) return;
+  casaT = 2;
+  for (const l of TECHOS_C.values())
+    for (const w of l) {
+      if (w.n !== -1 || !w.def.hastiales || (w.v[3] & 4)) continue;
+      const k = `t|0|${w.x0}|${w.z0}|${w.x1}|${w.z1}`;
+      let algo = DATOS.has(k);
+      for (let x = w.x0; x < w.x1 && !algo; x++) for (let z = w.z0; z < w.z1 && !algo; z++) algo = cavada(-1, claveC(x, z)) || NIV[0].pared.has(claveP(x, z, 0)) || NIV[0].pared.has(claveP(x, z, 1)) || enMar(-1, x, z);
+      if (algo) continue;
+      const v = [...w.v.slice(0, 3), w.v[3] | 4, ...w.v.slice(4)];
+      hacer([[w.k, null], [k, v], ...armarCasaT(0, w.x0, w.z0, w.x1, w.z1, v, [JUG[0].P.x + JUG[0].WR.x, JUG[0].P.z + JUG[0].WR.z])], { recordar: false, callado: true, gratis: true });
+      return;
+    }
+});

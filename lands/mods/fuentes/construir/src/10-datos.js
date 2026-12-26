@@ -8,6 +8,7 @@ MOTOR.pieza('construir', ['jugadores', 'interfaz', 'cosas', 'focos', 'red', 'pas
 //   h|nivel|x|z     la pintura del cielorraso de ese metro, visto desde ese nivel. [acabado, color]
 //   e|nivel|x|z     una escalera que arranca ahí. [hacia dónde (0 a 3), acabado, color] y, si están pintados los costados, [..., acabado, color]
 //   t|nivel|x0|z0|x1|z1   un techo. [tipo, acabado, color, sentido, pendiente] y, si está pintado por abajo, [..., acabado, color]
+//                          sentido: 0 a 3, y 4 más si está apoyado en el piso de ese nivel (una casa que es todo techo)
 //   m|id            un mueble. [tipo, nivel, x, y, z, giro (0 a 7), pintura, prendido, contra pared]
 //   l|id            una parcela. [x0, z0, x1, z1, nombre, dueño, nombre del dueño, [invitados], [sus nombres]]
 //   c|modo          cómo se juega. [0 libre o 1 con parcelas, 1 si cualquiera puede tomar una libre]

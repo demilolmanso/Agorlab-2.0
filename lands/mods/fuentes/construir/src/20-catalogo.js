@@ -491,6 +491,16 @@ sumarPuerta({
   hojas: [{ eje: 0.115, dibujar: hojaLlena(0.77, 2.04) }],
   colores: ['#7a4d30', '#f3efe6', '#2f3236', '#a8483d', '#4b6b58', '#3f5a78'],
 });
+// ocupa dos metros de pared y va en el medio: para los frentes de ancho par, como el de una casa que es todo techo
+sumarPuerta({
+  id: 'centrada',
+  nombre: 'Puerta centrada',
+  ancho: 2,
+  hueco: [0.56, 1.44, 0, 2.1],
+  dibujar: B => marco(B, 0.56, 1.44, 0, 2.1, 0.05, false),
+  hojas: [{ eje: 0.615, dibujar: hojaLlena(0.77, 2.04) }],
+  colores: ['#7a4d30', '#f3efe6', '#2f3236', '#a8483d', '#4b6b58', '#3f5a78'],
+});
 sumarPuerta({
   id: 'vidriada',
   nombre: 'Puerta con vidrio',

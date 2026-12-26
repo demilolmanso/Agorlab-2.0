@@ -555,7 +555,7 @@ const OPCIONES = {
       [c, a] = conAcabado(abajo ? 'pared' : 'techo', s, 0, pon);
     if (abajo) return [...l, c, a];
     const f = el('div', 'obF');
-    for (const t of TECHOS.values()) f.append(opcion(t.nombre, t.id === S[0], () => ((S[0] = t.id), pon()), i => pedirFoto(i, 'techo', t.id, '#b4573a')));
+    for (const t of TECHOS.values()) if (!S[1] || t.hastiales) f.append(opcion(t.nombre, t.id === S[0], () => ((S[0] = t.id), pon()), i => pedirFoto(i, 'techo', t.id, '#b4573a')));
     f.append(...a.children);
     f.dataset.fila = 'techo';
     const g = chips(
@@ -567,6 +567,14 @@ const OPCIONES = {
       ].map(([t, v]) => [t, S[4] === v, () => ((S[4] = v), pon())]),
     );
     g.append(...c.children);
+    // apoyado en las paredes, o desde el piso: una casa que es todo techo
+    if (!k && ED.nivel >= 0)
+      l.push(
+        chips('Va', [
+          ['Sobre las paredes', !S[1], () => ((S[1] = 0), pintarBarra())],
+          ['Desde el piso', !!S[1], () => ((S[1] = 1), TECHOS.get(S[0])?.hastiales || (S[0] = 'aguas2'), pintarBarra())],
+        ]),
+      );
     return [...l, g, f];
   },
   mueble: () => (elegirVisible(), [

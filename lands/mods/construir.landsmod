@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 36
+// @version 37
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -52,6 +52,7 @@ MOTOR.pieza('construir', [
 //   h|nivel|x|z     la pintura del cielorraso de ese metro, visto desde ese nivel. [acabado, color]
 //   e|nivel|x|z     una escalera que arranca ahí. [hacia dónde (0 a 3), acabado, color] y, si están pintados los costados, [..., acabado, color]
 //   t|nivel|x0|z0|x1|z1   un techo. [tipo, acabado, color, sentido, pendiente] y, si está pintado por abajo, [..., acabado, color]
+//                          sentido: 0 a 3, y 4 más si está apoyado en el piso de ese nivel (una casa que es todo techo)
 //   m|id            un mueble. [tipo, nivel, x, y, z, giro (0 a 7), pintura, prendido, contra pared]
 //   l|id            una parcela. [x0, z0, x1, z1, nombre, dueño, nombre del dueño, [invitados], [sus nombres]]
 //   c|modo          cómo se juega. [0 libre o 1 con parcelas, 1 si cualquiera puede tomar una libre]
@@ -1067,6 +1068,16 @@ sumarPuerta({
   hueco: [0.06, 0.94, 0, 2.1],
   dibujar: B => marco(B, 0.06, 0.94, 0, 2.1, 0.05, false),
   hojas: [{ eje: 0.115, dibujar: hojaLlena(0.77, 2.04) }],
+  colores: ['#7a4d30', '#f3efe6', '#2f3236', '#a8483d', '#4b6b58', '#3f5a78'],
+});
+// ocupa dos metros de pared y va en el medio: para los frentes de ancho par, como el de una casa que es todo techo
+sumarPuerta({
+  id: 'centrada',
+  nombre: 'Puerta centrada',
+  ancho: 2,
+  hueco: [0.56, 1.44, 0, 2.1],
+  dibujar: B => marco(B, 0.56, 1.44, 0, 2.1, 0.05, false),
+  hojas: [{ eje: 0.615, dibujar: hojaLlena(0.77, 2.04) }],
   colores: ['#7a4d30', '#f3efe6', '#2f3236', '#a8483d', '#4b6b58', '#3f5a78'],
 });
 sumarPuerta({
@@ -2818,12 +2829,14 @@ function subeAlTecho(n, x, z, d) {
     if (d ? x < t.x0 || x > t.x1 || z < t.z0 || z >= t.z1 : z < t.z0 || z > t.z1 || x < t.x0 || x >= t.x1) continue;
     const F = (t.forma ||= formaTecho(t)),
       y = (n + 1) * H + SUBE_MIN;
-    if (F.alto(x, z) > y || F.alto(d ? x : x + 1, d ? z + 1 : z) > y) return true;
+    if (esCasaT(t) || F.alto(x, z) > y || F.alto(d ? x : x + 1, d ? z + 1 : z) > y) return true;
   }
   return false;
 }
 // una pared de 1 m, con el hueco de su puerta o ventana y las esquinas a inglete
 function pared(M, V, n, x, z, d, val, suelto) {
+  const corta = cortaPared(n, x, z, d, suelto ? FANTASMA_T : undefined);
+  if (corta) [M, V] = [bajoTecho(M, corta), bajoTecho(V, corta)];
   const def = PAREDES.get(val[0]) || PAREDES.get('entera'),
     N = NIV[n],
     base = n * H,
@@ -3254,6 +3267,37 @@ function bordesHueco(e) {
 }
 const restar3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 // el techo, en su lugar: { caras en el mundo, alto(x, z) }
+// apoyado en el piso: las paredes de abajo se cortan con la pendiente
+const esCasaT = t => !!(t.v[3] & 4) && !!t.def.hastiales;
+// el que recorta la pared de ese metro, si hay
+let FANTASMA_T = null; // el que se está por poner
+function cortaPared(n, x, z, d, solo) {
+  for (const t of solo === undefined ? TECHOS_C.get(tc(x) + '|' + tc(z)) || [] : solo ? [solo] : [])
+    if (
+      t.n === n &&
+      esCasaT(t) &&
+      (d ? x >= t.x0 && x <= t.x1 && z >= t.z0 && z < t.z1 : z >= t.z0 && z <= t.z1 && x >= t.x0 && x < t.x1)
+    )
+      return t;
+  return null;
+}
+// la misma malla, pero lo que se le ponga queda cortado por abajo del techo
+function bajoTecho(M, t) {
+  if (!t.planos)
+    t.planos = (t.forma ||= formaTecho(t)).caras.map(c => {
+      const N = cruz(restar3(c[1], c[0]), restar3(c[2], c[0]));
+      return p => c[0][1] - (N[0] * (p[0] - c[0][0]) + N[2] * (p[2] - c[0][2])) / N[1] + 0.03 - p[1];
+    });
+  const o = Object.create(M);
+  o.poli = (ps, N, e, uv, aos) => {
+    let p = aos ? ps.map((q, i) => [q[0], q[1], q[2], aos[i]]) : ps;
+    for (const f of t.planos) if (p.length > 2) p = recorta(p, f);
+    if (p.length > 2) M.poli(p, N, e, uv, aos && p.map(q => q[3]));
+  };
+  if (M.dentro !== M) o.dentro = bajoTecho(M.dentro, t);
+  else o.dentro = o;
+  return o;
+}
 function formaTecho(t) {
   const g = t.v[3] & 1,
     vuelta = t.v[3] & 2,
@@ -3262,7 +3306,7 @@ function formaTecho(t) {
     a = t.x1 - t.x0 + al * 2,
     b = t.z1 - t.z0 + al * 2,
     p = t.v[4],
-    y = (t.n + 1) * H - al * p * (t.def.id === 'agua1' ? 0.6 : 1) * (pl ? 0 : 1) + 0.02,
+    y = (t.n + (esCasaT(t) ? 0 : 1)) * H - al * p * (t.def.id === 'agua1' ? 0.6 : 1) * (pl ? 0 : 1) + 0.02,
     f = g ? t.def.forma(b, a, p) : t.def.forma(a, b, p),
     aca = ([u, h, w]) => {
       if (vuelta) [u, w] = g ? [b - u, a - w] : [a - u, b - w];
@@ -3405,6 +3449,7 @@ function techo(M, t, suelto, V = M, C = M) {
       return { ...ep, capa: a.capa, col: rgb(w[mas ? 2 : 4] || a.colores[0]), m1: a.luz ? 64 : 0 };
     };
   // vidriada: el vidrio, los parantes y la viga siguen hasta el techo
+  const casa = esCasaT(t);
   // base: desde dónde, en cada punto
   const vidriera = (w, fijo, q, enX, alto, base) => {
     const def = PAREDES.get(w[0]),
@@ -3431,11 +3476,11 @@ function techo(M, t, suelto, V = M, C = M) {
     for (let k = q; k < q + 0.99; k += 0.25) {
       const y0 = base(k),
         y1 = base(k + 0.25),
-        A = Math.max(y0, alto(k)),
-        B = Math.max(y1, alto(k + 0.25)),
+        A = casa ? alto(k) : Math.max(y0, alto(k)),
+        B = casa ? alto(k + 0.25) : Math.max(y1, alto(k + 0.25)),
         a = Math.max(y0, A - 0.1),
         b = Math.max(y1, B - 0.1);
-      if (A <= y0 + 0.04 && B <= y1 + 0.04 && y0 > (t.n + 1) * H + 0.01) continue;
+      if (casa ? Math.max(A, B) < t.n * H + 0.34 : A <= y0 + 0.04 && B <= y1 + 0.04 && y0 > (t.n + 1) * H + 0.01) continue;
       for (const s of [-1, 1]) {
         if (a > y0 + 0.001 || b > y1 + 0.001)
           V.poli([P(k, y0, s * 0.02), P(k + 0.25, y1, s * 0.02), P(k + 0.25, b, s * 0.02), P(k, a, s * 0.02)], N(s), vid, uv);
@@ -3479,14 +3524,21 @@ function techo(M, t, suelto, V = M, C = M) {
       afuera = tabique ? 0 : fijo === (enX ? t.x0 : t.z0) ? -1 : 1,
       cuarto = (m, s) => habitacion(t.n, ...(enX ? [s > 0 ? fijo : fijo - 1, m] : [m, s > 0 ? fijo : fijo - 1]));
     for (let m = desde; m < hasta; m++) {
-      if (alto(m) <= y0 + 0.001 && alto(m + 1) <= y0 + 0.001 && alto(m + 0.5) <= y0 + 0.001) continue;
       const propia = paredDe(fijo, m, enX);
-      if (tabique && !propia) continue;
+      // apoyado en el piso, sin pared queda abierto
+      if ((tabique || casa) && !propia) continue;
+      if (
+        alto(m) <= y0 + 0.001 &&
+        alto(m + 1) <= y0 + 0.001 &&
+        alto(m + 0.5) <= y0 + 0.001 &&
+        !(casa && PAREDES.get(propia[0])?.sube)
+      )
+        continue;
       const w = propia || laDe(fijo, m, enX),
         // sin pared abajo y con otro techo al lado, se tapa solo el escalón entre los dos
         base = propia || suelto ? () => y0 : k => Math.max(y0, otro(...(enX ? [fijo, k] : [k, fijo])));
       if (w && PAREDES.get(w[0])?.sube) {
-        if (Math.max(alto(m), alto(m + 1)) - 0.03 > y0 + SUBE_MIN) vidriera(w, fijo, m, enX, alto, base);
+        if (casa || Math.max(alto(m), alto(m + 1)) - 0.03 > y0 + SUBE_MIN) vidriera(w, fijo, m, enX, alto, base);
         continue;
       }
       for (const s of [-1, 1]) {
@@ -5310,7 +5362,7 @@ function hacerTapa(C) {
           const q = ((z * 2 + (k >> 1)) * 32 + x * 2 + (k & 1)) * 4,
             y = te ? te.forma.alto(bx * TR + x + (k & 1) / 2 + 0.25, bz * TR + z + (k >> 1) / 2 + 0.25) + 0.4 : 0;
           if (!D[q + 2]) D[q + 3] = n * H * 10;
-          D[q + 2] = Math.min(255, Math.max(D[q + 2], (n + 1) * H * 10 - 1, y * 10));
+          D[q + 2] = Math.min(255, Math.max(D[q + 2], te && esCasaT(te) ? y * 10 : Math.max((n + 1) * H * 10 - 1, y * 10)));
         }
         algo = true;
       }
@@ -9991,6 +10043,73 @@ function techoEn(p) {
   }
   return mejor;
 }
+// una casa que es todo techo: cuánto sube, según la caída elegida; y la caída que sale de una que ya está
+const ALTO_CASA = pe => 2.55 + 1.3 * pe,
+  largoCasa = (t, c, g) => {
+    const [a, b] = [c[4] - c[2], c[5] - c[3]],
+      l = g & 1 ? a : b;
+    return t === 'agua1' ? l * 0.6 : l / 2;
+  },
+  pendienteCasa = (t, c, g, pe) => +(ALTO_CASA(pe) / largoCasa(t, c, g)).toFixed(4),
+  caidaDe = (c, v) => (v[3] & 4 ? +((v[4] * largoCasa(v[0], c, v[3]) - 2.55) / 1.3).toFixed(2) : v[4]);
+// las puertas y ventanas tienen que entrar abajo de la pendiente
+function entraEnCasa(n, x, z, d, def) {
+  const t = cortaPared(n, x, z, d);
+  if (!t) return true;
+  const F = (t.forma ||= formaTecho(t)),
+    y = n * H + def.hueco[3] - 0.02;
+  return [def.hueco[0], def.hueco[1]].every(u => (F.alto(d ? x : x + u, d ? z + u : z) ?? 0) >= y);
+}
+// el piso, las paredes y la puerta de una casa que es todo techo
+function armarCasaT(n, x0, z0, x1, z1, v, desde) {
+  const ops = [],
+    N = NIV[n],
+    t = PAREDES.get(SEL.pared[0])?.cierra ? SEL.pared[0] : 'entera',
+    muro = (x, z, d, mas) =>
+      N.pared.has(claveP(x, z, d)) ||
+      ops.push([`p|${n}|${x}|${z}|${d}`, [t, mas ? 'liso' : 'revoque', 0, mas ? 'revoque' : 'liso', 0]]);
+  for (let x = x0; x < x1; x++) (muro(x, z0, 0, true), muro(x, z1, 0, false));
+  for (let z = z0; z < z1; z++) (muro(x0, z, 1, true), muro(x1, z, 1, false));
+  for (let x = x0; x < x1; x++)
+    for (let z = z0; z < z1; z++) {
+      const q = N.piso.get(claveC(x, z));
+      if ((!q || q.solo) && !N.agujero.has(claveC(x, z)) && !N.pil.has(claveC(x, z)))
+        ops.push([`s|${n}|${x}|${z}`, ['parquet', 0]]);
+    }
+  // la puerta va en el medio de un frente donde entre, del lado del que se mira
+  const w = { k: '', v, n, x0, z0, x1, z1, def: TECHOS.get(v[0]) },
+    F = formaTecho(w);
+  let mejor = null;
+  for (const id of ['doble', 'centrada', 'simple']) {
+    const def = ABERTURAS.get(id);
+    if (!def) continue;
+    for (const [d, f] of [
+      [1, x0],
+      [1, x1],
+      [0, z0],
+      [0, z1],
+    ]) {
+      const [a, b] = d ? [z0, z1] : [x0, x1];
+      for (let q = a; q + def.ancho <= b; q++) {
+        if (
+          ![def.hueco[0], def.hueco[1]].every(
+            u => (F.alto(...(d ? [f, q + u] : [q + u, f])) ?? 0) >= n * H + def.hueco[3] - 0.02,
+          )
+        )
+          continue;
+        const m = q + def.ancho / 2,
+          // bien al medio, si se puede doble, y del lado del que se mira
+          lejos =
+            Math.abs(m - (a + b) / 2) * 1e4 +
+            ['doble', 'centrada', 'simple'].indexOf(id) * 1e3 +
+            Math.min(900, Math.hypot((d ? f : m) - desde[0], (d ? m : f) - desde[1]));
+        if (!mejor || lejos < mejor[0]) mejor = [lejos, [`a|${n}|${d ? f : q}|${d ? q : f}|${d}`, [id, 0, 0]]];
+      }
+    }
+  }
+  if (mejor && ![...N.hueco.values()].some(h => h.o.x >= x0 && h.o.x <= x1 && h.o.z >= z0 && h.o.z <= z1)) ops.push(mejor[1]);
+  return ops;
+}
 const techoElegido = () => (SEL.techoK && DATOS.has(SEL.techoK) ? SEL.techoK : null);
 function elegirTecho(k) {
   if (k && !puede([k, null], YO, admin())) return aviso(porQue([k, null]));
@@ -9999,7 +10118,7 @@ function elegirTecho(k) {
   SEL.marca = performance.now() + 700;
   if (k) {
     const v = DATOS.get(k);
-    SEL.techo = [v[0], 0, v[1], v[2], v[4], v[5] || null, v[6] || 0];
+    SEL.techo = [v[0], v[3] & 4 ? 1 : 0, v[1], v[2], caidaDe(partir(k), v), v[5] || null, v[6] || 0];
   }
   pintarBarra();
 }
@@ -10007,8 +10126,13 @@ function elegirTecho(k) {
 function cambiarTecho(gira = 0, vivo = false) {
   const k = techoElegido();
   if (!k) return false;
-  const [t, , f, c, pe, fa, ca] = SEL.techo,
-    v = [t, f, c, (DATOS.get(k)[3] + gira) & 3, pe];
+  const [t_, , f, c, pe, fa, ca] = SEL.techo,
+    casa = DATOS.get(k)[3] & 4,
+    t = casa && !TECHOS.get(t_)?.hastiales ? DATOS.get(k)[0] : t_;
+  // girarla dejaría la puerta contra la caída
+  if (casa && gira) return (aviso('Esta casa no se gira: sacala y armala para el otro lado'), true);
+  const g = (DATOS.get(k)[3] + gira) & 3,
+    v = [t, f, c, g | casa, casa ? pendienteCasa(t, partir(k), g, pe) : pe];
   if (fa) v.push(fa, ca || 0);
   return vivo ? enVivo([[k, v]]) : hacer([[k, v]]);
 }
@@ -10622,7 +10746,9 @@ const TOOLS = {
     pista: () =>
       techoElegido()
         ? 'Elegí otra forma, tejas o color y cambia solo · R lo gira · Supr lo borra · Esc lo suelta'
-        : 'Arrastrá sobre la casa, de esquina a esquina · tocá un techo para cambiarlo · con Ctrl, lo sacás',
+        : SEL.techo[1] && ED.nivel >= 0
+          ? 'Arrastrá de esquina a esquina y sale una casa que es todo techo, con piso y puerta · R cambia el frente · con Ctrl, la sacás'
+          : 'Arrastrá sobre la casa, de esquina a esquina · tocá un techo para cambiarlo · con Ctrl, lo sacás',
     arrastra: p => Object.assign(nudo(p), { te: techoEn(p)?.k }),
     mirar: (p, a) => {
       const b = p.t ? nudo(p) : null;
@@ -10637,8 +10763,24 @@ const TOOLS = {
       const [x0, z0, x1, z1] = rect(a, b);
       if (x1 === x0 || z1 === z0) return { poste: b };
       if (x1 - x0 > 60 || z1 - z0 > 60) return { poste: b, mal: 'Hasta 60 metros de lado' };
-      const [t, , f, c, pe, fa, ca] = SEL.techo,
-        g = ((x1 - x0 >= z1 - z0 ? 0 : 1) + (SEL.giro >> 1)) & 3,
+      const [t_, enPiso, f, c, pe, fa, ca] = SEL.techo,
+        g = ((x1 - x0 >= z1 - z0 ? 0 : 1) + (SEL.giro >> 1)) & 3;
+      if (enPiso && ED.nivel >= 0) {
+        const t = TECHOS.get(t_)?.hastiales ? t_ : 'aguas2',
+          l = g & 1 ? x1 - x0 : z1 - z0;
+        if (l < 3) return { poste: b, mal: 'Para que se pueda estar adentro, al menos 3 metros de ancho' };
+        const k = `t|${ED.nivel}|${x0}|${z0}|${x1}|${z1}`,
+          v = [t, f, c, g | 4, pendienteCasa(t, partir(k), g, pe), ...(fa ? [fa, ca || 0] : [])];
+        let mal = '';
+        for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) mal ||= malPiso(x, z);
+        return {
+          ops: [[k, v], ...armarCasaT(ED.nivel, x0, z0, x1, z1, v, [p.o[0], p.o[2]])],
+          mal,
+          poste: b,
+          medida: [x1 - x0, z1 - z0],
+        };
+      }
+      const t = t_,
         ops = [[`t|${ED.nivel}|${x0}|${z0}|${x1}|${z1}`, [t, f, c, g, pe, ...(fa ? [fa, ca || 0] : [])]]];
       return { ops, poste: b, medida: [x1 - x0, z1 - z0] };
     },
@@ -10819,6 +10961,7 @@ function mirarAbertura(p, clase) {
     else if (!cierraDe(v)) mal = 'Va en una pared entera';
     if (q && q.o.k !== ops[0][0]) sacar.add(q.o.k);
   }
+  if (!mal && !entraEnCasa(ED.nivel, x, z, b.d, def)) mal = 'Ahí el techo está muy bajo para esa';
   for (const k of sacar) ops.push([k, null]);
   return { ops, mal };
 }
@@ -11293,9 +11436,25 @@ let F_DIB = null;
 function mallaDeOps(ops, P, c, FAN_ = FAN) {
   APOYO_F = new Map();
   for (const [k, v] of ops) if (k[0] === 's' && v[2] && v[2] < 3) APOYO_F.set(k.slice(2), v[2]);
+  // una casa que es todo techo: sus paredes se muestran ya cortadas
+  const te = ops.find(([k, v]) => k[0] === 't' && v && v[3] & 4);
+  if (te) {
+    const q = partir(te[0]);
+    FANTASMA_T = {
+      k: te[0],
+      v: te[1],
+      n: q[1],
+      x0: q[2],
+      z0: q[3],
+      x1: q[4],
+      z1: q[5],
+      def: TECHOS.get(te[1][0]) || TECHOS.get('aguas2'),
+    };
+  }
   try {
     return mallaDeOps_(ops, P, c, FAN_);
   } finally {
+    FANTASMA_T = null;
     APOYO_F = null;
   }
 }
@@ -11498,6 +11657,37 @@ MOTOR.pase('construccion grilla', 305, v => {
 function sonar(que) {
   suena(que === 'pone' ? 'pesado' : 'madera', que === 'pone' ? 0.9 : 0.6);
 }
+
+// Antes, para tener un techo al ras del piso había que ponerlo desde el subsuelo, sin nada abajo. Al salir de construir pasa a ser una casa de verdad
+let casaT = 0;
+MOTOR.cuando('cuadro', dt => {
+  if ((casaT -= dt) > 0 || ED.on || sucio || !HAY || !admin()) return;
+  casaT = 2;
+  for (const l of TECHOS_C.values())
+    for (const w of l) {
+      if (w.n !== -1 || !w.def.hastiales || w.v[3] & 4) continue;
+      const k = `t|0|${w.x0}|${w.z0}|${w.x1}|${w.z1}`;
+      let algo = DATOS.has(k);
+      for (let x = w.x0; x < w.x1 && !algo; x++)
+        for (let z = w.z0; z < w.z1 && !algo; z++)
+          algo =
+            cavada(-1, claveC(x, z)) ||
+            NIV[0].pared.has(claveP(x, z, 0)) ||
+            NIV[0].pared.has(claveP(x, z, 1)) ||
+            enMar(-1, x, z);
+      if (algo) continue;
+      const v = [...w.v.slice(0, 3), w.v[3] | 4, ...w.v.slice(4)];
+      hacer(
+        [
+          [w.k, null],
+          [k, v],
+          ...armarCasaT(0, w.x0, w.z0, w.x1, w.z1, v, [JUG[0].P.x + JUG[0].WR.x, JUG[0].P.z + JUG[0].WR.z]),
+        ],
+        { recordar: false, callado: true, gratis: true },
+      );
+      return;
+    }
+});
 
 // ==================== 7. la barra de abajo ====================
 const ORDEN = [
@@ -12435,14 +12625,15 @@ const OPCIONES = {
     if (abajo) return [...l, c, a];
     const f = el('div', 'obF');
     for (const t of TECHOS.values())
-      f.append(
-        opcion(
-          t.nombre,
-          t.id === S[0],
-          () => ((S[0] = t.id), pon()),
-          i => pedirFoto(i, 'techo', t.id, '#b4573a'),
-        ),
-      );
+      if (!S[1] || t.hastiales)
+        f.append(
+          opcion(
+            t.nombre,
+            t.id === S[0],
+            () => ((S[0] = t.id), pon()),
+            i => pedirFoto(i, 'techo', t.id, '#b4573a'),
+          ),
+        );
     f.append(...a.children);
     f.dataset.fila = 'techo';
     const g = chips(
@@ -12454,6 +12645,14 @@ const OPCIONES = {
       ].map(([t, v]) => [t, S[4] === v, () => ((S[4] = v), pon())]),
     );
     g.append(...c.children);
+    // apoyado en las paredes, o desde el piso: una casa que es todo techo
+    if (!k && ED.nivel >= 0)
+      l.push(
+        chips('Va', [
+          ['Sobre las paredes', !S[1], () => ((S[1] = 0), pintarBarra())],
+          ['Desde el piso', !!S[1], () => ((S[1] = 1), TECHOS.get(S[0])?.hastiales || (S[0] = 'aguas2'), pintarBarra())],
+        ]),
+      );
     return [...l, g, f];
   },
   mueble: () => (
@@ -13564,7 +13763,8 @@ function girar1(k, v) {
   if (t === 's' || t === 'h' || t === 'q') return [[t, c[1], -c[3] - 1, c[2]].join('|'), v];
   if (t === 'e') return [[t, c[1], -c[3] - 1, c[2]].join('|'), [(v[0] + 1) & 3, ...v.slice(1)]];
   if (t === 'u') return [[t, c[1], -c[3] - 1, c[2]].join('|'), [v[0], v[1], (v[2] + 1) & 3]];
-  if (t === 't') return [[t, c[1], -c[5], c[2], -c[3], c[4]].join('|'), [...v.slice(0, 3), (v[3] + 3) & 3, ...v.slice(4)]];
+  if (t === 't')
+    return [[t, c[1], -c[5], c[2], -c[3], c[4]].join('|'), [...v.slice(0, 3), ((v[3] + 3) & 3) | (v[3] & 4), ...v.slice(4)]];
   const muro = (x, z, d, a = 1) => (d ? [-z - a, x, 0] : [-z, x, 1]);
   if (t === 'p') return [[t, c[1], ...muro(c[2], c[3], c[4])].join('|'), c[4] ? v : [v[0], v[3], v[4], v[1], v[2]]];
   if (t === 'a') {
@@ -13738,7 +13938,7 @@ function copiarPieza() {
   }
   if (te && te.t <= t) {
     const v = te.v;
-    SEL.techo = [v[0], 0, v[1], v[2], v[4], v[5] || null, v[6] || 0];
+    SEL.techo = [v[0], v[3] & 4 ? 1 : 0, v[1], v[2], caidaDe(partir(te.k), v), v[5] || null, v[6] || 0];
     return listo('techo', 'techo');
   }
   if (b && b.t <= t + 0.06) {

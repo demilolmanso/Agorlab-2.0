@@ -676,7 +676,7 @@ function hacerTapa(C) {
           const q = ((z * 2 + (k >> 1)) * 32 + x * 2 + (k & 1)) * 4,
             y = te ? te.forma.alto(bx * TR + x + (k & 1) / 2 + 0.25, bz * TR + z + (k >> 1) / 2 + 0.25) + 0.4 : 0;
           if (!D[q + 2]) D[q + 3] = n * H * 10;
-          D[q + 2] = Math.min(255, Math.max(D[q + 2], (n + 1) * H * 10 - 1, y * 10));
+          D[q + 2] = Math.min(255, Math.max(D[q + 2], te && esCasaT(te) ? y * 10 : Math.max((n + 1) * H * 10 - 1, y * 10)));
         }
         algo = true;
       }

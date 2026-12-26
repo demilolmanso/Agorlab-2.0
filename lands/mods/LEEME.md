@@ -76,6 +76,14 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - La carretilla: **3D Models by PensamientoAzul** (https://pensamientoazul.itch.io), licencia CC BY 4.0: hay que nombrarlo siempre, y no repartir sus archivos sueltos. `fuentes/pesca-herramientas.py` le cambia las medidas, la alivia, la pinta de nuevo y la mete en `pesca.landsmod`, junto con el balde, que es propio. El fbx no está en el repositorio.
 - Los demás peces se hicieron estirando y repintando esos dos.
 
+### Construir 37: una casa que es todo techo (26/12/2026)
+
+- En Techo, "Desde el piso". Es un techo de ese nivel con 4 sumado al sentido (`esCasaT`): su base es el piso. Abajo hay paredes comunes en los cuatro lados, así todo lo demás (cuarto, luz, choques, pintar, vidrio, puertas) funciona sin saber nada. `bajoTecho` recorta la malla de cada pared con los planos del techo.
+- `armarCasaT` pone piso, paredes y la puerta más centrada que entre. `entraEnCasa` no deja poner una abertura que se salga por la pendiente. La caída elige cuánto sube, no la pendiente (`ALTO_CASA`). Solo formas con frente (`hastiales`).
+- La puerta `centrada` ocupa dos metros y va en el medio: es para frentes de ancho par.
+- Un techo a -1 sin nada cavado abajo pasa a ser una de estas al salir de construir, sin cobrar.
+- No se gira ya puesta: la puerta quedaría contra la caída.
+
 ### Construir 36: el cuarto llega hasta el techo inclinado (26/12/2026)
 
 - `fijarPiso` ya no pone la losa sola donde `aguasEn` encuentra un techo inclinado. Un piso puesto a mano arriba sigue estando.

@@ -25,12 +25,12 @@
   {
     "id": "construir",
     "nombre": "Construir",
-    "version": "36",
+    "version": "37",
     "autor": "Demián",
     "descripcion": "Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre",
     "necesita": [],
     "motor": 6,
-    "h": "1f023c9604f3934f1749bd8b4981f1e6d746e734854b6bb849bf08d9cf7f7904"
+    "h": "c9b10aceee5e5df09c52016eecf752b840d0510d8176d2fd3e77c7a612212db5"
   },
   {
     "id": "electrical",
