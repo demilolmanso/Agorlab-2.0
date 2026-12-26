@@ -54,7 +54,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - Los muebles de guardar son blancos con celeste, medio futuristas. Nada de cofres de madera.
 - Contenedores: todos los que quiera, en fila, y la camioneta pasa de uno en uno.
 - La carretilla es de plástico gris oscuro, 800 créditos, cuatro baldes.
-- Pasto: "o con o sin". En Liviano, sin. En los demás, bajarle la calidad antes que cortarlo cerca: no tiene que verse un círculo alrededor de uno.
+- Pasto: en todos los niveles. En Liviano volvió el 26/12/2026 a pedido suyo: matas más anchas, menos y sin sombras encima. En los demás, bajarle la calidad antes que cortarlo cerca: no tiene que verse un círculo alrededor de uno.
 - Al cerrar cualquier menú el mouse vuelve solo al juego, sin otro clic (`hayMenu`, en `controles/teclado.js`). Un mod nuevo con ventana propia: usar `CONSTRUIR.ocupado` o un `MOTOR.panel`, y ya queda.
 - Las cosas no se atraviesan. Lo chato que se lleva en la mano (caña, leña, sartén, tabla, cuchillo) se puede pisar.
 - Quiere más automatización: que durmiendo varios días seguidos la plata crezca sola. Dron a 3.000, 100 % automático. Trampas a 1.500 y sin límite.
@@ -124,6 +124,8 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **26/12/2026** — Motor, pedido por él: pasto también en Liviano, sin sombras propias y con menos matas (cuesta cerca de la cuarta parte que el pesado, medido sin placa de video).
+- **26/12/2026** — Construir 33: los filos de las paredes (puntas, costados y arriba) llevan la pintura de la pared. Antes salían siempre blancos.
 - **26/12/2026** — Progresión 32 y Electrical 10: dos paneles y un mini molino para el barco, que cargan sus baterías.
 - **26/12/2026** — Progresión 31 y Electrical 9: las baterías se llevan en la mano (modelo nuevo, más chico), van en un cajón del barco, y el barco las gasta.
 - **26/12/2026** — Progresión 30 y Construir 32: sombra de sol para el barco y las cosas sueltas, sin la mancha negra; saltar sobre el agua ya no manda al fondo; la red sale por tramos y no se achica.

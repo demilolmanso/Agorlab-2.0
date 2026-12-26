@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 32
+// @version 33
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -2875,14 +2875,34 @@ function pared(M, V, n, x, z, d, val, suelto) {
       cara(m, u1, 0, alto);
     }
   }
-  const tapa = (y, e, ua = -9, ub = 9) => {
+  // w0, w1: de dónde a dónde del grosor
+  const tapa = (y, e, ua = -9, ub = 9, w0 = -t, w1 = t) => {
     const [[a0, a1], [b0, b1]] = bordes.map(([p, q]) => [Math.max(p, ua), Math.min(q, ub)]);
     if (a1 - a0 < 0.001) return;
-    M.poli([pt(a0, y, t), pt(a1, y, t), pt(b1, y, -t), pt(b0, y, -t)], [0, 1, 0], e, p => uvDe(p[0], p[2]));
+    const en = (a, b, w) => b + ((a - b) * (w + t)) / (2 * t);
+    M.poli(
+      [pt(en(a0, b0, w1), y, w1), pt(en(a1, b1, w1), y, w1), pt(en(a1, b1, w0), y, w0), pt(en(a0, b0, w0), y, w0)],
+      [0, 1, 0],
+      e,
+      p => uvDe(p[0], p[2]),
+    );
   };
-  const blanco = { capa: 255, col: CAL, m1, m2: 0, n, hab: 0, habDe: suelto ? null : habAlFrente(n) };
+  const blanco = { capa: 255, col: CAL, m1, m2: 0, n, hab: 0, habDe: suelto ? null : habAlFrente(n) },
+    // los filos van con la pintura de la pared: entre afuera y adentro, la de afuera; si no, mitad de cada lado
+    pintado = lado => {
+      const f = acab('pared', val[lado ? 3 : 1]);
+      return { ...blanco, capa: f.capa, col: rgb(val[lado ? 4 : 2] || f.colores[0]), m1: m1 | (f.luz ? 64 : 0) };
+    },
+    filos =
+      !A !== !B
+        ? [[-t, t, pintado(A ? 1 : 0)]]
+        : [
+            [0, t, pintado(0)],
+            [-t, 0, pintado(1)],
+          ],
+    filo = f => filos.forEach(q => f(...q));
   // apenas más abajo que el piso de arriba, así no se asoma en él
-  tapa(alto >= H ? alto - 0.012 : alto, blanco);
+  filo((w0, w1, e) => tapa(alto >= H ? alto - 0.012 : alto, e, -9, 9, w0, w1));
   if (def.cierra) {
     const e = { ...blanco, col: NEGRO, m1: m1 | 2 };
     if (h && y0 < CORTE_Y) {
@@ -2892,8 +2912,10 @@ function pared(M, V, n, x, z, d, val, suelto) {
   }
   // los cantos: donde la pared termina, y el espesor del hueco
   const canto = (u, s, ya, yb) =>
-    M.poli([pt(u, ya, -t), pt(u, yb, -t), pt(u, yb, t), pt(u, ya, t)], d ? [0, 0, s] : [s, 0, 0], blanco, p =>
-      uvDe(p[0] + p[2], -p[1]),
+    filo((w0, w1, e) =>
+      M.poli([pt(u, ya, w0), pt(u, yb, w0), pt(u, yb, w1), pt(u, ya, w1)], d ? [0, 0, s] : [s, 0, 0], e, p =>
+        uvDe(p[0] + p[2], -p[1]),
+      ),
     );
   if (!puntas[0].some(Boolean)) canto(0, -1, 0, alto);
   if (!puntas[1].some(Boolean)) canto(1, 1, 0, alto);
@@ -2903,8 +2925,13 @@ function pared(M, V, n, x, z, d, val, suelto) {
     const ha = Math.max(0, a),
       hb = Math.min(1, b);
     if (hb > ha) {
-      if (y0) M.poli([pt(ha, y0, t), pt(hb, y0, t), pt(hb, y0, -t), pt(ha, y0, -t)], [0, 1, 0], blanco, p => uvDe(p[0], p[2]));
-      M.poli([pt(ha, y1, t), pt(hb, y1, t), pt(hb, y1, -t), pt(ha, y1, -t)], [0, -1, 0], blanco, p => uvDe(p[0], p[2]));
+      if (y0)
+        filo((w0, w1, e) =>
+          M.poli([pt(ha, y0, w1), pt(hb, y0, w1), pt(hb, y0, w0), pt(ha, y0, w0)], [0, 1, 0], e, p => uvDe(p[0], p[2])),
+        );
+      filo((w0, w1, e) =>
+        M.poli([pt(ha, y1, w1), pt(hb, y1, w1), pt(hb, y1, w0), pt(ha, y1, w0)], [0, -1, 0], e, p => uvDe(p[0], p[2])),
+      );
     }
   }
 }

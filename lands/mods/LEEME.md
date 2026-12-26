@@ -76,6 +76,10 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - La carretilla: **3D Models by PensamientoAzul** (https://pensamientoazul.itch.io), licencia CC BY 4.0: hay que nombrarlo siempre, y no repartir sus archivos sueltos. `fuentes/pesca-herramientas.py` le cambia las medidas, la alivia, la pinta de nuevo y la mete en `pesca.landsmod`, junto con el balde, que es propio. El fbx no está en el repositorio.
 - Los demás peces se hicieron estirando y repintando esos dos.
 
+### Construir 33: los filos de las paredes van pintados (26/12/2026)
+
+- `pared()`, en `30-malla.js`: las puntas sueltas, el espesor de puertas y ventanas y el borde de arriba usan el acabado y el color de la pared. Si de un lado es afuera, el de afuera; si no, mitad y mitad. Los marcos siguen con su propia pintura.
+
 ### Progresión 32 y Electrical 10: paneles y mini molino para el barco (26/12/2026)
 
 - `39-mejoras.js`. `progresion:panelbarco` (1.500, entran dos) y `progresion:molinobarco` (2.200, entra uno). Llegan en caja, van plegados en la mano y se ponen con la E mirando el techo o el arco. Agachado, se sacan. `CUENTA.mb[barco] = [panel, panel, molino]`.
