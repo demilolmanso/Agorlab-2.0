@@ -82,6 +82,11 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - **Niebla**, solo en progresión: `MAPA.visto`, un byte por casillero de 80 m, apretado con lo mismo que el planeta y guardado en la clave `mapa` de la partida. Se descubren 5 casilleros a la redonda, más si se está alto. De visita no se guarda.
 - Waypoints ofrece `WAYPOINTS.lista()`, `marcar(x, y, z)`, `cambiar(id, { n, c, v })`, `sacar(id)` y `COLORES`.
 
+### Progresión 34: las partidas no se pisan (26/12/2026)
+
+- Todos los archivos de `src/` de un mod comparten nombres: dos funciones que se llaman igual se pisan sin avisar. `listar.mjs` ahora lo revisa y corta.
+- `archivar`, `respaldar` y `traer`, en `10-partidas.js`: copias en fila, 6 respaldos por partida, y nunca algo vacío encima de algo.
+
 ### Construir 39: más liviano en la playa (26/12/2026)
 
 - En los dibujos de la arena y del mar, `coPl` contesta siempre que sí: ya se sabe que están al aire libre (`enPlaya`, en `40-dibujo.js`).

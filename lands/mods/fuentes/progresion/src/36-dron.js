@@ -307,7 +307,7 @@ const TURNOS = [
   ],
   finTurno = h => TURNOS.find(([a, b]) => h >= a && h < b)?.[1] ?? 0,
   OTRO = 8; // con cuántos kilos esperando sale de nuevo, sin que sea la hora
-function juntar(v, k) {
+function juntarDelDron(v, k) {
   const no = [];
   let n = 0;
   for (const q of window.PESCA.adentro(k)) cabeD(v.lleva, q) ? (v.lleva.push(q), n++) : no.push(q);
@@ -323,7 +323,7 @@ function dejar(v) {
 // lo que falte del viaje, de una vez
 function terminarViajes() {
   for (const [k, v] of VIAJES) {
-    v.van.slice(v.hizo).forEach(q => juntar(v, q));
+    v.van.slice(v.hizo).forEach(q => juntarDelDron(v, q));
     dejar(v);
     VIAJES.delete(k);
     enviar(['progresion-dron', k, 0]);
@@ -339,7 +339,7 @@ function viajesDormido(h) {
     for (const [k, q] of l) {
       const v = { ...q, lleva: [], hizo: 0 };
       va.set(k, (va.get(k) || 0) + tardaD(k, q) + CARGA_D);
-      v.van.forEach(q => juntar(v, q));
+      v.van.forEach(q => juntarDelDron(v, q));
       dejar(v);
       pagarLuz(k);
     }
@@ -553,7 +553,7 @@ MOTOR.cuando('cuadro', dt => {
         enviar(['progresion-dron', k, 0]);
       } else
         while (v.hizo <= n && s >= P[v.hizo + 1].llega + Math.min(AGARRA, P[v.hizo + 1].q)) {
-          v.hizo < n ? juntar(v, v.van[v.hizo]) : dejar(v);
+          v.hizo < n ? juntarDelDron(v, v.van[v.hizo]) : dejar(v);
           v.hizo++;
           contarViaje(k, v);
         }

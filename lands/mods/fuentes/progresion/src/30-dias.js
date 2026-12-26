@@ -250,7 +250,9 @@ function despertar() {
 }
 // lo del día pasa a ser lo guardado
 function guardarDia() {
-  if (visita() || PRESTADO || ACTUAL?.modo !== 'progresion') return;
+  if (visita() || PRESTADO || trabado || ACTUAL?.modo !== 'progresion') return;
+  // el juego abierto en otra pestaña, con otra partida: guardar acá la pisaría
+  if (leer('partida') !== ACTUAL.id) return void aviso('Abriste otra partida en otra pestaña: esta ya no se guarda. Cerrá una de las dos', 8000);
   anclarBarcos();
   DEL_DIA.set('construir-mundo', C.exportar());
   DEL_DIA.set('progresion-mundo', JSON.stringify({ dia: DIA.n, hora: num(HOUR), cama: DIA.cama, base: DIA.base, gente: DIA.gente, cuenta: CUENTA }));

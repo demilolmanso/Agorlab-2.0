@@ -13,6 +13,12 @@ for (const f of readdirSync(aca).sort()) {
     if (m) d[m[1].toLowerCase()] ??= m[2].trim();
   }
   if (d.mod + '.landsmod' !== f) throw new Error(f + ': el archivo tiene que llamarse como su @mod (' + d.mod + ')');
+  // dos funciones con el mismo nombre: la segunda le gana a la primera, en silencio. Así se perdió una partida de 55 días (26/12/2026)
+  const vistos = new Set();
+  for (const [, n] of t.matchAll(/^(?:async )?function\*? ([\w$]+)/gm)) {
+    if (vistos.has(n)) throw new Error(f + ': hay dos funciones que se llaman "' + n + '". Cambiale el nombre a una');
+    vistos.add(n);
+  }
   lista.push({
     id: d.mod,
     nombre: d.nombre || d.mod,
