@@ -7,6 +7,7 @@
 const BA = 'progresion:barco',
   CUB = 0.6, // la cubierta, sobre el agua
   RED = { max: 18, kg: 90, cada: 22, hondo: 2 }, // cuántos y cuántos kilos entran, cada cuántos metros cae uno, y cuánta agua necesita
+  BODEGA = { n: 120, kg: 450 }, // cinco tiradas llenas
   CORRE = 18, // metros por segundo; con la red en el agua, mucho menos
   BARCOS = new Map(), // clave -> dónde está, para dónde va y qué hace
   TIMON = [0, 0.2], // dónde se para el que lo lleva
@@ -36,8 +37,8 @@ const barcoTonos = () => {
 mueble({ id: 'barco', nombre: 'Barco', suelto: true, pasa: true, modelo: barcoTonos(), caja: [-0.62, 0.62, 0.55, 0.8, -1.56, -0.42] });
 window.PESCA.guarda(BA, {
   nombre: 'Bodega',
-  kg: 300,
-  n: 120,
+  kg: BODEGA.kg,
+  n: BODEGA.n,
   suena: 'puerta',
   dura: [24, 12, 36, 12],
   llenaCubos: true,
@@ -546,7 +547,7 @@ function vaciarRed(B) {
   }
   B.metros = B.agua = 0;
   enviar(['progresion-red', ...cualRed(B)]);
-  const entran = l.filter(q => hay.length < 120 && pesa + q[1] <= 300 && ((pesa += q[1]), hay.push(q)));
+  const entran = l.filter(q => hay.length < BODEGA.n && pesa + q[1] <= BODEGA.kg && ((pesa += q[1]), hay.push(q)));
   if (entran.length) window.PESCA.poner(B.clave, hay);
   enviar(['progresion-saca', B.clave, entran.slice(0, 12)]);
   caenEnBodega(B, entran.slice(0, 12));

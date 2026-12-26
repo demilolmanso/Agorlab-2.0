@@ -107,6 +107,10 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 - `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
 - `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.
 
+### Progresión 26: la bodega del barco pasa de 300 a 450 kilos
+
+- `BODEGA`, en `38-barco.js`: entran cinco tiradas llenas en vez de tres. Lo que da cada tirada no cambió. Un viaje lleno deja unos 9.000 créditos (cuenta, no medido jugando).
+
 ### Progresión 25, Pesca 23, Construir 29 y Waypoints 4: el barco y otras bases (26/12/2026)
 
 - **El barco**, 25.000 créditos (`38-barco.js`, modelo propio en `horno/barco.py`: el cero es la línea del agua, la proa va a +z). Es un mueble (`progresion:barco`) guardado con su lugar y, en `estado`, para dónde mira en décimas de grado. Mientras se mueve vive en `BARCOS` y Construir lo corre con `C.mover`; se guarda cuando queda quieto después de soltar el timón.

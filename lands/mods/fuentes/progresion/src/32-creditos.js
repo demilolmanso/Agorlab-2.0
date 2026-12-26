@@ -409,7 +409,7 @@ const DIBUJADAS = new Map(),
     'progresion:trampa':
       'Pesca sola: algo cada tres horas, y queda vivo adentro. Se engancha al borde de un muelle o de cualquier piso que esté arriba del agua. Cuanto más hondo, más grande lo que saca. ',
     'progresion:barco':
-      'Lo manejás vos: con él se llega a otras costas. Atrás lleva una red, que se tira y se sube a mano, y tiene una bodega para 120 cosas y 300 kilos. Mañana está en el agua, cerca de donde dormís. ',
+      'Lo manejás vos: con él se llega a otras costas. Atrás lleva una red, que se tira y se sube a mano, y tiene una bodega para 120 cosas y 450 kilos. Mañana está en el agua, cerca de donde dormís. ',
     get 'progresion:contenedor'() {
       return (
         'Entran 160 cosas y 160 kilos. ' +

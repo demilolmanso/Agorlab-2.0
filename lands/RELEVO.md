@@ -115,6 +115,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **26/12/2026** — Progresión 26: bodega del barco de 450 kilos. La pidió él: quería que el barco rinda un poco más.
 - **26/12/2026** — Progresión 25, Pesca 23, Construir 29 y Waypoints 4: el barco con su red, otras bases, la camioneta pasa por todos los contenedores, las bases como waypoints.
 - **26/12/2026** — Los siete mods pasan a ser parte del juego, pantalla de carga, capítulo de electricidad en el cuaderno (Progresión 24, Electrical 8).
 - **26/12/2026** — Progresión 23 y Pesca 22: la heladera y el freezer se enchufan a una batería y gastan luz.
