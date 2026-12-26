@@ -9,6 +9,8 @@ const CUENTA = {
   pide: [], // lo comprado, que llega mañana
   inv: {}, // muebles sin poner: id -> cuántos
   cajas: {}, // cajas sin abrir: clave -> qué trae
+  bat: {}, // baterías que alguien lleva en la mano: clave -> cuánto tienen, en diezmilésimos
+  bb: {}, // las que lleva cada barco: clave del barco -> [[clave, cuánto, en qué lugar, pintura], ...]
   tr: {}, // cada trampa puesta: clave -> cuánto hace que no cae nada, en centésimas de hora
 };
 const creditos = n => Math.round(n).toLocaleString('es-AR') + (Math.round(n) === 1 ? ' crédito' : ' créditos');
@@ -26,6 +28,11 @@ function leerCuenta(q) {
     inv: Object.fromEntries(Object.entries(textos(q.inv)).map(([k, v]) => [k, n(v)])),
     cajas: Object.fromEntries(Object.entries(textos(q.cajas)).filter(([, v]) => typeof v === 'string')),
     tr: Object.fromEntries(Object.entries(textos(q.tr)).map(([k, v]) => [k, n(v)])),
+    // baterías sueltas: cuánto tienen, en diezmilésimos. Y las que lleva cada barco: [[cuál, cuánto], ...]
+    bat: Object.fromEntries(Object.entries(textos(q.bat)).map(([k, v]) => [k, Math.min(1e4, n(v))])),
+    bb: Object.fromEntries(
+      Object.entries(textos(q.bb)).map(([k, l]) => [k, (Array.isArray(l) ? l : []).filter(b => Array.isArray(b) && typeof b[0] === 'string').slice(0, LUGAR_B).map(b => [b[0], Math.min(1e4, n(b[1])), n(b[2]) % LUGAR_B, b[3] || 0])]),
+    ),
   });
   MOTOR.pintar('tienda');
 }
@@ -83,6 +90,7 @@ const PRECIOS = {
     'progresion:conservadora': 'conservadora',
     'progresion:trampa': 'trampa',
     'progresion:dron': 'dron',
+    'electrical:bateria': 'bateria',
     'pesca:cuchillo': 'cuchillo',
     'pesca:tabla': 'tabla',
     'cocina:sarten': 'sarten',
@@ -117,7 +125,7 @@ function cobrarObra(cambios) {
     if (k[0] !== 'm') continue;
     if (a && b && a[0] === 'progresion:barco') return 'El barco se mueve manejándolo';
     if (a && !b) {
-      if (/^progresion:(caja|leno|atado|trampa|trampapuesta|dron)$/.test(a[0])) return a[0] === 'progresion:caja' ? 'Primero abrila' : 'Eso se agarra con la mano';
+      if (/^progresion:(caja|leno|atado|trampa|trampapuesta|dron)$|^electrical:bateria$/.test(a[0])) return a[0] === 'progresion:caja' ? 'Primero abrila' : 'Eso se agarra con la mano';
       if (a[0] === 'progresion:barco') return 'El barco no se guarda';
       if (a[0] === 'progresion:cuaderno') return 'El cuaderno se puede mover, pero no sacar';
       if (window.PESCA.adentro(k).length) return 'Tiene cosas adentro: vacialo primero';
@@ -171,6 +179,35 @@ const PEDIDOS = {
     if (i < 0) return;
     CUENTA.pide.splice(i, 1);
     CUENTA.cred += precio(id);
+  },
+  // las baterías: agarrar una, ponerla en un barco, sacarla, y lo que gasta navegando
+  // la carga la dice quien lleva la cuenta: todavía la ve apoyada
+  bat(k) {
+    const m = C.muebles().find(m => m.clave === k && m.mueble === BATE);
+    if (m && window.ELECTRICAL) CUENTA.bat[k] = Math.round(window.ELECTRICAL.carga(m) * 1e4);
+  },
+  alBarco(b, k, lugar, pinta) {
+    const l = CUENTA.bb[b];
+    if (!l || typeof k !== 'string' || l.some(q => q[0] === k)) return;
+    // si justo otro puso una ahí, va al primero que esté libre
+    if (!(lugar >= 0 && lugar < LUGAR_B && Number.isInteger(lugar)) || l.some(q => q[2] === lugar)) lugar = libreB(l);
+    if (lugar < 0) return;
+    l.push([k, CUENTA.bat[k] || 0, lugar, pinta || 0]);
+    delete CUENTA.bat[k];
+  },
+  delBarco(b, k) {
+    const l = CUENTA.bb[b],
+      i = l ? l.findIndex(q => q[0] === k) : -1;
+    if (i >= 0) CUENTA.bat[k] = l.splice(i, 1)[0][1];
+  },
+  gastaBarco(b, c) {
+    if (!CUENTA.bb[b] || !(Number.isInteger(c) && c > 0)) return;
+    // primero la que menos tiene: se van vaciando de a una
+    for (const q of [...CUENTA.bb[b]].sort((p, r) => p[1] - r[1])) {
+      const s = Math.min(q[1], c);
+      q[1] -= s;
+      if ((c -= s) <= 0) break;
+    }
   },
   obra(n, inv) {
     if (!Number.isFinite(n) || !inv || typeof inv !== 'object') return;
@@ -434,14 +471,14 @@ const DIBUJADAS = new Map(),
       return 'El pescado dura fresco 30 días. ' + LUZ_DE();
     },
     'electrical:solar': 'Con el sol carga la batería que tenga pegada, sin cables. Va al aire libre. Uno alcanza para un dron. ',
-    'electrical:bateria': 'Guarda la energía de los paneles. De ahí se enchufan los drones, la heladera y el freezer. Ponela pegada a los paneles. ',
+    'electrical:bateria': 'Guarda la energía de los paneles. De ahí se enchufan los drones, la heladera y el freezer. Ponela pegada a los paneles. Cargada, también se lleva al barco: es lo que lo mueve. ',
     get 'progresion:dron'() {
       return 'Vacía las trampas solo, también mientras dormís. ' + (ficha('electrical:bateria') ? 'Su base se enchufa a una batería: ahí se carga solo cada vez que vuelve. ' : '') + 'Junta hasta 15 kilos por viaje y sigue saliendo mientras quede pescado. Si hay varios contenedores, los llena parejos. Con muchas trampas, conviene más de uno. ';
     },
     'progresion:trampa':
       'Pesca sola: algo cada tres horas, y queda vivo adentro. Se engancha al borde de un muelle o de cualquier piso que esté arriba del agua. Cuanto más hondo, más grande lo que saca. ',
     'progresion:barco':
-      'Lo manejás vos: con él se llega a otras costas. Atrás lleva una red, que se tira y se sube a mano, tiene una bodega para 120 cosas y 450 kilos, y una cucheta para dormir en el mar. Mañana está en el agua, cerca de donde dormís. ',
+      'Lo manejás vos: con él se llega a otras costas. Atrás lleva una red, que se tira y se sube a mano, tiene una bodega para 120 cosas y 450 kilos, y una cucheta para dormir en el mar. Anda a batería: trae dos cargadas y entran diez. Mañana está en el agua, cerca de donde dormís. ',
     get 'progresion:contenedor'() {
       return (
         'Entran 160 cosas y 160 kilos. ' +

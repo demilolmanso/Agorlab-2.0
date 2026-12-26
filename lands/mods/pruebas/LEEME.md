@@ -39,6 +39,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `sombra.js`, `mancha.js`, `red.js` | Fotos de las sombras y de la red saliendo y volviendo |
 | `siesta.js` | Siesta de día y de noche, dormir desde las 20, y que guarde |
 | `carrito.js`, `balde.js` | Cancelar compras, ubicar lo que trae una caja; y que lo de la mano no tiemble |
+| `baterias.js [cel]`, `baterias-de-a-dos.js` | Llevarlas en la mano con su carga, el cajón del barco, cuánto gasta, y que quede guardado |
 | `cucheta.js`, `cucheta-de-a-dos.js` | Dormir en el barco, recargar, y que uno maneje con el otro acostado |
 | `otra-base.js` | El muelle, vender en otra costa, los paquetes donde se durmió y el waypoint |
 | `espacio.js` | Subir volando y ver el planeta |

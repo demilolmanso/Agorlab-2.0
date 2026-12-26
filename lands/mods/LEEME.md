@@ -76,6 +76,15 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - La carretilla: **3D Models by PensamientoAzul** (https://pensamientoazul.itch.io), licencia CC BY 4.0: hay que nombrarlo siempre, y no repartir sus archivos sueltos. `fuentes/pesca-herramientas.py` le cambia las medidas, la alivia, la pinta de nuevo y la mete en `pesca.landsmod`, junto con el balde, que es propio. El fbx no está en el repositorio.
 - Los demás peces se hicieron estirando y repintando esos dos.
 
+### Progresión 31 y Electrical 9: baterías en la mano, y el barco las gasta (26/12/2026)
+
+- `33-baterias.js`. La batería se agarra agachado (de pie, la E muestra la energía). El modelo es uno solo (`ELECTRICAL.PARTES_B`), del tamaño de lo que se puede llevar, con las rayitas también arriba. Se conectan por distancia, así que las bases viejas siguen igual.
+- **La carga viaja con la batería.** Mientras alguien la lleva está en `CUENTA.bat[clave]` (diezmilésimos). La anota quien lleva la cuenta (`PEDIDOS.bat`), antes de que se saque el mueble. Al apoyarla queda con `estado` 0, y Electrical le pide la carga a `ELECTRICAL.trae(clave)` antes de hacer cuentas.
+- **El barco**: `CUENTA.bb[barco] = [[clave, carga, lugar, pintura], ...]`, hasta `LUGAR_B` (10). Uno nuevo, o de antes, viene con dos cargadas (`verBarcos`). El cajón está a estribor y se apunta con `rayoBarco`.
+- **El gasto** (`gastarB`, en `38-barco.js`): por metro, `0,12 + 0,88 × (velocidad / 18)²`, y por 1,5 con la red. Medido: a fondo 2 km por batería, a la mitad 6. Lo cuenta el que maneja y lo avisa cada 3 segundos (`gastaBarco`). Se vacía primero la que menos tiene.
+- Con menos de `RESERVA` (15 % de una) no pasa de 4 m/s: rinde algo más de un kilómetro. En 0 no anda. El reloj del tablero tiene una rayita por batería y titila en rojo en la reserva.
+- En libre, o sin Electrical, no gasta.
+
 ### Progresión 5: el celular y el vuelo
 
 - En progresión no se vuela. El ajuste de cada uno no se toca: `AJ.vuelo` se lee apagado mientras dura la partida.

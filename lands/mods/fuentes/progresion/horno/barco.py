@@ -133,6 +133,16 @@ for s in (-1,1): palo(casco,(.78+s*.2,1.16,-3.52),(.78+s*.2,-.55,-3.62),'metal',
 for i in range(6): palo(casco,(.58,.95-i*.28,-3.53-i*.015),(.98,.95-i*.28,-3.53-i*.015),'metal',.02,5)
 # cajones de pescado apilados
 for i in range(2): caja(casco,(.93,DECK+.12+i*.2,.0),(.34,.19,.52),('naranja','celeste')[i])
+# el cajón de las baterías, contra la banda de estribor: diez lugares, con el cable que va al motor
+bx0,bx1,bz0,bz1=-1.14,-.66,-2.13,-.09
+caja(casco,((bx0+bx1)/2,DECK+.02,(bz0+bz1)/2),(bx1-bx0,.04,bz1-bz0),'negro')
+for x in (bx0+.01,bx1-.01): caja(casco,(x,DECK+.11,(bz0+bz1)/2),(.024,.22,bz1-bz0),'celeste')
+for z in (bz0+.01,bz1-.01): caja(casco,((bx0+bx1)/2,DECK+.11,z),(bx1-bx0,.22,.024),'celeste')
+for i in range(1,10): caja(casco,((bx0+bx1)/2,DECK+.09,-2.01-.099+.198*i),(bx1-bx0-.03,.1,.012),'gris')
+cb=[(-1.1,DECK+.1,-2.13),(-1.1,DECK+.05,-2.35),(-1.08,DECK+.05,-3.3),(-.5,DECK+.05,-3.36),(-.14,DECK+.1,-3.38),(-.12,1.1,-3.48),(-.08,1.06,-3.7)]
+for a,b in zip(cb,cb[1:]): palo(casco,a,b,'negro',.02,5)
+# el reloj de la carga, parado arriba del tablero
+caja(casco,(-.42,DECK+1.07,CZ-.19),(.36,.12,.05),'negro');caja(casco,(-.42,DECK+1.0,CZ-.17),(.06,.06,.04),'metal')
 # el logo, adelante en las dos bandas y en el techo de la timonera no: una calcomanía de cada lado
 def calco(s,z,y,r,n=28):
     for i in range(n):

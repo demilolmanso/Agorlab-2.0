@@ -12,6 +12,10 @@ const BA = 'progresion:barco',
   TIRARLA = 3.4, // segundos en salir entera
   BARCOS = new Map(), // clave -> dónde está, para dónde va y qué hace
   CUCHA = [1.08, 2.92], // de dónde a dónde va la cucheta, en la proa
+  // las baterías: una al lado de la otra contra la banda derecha. Una llena alcanza para unos dos kilómetros a fondo; las diez, para media vuelta al planeta
+  BANCO = { x: -0.9, y: CUB + 0.04, z: -2.01, paso: 0.198 },
+  METROS_B = 2048,
+  RESERVA = 1500, // con menos que esto (un 15 % de una), va despacio para llegar
   TIMON = [0, 0.2], // dónde se para el que lo lleva
   tuya = B => B.piloto === casa;
 const mallaBar = (n, e = 1) =>
@@ -230,6 +234,11 @@ function verBarcos() {
   for (const m of C.muebles()) {
     if (m.mueble !== BA) continue;
     hay.add(m.clave);
+    // uno nuevo (o de antes de que gastaran) viene con dos cargadas
+    if (conCarga() && !visita() && !CUENTA.bb[m.clave]) {
+      CUENTA.bb[m.clave] = [0, 1].map(i => [claveNueva(), 1e4, i, 0]);
+      contarCuenta();
+    }
     if (!BARCOS.has(m.clave)) {
       const e = (m.estado * Math.PI) / 1800;
       const B = { clave: m.clave, x: m.x, z: m.z, y: AGUA.nivel, giro: e, cab: 0, vuelco: 0, q: [0, 0, 0, 1], v: 0, gira: 0, timon: 0, piloto: null, red: 0, sale: 0, rx: 0, rz: 0, metros: 0, agua: 0, N: null, saltea: 0, t: Math.random() * 9 };
@@ -246,9 +255,32 @@ function verBarcos() {
 }
 // alguien lo dejó guardado en otro lado (el que creó la partida, cuando otro soltó el timón)
 const ponerEn = (B, x, z, giro) => Object.assign(B, { x, z, giro, N: null });
+// la carga que le queda, en diezmilésimos de batería. Sin el mod Electrical, o jugando libre, no gasta
+const conCarga = () => progresion() && !!window.ELECTRICAL,
+  bateriasDe = B => CUENTA.bb[B.clave] || [],
+  cargaB = B => (conCarga() ? Math.max(0, bateriasDe(B).reduce((s, q) => s + q[1], 0) - (B.gasto || 0)) : 1e9);
+// a fondo gasta mucho más por metro que despacio, y arrastrar la red también cuesta
+function gastarB(B, dt) {
+  if (!conCarga()) return;
+  const v = Math.abs(B.v),
+    empuja = Math.abs(MANDO.f) > 0.05;
+  if (empuja) B.gasto = (B.gasto || 0) + ((v * dt * 1e4) / METROS_B) * (0.12 + 0.88 * (v / CORRE) ** 2) * (B.red ? 1.5 : 1);
+  B.gastoT = (B.gastoT || 0) + dt;
+  if (B.gastoT > 3 || B.gasto > 400) avisarGasto(B);
+}
+function avisarGasto(B) {
+  const n = Math.floor(B.gasto || 0);
+  B.gastoT = 0;
+  if (n < 1) return;
+  B.gasto -= n;
+  pedir('gastaBarco', B.clave, n);
+}
 function navegar(B, dt) {
+  gastarB(B, dt);
+  const q = cargaB(B),
+    tope = q <= 0 ? 0 : q < RESERVA ? 4 / CORRE : 1;
   const conRed = B.red ? 0.26 + 0.05 * (1 - B.metros / (RED.cada * RED.max)) : 1,
-    quiere = MANDO.f > 0 ? MANDO.f * CORRE * conRed : MANDO.f * 3.2 * (B.red ? 0.3 : 1);
+    quiere = MANDO.f > 0 ? MANDO.f * CORRE * Math.min(conRed, tope) : tope && MANDO.f * 3.2 * (B.red ? 0.3 : 1);
   B.v += (quiere - B.v) * (1 - Math.exp(-dt * (Math.abs(quiere) > Math.abs(B.v) ? 0.55 : 0.8)));
   B.timon += (MANDO.s - B.timon) * (1 - Math.exp(-dt * 5));
   // dobla con el agua que le pasa al motor: quieto, apenas
@@ -394,6 +426,8 @@ const MACIZO = [
   [-0.84, 0.84, 0.58, 1.02],
   [0.72, 0.85, -0.02, 0.95],
   [-0.85, -0.72, -0.02, 0.95],
+  // el cajón de las baterías
+  [-1.3, -0.66, -2.14, -0.08],
   // la capota de la cucheta
   [-0.7, 0.7, 2.15, 2.95],
 ];
@@ -463,6 +497,7 @@ function soltarTimon() {
   for (const B of BARCOS.values()) {
     if (!tuya(B)) continue;
     B.piloto = null;
+    avisarGasto(B);
     enviar(['progresion-timon', B.clave, 0, ...lugarB(B), num(B.v)]);
     B.guarda = 1;
   }
@@ -608,6 +643,25 @@ C.blancos.push(r => {
     const t = rayoBarco(B, r, [-0.75, 0.75, 1.2, 2, 0.3, 0.98]);
     if (t !== null) return { t, texto: 'Manejar', nombre: 'Barco', hacer: () => agarrarTimon(B) };
   }
+  if (conCarga() && CUENTA.bb[B.clave]) {
+    const t = rayoBarco(B, r, [-1.16, -0.64, 0.6, 1.04, -2.14, -0.08]);
+    if (t !== null && t - r.desde < 2.3) {
+      const l = bateriasDe(B),
+        [, lz] = aBordo(B, r.o[0] + r.F[0] * (t + 0.12), r.o[2] + r.F[2] * (t + 0.12)),
+        i = clamp(Math.round((lz - BANCO.z) / BANCO.paso), 0, LUGAR_B - 1),
+        en = l.find(q => q[2] === i),
+        lleva = manos().findIndex(q => q && q[0] === 'bateria');
+      if (lleva >= 0) {
+        const donde = en ? libreB(l) : i;
+        return { t, texto: donde < 0 ? 'No entran más' : 'Poner', nombre: donde < 0 ? '' : 'Batería', margen: 0.4, hacer: () => (donde < 0 ? suena('sordo', 0.5) : ponerBate(B, lleva, donde)) };
+      }
+      if (en) {
+        const libre = T.manoLibre();
+        return { t, texto: libre ? 'Agarrar' : 'Batería', nombre: (libre ? 'Batería ' : '') + 'al ' + Math.round(en[1] / 100) + ' %', margen: 0.4, hacer: () => (libre ? sacarBate(B, en) : suena('sordo', 0.4)) };
+      }
+      if (!l.length) return { t, texto: 'Sin baterías', nombre: '', margen: 0.4, hacer: () => suena('sordo', 0.4) };
+    }
+  }
   if (z > 0.7 && progresion()) {
     const t = rayoBarco(B, r, [-0.62, 0.62, 0.6, 1.05, CUCHA[0], CUCHA[1]]),
       m = t !== null && C.muebles().find(m => m.clave === B.clave);
@@ -635,6 +689,59 @@ C.blancos.push(r => {
   }
   return null;
 });
+
+// ---------- sus baterías ----------
+function sonarBate(B) {
+  suena('madera', 0.35);
+  C.suena?.('interruptor', 0.8, 0.12);
+}
+function ponerBate(B, mano, lugar) {
+  const m = [...manos()],
+    [, k, pinta] = m[mano];
+  m[mano] = 0;
+  T.cambiarManos(casa, m);
+  pedir('alBarco', B.clave, k, lugar, pinta || 0);
+  sonarBate(B);
+}
+function sacarBate(B, q) {
+  const [a = 0, d = 0] = manos(),
+    algo = q[3] ? ['bateria', q[0], q[3]] : ['bateria', q[0]];
+  pedir('delBarco', B.clave, q[0]);
+  T.cambiarManos(casa, a ? [a, algo] : [algo, d]);
+  sonarBate(B);
+}
+// el reloj del tablero: una rayita por batería llena. La última titila en rojo cuando queda la reserva
+const mallaReloj = (n, rojo) =>
+  malla('reloj' + n + (rojo ? 'r' : ''), () => {
+    const puntos = [];
+    for (let i = 0; i < n; i++) {
+      // de izquierda a derecha para el que maneja, que mira a proa
+      const x = 0.135 - i * 0.03,
+        e = 0.0105,
+        y = 0.034;
+      puntos.push(x + e, -y, 0, x - e, y, 0, x - e, -y, 0, x + e, -y, 0, x + e, y, 0, x - e, y, 0);
+    }
+    return MOTOR.modelo({ puntos, color: rojo ? [255, 50, 30] : [90, 230, 130], brilla: 1 });
+  });
+function dibujarBates(B, lejos, pone) {
+  const l = conCarga() && lejos < 60 ? bateriasDe(B) : [];
+  B.bates ||= [];
+  while (B.bates.length > l.length) B.bates.pop().quitar();
+  l.forEach((q, i) => {
+    const m = mallaBate(RAYA_B(q[1] / 1e4)),
+      c = (B.bates[i] ||= MOTOR.cosa({ malla: m, sombra: false }));
+    c.malla = m;
+    pone(c, BANCO.x, BANCO.y, BANCO.z + q[2] * BANCO.paso);
+  });
+  const c = conCarga() && lejos < 60 ? cargaB(B) : 0,
+    baja = c < RESERVA,
+    n = c > 0 ? clamp(Math.ceil(c / 1e4 - 0.02), 1, LUGAR_B) : 0;
+  if (!n) return void (B.reloj && (B.reloj.visible = false));
+  B.reloj ||= MOTOR.cosa({ malla: mallaReloj(n, baja), sombra: false });
+  B.reloj.malla = mallaReloj(n, baja);
+  B.reloj.visible = !baja || performance.now() % 900 < 560;
+  pone(B.reloj, -0.42, CUB + 1.07, 0.718);
+}
 
 // ---------- dormir a bordo ----------
 // la cabeza para la proa: el lugar es el de la cadera. lado: -1 o 1 si son dos
@@ -665,6 +772,7 @@ function pararEnBarco(m) {
 // antes de guardar el día: cada uno queda anotado donde está
 function anclarBarcos() {
   for (const B of BARCOS.values()) {
+    avisarGasto(B);
     B.v = B.gira = B.guarda = 0;
     guardarBarco(B);
   }
@@ -693,8 +801,8 @@ MOTOR.cuando('pose', (j, T_) => {
 // ---------- dibujarlo ----------
 const ESC_B = 4;
 function sacarDibujo(B) {
-  for (const c of [...(B.cosas || []), ...(B.enredados || [])]) c.quitar();
-  B.cosas = B.enredados = null;
+  for (const c of [...(B.cosas || []), ...(B.enredados || []), ...(B.bates || []), ...(B.reloj ? [B.reloj] : [])]) c.quitar();
+  B.cosas = B.enredados = B.bates = B.reloj = null;
 }
 // La red es una cadena de tramos de un metro, siempre del mismo tamaño: primero la red recogida y atrás las dos sogas.
 // Sale del montón, sube al arco, baja hasta el agua y sigue por arriba de ella. Cuando salió toda, se hunde y se abre.
@@ -787,6 +895,7 @@ function dibujarBarco(B) {
   pone(rueda, 0, CUB + 0.95, 0.52, 0, 0, B.timon * 1.9);
   pone(motor, 0, 0.72, -3.72, -B.timon * 0.42);
   dibujarRed(B, red, redA, tramos, pone);
+  dibujarBates(B, lejos, pone);
   return lejos;
 }
 // la estela: manchas de espuma que quedan en el agua, se abren y se van deshaciendo
