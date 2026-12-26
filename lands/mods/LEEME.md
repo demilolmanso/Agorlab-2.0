@@ -107,6 +107,12 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 - `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
 - `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.
 
+### Progresión 21: el Gremio Orbital de Comercio
+
+- Es quien compra lo que uno produce y el dueño de la Tienda (sigla GOC). Su logo, hecho por Demián, está en `fuentes/progresion/horno/goc.png` (`goc.py` lo saca del original). Negro y celeste.
+- Está en la camioneta (los dos costados y atrás), el baúl, el contenedor y las cajas. Va como calcomanía aparte porque la camioneta usa la misma pintura espejada en los dos costados. Para rehacerlos: `camioneta.py`, `contenedor.py`, `goc-caja.py`.
+- El cuaderno lo nombra de pasada en Lo primero, La camioneta, La Tienda y Ganar durmiendo.
+
 ### Progresión 20 y Electrical 7: los drones se cargan con baterías
 
 - La base se enchufa con la E a la batería más cercana, hasta 20 metros (`estado` 1 en el mueble; el cable va a la que esté más cerca). Sin enchufar, o con la batería vacía, el dron no sale: luz roja que titila. Al volver se carga 15 segundos (`CARGA_D`) y sale de nuevo. Agachado, la E lo agarra aunque haya una batería para enchufar. Si no está el mod Electrical, andan sin nada.

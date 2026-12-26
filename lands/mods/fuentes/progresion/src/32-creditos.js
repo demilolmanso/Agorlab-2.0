@@ -196,6 +196,7 @@ MOTOR.mensaje(
 MOTOR.mensaje('progresion-cuenta', m => visita() && leerCuenta(m[1]), { permiso: () => false });
 
 // ---------- las cajas ----------
+/*GOC*/
 const CARTON = '#b98d5f',
   CARTON2 = '#a87d51',
   dibujoCaja = () =>
@@ -210,6 +211,30 @@ const CARTON = '#b98d5f',
       cajaB([0.14, 0.19, 0.204], [0.09, 0.008, 0.003], 0.001, '#8c8778'),
     ),
   mallaCaja = () => malla('caja', () => conColores(dibujoCaja())),
+  // el sello del Gremio Orbital de Comercio, impreso en los cuatro lados: [centro, hacia dónde es la derecha, medio lado]
+  mallaSello = () =>
+    malla('sello', () => {
+      const puntos = [],
+        uv = [];
+      for (const [[x, y, z], [dx, dz], r] of [
+        [[0.2515, 0.19, 0], [0, -1], 0.145],
+        [[-0.2515, 0.19, 0], [0, 1], 0.145],
+        [[0, 0.17, -0.2015], [-1, 0], 0.14],
+        [[-0.085, 0.16, 0.2015], [1, 0], 0.125],
+      ])
+        for (const [a, b] of [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, -1],
+          [1, 1],
+          [-1, 1],
+        ]) {
+          puntos.push(x + dx * a * r, y + b * r, z + dz * a * r);
+          uv.push(0.5 + a * 0.495, 0.5 - b * 0.495);
+        }
+      return MOTOR.modelo({ puntos, uv, imagen: GOC_CAJA });
+    }),
   AZUL = '#2c6f9e',
   AZUL2 = '#25608a',
   BLANCO = '#eceae2',
@@ -242,7 +267,7 @@ const deMano = (dibujo, baja = 0.1) => k => {
     };
   },
   agachado = () => !!casa.AC.cro;
-window.PESCA.llevar('caja', { mueble: 'progresion:caja', nombre: 'Caja', radio: 0.3, enMano: deMano(() => [[mallaCaja()]], 0.4), detalle: k => ficha(CUENTA.cajas[k])?.nombre || '' });
+window.PESCA.llevar('caja', { mueble: 'progresion:caja', nombre: 'Caja', radio: 0.3, enMano: deMano(() => [[mallaCaja()], [mallaSello()]], 0.4), detalle: k => ficha(CUENTA.cajas[k])?.nombre || '' });
 window.PESCA.llevar('conservadora', {
   mueble: 'progresion:conservadora',
   nombre: 'Conservadora',
@@ -297,7 +322,7 @@ window.PESCA.guarda('progresion:conservadora', {
   dura: [36, 12, 48, 12],
   hueco: { l: [0.06, 0.15, 0.23].map(y => [-0.24, 0.24, y, 0.1, -0.145, 0.145, 2]), sale: 0 },
 });
-PARTES['progresion:caja'] = () => [[mallaCaja()]];
+PARTES['progresion:caja'] = () => [[mallaCaja()], [mallaSello()]];
 PARTES['progresion:conservadora'] = m => [[mallaConserv()], [mallaTapaC(), 0, 0.32, -0.184, 0, -1.7 * window.PESCA.abierto(m.clave)]];
 // llegan a la mañana, una por cada cosa, al lado del baúl
 function llegaron() {

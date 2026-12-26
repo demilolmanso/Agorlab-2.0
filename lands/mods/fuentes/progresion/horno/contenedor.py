@@ -11,7 +11,7 @@ PERFIL=[(1.03,1.77),(.96,1.97),(.76,2.12),(.49,2.22),(.17,2.27)]   # la tapa, po
 DENTRO=[(.97,1.77),(.91,1.95),(.73,2.08),(.47,2.18),(.16,2.22)]
 L=512
 U={'frente':(0,0,348,168),'atras':(0,170,348,338),'tapa':(0,340,348,512),'lado':(350,0,512,134),'punta':(350,136,512,196),'adentro':(350,198,512,330),
-   'borde':(350,332,512,350),'oscuro':(352,354,400,400),'celeste':(404,354,452,400),'blanco':(456,354,508,400),'metal':(352,404,400,450)}
+   'borde':(350,332,512,350),'oscuro':(352,354,400,400),'celeste':(404,354,452,400),'blanco':(456,354,508,400),'metal':(352,404,400,450),'goc':(403,403,512,512)}
 def quad(l,p,r,uv=((0,1),(1,1),(1,0),(0,0))):
     # p: cuatro puntos vistos de afuera, desde abajo a la izquierda y para la derecha
     a,b,c,d=U[r];q=[(*P,(a+1+(c-a-2)*u)/L,(b+1+(d-b-2)*v)/L) for P,(u,v) in zip(p,uv)]
@@ -121,16 +121,17 @@ for s in (-1,1):
     caja(bt,(s*.24,.03,2*z1+.012),(.08,.06,.03),'celeste')
 caja(bt,(0,.145,z1),(.26,.02,.03),'oscuro')
 for s in (-1,1): caja(bt,(s*.12,.132,z1),(.02,.03,.03),'oscuro')
+# el logo del gremio (goc.png), adelante y atrás de los dos: acompaña la inclinación de la chapa
+def sello(l,y,r,ab,ar,y0,y1):
+    z=lambda q: ab+(ar-ab)*(q-y0)/(y1-y0)+.003
+    for s in (1,-1): quad(l,[(-r*s,y-r,s*z(y-r)),(r*s,y-r,s*z(y-r)),(r*s,y+r,s*z(y+r)),(-r*s,y+r,s*z(y+r))],'goc')
+sello(cuerpo,.462,.205,b,Z,Y0,Y1);sello(bc,.3,.148,z1*.95,z1,h0,h1)
 # ==================== la pintura ====================
 S=2;R=random.Random(4);im=Image.new('RGB',(L*S,L*S),(230,236,240));d=ImageDraw.Draw(im)
 BL,BL2,GR,CE,CE2,AZ,OS,ME=(236,241,244),(222,230,235),(176,190,199),(122,200,232),(86,170,212),(38,84,112),(34,44,54),(120,132,142)
 def zona(n,c): a,b,c1,d1=U[n];d.rectangle([a*S,b*S,c1*S-1,d1*S-1],fill=c);return a,b,c1-a,d1-b
 def panel(x,y,w,h,c,r=6): d.rounded_rectangle([x*S,y*S,(x+w)*S,(y+h)*S],r*S,fill=c,outline=GR,width=S);d.line([(x+r)*S,(y+1)*S,(x+w-r)*S,(y+1)*S],fill=(250,252,253),width=S)
 def tornillo(x,y): d.ellipse([(x-1.6)*S,(y-1.6)*S,(x+1.6)*S,(y+1.6)*S],fill=(150,164,174));d.point((x*S,y*S),fill=OS)
-def pez(x,y,k,c):
-    P=lambda q:[((x+u*k)*S,(y+v*k)*S) for u,v in q]
-    d.polygon(P([(-1,0),(-.6,-.34),(0,-.44),(.55,-.26),(.8,0),(.55,.26),(0,.44),(-.6,.34)]),fill=c);d.polygon(P([(.7,0),(1.25,-.42),(1.12,0),(1.25,.42)]),fill=c)
-    d.ellipse([(x-.68*k)*S,(y-.16*k)*S,(x-.52*k)*S,(y)*S],fill=BL);d.arc([(x-.52*k)*S,(y-.36*k)*S,(x-.1*k)*S,(y+.36*k)*S],-70,70,fill=BL,width=2*S)
 for n in ('frente','atras'):
     x,y,w,h=zona(n,BL2);d.rectangle([x*S,(y+h-30)*S,(x+w)*S,(y+h)*S],fill=CE2);d.rectangle([x*S,(y+h-34)*S,(x+w)*S,(y+h-31)*S],fill=AZ)
     for i in range(3): panel(x+8+i*112,y+18,108,h-60,BL)
@@ -141,7 +142,6 @@ for n in ('frente','atras'):
     for i in range(16): d.rectangle([(x+18+i*7)*S,(y+h-22)*S,(x+21+i*7)*S,(y+h-9)*S],fill=AZ)
     d.polygon([((x+w-90+q)*S,(y+h-v)*S) for q,v in ((0,8),(16,24),(26,24),(10,8))],fill=BL);d.polygon([((x+w-68+q)*S,(y+h-v)*S) for q,v in ((0,8),(16,24),(26,24),(10,8))],fill=BL);d.polygon([((x+w-46+q)*S,(y+h-v)*S) for q,v in ((0,8),(16,24),(26,24),(10,8))],fill=BL)
 x,y,w,h=U['frente'][0],U['frente'][1],348,168
-pez(x+61,y+74,30,CE2)
 for i,q in enumerate((44,34,52)): d.rectangle([(x+248)*S,(y+44+i*9)*S,(x+248+q)*S,(y+48+i*9)*S],fill=GR if i else CE2)
 d.rounded_rectangle([(x+248)*S,(y+78)*S,(x+314)*S,(y+100)*S],3*S,fill=OS)
 for i in range(7): d.rectangle([(x+253+i*8)*S,(y+94-3-i*1.6)*S,(x+258+i*8)*S,(y+95)*S],fill=CE)
@@ -163,6 +163,7 @@ for i in range(0,w,18): d.rectangle([(x+i)*S,y*S,(x+i+2)*S,(y+h)*S],fill=(132,15
 zona('borde',CE2);x,y,w,h=U['borde'][0],U['borde'][1],162,18;d.line([x*S,(y+2)*S,(x+w)*S,(y+2)*S],fill=CE,width=2*S);d.line([x*S,(y+h-3)*S,(x+w)*S,(y+h-3)*S],fill=AZ,width=2*S)
 for n,c in (('oscuro',OS),('celeste',CE),('blanco',(255,255,255)),('metal',ME)): zona(n,c)
 x,y,w,h=U['celeste'][0],U['celeste'][1],48,46;d.line([(x+4)*S,y*S,(x+4)*S,(y+h)*S],fill=CE2,width=2*S);d.line([(x+w-5)*S,y*S,(x+w-5)*S,(y+h)*S],fill=CE2,width=2*S)
+a_,b_,c_,d_=zona('goc',BL)[:2]+(218,218);lo=Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'goc.png'));f=Image.new('RGB',(512,512),BL);f.paste(lo,(0,0),lo);f=f.filter(ImageFilter.MinFilter(5)).resize((210,210),Image.LANCZOS);im.paste(f,(a_*S+4,b_*S+4))
 im=im.resize((L,L),Image.LANCZOS)
 # un uso leve: grano, chorreaduras y bordes gastados, para que no parezca de plástico
 A=np.asarray(im).astype(float);r=np.random.default_rng(3);g=r.normal(0,1,(L,L));gr=np.asarray(Image.fromarray(((r.random((32,32)))*255).astype('uint8')).resize((L,L),Image.BICUBIC)).astype(float)/255-.5
@@ -180,5 +181,5 @@ AQ=os.path.dirname(os.path.abspath(__file__))
 # un color por triángulo, para verlo mientras se lo pone desde Construir
 px=np.asarray(im).astype(float)
 def tonos(l): return base64.b64encode(bytes(int(c) for i in range(0,len(l),3) for c in np.mean([px[int(sum(k*l[i+j][4] for j,k in enumerate(w))*L)%L,int(sum(k*l[i+j][3] for j,k in enumerate(w))*L)%L] for w in ((.6,.2,.2),(.2,.6,.2),(.2,.2,.6),(.34,.33,.33))],0))).decode()
-json.dump({'c':{'cuerpo':tonos(cuerpo),'tapa':tonos(tapa)},'im':'data:image/webp;base64,'+base64.b64encode(q.getvalue()).decode(),'t':{'cuerpo':b64(cuerpo),'tapa':b64(tapa),'luz':b64(luz),'baul':b64(bc),'baultapa':b64(bt)}},open(AQ+'/contenedor.json','w'))
+json.dump({'c':{'cuerpo':tonos(cuerpo[:-12])+base64.b64encode(bytes(BL)*4).decode(),'tapa':tonos(tapa)},'im':'data:image/webp;base64,'+base64.b64encode(q.getvalue()).decode(),'t':{'cuerpo':b64(cuerpo),'tapa':b64(tapa),'luz':b64(luz),'baul':b64(bc),'baultapa':b64(bt)}},open(AQ+'/contenedor.json','w'))
 im.save('/tmp/contenedor.png');print({n:len(l)//3 for n,l in (('cuerpo',cuerpo),('tapa',tapa),('luz',luz))},os.path.getsize(AQ+'/contenedor.json')//1024,'KB','bisagra',round(zb,4),round(yb,4),'medidas',round(2*W,2),round(yb+al,2),round(2*B,2))

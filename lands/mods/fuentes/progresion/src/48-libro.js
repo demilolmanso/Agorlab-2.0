@@ -287,7 +287,7 @@ const CAPITULOS = [
     c: '#3f93bd',
     d: 'M5 1h1v2h1v1h1v1h1v2h1v3H1V7h1V5h1V4h1V3h1zM5 7h1v3H5z',
     p: [
-      ['Lo primero', () => `<p>Tenés una carpa, un fogón, una caña, un balde y un baúl. Con eso alcanza.</p>${dibs(['carpa', '', 210, 140])}${pasos('<b>Pescás</b> y ponés los pescados en el baúl.', 'La <b>camioneta</b> pasa y se los lleva.', 'A la <b>mañana siguiente</b> tenés los créditos.', 'Con eso comprás en la <b>Tienda</b> del celular.')}${nota('un día dura 24 minutos. Nadie te apura y nunca tenés que comer.', 'dato')}`],
+      ['Lo primero', () => `<p>Tenés una carpa, un fogón, una caña, un balde y un baúl. Con eso alcanza.</p>${dibs(['carpa', '', 210, 140])}${pasos('<b>Pescás</b> y ponés los pescados en el baúl.', 'La <b>camioneta</b> del Gremio Orbital de Comercio pasa y se los lleva.', 'A la <b>mañana siguiente</b> tenés los créditos.', 'Con eso comprás en la <b>Tienda</b> del celular.')}${nota('un día dura 24 minutos. Nadie te apura y nunca tenés que comer.', 'dato')}`],
       [
         'Moverse',
         () =>
@@ -325,13 +325,13 @@ const CAPITULOS = [
     c: '#b8902a',
     d: 'M3 1h5v1h1v1h1v5H9v1H8v1H3V9H2V8H1V3h1V2h1zM5 3v1H4v1h1v1h1v1H4v1h1v1h1V8h1V6H6V5H5V4h2V3z',
     p: [
-      ['La camioneta', () => `${dibs(['camioneta', '', 240, 140])}<p>Baja del cielo <b>dos veces por día</b>: a las <b>12</b> y a las <b>20</b>.</p>${puntos_('Se lleva lo <b>fresco</b> que haya en el baúl y en los contenedores de la fila.', 'No hace falta que estés: también pasa mientras dormís.', 'Los créditos te llegan <b>a la mañana</b>.')}${nota('dejá libre el lugar de adelante del baúl, del lado del mar: ahí baja.')}`],
+      ['La camioneta', () => `${dibs(['camioneta', '', 240, 140])}<p>Es del <b>Gremio Orbital de Comercio</b>, los que compran lo que producís. Baja <b>dos veces por día</b>: a las <b>12</b> y a las <b>20</b>.</p>${puntos_('Se lleva lo <b>fresco</b> que haya en el baúl y en los contenedores de la fila.', 'No hace falta que estés: también pasa mientras dormís.', 'Los créditos te llegan <b>a la mañana</b>.')}${nota('dejá libre el lugar de adelante del baúl, del lado del mar: ahí baja.')}`],
       [
         'Que no se pase',
         () =>
           `<p>El pescado está <b>fresco</b>, después <b>pasado</b> y al final <b>podrido</b>. Solo el fresco se vende. Cuánto dura fresco:</p>${tabla(['Dónde', 'Crudo', 'Cocinado'], [['Baúl, balde o contenedor', enHoras(12), enHoras(24)], ['Conservadora', enHoras(36), enHoras(48)], ['Heladera', enHoras(72), enHoras(120)], ['Freezer', enHoras(720), enHoras(720)], ['Adentro de una trampa', 'Siempre: está vivo', '']])}${nota('lo que pescás después de las 20 espera hasta el mediodía siguiente. Si es antes de medianoche, dejalo en frío o se pasa.')}`,
       ],
-      ['La Tienda', () => `${pasos(`${CEL()} y abrí la <b>Tienda</b>.`, 'Tocá algo para ver qué hace y cuánto sale.', 'Lo que comprás llega <b>a la mañana siguiente</b>, en una caja al lado del baúl.', `Abrí la caja. Lo que se lleva en la mano, te queda en la mano. Los <b>muebles</b> se ponen con ${tecla('B', 'Construir')}.`)}${tabla(['Para arrancar', 'Créditos'], [['Conservadora', cr('progresion:conservadora')], ['Carretilla', cr('pesca:carretilla')], ['Trampa', cr('progresion:trampa')], ['Contenedor', cr('progresion:contenedor')], ['Dron', cr('progresion:dron')]])}`],
+      ['La Tienda', () => `<p>También es del <b>Gremio Orbital de Comercio</b>: te compran y te venden.</p>${pasos(`${CEL()} y abrí la <b>Tienda</b>.`, 'Tocá algo para ver qué hace y cuánto sale.', 'Lo que comprás llega <b>a la mañana siguiente</b>, en una caja al lado del baúl.', `Abrí la caja. Lo que se lleva en la mano, te queda en la mano. Los <b>muebles</b> se ponen con ${tecla('B', 'Construir')}.`)}${tabla(['Para arrancar', 'Créditos'], [['Conservadora', cr('progresion:conservadora')], ['Carretilla', cr('pesca:carretilla')], ['Trampa', cr('progresion:trampa')], ['Contenedor', cr('progresion:contenedor')], ['Dron', cr('progresion:dron')]])}`],
     ],
   },
   {
@@ -351,7 +351,7 @@ const CAPITULOS = [
     p: [
       ['Las trampas', () => `${dibs(['trampa', '', 170, 125])}${pasos('Hacé un <b>muelle</b>, o cualquier piso que quede arriba del agua.', 'Con la trampa en la mano, mirá el <b>borde</b> y enganchala.', `Para vaciarla, apuntale y ${USAR()}. Con un balde se pasa todo junto.`, `Para sacarla, vacía, ${AGACHADO()}.`)}${puntos_('Cae algo cada <b>3 horas</b>, de día y de noche. Entran 12.', 'Lo que cae queda vivo: no se pasa nunca.')}${nota('más hondo, más grande lo que saca. Conviene la punta del muelle.', 'dato')}`],
       ['El dron', () => `${hayMod('electrical:solar') ? CADENA() + pasos('Poné una <b>batería</b> y, pegado, un <b>panel solar</b> al aire libre.', `Apoyá el dron a menos de 20 metros. Apuntale a su base y ${USAR()}: se <b>enchufa</b>.`, 'Vuela, vuelve y <b>se carga solo</b>.') : dibs(['dron', '', 210, 130]) + pasos('Apoyalo en el piso. Ahí queda su <b>base</b>.', 'Nada más. Ya trabaja solo.')}${puntos_('Junta <b>15 kilos</b> por viaje, hasta a 500 metros, y los reparte entre los contenedores.', 'De noche espera, para que el pescado no se pase.')}${nota(hayMod('electrical:solar') ? 'luz <b>roja</b>: está sin enchufar o la batería se vació. Calculá un panel por dron.' : 'las trampas tienen que estar a menos de 500 metros de la base.')}`],
-      ['Ganar durmiendo', () => `${dibs(['trampa', '', 78, 74], ['dron', '', 94, 74], ['contenedor', '', 84, 74], ['camioneta', '', 94, 74])}<p>Con las tres cosas, la plata crece sola:</p>${pasos('Las <b>trampas</b> pescan.', 'El <b>dron</b> las vacía y llena los <b>contenedores</b>.', 'La <b>camioneta</b> pasa y se lleva todo.', 'Vos dormís, y a la mañana cobrás.')}${nota('empezá por dos o tres trampas y vacialas vos. Cuando te canses de ir y venir, comprá el dron.', 'dato')}`],
+      ['Ganar durmiendo', () => `${dibs(['trampa', '', 78, 74], ['dron', '', 94, 74], ['contenedor', '', 84, 74], ['camioneta', '', 94, 74])}<p>Con las tres cosas, la plata crece sola:</p>${pasos('Las <b>trampas</b> pescan.', 'El <b>dron</b> las vacía y llena los <b>contenedores</b>.', 'El <b>Gremio</b> manda la camioneta y se lleva todo.', 'Vos dormís, y a la mañana cobrás.')}${nota('empezá por dos o tres trampas y vacialas vos. Cuando te canses de ir y venir, comprá el dron.', 'dato')}`],
     ],
   },
   {

@@ -63,6 +63,9 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - Los drones reparten parejo entre todos los contenedores y no paran mientras quede pescado: no tiene que haber un tope a lo que se gana por eso.
 
 - **Los drones necesitan electricidad** (25/12/2026): sin baterías cargadas no salen, tampoco los que ya tenía. La base se enchufa a la batería con un cable que se ve, y el dron vuelve solo a cargarse. Las trampas siguen sin necesitar nada.
+- **El Gremio Orbital de Comercio (GOC)** es quien compra y el dueño de la Tienda. Se lo nombra sutil, sin chistes de marcas reales. En la camioneta y los baúles va su logo y no un pescado, porque se va a poder vender de todo.
+- **Sin historia de fondo (lore):** no está convencido. No meter restos de alguien que vivió antes.
+- **Jugar con otros queda abierto desde el principio**, en los dos modos. La nave habilita viajar a los planetas de otros.
 
 ## Ahora mismo
 
@@ -76,7 +79,7 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
 
 - **Cocinar más intuitivo**, por color, sonido y humo, sin carteles: se charló, falta su sí.
 
-1. **Barquito y redes.** Más adelante: navegar y traer decenas de peces de una. Dijo que más adelante podría mandar gente tripulándolo.
+1. **Barquito y redes.** Su razón de ser no es ganar más que las trampas: es explorar, cruzar a los otros continentes, con peces que no hay en la costa y lugar para otra base. Y mar adentro, bucear y encontrar tesoros para vender, que se guardan en el baúl como lo demás. Le gustó (25/12/2026). Más adelante: navegar y traer decenas de peces de una. Dijo que más adelante podría mandar gente tripulándolo.
 2. **Agricultura.** Después, ganado y talar.
 3. **Pasarse cosas de mano en mano** entre jugadores.
 4. **Rutas y calles** en el mod Construir.
@@ -104,6 +107,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **25/12/2026** — Progresión 21: el logo del Gremio Orbital de Comercio en la camioneta, baúles y cajas, y en la guía.
 - **25/12/2026** — Progresión 20 y Electrical 7: los drones se enchufan a una batería y se cargan solos.
 - **25/12/2026** — Progresión 19: tocar afuera del cuaderno lo cierra.
 - **25/12/2026** — Progresión 18, Pesca 21 y Construir 28: el cuaderno (la guía), y los drones usan todos los contenedores.
