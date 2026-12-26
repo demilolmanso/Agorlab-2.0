@@ -1,6 +1,7 @@
 
 // ==================== el dron ====================
-// Vacía las trampas solo. Cada tres horas sale de su base, pasa por las que tienen algo, junta hasta donde le da y lo deja en un contenedor.
+// Vacía las trampas solo. Cada tres horas sale de su base, pasa por las que tienen algo, junta hasta donde le da y lo deja en el contenedor más vacío.
+// Si quedó pescado, sale de nuevo.
 // De noche no sale: lo que junte se pasaría antes del mediodía, y en la trampa sigue vivo. El viaje lo arma quien creó la partida y se lo cuenta
 // a los demás; dónde está sale de la hora, como la camioneta. Dormido, los viajes se hacen de un saque
 /*DRON*/
@@ -81,46 +82,80 @@ PARTES[DR] = m => {
 };
 
 // ---------- el viaje ----------
-// a qué contenedor va: primero los de la fila, donde pasa la camioneta. saco: lo que ya le prometieron los otros drones
-function haceLugar(l, saco = new Map()) {
+// a qué contenedor va: al más vacío de la fila, donde pasa la camioneta, así cada dron termina con el suyo y se llenan parejos.
+// Si la fila está llena, a cualquier otro. saco: lo que ya le prometieron los otros drones. d: el dron, que en un empate va al más cerca
+function haceLugar(l, saco = new Map(), d = null) {
   const M = C.muebles(),
-    f = filaDe(M);
-  return [...f, ...M.filter(m => esBaul(m) && !f.includes(m))].find(m => {
-    const [n, kg] = m.mueble === 'progresion:contenedor' ? [160, 160] : [40, 120],
-      d = [...window.PESCA.adentro(m.clave), ...(saco.get(m.clave) || [])];
-    return d.length + l.length <= n - 4 && pesoD(d) + pesoD(l) <= kg;
-  });
+    f = filaDe(M),
+    elegir = L => {
+      let mejor = null,
+        menos = 1e9;
+      for (const m of L) {
+        const [n, kg] = m.mueble === 'progresion:contenedor' ? [160, 160] : [40, 120],
+          t = [...window.PESCA.adentro(m.clave), ...(saco.get(m.clave) || [])];
+        if (t.length + l.length > n - 4 || pesoD(t) + pesoD(l) > kg) continue;
+        const v = Math.max(t.length / n, pesoD(t) / kg) + (d ? Math.hypot(m.x - d.x, m.z - d.z) * 1e-5 : 0);
+        if (v < menos) [mejor, menos] = [m, v];
+      }
+      return mejor;
+    };
+  return elegir(f) || elegir(M.filter(m => esBaul(m) && !f.includes(m)));
 }
-function repartir() {
+// menos: con cuántos kilos vale la pena salir. puede: a quién le toca, y si le da el tiempo para ese viaje
+function repartir(menos = 0, puede = () => true) {
   const M = C.muebles(),
     hay = new Map(M.filter(m => m.mueble === TRAPS[1]).map(m => [m.clave, window.PESCA.adentro(m.clave)])),
     saco = new Map(),
+    promete = (k, l) => saco.set(k, [...(saco.get(k) || []), ...l]),
+    // lo que entra de una trampa, que deja de estar para los demás
+    sacar = (l, k) => {
+      const no = [];
+      let n = 0;
+      for (const q of hay.get(k) || []) cabeD(l, q) ? (l.push(q), n++) : no.push(q);
+      if (n) hay.set(k, no);
+      return n;
+    },
     sale = [];
+  // lo que van a juntar los que ya están en el aire
+  for (const v of VIAJES.values()) {
+    const l = v.lleva.slice();
+    v.van.slice(v.hizo).forEach(k => sacar(l, k));
+    if (v.hizo <= v.van.length) promete(v.a, l);
+  }
   for (const d of M) {
     if (d.mueble !== DR || VIAJES.has(d.clave)) continue;
     let [x, z] = [d.x, d.z];
     const van = [],
       l = [],
+      antes = new Map(hay),
       quedan = M.filter(m => hay.get(m.clave)?.length && Math.hypot(m.x - d.x, m.z - d.z) < LEJOS_D);
     // siempre a la que tenga más cerca
     while (quedan.length && pesoD(l) < LLEVA - 0.3) {
       quedan.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
-      const m = quedan.shift(),
-        no = [];
-      let n = 0;
-      for (const q of hay.get(m.clave)) cabeD(l, q) ? (l.push(q), n++) : no.push(q);
-      if (!n) continue;
-      hay.set(m.clave, no);
+      const m = quedan.shift();
+      if (!sacar(l, m.clave)) continue;
       van.push(m.clave);
       [x, z] = [m.x, m.z];
     }
-    const a = l.length && haceLugar(l, saco);
-    if (!a) continue;
-    saco.set(a.clave, [...(saco.get(a.clave) || []), ...l]);
+    const a = l.length && pesoD(l) >= menos && haceLugar(l, saco, d);
+    if (!a || !puede(d.clave, { van, a: a.clave })) {
+      for (const [k, q] of antes) hay.set(k, q);
+      continue;
+    }
+    promete(a.clave, l);
     sale.push([d.clave, { van, a: a.clave }]);
   }
   return sale;
 }
+// cuántas horas del juego tarda un viaje
+const tardaD = (k, q) => (ruta(k, { ...q, ruta: null })?.at(-1).llega ?? 1e9) / 60;
+// hasta qué hora trabajan: antes de cada pasada de la camioneta. De noche esperan, para que el pescado no se pase
+const TURNOS = [
+    [1, 11.8],
+    [13, 19.8],
+  ],
+  finTurno = h => TURNOS.find(([a, b]) => h >= a && h < b)?.[1] ?? 0,
+  OTRO = 8; // con cuántos kilos esperando sale de nuevo, sin que sea la hora
 function juntar(v, k) {
   const no = [];
   let n = 0;
@@ -143,16 +178,24 @@ function terminarViajes() {
     enviar(['progresion-dron', k, 0]);
   }
 }
-function viajesDormido() {
-  for (const [, q] of repartir()) {
-    const v = { ...q, lleva: [], hizo: 0 };
-    v.van.forEach(k => juntar(v, k));
-    dejar(v);
+// h: a qué hora salen. Vuelven a salir mientras quede para juntar y les dé el tiempo
+function viajesDormido(h) {
+  const hasta = Math.min(SALE.find(q => q > h) ?? 24, finTurno(h)),
+    va = new Map(); // dron -> cuántas horas lleva volando
+  for (let n = 0; n < 40; n++) {
+    const l = repartir(n ? OTRO : 0, (k, q) => !n || h + (va.get(k) || 0) + tardaD(k, q) <= hasta);
+    if (!l.length) break;
+    for (const [k, q] of l) {
+      const v = { ...q, lleva: [], hizo: 0 };
+      va.set(k, (va.get(k) || 0) + tardaD(k, q));
+      v.van.forEach(q => juntar(v, q));
+      dejar(v);
+    }
   }
 }
 const contarViaje = (k, v) => enviar(['progresion-dron', k, v.ini, v.van, v.a, v.lleva, v.hizo]);
-function salenDrones(h) {
-  repartir().forEach(([k, q], i) => {
+function salenDrones(h, menos = 0) {
+  repartir(menos, (k, q) => !menos || h + tardaD(k, q) <= finTurno(h)).forEach(([k, q], i) => {
     // el segundo sale un rato después, para no ir uno arriba del otro
     const v = { ...q, ini: h + (i * 5) / 60, lleva: [], hizo: 0 };
     VIAJES.set(k, v);
@@ -328,7 +371,12 @@ MOTOR.cuando('cuadro', dt => {
   }
   const mando = !visita() && JUGANDO && !paso_;
   if (mando) {
-    if (antesD !== null && HOUR > antesD && HOUR - antesD < 1) for (const h of SALE) if (antesD < h && HOUR >= h) salenDrones(h);
+    if (antesD !== null && HOUR > antesD && HOUR - antesD < 1) {
+      const h = SALE.find(h => antesD < h && HOUR >= h);
+      if (h !== undefined) salenDrones(h);
+      // y cada cuarto de hora, el que ya volvió sale otra vez si quedó para juntar
+      else if (finTurno(HOUR) && Math.floor(HOUR * 4) > Math.floor(antesD * 4)) salenDrones(HOUR, OTRO);
+    }
     antesD = HOUR;
   } else if (paso_) antesD = null;
   let cerca = 1e9,

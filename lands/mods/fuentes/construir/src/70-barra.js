@@ -63,8 +63,7 @@ const nombrePiso = n => (n > 0 ? 'Piso ' + n : n < 0 ? (mirandoMar() ? 'Bajo el 
 // ---------- las fotitos del catálogo ----------
 const FOTOS = new Map(),
   POR_SACAR = [];
-let FOTO_F = null;
-const LF = 112;
+const FOTO_F = new Map(); // el lado de la foto -> dónde se saca
 const P_FOTO = prog(
   VS_CO('') +
     `out vec3 vN;out vec4 vC;out vec2 vT;flat out int vK;void main(){vec3 n,p=lugar(n);vN=n;int m=int(aE.y+.5);vC=vec4((m&32)!=0?iC.rgb*aC.r*2.:aC.rgb,(m&64)!=0?1.:0.);vT=aT/256.;vK=int(aK+.5);gl_Position=uVP*vec4(p,1.);}`,
@@ -72,10 +71,10 @@ const P_FOTO = prog(
 precision highp float;precision highp sampler2DArray;in vec3 vN;in vec4 vC;in vec2 vT;flat in int vK;uniform sampler2DArray uTx;uniform vec3 uOj;out vec4 o;void main(){vec3 n=normalize(vN),c=vC.rgb;if(dot(n,uOj)<0.)n=-n;if(vK<255)c*=texture(uTx,vec3(vT,float(vK))).rgb;o=vec4(c*mix(.52+.55*max(dot(n,normalize(vec3(.35,.8,.55))),0.),1.1,vC.a),1.);}`,
   'construir foto',
 );
-function sacarFoto(def, color, vista) {
+function sacarFoto(def, color, vista, LF = 112) {
   const m = modelo((def.clave || def.id) + (def.foto ? '#foto' : ''), def);
   if (!m) return null;
-  if (!FOTO_F) {
+  if (!FOTO_F.has(LF)) {
     const f = gl.createFramebuffer(),
       c = gl.createRenderbuffer(),
       d = gl.createRenderbuffer();
@@ -86,7 +85,7 @@ function sacarFoto(def, color, vista) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, f);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, c);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
-    FOTO_F = f;
+    FOTO_F.set(LF, f);
   }
   const c = def.caja,
     F = norm(vista || [0.55, 0.5, 0.75]),
@@ -100,7 +99,7 @@ function sacarFoto(def, color, vista) {
     [f0, f1] = lim(F),
     e = 1.9 / Math.max(r1 - r0, u1 - u0, 0.01),
     ez = 1.8 / Math.max(f1 - f0, 0.01);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, FOTO_F);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, FOTO_F.get(LF));
   gl.viewport(0, 0, LF, LF);
   gl.clearColor(0, 0, 0, 0);
   gl.enable(gl.DEPTH_TEST);

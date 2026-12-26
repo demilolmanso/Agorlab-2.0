@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 17
+// @version 18
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
 // @necesita construir, pesca, cocina
@@ -1392,7 +1392,7 @@ function amanecer() {
   terminarViajes();
   for (const h of SALE) {
     const en = (((h - HOUR) % 24) + 24) % 24;
-    if (en > 0 && en <= horas) pasa.push([en, viajesDormido]);
+    if (en > 0 && en <= horas) pasa.push([en, () => viajesDormido(h)]);
   }
   for (const [en, hacer] of pasa.sort((a, b) => a[0] - b[0])) {
     pasarElTiempo(en - ya);
@@ -1685,6 +1685,7 @@ function cobrarObra(cambios) {
     if (a && !b) {
       if (/^progresion:(caja|leno|atado|trampa|trampapuesta|dron)$/.test(a[0]))
         return a[0] === 'progresion:caja' ? 'Primero abrila' : 'Eso se agarra con la mano';
+      if (a[0] === 'progresion:cuaderno') return 'El cuaderno se puede mover, pero no sacar';
       if (window.PESCA.adentro(k).length) return 'Tiene cosas adentro: vacialo primero';
     }
     for (const [q, s] of [
@@ -2001,7 +2002,7 @@ const DIBUJADAS = new Map(),
       'Como un balde, pero entran 60 kilos. Se empuja con las dos manos, y lo que lleves en la otra va arriba. ',
     'progresion:conservadora': 'El pescado crudo dura fresco un día y medio. Se lleva en la mano. ',
     'progresion:dron':
-      'Vacía las trampas solo, también mientras dormís. Sale cada tres horas, junta hasta 15 kilos por viaje y los deja en el contenedor. Con muchas trampas, conviene más de uno. ',
+      'Vacía las trampas solo, también mientras dormís. Junta hasta 15 kilos por viaje y sigue saliendo mientras quede pescado. Si hay varios contenedores, los llena parejos. Con muchas trampas, conviene más de uno. ',
     'progresion:trampa':
       'Pesca sola: algo cada tres horas, y queda vivo adentro. Se engancha al borde de un muelle o de cualquier piso que esté arriba del agua. Cuanto más hondo, más grande lo que saca. ',
     get 'progresion:contenedor'() {
@@ -3105,7 +3106,8 @@ C.blancos.push(r => {
 });
 
 // ==================== el dron ====================
-// Vacía las trampas solo. Cada tres horas sale de su base, pasa por las que tienen algo, junta hasta donde le da y lo deja en un contenedor.
+// Vacía las trampas solo. Cada tres horas sale de su base, pasa por las que tienen algo, junta hasta donde le da y lo deja en el contenedor más vacío.
+// Si quedó pescado, sale de nuevo.
 // De noche no sale: lo que junte se pasaría antes del mediodía, y en la trampa sigue vivo. El viaje lo arma quien creó la partida y se lo cuenta
 // a los demás; dónde está sale de la hora, como la camioneta. Dormido, los viajes se hacen de un saque
 // prettier-ignore
@@ -3197,46 +3199,80 @@ PARTES[DR] = m => {
 };
 
 // ---------- el viaje ----------
-// a qué contenedor va: primero los de la fila, donde pasa la camioneta. saco: lo que ya le prometieron los otros drones
-function haceLugar(l, saco = new Map()) {
+// a qué contenedor va: al más vacío de la fila, donde pasa la camioneta, así cada dron termina con el suyo y se llenan parejos.
+// Si la fila está llena, a cualquier otro. saco: lo que ya le prometieron los otros drones. d: el dron, que en un empate va al más cerca
+function haceLugar(l, saco = new Map(), d = null) {
   const M = C.muebles(),
-    f = filaDe(M);
-  return [...f, ...M.filter(m => esBaul(m) && !f.includes(m))].find(m => {
-    const [n, kg] = m.mueble === 'progresion:contenedor' ? [160, 160] : [40, 120],
-      d = [...window.PESCA.adentro(m.clave), ...(saco.get(m.clave) || [])];
-    return d.length + l.length <= n - 4 && pesoD(d) + pesoD(l) <= kg;
-  });
+    f = filaDe(M),
+    elegir = L => {
+      let mejor = null,
+        menos = 1e9;
+      for (const m of L) {
+        const [n, kg] = m.mueble === 'progresion:contenedor' ? [160, 160] : [40, 120],
+          t = [...window.PESCA.adentro(m.clave), ...(saco.get(m.clave) || [])];
+        if (t.length + l.length > n - 4 || pesoD(t) + pesoD(l) > kg) continue;
+        const v = Math.max(t.length / n, pesoD(t) / kg) + (d ? Math.hypot(m.x - d.x, m.z - d.z) * 1e-5 : 0);
+        if (v < menos) [mejor, menos] = [m, v];
+      }
+      return mejor;
+    };
+  return elegir(f) || elegir(M.filter(m => esBaul(m) && !f.includes(m)));
 }
-function repartir() {
+// menos: con cuántos kilos vale la pena salir. puede: a quién le toca, y si le da el tiempo para ese viaje
+function repartir(menos = 0, puede = () => true) {
   const M = C.muebles(),
     hay = new Map(M.filter(m => m.mueble === TRAPS[1]).map(m => [m.clave, window.PESCA.adentro(m.clave)])),
     saco = new Map(),
+    promete = (k, l) => saco.set(k, [...(saco.get(k) || []), ...l]),
+    // lo que entra de una trampa, que deja de estar para los demás
+    sacar = (l, k) => {
+      const no = [];
+      let n = 0;
+      for (const q of hay.get(k) || []) cabeD(l, q) ? (l.push(q), n++) : no.push(q);
+      if (n) hay.set(k, no);
+      return n;
+    },
     sale = [];
+  // lo que van a juntar los que ya están en el aire
+  for (const v of VIAJES.values()) {
+    const l = v.lleva.slice();
+    v.van.slice(v.hizo).forEach(k => sacar(l, k));
+    if (v.hizo <= v.van.length) promete(v.a, l);
+  }
   for (const d of M) {
     if (d.mueble !== DR || VIAJES.has(d.clave)) continue;
     let [x, z] = [d.x, d.z];
     const van = [],
       l = [],
+      antes = new Map(hay),
       quedan = M.filter(m => hay.get(m.clave)?.length && Math.hypot(m.x - d.x, m.z - d.z) < LEJOS_D);
     // siempre a la que tenga más cerca
     while (quedan.length && pesoD(l) < LLEVA - 0.3) {
       quedan.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
-      const m = quedan.shift(),
-        no = [];
-      let n = 0;
-      for (const q of hay.get(m.clave)) cabeD(l, q) ? (l.push(q), n++) : no.push(q);
-      if (!n) continue;
-      hay.set(m.clave, no);
+      const m = quedan.shift();
+      if (!sacar(l, m.clave)) continue;
       van.push(m.clave);
       [x, z] = [m.x, m.z];
     }
-    const a = l.length && haceLugar(l, saco);
-    if (!a) continue;
-    saco.set(a.clave, [...(saco.get(a.clave) || []), ...l]);
+    const a = l.length && pesoD(l) >= menos && haceLugar(l, saco, d);
+    if (!a || !puede(d.clave, { van, a: a.clave })) {
+      for (const [k, q] of antes) hay.set(k, q);
+      continue;
+    }
+    promete(a.clave, l);
     sale.push([d.clave, { van, a: a.clave }]);
   }
   return sale;
 }
+// cuántas horas del juego tarda un viaje
+const tardaD = (k, q) => (ruta(k, { ...q, ruta: null })?.at(-1).llega ?? 1e9) / 60;
+// hasta qué hora trabajan: antes de cada pasada de la camioneta. De noche esperan, para que el pescado no se pase
+const TURNOS = [
+    [1, 11.8],
+    [13, 19.8],
+  ],
+  finTurno = h => TURNOS.find(([a, b]) => h >= a && h < b)?.[1] ?? 0,
+  OTRO = 8; // con cuántos kilos esperando sale de nuevo, sin que sea la hora
 function juntar(v, k) {
   const no = [];
   let n = 0;
@@ -3259,16 +3295,24 @@ function terminarViajes() {
     enviar(['progresion-dron', k, 0]);
   }
 }
-function viajesDormido() {
-  for (const [, q] of repartir()) {
-    const v = { ...q, lleva: [], hizo: 0 };
-    v.van.forEach(k => juntar(v, k));
-    dejar(v);
+// h: a qué hora salen. Vuelven a salir mientras quede para juntar y les dé el tiempo
+function viajesDormido(h) {
+  const hasta = Math.min(SALE.find(q => q > h) ?? 24, finTurno(h)),
+    va = new Map(); // dron -> cuántas horas lleva volando
+  for (let n = 0; n < 40; n++) {
+    const l = repartir(n ? OTRO : 0, (k, q) => !n || h + (va.get(k) || 0) + tardaD(k, q) <= hasta);
+    if (!l.length) break;
+    for (const [k, q] of l) {
+      const v = { ...q, lleva: [], hizo: 0 };
+      va.set(k, (va.get(k) || 0) + tardaD(k, q));
+      v.van.forEach(q => juntar(v, q));
+      dejar(v);
+    }
   }
 }
 const contarViaje = (k, v) => enviar(['progresion-dron', k, v.ini, v.van, v.a, v.lleva, v.hizo]);
-function salenDrones(h) {
-  repartir().forEach(([k, q], i) => {
+function salenDrones(h, menos = 0) {
+  repartir(menos, (k, q) => !menos || h + tardaD(k, q) <= finTurno(h)).forEach(([k, q], i) => {
     // el segundo sale un rato después, para no ir uno arriba del otro
     const v = { ...q, ini: h + (i * 5) / 60, lleva: [], hizo: 0 };
     VIAJES.set(k, v);
@@ -3483,7 +3527,12 @@ MOTOR.cuando('cuadro', dt => {
   }
   const mando = !visita() && JUGANDO && !paso_;
   if (mando) {
-    if (antesD !== null && HOUR > antesD && HOUR - antesD < 1) for (const h of SALE) if (antesD < h && HOUR >= h) salenDrones(h);
+    if (antesD !== null && HOUR > antesD && HOUR - antesD < 1) {
+      const h = SALE.find(h => antesD < h && HOUR >= h);
+      if (h !== undefined) salenDrones(h);
+      // y cada cuarto de hora, el que ya volvió sale otra vez si quedó para juntar
+      else if (finTurno(HOUR) && Math.floor(HOUR * 4) > Math.floor(antesD * 4)) salenDrones(HOUR, OTRO);
+    }
     antesD = HOUR;
   } else if (paso_) antesD = null;
   let cerca = 1e9,
@@ -4670,6 +4719,14 @@ function pintarPausa() {
         C.abrir();
       }),
     );
+  if (pr)
+    l.push(
+      nodo('button', '', 'Cuaderno: cómo se usa todo', () => {
+        seguir();
+        soltarMouse();
+        abrirLibro();
+      }),
+    );
   ir('p2');
   ir('sk');
   ir('aj');
@@ -4793,3 +4850,816 @@ function desviar() {
   }
 }
 MOTOR.cuando('listo', desviar, 130);
+
+// ==================== el cuaderno ====================
+// La guía: explica cómo se usa cada cosa, y nada más. No se controla nada desde acá, tampoco construir. Se tiene en las manos con el mundo andando atrás.
+// Está apoyado al lado del fogón, y se saca de cualquier lado con la Q o desde la pausa. En una computadora se ven dos páginas; en un teléfono, una
+const LIB = { on: false, i: 0, dos: true, giro: 0, dib: new Map() },
+  LIBRO = document.createElement('section');
+LIBRO.id = 'prLib';
+LIBRO.hidden = true;
+LIBRO.setAttribute('aria-label', 'Cuaderno');
+MOTOR.estilo(`#prLib{--tinta:#22364a;--celeste:#3f93bd;--rojo:#c4552f;position:fixed;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;color:var(--tinta);font:400 17px/1.45 Georgia,"Iowan Old Style","Noto Serif",serif;user-select:none;-webkit-user-select:none}#prLib[hidden]{display:none}
+#prLib .tapa{position:relative;pointer-events:auto;box-sizing:border-box;width:min(1010px,calc(100vw - 96px));height:min(620px,calc(var(--alto,100vh) - 34px));margin-bottom:10px;padding:12px 14px 14px;border-radius:12px 14px 10px 10px;background:linear-gradient(90deg,#24506b,#2d6586 48%,#1d4257 49.6%,#1d4257 50.4%,#2d6586 52%,#24506b);box-shadow:0 18px 50px #000a,inset 0 0 0 1px #ffffff1f;animation:prLibSube .34s cubic-bezier(.2,.9,.3,1)}
+@keyframes prLibSube{from{transform:translateY(70%) rotate(2deg);opacity:0}}
+#prLib .hojas{position:relative;display:flex;height:100%;perspective:2200px}
+#prLib .pag{position:relative;flex:1;min-width:0;box-sizing:border-box;padding:26px 30px 40px;background-color:#f6f0dd;background-image:radial-gradient(circle at 20% 15%,#fff9 0,#fff0 45%),radial-gradient(circle at 85% 90%,#d8c79a55 0,#d8c79a00 50%),repeating-linear-gradient(#0000 0 27px,#9fb9c626 27px 28px);display:flex;flex-direction:column;gap:9px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b9a97e #0000}
+#prLib .pag.izq{border-radius:7px 0 0 7px;box-shadow:inset -26px 0 26px -20px #5b4a2466,-2px 0 0 #e9dfc3,-4px 1px 0 #d8cca9}#prLib .pag.der{border-radius:0 7px 7px 0;box-shadow:inset 26px 0 26px -20px #5b4a2466,2px 0 0 #e9dfc3,4px 1px 0 #d8cca9}#prLib.una .pag{border-radius:7px}
+#prLib .pag.pasa{animation:prLibPasa .3s ease-out}#prLib .pag.vuelve{animation:prLibVuelve .3s ease-out}
+@keyframes prLibPasa{from{transform:rotateY(-52deg);filter:brightness(.8)}}@keyframes prLibVuelve{from{transform:rotateY(52deg);filter:brightness(.8)}}#prLib .izq{transform-origin:right}#prLib .der{transform-origin:left}
+#prLib h2{margin:0;font:700 30px/1.1 "Segoe Print","Bradley Hand","Noteworthy","Comic Neue",Georgia,serif;letter-spacing:-.01em;color:var(--tinta)}#prLib h2::after{content:"";display:block;height:5px;margin-top:3px;border-radius:99px;background:var(--cap,var(--celeste));opacity:.75;width:min(170px,60%);clip-path:polygon(0 35%,60% 0,100% 45%,98% 80%,40% 100%,1% 85%)}
+#prLib p{margin:0}#prLib b{font-weight:700;color:#152638}#prLib ol,#prLib ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;counter-reset:n}#prLib li{position:relative;padding-left:34px}
+#prLib ol li::before{counter-increment:n;content:counter(n);position:absolute;left:0;top:0;width:23px;height:23px;border:2px solid var(--cap,var(--celeste));border-radius:52% 48% 55% 45%;font:700 14px/23px system-ui,sans-serif;text-align:center;color:var(--cap,var(--celeste))}
+#prLib ul li::before{content:"";position:absolute;left:9px;top:.55em;width:8px;height:8px;border-radius:50%;background:var(--cap,var(--celeste))}
+#prLib kbd{display:inline-block;min-width:1.1em;padding:0 6px;margin:0 1px;border:1.5px solid #6b7b86;border-bottom-width:3px;border-radius:5px;background:#fffdf4;font:700 14px/20px system-ui,sans-serif;text-align:center;color:#1d2f3f;white-space:nowrap}
+#prLib .nota{margin-top:auto;padding:9px 13px;background:#fff6c4;border-radius:2px;box-shadow:0 2px 5px #5b4a2433;transform:rotate(-.6deg);font-size:15.5px;line-height:1.4}#prLib .nota::before{content:"Ojo: ";font-weight:700;color:var(--rojo)}#prLib .nota.dato::before{content:"Dato: ";color:var(--celeste)}
+#prLib .dibs{display:flex;justify-content:center;align-items:flex-end;gap:14px;min-height:96px}#prLib figure{margin:0;text-align:center;font:600 13px/1.2 system-ui,sans-serif;color:#52626e}#prLib figure i{display:block;margin:auto;width:var(--w,130px);height:var(--h,98px);background:center/contain no-repeat;mix-blend-mode:multiply}
+#prLib table{border-collapse:collapse;width:100%;font-size:15px}#prLib td,#prLib th{padding:4px 6px;border-bottom:1.5px dashed #a99c7866;text-align:left;vertical-align:middle}#prLib th{font:700 13px system-ui,sans-serif;color:#52626e}#prLib td.p{width:66px;padding-left:0}#prLib td.p i{display:block;width:62px;height:27px;background:center/contain no-repeat;mix-blend-mode:multiply}
+#prLib .ind button{display:flex;width:100%;align-items:baseline;gap:10px;border:0;padding:8px 6px;background:none;cursor:pointer;color:inherit;font:600 19px/1.25 Georgia,serif;text-align:left;border-bottom:1.5px dashed #a99c7866}#prLib .ind button:hover{background:#3f93bd1c}#prLib .ind button::before{content:"";flex:none;width:12px;height:12px;border-radius:3px;background:var(--c)}#prLib .ind small{margin-left:auto;font:600 14px system-ui,sans-serif;color:#7a6d4b}
+#prLib .num{position:absolute;bottom:11px;font:600 13px system-ui,sans-serif;color:#8d7f5b}#prLib .izq .num{left:30px}#prLib .der .num{right:30px}
+#prLib .pest{position:absolute;right:-36px;top:26px;display:flex;flex-direction:column;gap:5px}#prLib .pest button{width:38px;height:44px;border:0;border-radius:0 9px 9px 0;background:var(--c);cursor:pointer;display:grid;place-items:center;box-shadow:inset 7px 0 7px -5px #0006;transition:transform .12s}#prLib .pest button:hover,#prLib .pest button[aria-current=true]{transform:translateX(5px)}#prLib .pest button[aria-current=true]{outline:2px solid #fff;outline-offset:-4px}#prLib .pest svg{width:22px;height:22px}
+#prLib .va{position:absolute;bottom:4px;width:52px;height:38px;border:0;background:none;cursor:pointer;color:#6d5f3c;font:700 32px/1 system-ui,sans-serif;border-radius:8px}#prLib .va:hover{background:#3f93bd26;color:var(--tinta)}#prLib .va[hidden]{display:none}#prLib .ant{left:calc(50% - 62px)}#prLib .sig{left:calc(50% + 10px)}
+#prLib .cierra{position:absolute;left:-34px;top:20px;width:40px;height:44px;border:0;border-radius:9px 0 0 9px;background:#c4552f;color:#fff;font:700 19px/1 system-ui,sans-serif;cursor:pointer}#prLib button:focus-visible{outline:3px solid #ffc56b;outline-offset:1px}
+#prLib .portada{align-items:center;justify-content:center;text-align:center}#prLib .portada h2{font-size:42px}#prLib .portada h2::after{margin-inline:auto}
+#prLib.una .tapa{width:min(560px,calc(100vw - 84px))}
+#prLib .txt{flex:1;min-height:0;display:flex;flex-direction:column;gap:inherit;overflow:hidden auto;scrollbar-width:none;margin:0 -8px;padding:0 8px}#prLib .txt>*{flex:none}#prLib .portada .txt{justify-content:center;align-items:center}
+#prLib .txt.mas{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),#0003);mask-image:linear-gradient(#000 calc(100% - 34px),#0003)}
+@media (max-height:480px){#prLib{font-size:15px;line-height:1.36}#prLib .tapa{margin-bottom:4px;padding:7px 8px 8px;height:calc(var(--alto,100vh) - 10px)}#prLib .pag{padding:12px 18px 32px;gap:6px}#prLib h2{font-size:22px}#prLib figure i{width:calc(var(--w,130px)*.62);height:calc(var(--h,98px)*.62)}#prLib .dibs{min-height:0}#prLib .pest{top:8px;gap:3px}#prLib .pest button{height:34px}#prLib .ind button{font-size:16px;padding:4px 6px}#prLib .portada h2{font-size:30px}#prLib.una .tapa{width:min(660px,calc(100vw - 84px))}#prLib .nota{font-size:14px;padding:5px 10px}#prLib table{font-size:14px}#prLib td,#prLib th{padding:1.5px 6px}#prLib td.p i{height:26px}#prLib ol,#prLib ul{gap:4px}#prLib ol li::before{width:17px;height:17px;border-width:1.5px;font-size:11px;line-height:17px;left:2px;top:1px}}
+@media (prefers-reduced-motion:reduce){#prLib .tapa,#prLib .pag{animation:none!important}}`);
+
+// ---------- los dibujos: los modelos del juego, pasados a tinta y acuarela ----------
+const tintar = (c, gordo = 1) => {
+  // el contorno: la misma silueta, un poco más gorda, en azul oscuro y atrás
+  const W = c.width,
+    H = c.height,
+    o = document.createElement('canvas'),
+    s = document.createElement('canvas'),
+    g = o.getContext('2d'),
+    h = s.getContext('2d');
+  o.width = s.width = W;
+  o.height = s.height = H;
+  h.drawImage(c, 0, 0);
+  h.globalCompositeOperation = 'source-in';
+  h.fillStyle = '#22364a';
+  h.fillRect(0, 0, W, H);
+  const r = (W / 120) * gordo;
+  for (let a = 0; a < 12; a++) g.drawImage(s, Math.cos((a / 12) * 6.283) * r, Math.sin((a / 12) * 6.283) * r);
+  g.globalAlpha = 1;
+  g.drawImage(c, 0, 0);
+  // aguada: apenas más claro y cálido, para que parezca pintado sobre el papel
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = '#fff1cf30';
+  g.fillRect(0, 0, W, H);
+  return o.toDataURL();
+};
+// un retrato de las mallas de verdad, con la placa de video: primero el color, después para dónde mira y qué tan lejos está
+// cada punto. Donde eso pega un salto va una raya de tinta, así se distinguen las piezas
+const LADO = 1024,
+  RETRATO = { p: null, f: null, s: null },
+  MATRIZ = new Float32Array(16);
+// partes: [malla, x, y, z, giro, cabeceo, [ancho, alto, largo]]. mira: desde dónde. gira: cuánto se inclina el papel
+function retratar(partes, mira = [0.62, 0.5, 0.72], { gira = 0, raya = 1 } = {}) {
+  if (!RETRATO.p) {
+    RETRATO.p = prog(
+      `#version 300 es
+precision highp float;layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aT;uniform mat4 uVP,uM;uniform mat3 uN;out vec3 vN;out vec2 vT;void main(){vN=uN*aN;vT=aT;gl_Position=uVP*uM*vec4(aP,1.);}`,
+      `#version 300 es
+precision highp float;in vec3 vN;in vec2 vT;uniform sampler2D uTx;uniform vec3 uF,uR,uU;uniform int uModo;out vec4 o;
+void main(){vec3 n=normalize(vN);if(dot(n,uF)<0.)n=-n;
+if(uModo==1){float d=clamp(gl_FragCoord.z,0.,.9999)*255.;o=vec4(dot(n,uR)*.5+.5,dot(n,uU)*.5+.5,floor(d)/255.,fract(d));return;}
+vec3 c=texture(uTx,vT).rgb;float l=.7+.42*max(dot(n,normalize(vec3(-.25,.85,.5))),0.);o=vec4(min(c*l+.02,1.),1.);}`,
+      'retrato del cuaderno',
+    );
+    const f = gl.createFramebuffer(),
+      a = gl.createRenderbuffer(),
+      b = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, a);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, LADO, LADO);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, b);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, LADO, LADO);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, a);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, b);
+    RETRATO.f = f;
+    RETRATO.s = gl.createSampler();
+    for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.samplerParameteri(RETRATO.s, q, gl.LINEAR);
+  }
+  const l = Math.hypot(...mira),
+    F = mira.map(q => q / l),
+    rl = Math.hypot(F[2], F[0]),
+    R0 = [F[2] / rl, 0, -F[0] / rl],
+    U0 = [R0[2] * F[1], R0[0] * F[2] - R0[2] * F[0], -R0[0] * F[1]],
+    [cg, sg] = [Math.cos(gira), Math.sin(gira)],
+    R = R0.map((q, i) => q * cg + U0[i] * sg),
+    U = U0.map((q, i) => q * cg - R0[i] * sg),
+    por = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    lim = [R, U, F].map(() => [1e9, -1e9]),
+    Q = partes.filter(Boolean).map(([m, x = 0, y = 0, z = 0, g = 0, cab = 0, esc = [1, 1, 1]]) => {
+      const [c, s, d, e] = [Math.cos(g), Math.sin(g), Math.cos(cab), Math.sin(cab)],
+        // a dónde van a parar los ejes de la malla
+        X = [c, 0, -s],
+        Y = [s * e, d, c * e],
+        Z = [s * d, -e, c * d],
+        en = [X, Y, Z].map((q, i) => q.map(w => w * esc[i])),
+        { x0, x1, y0, y1, z0, z1 } = m.caja;
+      for (const a of [x0, x1])
+        for (const b of [y0 ?? 0, y1])
+          for (const f of [z0, z1]) {
+            const p = [x, y, z].map((q, i) => q + a * en[0][i] + b * en[1][i] + f * en[2][i]);
+            [R, U, F].forEach((k, i) => (lim[i] = [Math.min(lim[i][0], por(p, k)), Math.max(lim[i][1], por(p, k))]));
+          }
+      return {
+        m,
+        M: [...en[0], 0, ...en[1], 0, ...en[2], 0, x, y, z, 1],
+        N: [X, Y, Z].flatMap((q, i) => q.map(w => w / esc[i])),
+      };
+    }),
+    e = 1.96 / Math.max(lim[0][1] - lim[0][0], lim[1][1] - lim[1][0]),
+    ez = 1.9 / (lim[2][1] - lim[2][0]),
+    med = lim.map(q => (q[0] + q[1]) / 2),
+    antes = [gl.CULL_FACE, gl.BLEND, gl.DEPTH_TEST].map(q => [q, gl.isEnabled(q)]),
+    { p, u } = RETRATO.p,
+    px = [0, 1].map(() => new Uint8Array(LADO * LADO * 4));
+  MATRIZ.set([
+    R[0] * e,
+    U[0] * e,
+    -F[0] * ez,
+    0,
+    R[1] * e,
+    U[1] * e,
+    -F[1] * ez,
+    0,
+    R[2] * e,
+    U[2] * e,
+    -F[2] * ez,
+    0,
+    -med[0] * e,
+    -med[1] * e,
+    med[2] * ez,
+    1,
+  ]);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RETRATO.f);
+  gl.viewport(0, 0, LADO, LADO);
+  gl.disable(gl.CULL_FACE);
+  gl.disable(gl.BLEND);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+  gl.clearColor(0, 0, 0, 0);
+  gl.useProgram(p);
+  gl.uniformMatrix4fv(u.uVP, false, MATRIZ);
+  gl.uniform3fv(u.uF, F);
+  gl.uniform3fv(u.uR, R);
+  gl.uniform3fv(u.uU, U);
+  gl.uniform1i(u.uTx, 14);
+  gl.activeTexture(gl.TEXTURE14);
+  gl.bindSampler(14, RETRATO.s);
+  for (const modo of [0, 1]) {
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform1i(u.uModo, modo);
+    for (const { m, M, N } of Q) {
+      gl.uniformMatrix4fv(u.uM, false, M);
+      gl.uniformMatrix3fv(u.uN, false, N);
+      gl.bindTexture(gl.TEXTURE_2D, m.tx);
+      gl.bindVertexArray(m.v);
+      gl.drawArrays(gl.TRIANGLES, 0, m.n);
+    }
+    gl.readPixels(0, 0, LADO, LADO, gl.RGBA, gl.UNSIGNED_BYTE, px[modo]);
+  }
+  gl.bindSampler(14, null);
+  gl.bindVertexArray(null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  for (const [q, si] of antes) gl[si ? 'enable' : 'disable'](q);
+  const c = document.createElement('canvas');
+  c.width = c.height = LADO;
+  const g = c.getContext('2d'),
+    im = g.createImageData(LADO, LADO),
+    [C0, G] = px,
+    hondo = i => G[i + 2] + G[i + 3] / 255,
+    P2 = 2; // de a cuántos puntos se compara: es el ancho de la raya
+  for (let y = 0; y < LADO; y++)
+    for (let x = 0; x < LADO; x++) {
+      const i = (y * LADO + x) * 4;
+      if (!C0[i + 3]) continue;
+      let t = 0;
+      if (raya && x >= P2 && y >= P2 && x < LADO - P2 && y < LADO - P2)
+        for (const s of [P2 * 4, P2 * LADO * 4]) {
+          const a = i - s,
+            b = i + s;
+          if (!C0[a + 3] || !C0[b + 3]) continue;
+          const h = Math.abs(hondo(a) + hondo(b) - 2 * hondo(i)),
+            n = Math.hypot(G[a] - G[b], G[a + 1] - G[b + 1]);
+          t = Math.max(t, clamp((h - 2.2) / 3, 0, 1) * 0.75, clamp((n - 62) / 60, 0, 1) * 0.5);
+        }
+      t *= raya;
+      const o = ((LADO - 1 - y) * LADO + x) * 4;
+      im.data[o] = C0[i] + (34 - C0[i]) * t;
+      im.data[o + 1] = C0[i + 1] + (54 - C0[i + 1]) * t;
+      im.data[o + 2] = C0[i + 2] + (74 - C0[i + 2]) * t;
+      im.data[o + 3] = 255;
+    }
+  g.putImageData(im, 0, 0);
+  return c;
+}
+const abrirFoto = src =>
+  new Promise((ok, no) => {
+    const i = new Image();
+    i.onload = () => ok(i);
+    i.onerror = no;
+    i.src = src;
+  });
+// de qué está hecho cada uno: { im: la imagen que hay que esperar, l: las partes, mira y lo demás de retratar }
+const HECHOS = {
+    carpa: () => ({
+      im: MODELOS.im.carpa,
+      l: [[simple('carpa', 'carpa')], [simple('palos', 'palos')]],
+      mira: [0.75, 0.42, 0.72],
+    }),
+    fogon: () => ({
+      im: MODELOS.im.madera,
+      l: [[simple('piedras', 'madera')], [simple('lenos', 'madera')], [mallaReja(), 0, 0.236, 0, 0.07, 0.02]],
+    }),
+    lena: () => ({ im: MODELOS.im.madera, l: [[mallaPila(TRONCOS)]] }),
+    baul: () => ({ im: CONTENEDOR.im, l: [[mallaCont('baul')], [mallaCont('baultapa'), 0, 0.46, -0.3]] }),
+    contenedor: () => ({
+      im: CONTENEDOR.im,
+      l: [[mallaCont('cuerpo')], [mallaCont('tapa'), 0, 0.7965, -0.4635], [mallaCont('luz', true)]],
+    }),
+    dron: () => ({
+      im: DRON.im,
+      l: [[mallaD('dron')], ...DRON.he.map(([x, z], i) => [mallaD('helice'), x, DRON.hy, z, i * 0.7])],
+    }),
+    camioneta: () => ({
+      im: CAMIONETA.im,
+      l: [[camionetaDe('caja', 'van')], ...RUEDAS.map(([x, z]) => [camionetaDe('rueda', 'vanR'), x, 0.42, z])],
+      mira: [0.85, 0.32, 0.6],
+    }),
+    trampa: () => ({ l: [[mallaJaula()]], mira: [0.5, 0.5, 0.85], raya: 0.4 }),
+    conservadora: () => ({ l: [[mallaConserv()], [mallaTapaC(), 0, 0.32, -0.184]] }),
+    'pesca:balde': () => ({ ...T.mallasDe('balde'), mira: [0.5, 0.42, 0.75] }),
+    'pesca:carretilla': () => ({ ...T.mallasDe('carretilla'), mira: [0.8, 0.45, 0.5] }),
+    // la caña de verdad es finita como un pelo: en el papel va más gorda
+    'pesca:cana': () => ({ l: T.mallasDe('cana').l.map(q => [...q, 0, 0, [3.2, 1, 3.2]]), mira: [1, 0.05, 0.12], gira: 1.2 }),
+  },
+  retrato = async id => {
+    const h = HECHOS[id]();
+    if (h.im) await abrirFoto(h.im);
+    // que la malla recién hecha llegue a tener su imagen puesta
+    await new Promise(ok => setTimeout(ok, 160));
+    return retratar(h.l, h.mira, h);
+  };
+async function aLienzo(src, W, H) {
+  const i = src instanceof HTMLCanvasElement ? src : await abrirFoto(src.src || src),
+    c = document.createElement('canvas'),
+    g = c.getContext('2d', { willReadFrequently: true });
+  c.width = i.width;
+  c.height = i.height;
+  g.drawImage(i, 0, 0);
+  // sin el aire de alrededor, así lo chico no queda perdido
+  const D = g.getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width,
+    x1 = 0,
+    y0 = c.height,
+    y1 = 0;
+  for (let y = 0; y < c.height; y++)
+    for (let x = 0; x < c.width; x++)
+      if (D[(y * c.width + x) * 4 + 3] > 20)
+        ((x0 = Math.min(x0, x)), (x1 = Math.max(x1, x + 1)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y + 1)));
+  if (x1 <= x0) return c;
+  const w = x1 - x0,
+    h = y1 - y0,
+    k = Math.min((W - 20) / w, (H - 20) / h);
+  c.width = W;
+  c.height = H;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(i, x0, y0, w, h, (W - w * k) / 2, H - 10 - h * k, w * k, h * k);
+  return c;
+}
+// el dibujo de algo: uno de los de arriba, 'pez:lubina', o la foto que Construir le saca a un mueble
+async function dibujoDe(id) {
+  if (LIB.dib.has(id)) return LIB.dib.get(id);
+  let u = null;
+  if (HECHOS[id]) u = tintar(await aLienzo(await retrato(id), 480, id === 'pesca:cana' ? 200 : 360), id === 'trampa' ? 0.4 : 1);
+  else if (id.startsWith('pez:')) u = T.fotoPez ? tintar(await aLienzo(T.fotoPez(id.slice(4)), 300, 130)) : null;
+  else {
+    // la foto puede tardar: Construir la saca cuando terminó de abrir
+    for (let n = 0; n < 12 && !(u = C.foto(id, '', 672)); n++) await new Promise(ok => setTimeout(ok, 250));
+    if (u) u = tintar(await aLienzo(u, 420, 420));
+  }
+  if (u) LIB.dib.set(id, u);
+  return u;
+}
+
+// ---------- lo que dice ----------
+const tecla = (t, dedo) => (MOBILE && dedo !== undefined ? dedo : `<kbd>${t}</kbd>`),
+  USAR = () => (MOBILE ? 'tocá el cartel' : 'apretá <kbd>E</kbd>'),
+  AGACHADO = () => (MOBILE ? 'agachado (el botón del muñequito agachado)' : 'agachado, con <kbd>C</kbd>'),
+  CLIC = () => (MOBILE ? 'el botón de la caña' : 'el clic'),
+  CEL = () => (MOBILE ? 'Sacá el celular con su botón' : 'Sacá el celular con <kbd>H</kbd>'),
+  cr = id => precio(id).toLocaleString('es-AR'),
+  dibs = (...l) =>
+    `<div class="dibs">${l.map(([id, t = '', w = 130, h = 98]) => `<figure><i data-dib="${id}" style="--w:${w}px;--h:${h}px"></i>${t}</figure>`).join('')}</div>`,
+  pasos = (...l) => `<ol>${l.map(q => `<li>${q}</li>`).join('')}</ol>`,
+  puntos_ = (...l) => `<ul>${l.map(q => `<li>${q}</li>`).join('')}</ul>`,
+  nota = (t, c = '') => `<p class="nota ${c}">${t}</p>`,
+  tabla = (cab, l) =>
+    `<table><tr>${cab.map(q => `<th>${q}</th>`).join('')}</tr>${l.map(f => `<tr>${f.map((q, i) => (i || !q.startsWith('pez:') ? `<td>${q}</td>` : `<td class="p"><i data-dib="${q}"></i></td>`)).join('')}</tr>`).join('')}</table>`,
+  hayMod = id => !!ficha(id);
+const enHoras = h =>
+  h >= 48 && h % 24 === 0
+    ? h / 24 + ' días'
+    : h >= 24 && h % 24 === 0
+      ? h === 24
+        ? '1 día'
+        : h / 24 + ' días'
+      : h > 24
+        ? 'día y medio'
+        : h + ' horas';
+const pecesDe = (a, b) => {
+  const l = [...T.PEZ.values()].sort((p, q) => p.hondo - q.hondo).slice(a, b);
+  return tabla(
+    ['', 'Pez', 'Dónde y cuándo'],
+    l.map(p => [
+      'pez:' + p.id,
+      `<b>${p.n}</b><br>${String(p.kg[0]).replace('.', ',')} a ${String(p.kg[1]).replace('.', ',')} kg`,
+      p.pista,
+    ]),
+  );
+};
+// cada capítulo: nombre, color, dibujito de la pestaña (en una grilla de 11) y sus páginas: [título, función que da el contenido]
+const CAPITULOS = [
+  {
+    n: 'Empezar',
+    c: '#3f93bd',
+    d: 'M5 1h1v2h1v1h1v1h1v2h1v3H1V7h1V5h1V4h1V3h1zM5 7h1v3H5z',
+    p: [
+      [
+        'Lo primero',
+        () =>
+          `<p>Tenés una carpa, un fogón, una caña, un balde y un baúl. Con eso alcanza.</p>${dibs(['carpa', '', 210, 140])}${pasos('<b>Pescás</b> y ponés los pescados en el baúl.', 'La <b>camioneta</b> pasa y se los lleva.', 'A la <b>mañana siguiente</b> tenés los créditos.', 'Con eso comprás en la <b>Tienda</b> del celular.')}${nota('un día dura 24 minutos. Nadie te apura y nunca tenés que comer.', 'dato')}`,
+      ],
+      [
+        'Moverse',
+        () =>
+          MOBILE
+            ? `${puntos_('Un dedo de un lado de la pantalla <b>camina</b>. Empujá más para correr.', 'El dedo del otro lado <b>mira</b>. Un toque corto <b>salta</b>.', 'Con dos dedos acercás o alejás la cámara.', 'Cuando aparece un <b>cartel</b> abajo, tocalo para usar lo que tenés adelante.')}${nota('las dos rayitas de arriba pausan el juego.', 'dato')}`
+            : `${tabla(
+                ['Tecla', 'Qué hace'],
+                [
+                  ['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', 'Caminar'],
+                  ['<kbd>Shift</kbd>', 'Correr'],
+                  ['<kbd>Espacio</kbd>', 'Saltar'],
+                  ['<kbd>C</kbd>', 'Agacharse. Otra vez, pararse'],
+                  ['<kbd>E</kbd>', 'Usar lo que tenés adelante'],
+                  ['<kbd>V</kbd>', 'Cambiar la cámara'],
+                  ['<kbd>H</kbd>', 'Sacar y guardar el celular'],
+                  ['<kbd>B</kbd>', 'Construir'],
+                  ['<kbd>Q</kbd>', 'Este cuaderno'],
+                  ['<kbd>Esc</kbd>', 'Pausa'],
+                ],
+              )}${nota('en el agua, mirá para donde querés ir. <kbd>C</kbd> para bucear, <kbd>Espacio</kbd> para subir.', 'dato')}`,
+      ],
+      [
+        'Las manos',
+        () =>
+          `<p>Todo se lleva en la mano, de a <b>dos cosas</b>: una en cada una.</p>${pasos(`Para <b>agarrar</b> algo, acercate, apuntale y ${USAR()}.`, `Para <b>apoyarlo</b>, mirá al piso o a una mesa y ${MOBILE ? 'tocá el botón de apoyar' : 'apretá <kbd>E</kbd>'}.`, `Lo que se abre, como una conservadora o una caja, se levanta <b>${AGACHADO()}</b>.`)}${dibs(['pesca:balde', 'Balde', 100, 90], ['conservadora', 'Conservadora', 110, 90], ['pesca:tabla', 'Tabla', 110, 80])}${nota('si no te deja agarrar, fijate: seguro tenés las dos manos ocupadas.')}`,
+      ],
+      [
+        'Dormir',
+        () =>
+          `<p>Andá a la carpa, o a cualquier cama, y ${USAR()}. Te despertás a las <b>6 de la mañana</b>.</p>${dibs(['cama1', '', 150, 110])}${puntos_('Se puede dormir <b>a cualquier hora</b>.', 'Mientras dormís todo sigue: la camioneta pasa, las trampas pescan y los drones trabajan.', 'Con amigos, el día termina cuando se acuestan todos.')}${nota('<b>dormir es lo que guarda la partida.</b> Si te vas sin dormir, el día empieza de nuevo.')}`,
+      ],
+    ],
+  },
+  {
+    n: 'Pescar',
+    c: '#2f9d8f',
+    d: 'M1 5h1V4h1v1h1V4h1V3h3v1h1v1h1v1H9v1H8v1H5V7H4V6H3v1H2V6H1zM7 4v1h1V4z',
+    p: [
+      [
+        'Tirar la caña',
+        () =>
+          `${dibs(['pesca:cana', '', 230, 80])}${pasos('Con la caña en la mano, mirá al agua.', `Mantené apretado ${CLIC()}: <b>cuanto más, más lejos</b>. Soltá para tirar.`, 'Esperá entre 5 y 30 segundos, mirando la boya.', `Cuando la boya <b>se hunde</b>, ${MOBILE ? 'tocá' : 'clic'}. ¡Es tuyo!`)}${nota('si es grande, la caña se dobla y viene de a poco. No hay que hacer nada más.', 'dato')}`,
+      ],
+      [
+        'El balde',
+        () =>
+          `<p>Lo que sacás va solo al balde más cercano. Dejalo al lado tuyo <b>antes de tirar</b>.</p>${dibs(['pesca:balde', '15 kilos', 120, 110], ['pesca:carretilla', '60 kilos', 170, 120])}${pasos('Dejalo en el piso, a unos pasos como mucho.', 'Cuando se llena, llevalo hasta el baúl.', `Abrí el baúl y tocá el balde: <b>se vuelca todo junto</b>.`)}${nota('sin un balde con lugar cerca, el pescado vuelve al agua.')}`,
+      ],
+      ['Quién pica dónde (1)', () => `<p>Cuanto <b>más hondo</b>, más grandes y más caros.</p>${pecesDe(0, 5)}`],
+      [
+        'Quién pica dónde (2)',
+        () => `${pecesDe(5, 10)}${nota('de la orilla sale poco y chico. Con un muelle llegás a lo hondo.', 'dato')}`,
+      ],
+    ],
+  },
+  {
+    n: 'Cocinar',
+    c: '#d0782d',
+    d: 'M5 0h1v2h1v2h1V3h1v3h1v3H9v1H8v1H3v-1H2V9H1V6h1V4h1v1h1V2h1zM5 6v2H4v2h3V8H6V6z',
+    p: [
+      [
+        'Prender el fuego',
+        () =>
+          `${dibs(['lena', '', 130, 110], ['fogon', '', 170, 110])}${pasos(`En la leñera, ${USAR()} y agarrás <b>un leño</b>.`, 'Con el leño en la mano, apuntale al fogón y ponelo.', 'Con las manos libres, <b>prendelo</b>.')}${puntos_('Cada leño arde 3 horas del juego: 3 minutos. Entran cuatro.', 'El mar trae <b>ramas</b> a la orilla cada mañana. Un atado vale por tres leños.')}${nota('mirando al fogón prendido también se apaga, para no gastar leña.', 'dato')}`,
+      ],
+      [
+        'El punto justo',
+        () =>
+          `${pasos('Con el pescado en la mano, apuntá a la reja y <b>ponelo</b>.', 'Mirá el color y el <b>vapor</b>. Poquito y blanco: le falta. Más vapor y dorado: está.', `Apuntale y ${USAR()} para <b>darlo vuelta</b>. Los dos lados se hacen aparte.`, 'Cuando están los dos dorados, sacalo.')}${tabla(
+            ['Cómo salió', 'Se vende'],
+            [
+              ['Crudo y fresco', 'Precio normal'],
+              ['Dorado de los dos lados', '<b>Hasta la mitad más caro</b>'],
+              ['A medio hacer', 'No'],
+              ['Quemado', 'No'],
+            ],
+          )}${nota('humo negro es que se está quemando.')}`,
+      ],
+      [
+        'Tabla, cuchillo y sartén',
+        () =>
+          `${dibs(['pesca:tabla', '', 105, 80], ['pesca:cuchillo', '', 95, 80], ['cocina:sarten', '', 110, 80])}${pasos('Apoyá el pescado arriba de la <b>tabla</b>.', `Con el <b>cuchillo</b> en la mano, ${USAR()} en la tabla.`, `${MOBILE ? 'Deslizá el dedo' : 'Movés el cuchillo con el mouse, y con el clic apretado <b>cortás</b>. <kbd>E</kbd> para terminar'}.`, 'Cada pedazo se agarra con la mano.')}<p>La <b>sartén</b> va arriba de una cocina: entran hasta cuatro pedazos. En una <b>parrilla</b>, doce. En el <b>plato</b> servís lo que ya está.</p>`,
+      ],
+    ],
+  },
+  {
+    n: 'Vender y comprar',
+    c: '#b8902a',
+    d: 'M3 1h5v1h1v1h1v5H9v1H8v1H3V9H2V8H1V3h1V2h1zM5 3v1H4v1h1v1h1v1H4v1h1v1h1V8h1V6H6V5H5V4h2V3z',
+    p: [
+      [
+        'La camioneta',
+        () =>
+          `${dibs(['camioneta', '', 240, 140])}<p>Baja del cielo <b>dos veces por día</b>: a las <b>12</b> y a las <b>20</b>.</p>${puntos_('Se lleva lo <b>fresco</b> que haya en el baúl y en los contenedores de la fila.', 'No hace falta que estés: también pasa mientras dormís.', 'Los créditos te llegan <b>a la mañana</b>.')}${nota('dejá libre el lugar de adelante del baúl, del lado del mar: ahí baja.')}`,
+      ],
+      [
+        'Que no se pase',
+        () =>
+          `<p>El pescado está <b>fresco</b>, después <b>pasado</b> y al final <b>podrido</b>. Solo el fresco se vende. Cuánto dura fresco:</p>${tabla(
+            ['Dónde', 'Crudo', 'Cocinado'],
+            [
+              ['Baúl, balde o contenedor', enHoras(12), enHoras(24)],
+              ['Conservadora', enHoras(36), enHoras(48)],
+              ['Heladera', enHoras(72), enHoras(120)],
+              ['Freezer', enHoras(720), enHoras(720)],
+              ['Adentro de una trampa', 'Siempre: está vivo', ''],
+            ],
+          )}${nota('lo que pescás después de las 20 espera hasta el mediodía siguiente. Si es antes de medianoche, dejalo en frío o se pasa.')}`,
+      ],
+      [
+        'La Tienda',
+        () =>
+          `${pasos(`${CEL()} y abrí la <b>Tienda</b>.`, 'Tocá algo para ver qué hace y cuánto sale.', 'Lo que comprás llega <b>a la mañana siguiente</b>, en una caja al lado del baúl.', `Abrí la caja. Lo que se lleva en la mano, te queda en la mano. Los <b>muebles</b> se ponen con ${tecla('B', 'Construir')}.`)}${tabla(
+            ['Para arrancar', 'Créditos'],
+            [
+              ['Conservadora', cr('progresion:conservadora')],
+              ['Carretilla', cr('pesca:carretilla')],
+              ['Trampa', cr('progresion:trampa')],
+              ['Contenedor', cr('progresion:contenedor')],
+              ['Dron', cr('progresion:dron')],
+            ],
+          )}`,
+      ],
+    ],
+  },
+  {
+    n: 'Guardar y llevar',
+    c: '#6b7f94',
+    d: 'M2 2h7v1h1v2H1V3h1zM1 6h3v1h3V6h3v4H1zM5 5h1v1H5z',
+    p: [
+      [
+        'Baúl y contenedores',
+        () =>
+          `${dibs(['baul', '40 cosas, 120 kilos', 150, 105], ['contenedor', '160 cosas, 160 kilos', 170, 115])}${puntos_(`Se abren con ${tecla('E', 'el cartel')}. Tocás algo para agarrarlo, y lo de tu mano para guardarlo.`, 'Un <b>balde</b> o una <b>carretilla</b> se vuelcan enteros.', 'El tachito tira a la basura: hay que tocar dos veces.', 'El primer <b>contenedor</b> reemplaza al baúl, con todo lo de adentro. Los siguientes se ponen solos, en fila.')}${nota('si movés un contenedor a otro lado sirve para guardar, pero ahí no llega la camioneta.')}`,
+      ],
+      [
+        'La carretilla',
+        () =>
+          `${dibs(['pesca:carretilla', '', 210, 140])}${puntos_(`Agarrala con ${tecla('E', 'el cartel')} y empujala caminando. Con ${tecla('E', 'el botón de apoyar')} la soltás.`, 'Lo que tengas en la otra mano viaja <b>arriba</b>.', 'Con un balde lleno en la mano, apuntale y lo <b>volcás</b> adentro.', 'Con la caña arriba, mirá al agua y tirá: se apoya sola y te queda la caña lista.')}`,
+      ],
+      [
+        'Guardar en frío',
+        () =>
+          `${dibs(['conservadora', 'Se lleva en la mano', 130, 100], ['heladera', 'Heladera', 90, 120], ['pesca:freezer', 'Freezer', 130, 100])}<p>Sirven para <b>juntar varios días</b> de pesca sin que se pase, o para guardar lo que sacaste de noche.</p>${puntos_(`La <b>conservadora</b> se abre con ${tecla('E', 'el cartel')}. Para levantarla, ${AGACHADO()}. Entran 14 cosas.`, 'La <b>heladera</b> y el <b>freezer</b> son muebles: van en tu casa.')}`,
+      ],
+    ],
+  },
+  {
+    n: 'Que trabajen solos',
+    c: '#7a5fa8',
+    d: 'M0 2h4v1H3v1h1v1h3V4h1V3H7V2h4v1h-1v1H9v1H8v3H7v1H4V8H3V5H2V4H1V3H0zM5 6v1h1V6z',
+    p: [
+      [
+        'Las trampas',
+        () =>
+          `${dibs(['trampa', '', 170, 125])}${pasos('Hacé un <b>muelle</b>, o cualquier piso que quede arriba del agua.', 'Con la trampa en la mano, mirá el <b>borde</b> y enganchala.', `Para vaciarla, apuntale y ${USAR()}. Con un balde se pasa todo junto.`, `Para sacarla, vacía, ${AGACHADO()}.`)}${puntos_('Cae algo cada <b>3 horas</b>, de día y de noche. Entran 12.', 'Lo que cae queda vivo: no se pasa nunca.')}${nota('más hondo, más grande lo que saca. Conviene la punta del muelle.', 'dato')}`,
+      ],
+      [
+        'El dron',
+        () =>
+          `${dibs(['dron', '', 210, 130])}${pasos('Apoyalo en el piso. Ahí queda su <b>base</b>.', 'Nada más. Ya trabaja solo.')}${puntos_('Sale <b>cada tres horas</b>, y otra vez si quedó pescado. Lo reparte parejo entre los contenedores.', 'Lleva <b>15 kilos</b> por viaje. Con muchas trampas, conviene más de uno.', 'De noche espera, para que el pescado no se pase antes de la camioneta.')}${nota('las trampas tienen que estar a menos de 500 metros de la base.')}`,
+      ],
+      [
+        'Ganar durmiendo',
+        () =>
+          `${dibs(['trampa', '', 78, 74], ['dron', '', 94, 74], ['contenedor', '', 84, 74], ['camioneta', '', 94, 74])}<p>Con las tres cosas, la plata crece sola:</p>${pasos('Las <b>trampas</b> pescan.', 'El <b>dron</b> las vacía y llena los <b>contenedores</b>.', 'La <b>camioneta</b> pasa y se lleva todo.', 'Vos dormís, y a la mañana cobrás.')}${nota('empezá por dos o tres trampas y vacialas vos. Cuando te canses de ir y venir, comprá el dron.', 'dato')}`,
+      ],
+    ],
+  },
+  {
+    n: 'Construir',
+    c: '#b5483a',
+    d: 'M5 0h1v1h1v1h1v1h1v1h1v1h1v1H9v4H7V7H4v3H2V6H0V5h1V4h1V3h1V2h1V1h1z',
+    p: [
+      [
+        'Entrar a construir',
+        () =>
+          `<p>${MOBILE ? 'Tocá el botón de <b>pausa</b> y elegí Construir' : 'Apretá <kbd>B</kbd>'}. Ves todo desde arriba, y abajo están las herramientas.</p>${
+            MOBILE
+              ? puntos_(
+                  'Un dedo arrastra lo que estés haciendo.',
+                  'Dos dedos mueven la vista.',
+                  'Arriba de la barra están los botones para borrar y girar.',
+                )
+              : tabla(
+                  ['Tecla', 'Qué hace'],
+                  [
+                    ['<kbd>1</kbd> a <kbd>9</kbd>', 'Elegir herramienta'],
+                    ['<kbd>R</kbd>', 'Girar lo que vas a poner'],
+                    ['<kbd>T</kbd> y <kbd>G</kbd>', 'Subir y bajar un piso'],
+                    ['<kbd>V</kbd>', 'Cortar las paredes para ver adentro'],
+                    ['<kbd>Q</kbd>', 'Copiar lo que señalás'],
+                    ['<kbd>Ctrl</kbd> <kbd>Z</kbd>', 'Deshacer'],
+                    ['<kbd>B</kbd>', 'Salir'],
+                  ],
+                )
+          }${nota('las paredes, los pisos y las luces se pagan al ponerlos. <b>Si los sacás, te devuelve todo</b>: probá tranquilo.', 'dato')}`,
+      ],
+      [
+        'Tu primera casa',
+        () =>
+          `${pasos('Elegí <b>Cuarto</b> y arrastrá en diagonal: sale con paredes, piso y cielorraso.', `Elegí <b>Puertas</b> y tocá una pared.${MOBILE ? '' : ' Con <kbd>R</kbd> cambiás para dónde abre.'}`, 'Elegí <b>Ventanas</b> y tocá donde quieras luz.', 'Elegí <b>Techo</b> y arrastrá de una esquina a la otra. Después podés cambiarle la forma y las tejas.', 'Con <b>Pintar</b> elegís el color y el material, por adentro y por afuera.')}${tabla(
+            ['Cuánto sale', 'Créditos'],
+            [
+              ['Pared, el metro', '30'],
+              ['Piso, cada metro', '10'],
+              ['Techo, cada metro', '8'],
+              ['Puerta o ventana, desde', '45'],
+              ['Escalera', '120'],
+            ],
+          )}`,
+      ],
+      [
+        'Paredes, pisos y altos',
+        () =>
+          `${puntos_(`<b>Pared:</b> arrastrá para levantarla.${MOBILE ? '' : ' Con <kbd>Shift</kbd>, un cuarto entero.'}`, `<b>Pisos:</b> arrastrá.${MOBILE ? '' : ' Con <kbd>Shift</kbd>, todo el cuarto.'}`, '<b>Escalera:</b> un toque, y abre sola el hueco del piso de arriba. También podés cavar un <b>sótano</b>.', `<b>Para subir</b> un piso y construir arriba, ${tecla('T', 'la flecha para arriba')}.`, `<b>Para borrar</b>, el martillo.${MOBILE ? '' : ' O la misma herramienta con <kbd>Ctrl</kbd>.'}`)}${nota('un mueble con cosas adentro no se puede sacar. Vacialo primero.')}`,
+      ],
+      [
+        'Un muelle',
+        () =>
+          `<p>Es lo que más conviene hacer primero: llegás a lo hondo y tenés dónde colgar trampas.</p>${pasos('Elegí <b>Muelle</b> en la barra.', 'Arrastrá <b>desde la orilla</b> hacia el agua, hasta donde quieras.', 'Si te quedó corto, seguí desde la punta.', 'Agregale una <b>escalera</b> si queda alto.')}<p>También se pueden hacer <b>piletas</b>: arrastrá la forma y sumale partes.</p>${nota('cuanto más largo, más hondo abajo, y mejor lo que pica.', 'dato')}`,
+      ],
+      [
+        'Muebles y luces',
+        () =>
+          `${dibs(['sofa', '', 130, 95], ['mesa', '', 120, 90], ['cama1', '', 120, 90])}${pasos('Comprá el mueble en la <b>Tienda</b> y abrí su caja a la mañana.', 'En Construir, elegí <b>Muebles</b>: ahí aparece.', `Tocá dónde va.${MOBILE ? '' : ' <kbd>R</kbd> lo gira.'}`, 'Para cambiarlo de lugar, <b>Mover</b> y tocalo.')}${puntos_('Las <b>luces</b> no se piden: se ponen y se pagan en el momento.', 'Los cuadros y las lámparas de pared van directo en la pared.')}`,
+      ],
+    ],
+  },
+];
+// lo de otro mod, solo si está puesto
+if (hayMod('electrical:solar'))
+  CAPITULOS.at(-1).p.push([
+    'La electricidad',
+    () =>
+      `${dibs(['electrical:solar', '', 110, 90], ['electrical:molino', '', 90, 110], ['electrical:bateria', '', 90, 80])}${puntos_('El <b>panel solar</b> da energía de día; el <b>molino</b>, con viento; el <b>generador</b>, cuando lo prendés.', 'La <b>batería</b> guarda lo que sobra para la noche.', 'Con <b>postes</b> y cables la llevás de un lugar a otro.', 'Los <b>interruptores</b> prenden las luces del cuarto.')}`,
+  ]);
+CAPITULOS.push({
+  n: 'Si algo no sale',
+  c: '#55606b',
+  d: 'M4 0h3v1h1v1h1v2H8v1H7v1H6v2H5V5h1V4h1V2H4v1H2V2h1V1h1zM5 9h1v2H5z',
+  p: [
+    [
+      'Si algo no sale',
+      () =>
+        `${tabla(
+          ['Qué pasa', 'Por qué'],
+          [
+            ['No puedo agarrar nada', 'Tenés las dos manos ocupadas, o hay que agacharse.'],
+            ['El pescado volvió al agua', 'No había un balde cerca, o estaba lleno.'],
+            ['La camioneta dejó pescados', 'No estaban frescos, o quedaron a medio hacer o quemados.'],
+            ['No me pagaron', 'Se cobra a la mañana, cuando amanece.'],
+            ['El dron no sale', 'Las trampas están vacías, o no hay lugar en los contenedores.'],
+            ['La trampa no se engancha', 'Está muy playo. Probá más adentro del mar.'],
+            ['No encuentro lo que compré', 'La caja llega al otro día. Si es un mueble, después de abrirla está en Construir.'],
+            ['Anda lento', 'En la pausa, Ajustes, poné los Gráficos en Liviano.'],
+          ],
+        )}`,
+    ],
+  ],
+});
+// ---------- armarlo ----------
+let HOJAS = []; // { cap, t, b, k } de corrido: la portada, el índice y las demás
+function hojas() {
+  const l = [{ portada: true }, { indice: true }];
+  CAPITULOS.forEach((c, k) => {
+    c.en = l.length;
+    c.p.forEach(([t, b]) => l.push({ cap: c, k, t, b }));
+  });
+  return l;
+}
+function ponerHoja(el, i) {
+  const h = HOJAS[i];
+  el.className = 'pag ' + (i % 2 && LIB.dos ? 'der' : 'izq');
+  el.scrollTop = 0;
+  el.style.setProperty('--cap', h?.cap?.c || '#3f93bd');
+  if (!h) return void (el.innerHTML = '');
+  if (h.portada) {
+    el.classList.add('portada');
+    el.innerHTML = `${dibs(['pez:lubina', '', 220, 90])}<h2>Cuaderno</h2><p>Cómo se usa cada cosa.</p><p style="margin-top:14px;font-size:15px;color:#6d6040">${MOBILE ? 'Pasá las páginas con las flechas, o andá directo con las pestañas de colores.' : 'Pasá las páginas con <kbd>A</kbd> y <kbd>D</kbd>, la rueda o las flechas.<br>Las pestañas de colores van directo.<br>Lo cerrás con <kbd>Q</kbd>.'}</p>`;
+  } else if (h.indice) {
+    el.innerHTML = '<h2>Qué hay adentro</h2>';
+    const d = nodo('div', 'ind');
+    CAPITULOS.forEach(c => {
+      const b = nodo('button', '', c.n, () => irAHoja(c.en));
+      b.style.setProperty('--c', c.c);
+      b.append(nodo('small', '', String(c.en + 1)));
+      d.append(b);
+    });
+    el.append(d);
+  } else el.innerHTML = `<h2>${h.t}</h2>${h.b()}`;
+  // lo escrito va en su propia caja: si no entra, se desliza sin pasar por abajo de las flechas
+  const txt = nodo('div', 'txt');
+  txt.append(...el.childNodes);
+  el.append(txt, nodo('span', 'num', String(i + 1)));
+  const mas = () => txt.classList.toggle('mas', txt.scrollHeight - txt.clientHeight - txt.scrollTop > 6);
+  txt.onscroll = mas;
+  requestAnimationFrame(mas);
+  for (const f of el.querySelectorAll('[data-dib]'))
+    dibujoDe(f.dataset.dib)
+      .then(u => (u ? (f.style.backgroundImage = `url(${u})`) : f.closest('figure')?.remove()))
+      .catch(e => console.error('Cuaderno:', f.dataset.dib, e));
+}
+const TAPA = nodo('div', 'tapa'),
+  LAS = nodo('div', 'hojas'),
+  IZQ = nodo('div', 'pag izq'),
+  DER = nodo('div', 'pag der'),
+  PEST = nodo('nav', 'pest'),
+  ANT = nodo('button', 'va ant', '‹', () => pasarHoja(-1)),
+  SIG = nodo('button', 'va sig', '›', () => pasarHoja(1)),
+  CIERRA = nodo('button', 'cierra', '✕', () => cerrarLibro());
+ANT.setAttribute('aria-label', 'Página anterior');
+SIG.setAttribute('aria-label', 'Página siguiente');
+CIERRA.setAttribute('aria-label', 'Cerrar el cuaderno');
+LAS.append(IZQ, DER);
+TAPA.append(LAS, PEST, CIERRA, ANT, SIG);
+LIBRO.append(TAPA);
+document.body.append(LIBRO);
+for (const e of ['pointerdown', 'touchstart', 'touchmove']) TAPA.addEventListener(e, e => e.stopPropagation(), { passive: true });
+CAPITULOS.forEach(c => {
+  const b = nodo('button', '', '', () => irAHoja(c.en));
+  b.style.setProperty('--c', c.c);
+  b.title = c.n;
+  b.setAttribute('aria-label', c.n);
+  b.innerHTML = `<svg viewBox="0 0 11 11" aria-hidden="true"><path fill="#fff" fill-rule="evenodd" d="${c.d}"/></svg>`;
+  PEST.append(b);
+});
+function pintarLibro(mueve = 0) {
+  if (LIB.dos) LIB.i -= LIB.i % 2;
+  LIBRO.classList.toggle('una', !LIB.dos);
+  DER.style.display = LIB.dos ? '' : 'none';
+  ponerHoja(IZQ, LIB.i);
+  if (LIB.dos) ponerHoja(DER, LIB.i + 1);
+  const el = !LIB.dos ? IZQ : mueve > 0 ? DER : IZQ;
+  if (mueve) el.classList.add(mueve > 0 ? 'pasa' : 'vuelve');
+  const k = HOJAS[LIB.i]?.k;
+  [...PEST.children].forEach((b, i) => (i === k ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+  ANT.hidden = LIB.i <= 0;
+  SIG.hidden = LIB.i + (LIB.dos ? 2 : 1) >= HOJAS.length;
+}
+const ruidoHoja = () => suena('tela', 0.35);
+function irAHoja(i) {
+  const n = clamp(LIB.dos ? i - (i % 2) : i, 0, HOJAS.length - 1),
+    d = Math.sign(n - LIB.i);
+  if (!d) return;
+  LIB.i = n;
+  ruidoHoja();
+  pintarLibro(d);
+}
+const pasarHoja = d => irAHoja(clamp(LIB.i + d * (LIB.dos ? 2 : 1), 0, HOJAS.length - 1));
+function medirLibro() {
+  const dos = innerWidth >= 860 && innerHeight >= 430;
+  if (dos !== LIB.dos || !HOJAS.length) {
+    // al dar vuelta el teléfono, se queda en la misma página
+    const h = HOJAS[LIB.i];
+    LIB.dos = dos;
+    HOJAS = hojas();
+    LIB.i = h ? Math.max(0, h.t ? HOJAS.findIndex(q => q.t === h.t && q.cap === h.cap) : h.cap ? h.cap.en : LIB.i) : 0;
+  }
+}
+addEventListener('resize', () => {
+  medirLibro();
+  if (LIB.on) pintarLibro();
+});
+function abrirLibro() {
+  if (LIB.on || C.ocupado || !INI.hidden || PAUSA.on || document.body.classList.contains('obra') || !progresion()) return;
+  MOTOR.menu(true);
+  LIB.on = true;
+  LIB.desde = performance.now();
+  C.ocupado = true;
+  medirLibro();
+  soltarMouse();
+  for (const k in K) K[k] = false;
+  LIBRO.hidden = false;
+  pintarLibro();
+  suena('mano', 0.6);
+}
+function cerrarLibro() {
+  if (!LIB.on) return;
+  LIB.on = false;
+  LIBRO.hidden = true;
+  C.ocupado = false;
+  suena('mano', 0.5);
+}
+let ruedaT = 0;
+TAPA.addEventListener(
+  'wheel',
+  e => {
+    e.stopPropagation();
+    // si la página tiene más para abajo, primero se lee
+    const p = e.target.closest('.txt');
+    if (
+      p &&
+      p.scrollHeight > p.clientHeight + 4 &&
+      (e.deltaY > 0 ? p.scrollTop + p.clientHeight < p.scrollHeight - 3 : p.scrollTop > 2)
+    )
+      return;
+    if (performance.now() - ruedaT < 260 || Math.abs(e.deltaY) < 8) return;
+    ruedaT = performance.now();
+    pasarHoja(Math.sign(e.deltaY));
+  },
+  { passive: true },
+);
+addEventListener(
+  'keydown',
+  e => {
+    if (!LIB.on || delNavegador(e)) return;
+    e.stopImmediatePropagation();
+    if (e.key !== 'Tab' && !(['Enter', ' '].includes(e.key) && LIBRO.contains(e.target) && e.target.tagName === 'BUTTON'))
+      e.preventDefault();
+    if (['ArrowRight', 'KeyD', 'PageDown', 'Space'].includes(e.code) && !(e.code === 'Space' && e.target.tagName === 'BUTTON'))
+      pasarHoja(1);
+    else if (['ArrowLeft', 'KeyA', 'PageUp'].includes(e.code)) pasarHoja(-1);
+    else if (!e.repeat && performance.now() - LIB.desde > 80 && ['KeyQ', 'KeyE', 'Escape'].includes(e.code)) cerrarLibro();
+    else if (/^Digit[1-9]$/.test(e.code) && CAPITULOS[+e.code[5] - 1]) irAHoja(CAPITULOS[+e.code[5] - 1].en);
+  },
+  true,
+);
+MOTOR.tecla('KeyQ', e => (e && e.repeat ? undefined : abrirLibro()));
+MOTOR.ayuda(127, 'Q abre el cuaderno: explica cómo se usa cada cosa');
+// si algo lo saca de ahí (otro empieza a dormir, se corta la partida), no queda abierto
+MOTOR.cuando(
+  'cuadro',
+  () => LIB.on && (!progresion() || !C.ocupado || DUERMEN.has(casa)) && ((LIB.on = false), (LIBRO.hidden = true)),
+);
+
+// ---------- el que está apoyado en el campamento ----------
+const mallaLibro = () =>
+  malla('libro', () =>
+    conColores(
+      pegar(
+        cajaB([0, 0.008, 0], [0.24, 0.012, 0.31], 0.004, '#2d6586'),
+        cajaB([0.004, 0.028, 0], [0.222, 0.03, 0.292], 0.003, '#f1e9d2'),
+        cajaB([0, 0.047, 0], [0.24, 0.012, 0.31], 0.004, '#2d6586'),
+        cajaB([-0.117, 0.028, 0], [0.014, 0.045, 0.31], 0.005, '#24506b'),
+        cajaB([0.02, 0.054, -0.04], [0.12, 0.004, 0.09], 0.001, '#f1e9d2'),
+        ...['#3f93bd', '#2f9d8f', '#d0782d', '#b8902a', '#7a5fa8', '#b5483a'].map((c, i) =>
+          cajaB([0.118, 0.028, -0.115 + i * 0.045], [0.026, 0.006, 0.034], 0.001, c),
+        ),
+      ),
+    ),
+  );
+mueble({
+  id: 'cuaderno',
+  nombre: 'Cuaderno',
+  pasa: true,
+  caja: [-0.17, 0.17, 0, 0.12, -0.19, 0.19],
+  usos: [{ texto: () => 'Leer', hacer: () => abrirLibro() }],
+});
+PARTES['progresion:cuaderno'] = () => [[mallaLibro(), 0, 0.005, 0]];
+let faltaLibro = 0;
+MOTOR.cuando('cuadro', dt => {
+  // en las partidas de antes, aparece al lado del fogón
+  if (faltaLibro < 0 || visita() || !progresion() || !JUGANDO || (faltaLibro += dt) < 4) return;
+  faltaLibro = -1;
+  const M = C.muebles(),
+    f = M.find(m => m.mueble === 'progresion:fogon') || M.find(m => m.mueble === 'progresion:carpa');
+  if (!f || M.some(m => m.mueble === 'progresion:cuaderno')) return;
+  const [x, , z] = alMundo(f, -0.15, 0, -1.15);
+  C.cambiar([
+    [
+      'm|cuaderno',
+      ['progresion:cuaderno', f.nivel, num(x), +Math.max(AGUA.piso(x, z), f.nivel ? f.y : -9).toFixed(3), num(z), 1, 0, 0, 0],
+    ],
+  ]);
+});

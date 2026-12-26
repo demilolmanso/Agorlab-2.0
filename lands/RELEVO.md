@@ -59,6 +59,9 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - Las cosas no se atraviesan. Lo chato que se lleva en la mano (caña, leña, sartén, tabla, cuchillo) se puede pisar.
 - Quiere más automatización: que durmiendo varios días seguidos la plata crezca sola. Dron a 3.000, 100 % automático. Trampas a 1.500 y sin límite.
 
+- **El cuaderno es solo guía:** cómodo, fácil de entender, lindo, y explica todo, incluso construir, pero nada se controla desde ahí. Lo de construir es aparte. Referencia: el libro de The Forest.
+- Los drones reparten parejo entre todos los contenedores y no paran mientras quede pescado: no tiene que haber un tope a lo que se gana por eso.
+
 ## Ahora mismo
 
 Nadie está trabajando. Todo lo hecho está subido y no quedó nada por la mitad.
@@ -69,7 +72,6 @@ Nadie está trabajando. Todo lo hecho está subido y no quedó nada por la mitad
 
 Lo que Demián ya dijo que quiere. El orden lo dice él.
 
-- **La guía, como un librito** en el mundo, no en el celular. Falta hablar cómo es.
 - **Cocinar más intuitivo**, por color, sonido y humo, sin carteles: se charló, falta su sí.
 
 1. **Barquito y redes.** Más adelante: navegar y traer decenas de peces de una. Dijo que más adelante podría mandar gente tripulándolo.
@@ -99,6 +101,8 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 - Falta averiguar la licencia del modelo del salmón, del que salen 5 de los 10 peces.
 
 ## Historial
+
+- **25/12/2026** — Progresión 18, Pesca 21 y Construir 28: el cuaderno (la guía), y los drones usan todos los contenedores.
 
 Lo más nuevo arriba. Una línea por tanda.
 

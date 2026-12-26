@@ -160,6 +160,14 @@ function pintarPausa() {
         C.abrir();
       }),
     );
+  if (pr)
+    l.push(
+      nodo('button', '', 'Cuaderno: cómo se usa todo', () => {
+        seguir();
+        soltarMouse();
+        abrirLibro();
+      }),
+    );
   ir('p2');
   ir('sk');
   ir('aj');

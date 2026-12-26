@@ -31,13 +31,14 @@ window.CONSTRUIR = {
   },
   hayPared: (o, d, max = 3) => rayoPared(o, d, max, 0)?.t ?? null,
   // la foto de un mueble, para mostrarla en una lista. null si todavía no se puede
-  foto(id, color) {
+  // lado: de cuántos puntos (112 si no se dice)
+  foto(id, color, lado = 112) {
     const d = MUEBLES.get(id);
     if (!d || !GEO || !CO.listo) return null;
     const c = COL(color) && color ? color : d.colores[0] || '#ffffff',
-      k = 'mueble/' + id + '/' + c;
+      k = 'mueble/' + id + '/' + c + (lado === 112 ? '' : '#' + lado);
     if (!FOTOS.has(k)) {
-      const f = sacarFoto(d, c, d.vista);
+      const f = sacarFoto(d, c, d.vista, lado);
       if (!f) return null;
       FOTOS.set(k, f);
     }

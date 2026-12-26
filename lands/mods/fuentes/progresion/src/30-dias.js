@@ -167,7 +167,7 @@ function amanecer() {
   terminarViajes();
   for (const h of SALE) {
     const en = (((h - HOUR) % 24) + 24) % 24;
-    if (en > 0 && en <= horas) pasa.push([en, viajesDormido]);
+    if (en > 0 && en <= horas) pasa.push([en, () => viajesDormido(h)]);
   }
   for (const [en, hacer] of pasa.sort((a, b) => a[0] - b[0])) {
     pasarElTiempo(en - ya);

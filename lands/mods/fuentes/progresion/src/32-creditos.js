@@ -116,6 +116,7 @@ function cobrarObra(cambios) {
     if (k[0] !== 'm') continue;
     if (a && !b) {
       if (/^progresion:(caja|leno|atado|trampa|trampapuesta|dron)$/.test(a[0])) return a[0] === 'progresion:caja' ? 'Primero abrila' : 'Eso se agarra con la mano';
+      if (a[0] === 'progresion:cuaderno') return 'El cuaderno se puede mover, pero no sacar';
       if (window.PESCA.adentro(k).length) return 'Tiene cosas adentro: vacialo primero';
     }
     for (const [q, s] of [
@@ -356,7 +357,7 @@ const DIBUJADAS = new Map(),
     'pesca:balde': 'Entran 15 kilos de pescado. ',
     'pesca:carretilla': 'Como un balde, pero entran 60 kilos. Se empuja con las dos manos, y lo que lleves en la otra va arriba. ',
     'progresion:conservadora': 'El pescado crudo dura fresco un día y medio. Se lleva en la mano. ',
-    'progresion:dron': 'Vacía las trampas solo, también mientras dormís. Sale cada tres horas, junta hasta 15 kilos por viaje y los deja en el contenedor. Con muchas trampas, conviene más de uno. ',
+    'progresion:dron': 'Vacía las trampas solo, también mientras dormís. Junta hasta 15 kilos por viaje y sigue saliendo mientras quede pescado. Si hay varios contenedores, los llena parejos. Con muchas trampas, conviene más de uno. ',
     'progresion:trampa':
       'Pesca sola: algo cada tres horas, y queda vivo adentro. Se engancha al borde de un muelle o de cualquier piso que esté arriba del agua. Cuanto más hondo, más grande lo que saca. ',
     get 'progresion:contenedor'() {
