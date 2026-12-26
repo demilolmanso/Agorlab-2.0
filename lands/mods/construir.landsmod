@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 35
+// @version 36
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -10837,6 +10837,20 @@ function mirarCielo(p, pin) {
     lugares = [];
   if (q > 0 && q < 260) lugares.push([Math.floor(p.o[0] + p.d[0] * q), Math.floor(p.o[2] + p.d[2] * q)]);
   if (p.t) lugares.push(celda(p));
+  // el techo inclinado está más arriba: se sigue la mirada hasta tocarlo
+  for (let s = 0, antes = 0; s < 200; s += 0.2) {
+    const x = p.o[0] + p.d[0] * s,
+      y = p.o[1] + p.d[1] * s,
+      z = p.o[2] + p.d[2] * s,
+      te = y < n * H || y > (n + 1) * H + 40 ? null : aguasEn(n, Math.floor(x), Math.floor(z)),
+      lado = te ? Math.sign(y - te.forma.alto(x, z)) || 1 : 0;
+    // cruzó de un lado al otro, o entró por un costado
+    if (lado && antes && lado !== antes && habitacion(n, Math.floor(x), Math.floor(z))) {
+      lugares.unshift([Math.floor(x), Math.floor(z)]);
+      break;
+    }
+    antes = lado || (y > n * H ? Math.sign(-p.d[1]) || 1 : 0);
+  }
   for (const [x, z] of lugares) {
     const h = habitacion(n, x, z);
     let l = null;
@@ -11319,13 +11333,12 @@ function mallaDeOps_(ops, P, c, FAN_) {
       for (let m = q[1]; m <= v[0]; m++) tubo(M, V, m, q[2], q[3], { v, n: q[1] });
     } else if (q[0] === 'j') bajada(M, { v, n: q[1], x: q[2], z: q[3], d: q[4] });
     else if (q[0] === 'e') escalera(M, q[1], q[2], q[3], v);
-    else if (q[0] === 't')
-      techo(
-        M,
-        { k, v, n: q[1], x0: q[2], z0: q[3], x1: q[4], z1: q[5], def: TECHOS.get(v[0]) || TECHOS.get('aguas2') },
-        !DATOS.has(k),
-      );
-    else if (q[0] === 'a') {
+    else if (q[0] === 't') {
+      const w = { k, v, n: q[1], x0: q[2], z0: q[3], x1: q[4], z1: q[5], def: TECHOS.get(v[0]) || TECHOS.get('aguas2') },
+        nada = new Malla(64);
+      // pintando por adentro se muestra solo ese lado
+      pintaDe() === 'cielo' && DATOS.has(k) ? techo(nada, w, false, nada, M) : techo(M, w, !DATOS.has(k));
+    } else if (q[0] === 'a') {
       const def = ABERTURAS.get(v[0]);
       if (!def) continue;
       const o = { v, def, n: q[1], x: q[2], z: q[3], d: q[4] },

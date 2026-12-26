@@ -124,7 +124,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
-- **26/12/2026** — Construir 35, pedido por él: con un techo inclinado ya no hay cielorraso plano en el medio; el cuarto llega hasta arriba, las lámparas suben solas y "Techo de adentro" pinta el inclinado.
+- **26/12/2026** — Construir 36, pedido por él: con un techo inclinado ya no hay cielorraso plano en el medio; el cuarto llega hasta arriba, las lámparas suben solas y "Techo de adentro" pinta el inclinado.
 - **26/12/2026** — Construir 34: el pedazo de pared de abajo del techo sigue a la pared: pintura, textura y material, también vidrio, sin línea en el medio.
 - **26/12/2026** — Motor, pedido por él: en Liviano el pasto llega a 120 m (80 en celular) en vez de 40, y cuesta lo mismo: de lejos va en parcelas de 16 m, más ralo, más ancho y con triángulos simples (`mundo/pasto.js`).
 - **26/12/2026** — Pesca 25: los peces se ven nadar en el mar, en cardúmenes, y se escapan.
