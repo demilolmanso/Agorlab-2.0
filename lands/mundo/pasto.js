@@ -107,20 +107,21 @@ void main(){
   c = floor(clamp(c, 0., 1.) * uLv + .5) / uLv;
   o = vec4(c, 1.);
 }`;
-// liviano: la luz se calcula por punta de cada mata, no por píxel, y con la mitad de las consultas
+// liviano: la luz se calcula por punta de cada mata, no por píxel, y con la mitad de las consultas. Las matas no reciben la sombra
+// de personajes, cosas ni casas (el suelo de abajo sí): solo la de las nubes, con una consulta
 const GRASS_VS_LIV = `#version 300 es
 precision highp float;precision highp sampler2D;
 layout(location=0) in vec2 aV;layout(location=1) in vec4 aI;
 uniform mat4 uVP;uniform float uN,uT,uTile,uTrS,uLodQ,uPx;uniform vec3 uRo,uPl,uRc,uEyeL,uSun,uSunC,uAmb;uniform vec2 uO,uWind;uniform sampler2D uTr,uNz;out mediump vec3 vC;
-${GLSL.sombrasLiv}uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;
+uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;
 float vn(vec2 p){return textureLod(uNz,p/64.,0.).r;}
 void main(){
  float sd=aI.w,idf=(float(gl_InstanceID)+.5)/uN;vec2 lp=aI.xy-.5;if(uRo.z>.5)lp=lp.yx;vec2 bp=uO+(lp*uRo.xy+.5)*uTile;
  float dE=length(bp-uEyeL.xz),lodB=pow(clamp(10./max(dE,.001),.07,1.),1.8)*uLodQ,ax=abs(bp.x);vec4 v=uVP*vec4(bp.x,.3,bp.y,1.);
  if(idf>=lodB||ax<7.2||v.w<-1.5||abs(v.x)>v.w+3.){gl_Position=vec4(2.,2.,2.,1.);return;}
  vec2 bq=mod(bp,4096.);float n1=vn(bq*.046875),n2=vn(bq*.90625),dry=smoothstep(.42,.74,n1*.65+vn(bq*.171875+9.)*.35);
- float fe=smoothstep(uRc.z,uRc.z*.78,dE),fl=smoothstep(lodB,lodB*.8,idf),eg=smoothstep(7.1,9.4,ax+(n2-.5)*1.1);
- float h=(.38+sd*.32)*mix(1.15,.8,dry)*(.85+n2*.3)*(fe*.9+.1)*(.18+.82*eg)*fl;
+ float fe=smoothstep(1.,.6,dE/uRc.z+(sd-.5)*.4+(n1-.5)*.55+.12),fl=smoothstep(lodB,lodB*.8,idf),eg=smoothstep(7.1,9.4,ax+(n2-.5)*1.1);
+ float h=(.38+sd*.32)*mix(1.15,.8,dry)*(.85+n2*.3)*sqrt(fe)*(.18+.82*eg)*fl;
  if(h<.001||(eg<.12&&sd>.35)){gl_Position=vec4(2.,2.,2.,1.);return;}
  float w=max((.035+sd*.02)*min(3.2,pow(lodB,-.4)),dE*uPx*.75),a=aI.z*3.14159265,t=aV.y;
  vec2 side=vec2(cos(a),sin(a));vec3 p=vec3(bp.x+side.x*aV.x*w*(1.-t*.85),t*h,bp.y+side.y*aV.x*w*(1.-t*.85));
@@ -132,15 +133,14 @@ void main(){
  float vS=mix(.72,exp(-dy*len*den*1.45)*.88,smoothstep(30.,8.,dE));
  vec3 gg=mix(mix(vec3(.25,.38,.13),vec3(.35,.45,.16),n1),vec3(.56,.50,.26),dry*.85);gg=mix(vec3(dot(gg,vec3(.3,.59,.11))),gg,.80)*vec3(1.03,.97,.96)*(.9+sd*.2);
  float ao=mix(mix(.92,.66,fe*fl),1.06,smoothstep(0.,.85,t)),cl=textureLod(uCS,(bp-uSunK.xz*.05-uCM.xy)*uCM.z+.5,0.).r;
- vC=gg*ao*(uAmb+uSunC*mix(.55,1.,smoothstep(0.,.5,uSun.y))*chSh(p)*vS*1.12*mix(.3,1.,cl));/*FOCO vC;gg*ao;p*/
+ vC=gg*ao*(uAmb+uSunC*mix(.55,1.,smoothstep(0.,.5,uSun.y))*vS*1.3*mix(.3,1.,cl));/*FOCO vC;gg*ao;p*/
  gl_Position=uVP*vec4(p,1.);
 }`;
 const GRASS_FS_LIV = `#version 300 es
 precision mediump float;in vec3 vC;out vec4 o;void main(){o=vec4(vC,1.);}`;
-const PG = segunModo(
-  () => prog(GRASS_VS(), GRASS_FS, 'pasto'),
-  () => prog(GRASS_VS_LIV, GRASS_FS_LIV, 'pasto liviano'),
-);
+// en Liviano va el simple también en compu: es uno solo, y se prepara recién al elegirlo
+const PG_ = [],
+  PG = () => (enLiviano() ? (PG_[1] ||= prog(GRASS_VS_LIV, GRASS_FS_LIV, 'pasto liviano')) : (PG_[0] ||= prog(GRASS_VS(), GRASS_FS, 'pasto')));
 const CELL = 4,
   CN = Math.round(GR.N / 4);
 function plot(edge) {
@@ -178,17 +178,16 @@ const PLOTS = Array.from({ length: 12 }, () => plot(0)),
 MUNDO.camaraMin = x => (Math.abs(x) > 7 && !MUNDO.sinRuta ? 0.85 : 0.3);
 
 MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
-  // en Liviano no hay pasto en 3D: queda la tierra pintada de verde
-  if (enLiviano()) return;
   // menos matas y más anchas, así alcanza para que llegue lejos
-  GR.q = Math.min(1.35, GQ * CALIDAD[AJ.gra][1]) * 0.62;
+  const liv = enLiviano();
+  GR.q = liv ? (MOBILE ? 0.24 : 0.15) : Math.min(1.35, GQ * CALIDAD[AJ.gra][1]) * 0.62;
   const { p, u } = PG();
   gl.useProgram(p);
   luz(u);
   const ruta = !MUNDO.sinRuta;
   if (u.uCq) ruta ? gl.uniform4f(u.uCq, -7.2, -1e5, 7.2, 1e5) : gl.uniform4f(u.uCq, 0, 0, 0, 0);
   // hasta dónde llega, en metros
-  const Rg = MOBILE ? 70 : 100,
+  const Rg = liv ? (MOBILE ? 34 : 40) : MOBILE ? 70 : 100,
     Ts = GR.TILE;
   const set1 = (k, v) => {
     if (u[k]) gl.uniform1f(u[k], v);
@@ -253,7 +252,7 @@ MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
       ed = !ruta ? null : i === 1 ? EDR : i === -2 ? EDL : null,
       pl = ed ? ed[hs % 6] : PLOTS[hs % 12],
       lod = Math.pow(clamp(10 / Math.max(0.001, dn), 0.07, 1), 1.8) * GR.q,
-      near = dn < 9;
+      near = dn < (liv ? 4 : 9);
     gl.uniform2f(u.uO, i * CELL, j * CELL);
     gl.uniform1f(u.uN, pl.n);
     gl.uniform3f(u.uRo, ed || hs & 64 ? 1 : -1, hs & 128 ? 1 : -1, !ed && hs & 256 ? 1 : 0);

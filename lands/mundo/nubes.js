@@ -144,8 +144,8 @@ MOTOR.cuando('medidas', () => {
   CSB = m();
 });
 MOTOR.luz(u => {
-  // cuánta luz llega a la tierra entre las matas; sin pasto (Liviano), la misma que a lo lejos
-  if (u.uPa) gl.uniform1f(u.uPa, enLiviano() ? 0.8 : 0.45);
+  // cuánta luz llega a la tierra entre las matas; en Liviano hay menos matas, y más cortado
+  if (u.uPa) gl.uniform1f(u.uPa, enLiviano() ? 0.62 : 0.45);
   gl.uniform1i(u.uCS, 4);
   gl.uniform4fv(u.uCM, CM);
   gl.uniform3fv(u.uSunK, SUNK);
