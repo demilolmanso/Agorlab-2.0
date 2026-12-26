@@ -123,6 +123,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **26/12/2026** — Motor, pedido por él: en Liviano el pasto llega a 120 m (80 en celular) en vez de 40, y cuesta lo mismo: de lejos va en parcelas de 16 m, más ralo, más ancho y con triángulos simples (`mundo/pasto.js`).
 - **26/12/2026** — Pesca 25: los peces se ven nadar en el mar, en cardúmenes, y se escapan.
 - **26/12/2026** — Motor, pedido por él: pasto también en Liviano, sin sombras propias y con menos matas (cuesta cerca de la cuarta parte que el pesado, medido sin placa de video).
 - **26/12/2026** — Construir 33: los filos de las paredes (puntas, costados y arriba) llevan la pintura de la pared. Antes salían siempre blancos.

@@ -112,18 +112,18 @@ void main(){
 const GRASS_VS_LIV = `#version 300 es
 precision highp float;precision highp sampler2D;
 layout(location=0) in vec2 aV;layout(location=1) in vec4 aI;
-uniform mat4 uVP;uniform float uN,uT,uTile,uTrS,uLodQ,uPx;uniform vec3 uRo,uPl,uRc,uEyeL,uSun,uSunC,uAmb;uniform vec2 uO,uWind;uniform sampler2D uTr,uNz;out mediump vec3 vC;
+uniform mat4 uVP;uniform float uN,uT,uTile,uTrS,uLodQ,uPx;uniform vec3 uRo,uPl,uRc,uEyeL,uSun,uSunC,uAmb,uFogC;uniform vec2 uO,uWind;uniform sampler2D uTr,uNz;out mediump vec3 vC;
 uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;
 float vn(vec2 p){return textureLod(uNz,p/64.,0.).r;}
 void main(){
  float sd=aI.w,idf=(float(gl_InstanceID)+.5)/uN;vec2 lp=aI.xy-.5;if(uRo.z>.5)lp=lp.yx;vec2 bp=uO+(lp*uRo.xy+.5)*uTile;
- float dE=length(bp-uEyeL.xz),lodB=pow(clamp(10./max(dE,.001),.07,1.),1.8)*uLodQ,ax=abs(bp.x);vec4 v=uVP*vec4(bp.x,.3,bp.y,1.);
+ float dE=length(bp-uEyeL.xz),rala=mix(1.,.4,smoothstep(8.,38.,dE)),lodB=pow(clamp(10./max(dE,.001),.07,1.),1.8)*uLodQ*rala,ax=abs(bp.x);vec4 v=uVP*vec4(bp.x,.3,bp.y,1.);
  if(idf>=lodB||ax<7.2||v.w<-1.5||abs(v.x)>v.w+3.){gl_Position=vec4(2.,2.,2.,1.);return;}
  vec2 bq=mod(bp,4096.);float n1=vn(bq*.046875),n2=vn(bq*.90625),dry=smoothstep(.42,.74,n1*.65+vn(bq*.171875+9.)*.35);
  float fe=smoothstep(1.,.6,dE/uRc.z+(sd-.5)*.4+(n1-.5)*.55+.12),fl=smoothstep(lodB,lodB*.8,idf),eg=smoothstep(7.1,9.4,ax+(n2-.5)*1.1);
  float h=(.38+sd*.32)*mix(1.15,.8,dry)*(.85+n2*.3)*sqrt(fe)*(.18+.82*eg)*fl;
  if(h<.001||(eg<.12&&sd>.35)){gl_Position=vec4(2.,2.,2.,1.);return;}
- float w=max((.035+sd*.02)*min(3.2,pow(lodB,-.4)),dE*uPx*.75),a=aI.z*3.14159265,t=aV.y;
+ float w=max((.035+sd*.02)*min(mix(3.2,6.,smoothstep(8.,38.,dE)),pow(lodB*16./(uTile*uTile),-.4)),dE*uPx*.75),a=aI.z*3.14159265,t=aV.y;
  vec2 side=vec2(cos(a),sin(a));vec3 p=vec3(bp.x+side.x*aV.x*w*(1.-t*.85),t*h,bp.y+side.y*aV.x*w*(1.-t*.85));
  float g=sin(uT*1.3+dot(bq,uWind)*.22)*.5+.5,bend=(g*g*(.6+n1*.8)*.55+sin(uT*3.1+sd*40.)*.06+.12)*t*t;
  p.xz+=normalize(uWind)*bend*h;p.y-=bend*bend*h*.35;
@@ -133,7 +133,8 @@ void main(){
  float vS=mix(.72,exp(-dy*len*den*1.45)*.88,smoothstep(30.,8.,dE));
  vec3 gg=mix(mix(vec3(.25,.38,.13),vec3(.35,.45,.16),n1),vec3(.56,.50,.26),dry*.85);gg=mix(vec3(dot(gg,vec3(.3,.59,.11))),gg,.80)*vec3(1.03,.97,.96)*(.9+sd*.2);
  float ao=mix(mix(.92,.66,fe*fl),1.06,smoothstep(0.,.85,t)),cl=textureLod(uCS,(bp-uSunK.xz*.05-uCM.xy)*uCM.z+.5,0.).r;
- vC=gg*ao*(uAmb+uSunC*mix(.55,1.,smoothstep(0.,.5,uSun.y))*vS*1.3*mix(.3,1.,cl));/*FOCO vC;gg*ao;p*/
+ ao=mix(ao,.95,.75*smoothstep(25.,80.,dE));
+ vC=gg*ao*(uAmb+uSunC*mix(.55,1.,smoothstep(0.,.5,uSun.y))*vS*1.3*mix(.3,1.,cl));vC=mix(vC,uFogC,clamp((dE-24.)/265.,0.,1.));/*FOCO vC;gg*ao;p*/
  gl_Position=uVP*vec4(p,1.);
 }`;
 const GRASS_FS_LIV = `#version 300 es
@@ -142,6 +143,7 @@ precision mediump float;in vec3 vC;out vec4 o;void main(){o=vec4(vC,1.);}`;
 const PG_ = [],
   PG = () => (enLiviano() ? (PG_[1] ||= prog(GRASS_VS_LIV, GRASS_FS_LIV, 'pasto liviano')) : (PG_[0] ||= prog(GRASS_VS(), GRASS_FS, 'pasto')));
 const CELL = 4,
+  GRANDE = 16,
   CN = Math.round(GR.N / 4);
 function plot(edge) {
   const D = [];
@@ -169,6 +171,7 @@ function plot(edge) {
     n: D.length / 4,
     near: mk([-1, 0, 1, 0, -1, 0.33, 1, 0.33, -1, 0.66, 1, 0.66, 0, 1]),
     far: mk([-1, 0, 1, 0, -0.75, 0.45, 0.75, 0.45, 0, 1]),
+    punta: mk([-1, 0, 1, 0, 0, 1]),
   };
 }
 const PLOTS = Array.from({ length: 12 }, () => plot(0)),
@@ -187,7 +190,7 @@ MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
   const ruta = !MUNDO.sinRuta;
   if (u.uCq) ruta ? gl.uniform4f(u.uCq, -7.2, -1e5, 7.2, 1e5) : gl.uniform4f(u.uCq, 0, 0, 0, 0);
   // hasta dónde llega, en metros
-  const Rg = liv ? (MOBILE ? 34 : 40) : MOBILE ? 70 : 100,
+  const Rg = liv ? (MOBILE ? 80 : 120) : MOBILE ? 70 : 100,
     Ts = GR.TILE;
   const set1 = (k, v) => {
     if (u[k]) gl.uniform1f(u[k], v);
@@ -224,40 +227,69 @@ MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
     Fz = F[2],
     lx = Math.hypot(1 / a, 1),
     ly = Math.hypot(1 / b, 1),
-    rr = CELL * 0.71 + 1.2;
-  for (let i = Math.floor((eye[0] - Rg) / CELL); i <= Math.floor((eye[0] + Rg) / CELL); i++) {
-    if (ruta && (i === 0 || i === -1)) continue;
-    for (let j = Math.floor((eye[2] - Rg) / CELL); j <= Math.floor((eye[2] + Rg) / CELL); j++) {
-      const x0 = i * CELL,
-        z0 = j * CELL,
-        dx = x0 + CELL / 2 - eye[0],
-        dy = 0.3 - eye[1],
-        dz = z0 + CELL / 2 - eye[2],
-        nx = Math.max(x0 - eye[0], eye[0] - x0 - CELL, 0),
-        nz = Math.max(z0 - eye[2], eye[2] - z0 - CELL, 0),
+    // a qué distancia está una parcela de ese lado, o -1 si no se ve
+    ve = (x0, z0, C) => {
+      const nx = Math.max(x0 - eye[0], eye[0] - x0 - C, 0),
+        nz = Math.max(z0 - eye[2], eye[2] - z0 - C, 0),
         dn = Math.hypot(nx, nz);
-      if (dn > Rg) continue;
-      const vz = dx * Fx + dy * Fy + dz * Fz,
+      if (dn > Rg) return -1;
+      const rr = C * 0.71 + 1.2,
+        dx = x0 + C / 2 - eye[0],
+        dy = 0.3 - eye[1],
+        dz = z0 + C / 2 - eye[2],
+        vz = dx * Fx + dy * Fy + dz * Fz,
         vx = Math.abs(dx * R[0] + dy * R[1] + dz * R[2]),
         vy = Math.abs(dx * U[0] + dy * U[1] + dz * U[2]);
-      if (vz < -rr || (vx - vz / a) / lx > rr || (vy - vz / b) / ly > rr) continue;
-      TL.push([dn, i, j]);
-    }
+      return vz < -rr || (vx - vz / a) / lx > rr || (vy - vz / b) / ly > rr ? -1 : dn;
+    },
+    // las de 4 m que entran en ese pedazo
+    chicas = (i0, i1, j0, j1) => {
+      for (let i = i0; i <= i1; i++) {
+        if (ruta && (i === 0 || i === -1)) continue;
+        for (let j = j0; j <= j1; j++) {
+          const dn = ve(i * CELL, j * CELL, CELL);
+          if (dn >= 0) TL.push([dn, i, j, CELL]);
+        }
+      }
+    },
+    entre = (e, C) => [Math.floor((eye[e] - Rg) / C), Math.floor((eye[e] + Rg) / C)];
+  if (!liv) chicas(...entre(0, CELL), ...entre(2, CELL));
+  else {
+    // en Liviano, lo lejano va en parcelas de 16 m con las mismas matas: llega tres veces más lejos sin tener que dibujar más parcelas
+    const [i0, i1] = entre(0, GRANDE),
+      [j0, j1] = entre(2, GRANDE),
+      k = GRANDE / CELL;
+    for (let i = i0; i <= i1; i++)
+      for (let j = j0; j <= j1; j++) {
+        const dn = ve(i * GRANDE, j * GRANDE, GRANDE);
+        if (dn < 0) continue;
+        if (dn < 26 || (ruta && (i === 0 || i === -1))) chicas(i * k, i * k + k - 1, j * k, j * k + k - 1);
+        else TL.push([dn, i, j, GRANDE]);
+      }
   }
   TL.sort((p, q) => p[0] - q[0]);
-  for (const [dn, i, j] of TL) {
+  let lado = 0;
+  for (const [dn, i, j, C] of TL) {
     const jm = ((j % 1024) + 1024) % 1024,
       im = ((i % 1024) + 1024) % 1024,
       hs = (Math.imul(im + 17, 73856093) ^ Math.imul(jm + 31, 19349663)) >>> 7,
-      ed = !ruta ? null : i === 1 ? EDR : i === -2 ? EDL : null,
+      ed = !ruta || C > CELL ? null : i === 1 ? EDR : i === -2 ? EDL : null,
       pl = ed ? ed[hs % 6] : PLOTS[hs % 12],
-      lod = Math.pow(clamp(10 / Math.max(0.001, dn), 0.07, 1), 1.8) * GR.q,
-      near = dn < (liv ? 4 : 9);
-    gl.uniform2f(u.uO, i * CELL, j * CELL);
+      // lo mismo que hace el dibujo, para no mandar matas que no se van a ver
+      m = clamp((dn - 8) / 30, 0, 1),
+      q = GR.q * (C / CELL) ** 2,
+      lod = Math.pow(clamp(10 / Math.max(0.001, dn), 0.07, 1), 1.8) * q * (liv ? 1 - 0.6 * m * m * (3 - 2 * m) : 1),
+      cual = dn < (liv ? 4 : 9) ? 'near' : liv && dn > 14 ? 'punta' : 'far';
+    if (C !== lado) {
+      lado = C;
+      set1('uTile', C);
+      set1('uLodQ', q);
+    }
+    gl.uniform2f(u.uO, i * C, j * C);
     gl.uniform1f(u.uN, pl.n);
     gl.uniform3f(u.uRo, ed || hs & 64 ? 1 : -1, hs & 128 ? 1 : -1, !ed && hs & 256 ? 1 : 0);
-    gl.bindVertexArray(near ? pl.near : pl.far);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, near ? 7 : 5, Math.min(pl.n, Math.ceil(pl.n * lod) + 1));
+    gl.bindVertexArray(pl[cual]);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, { near: 7, far: 5, punta: 3 }[cual], Math.min(pl.n, Math.ceil(pl.n * lod) + 1));
   }
 });
 
