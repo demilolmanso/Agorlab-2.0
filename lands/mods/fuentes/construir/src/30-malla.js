@@ -120,8 +120,10 @@ function lapizDe(M, V, n, x, z, d, giro, largo, tinte, marcas, base, defecto, pa
   return (u0, u1, y0, y1, w0, w1, color, brilla) => {
     if (giro & 1) [w0, w1] = [-w1, -w0];
     if (giro & 2) [u0, u1] = [largo - u1, largo - u0];
-    const vid = color === 'vidrio',
-      e = { ...como(color, brilla), m1: marcas | (brilla ? 64 : 0), m2: 0, n, hab: 0 },
+    const vid = color === 'vidrio';
+    const abierto = brilla === 'abierto';
+    if (abierto) brilla = false;
+    const e = { ...como(color, brilla), m1: marcas | (brilla ? 64 : 0), m2: 0, n, hab: 0 },
       T = vid ? V : M;
     // al vidrio no lo encandila la lámpara que tiene atrás: solo lo aclaran las de la calle
     if (vid) e.luzDe = (p, N) => luzSuelta(...p, ...N, [0, 0, 0], SUEL.get(tc(p[0]) + '|' + tc(p[2])) || []);
@@ -135,6 +137,14 @@ function lapizDe(M, V, n, x, z, d, giro, largo, tinte, marcas, base, defecto, pa
         return Math.abs(nw) > 0.5 ? (nw > 0 ? A : B) : (d ? p[0] - x : p[2] - z) > 0 ? A : B;
       };
     }
+    // sin tapas: sigue para arriba y no se tiene que ver dónde empieza
+    if (abierto) {
+      for (const [w, s] of [[w0, -1], [w1, 1]]) {
+        const P = (u, y) => (d ? [x + w, base + y, z + u] : [x + u, base + y, z + w]);
+        T.poli([P(u0, y0), P(u1, y0), P(u1, y1), P(u0, y1)], d ? [s, 0, 0] : [0, 0, s], e, p => uvDe(d ? p[2] : p[0], -p[1]));
+      }
+      return;
+    }
     if (d) T.caja(x + w0, x + w1, base + y0, base + y1, z + u0, z + u1, e);
     else T.caja(x + u0, x + u1, base + y0, base + y1, z + w0, z + w1, e);
   };
@@ -144,8 +154,8 @@ const habAlFrente = n => (p, N) => habitacion(n, Math.floor(p[0] + N[0] * 0.3), 
 // ¿ese metro de pared sigue para arriba hasta un techo inclinado?
 function subeAlTecho(n, x, z, d) {
   for (const t of TECHOS_C.get(tc(x) + '|' + tc(z)) || []) {
-    if (t.n !== n || !t.def.hastiales) continue;
-    if (d ? (x !== t.x0 && x !== t.x1) || z < t.z0 || z >= t.z1 : (z !== t.z0 && z !== t.z1) || x < t.x0 || x >= t.x1) continue;
+    if (t.n !== n || t.def.plano) continue;
+    if (d ? x < t.x0 || x > t.x1 || z < t.z0 || z >= t.z1 : z < t.z0 || z > t.z1 || x < t.x0 || x >= t.x1) continue;
     const F = (t.forma ||= formaTecho(t)),
       y = (n + 1) * H + SUBE_MIN;
     if (F.alto(x, z) > y || F.alto(d ? x : x + 1, d ? z + 1 : z) > y) return true;
@@ -216,7 +226,7 @@ function pared(M, V, n, x, z, d, val, suelto) {
       hab = lado ? B : A,
       f = acab('pared', val[lado ? 3 : 1]),
       N3 = d ? [lado ? -1 : 1, 0, 0] : [0, 0, lado ? -1 : 1],
-      e = { capa: f.capa, col: rgb(val[lado ? 4 : 2] || f.colores[0]), m1: m1 | (f.luz ? 64 : 0), m2: hab ? 1 : 4, n, hab },
+      e = { capa: f.capa, col: rgb(val[lado ? 4 : 2] || f.colores[0]), m1: m1 | (f.luz ? 64 : 0), m2: hab ? 1 | (alto >= H && abiertoArriba(n, d ? (lado ? x - 1 : x) : x, d ? z : lado ? z - 1 : z) ? 32 : 0) : 4, n, hab },
       ao = u => (hab ? 1 - (puntas[0][lado] ? 0.26 * Math.max(0, 1 - u * 1.6) : 0) - (puntas[1][lado] ? 0.26 * Math.max(0, 1 - (1 - u) * 1.6) : 0) : 1),
       cara = (ua, ub, ya, yb) => {
         if (ub - ua < 0.001 || yb - ya < 0.001) return;
@@ -521,7 +531,20 @@ function formaTecho(t) {
     },
   };
 }
-function techo(M, t, suelto, V = M) {
+// recorta un polígono plano con lo que diga f: queda donde da 0 o más
+function recorta(ps, f) {
+  const r = [];
+  ps.forEach((p, i) => {
+    const q = ps[(i + 1) % ps.length],
+      a = f(p),
+      b = f(q);
+    if (a >= 0) r.push(p);
+    if (a >= 0 !== b >= 0) r.push(p.map((v, k) => v + ((q[k] - v) * a) / (a - b)));
+  });
+  return r;
+}
+// C: la parte de adentro, la que se ve parado en el cuarto
+function techo(M, t, suelto, V = M, C = M) {
   const f = acab('techo', t.v[1]),
     col = rgb(t.v[2] || f.colores[0]),
     F = (t.forma ||= formaTecho(t)),
@@ -530,6 +553,17 @@ function techo(M, t, suelto, V = M) {
     b = pb ? { ...e, capa: pb.capa, col: rgb(t.v[6] || pb.colores[0]), m1: pb.luz ? 64 : 0 } : { ...e, capa: hojaCielo, col: [206, 196, 180] },
     canto = { ...e, capa: 255, col: col.map(q => q * 0.62) },
     G = 0.13;
+  // el alero no se mete adentro del cuarto de al lado
+  const tapado_ = (x, z) => {
+      if (suelto || (x > t.x0 && x < t.x1 && z > t.z0 && z < t.z1)) return false;
+      const o = abiertoArriba(t.n, Math.floor(x), Math.floor(z));
+      return !!o && o.k !== t.k && (o.forma ||= formaTecho(o)).alto(x, z) > (F.alto(x, z) ?? 0);
+    },
+    vecinos = !suelto && (() => {
+      for (let x = t.x0; x < t.x1; x++) if (aguasEn(t.n, x, t.z0 - 1) || aguasEn(t.n, x, t.z1)) return true;
+      for (let z = t.z0; z < t.z1; z++) if (aguasEn(t.n, t.x0 - 1, z) || aguasEn(t.n, t.x1, z)) return true;
+      return false;
+    })();
   for (const c of F.caras) {
     let N = norm(cruz(restar3(c[1], c[0]), restar3(c[2], c[0])));
     if (N[1] < 0) N = N.map(q => -q);
@@ -541,13 +575,43 @@ function techo(M, t, suelto, V = M) {
         return [dot(q, U), dot(q, W) * (W[1] > 0 ? -1 : 1)];
       },
       arriba = c.map(p => [p[0], p[1] + G, p[2]]);
-    M.poli(arriba, N, e, uv);
-    M.poli(c, N.map(q => -q), b, uv);
+    // por abajo: sobre un cuarto va metro por metro, con la luz del cuarto; el alero, con la de afuera
+    const xs = c.map(p => p[0]),
+      zs = c.map(p => p[2]),
+      N_ = N.map(q => -q);
+    let adentro = false;
+    const celdas = [];
+    if (!suelto)
+      for (let x = Math.floor(Math.min(...xs)); x < Math.max(...xs); x++)
+        for (let z = Math.floor(Math.min(...zs)); z < Math.max(...zs); z++) {
+          const h = x >= t.x0 && x < t.x1 && z >= t.z0 && z < t.z1 && abiertoArriba(t.n, x, z) ? habitacion(t.n, x, z) : 0;
+          adentro ||= !!h;
+          celdas.push([x, z, h]);
+        }
+    if (!vecinos) M.poli(arriba, N, e, uv);
+    if (!adentro && !vecinos) M.poli(c, N_, b, uv);
+    else
+      for (const [x, z, h] of celdas) {
+        let p = c;
+        for (const f of [q => q[0] - x, q => x + 1 - q[0], q => q[2] - z, q => z + 1 - q[2]]) if (p.length) p = recorta(p, f);
+        if (p.length < 3) continue;
+        if (vecinos) {
+          const n = p.length;
+          if (tapado_(p.reduce((s, q) => s + q[0], 0) / n, p.reduce((s, q) => s + q[2], 0) / n)) continue;
+          M.poli(p.map(q => [q[0], q[1] + G, q[2]]), N, e, uv);
+        }
+        (h ? C : M).poli(p, N_, h ? { ...b, hab: h, m2: 1, ...(pb ? {} : { col: CAL }) } : b, uv);
+      }
     c.forEach((p, i) => {
       const q = c[(i + 1) % c.length];
       // el canto se ve solo en el alero y en las puntas
       const n3 = norm(cruz([0, 1, 0], restar3(q, p)));
-      M.poli([p, q, [q[0], q[1] + G, q[2]], [p[0], p[1] + G, p[2]]], n3, canto, uv);
+      const de = vecinos ? Math.max(1, Math.ceil(Math.hypot(...restar3(q, p)) * 2)) : 1,
+        en = i => p.map((v, k) => v + ((q[k] - v) * i) / de);
+      for (let i = 0; i < de; i++) {
+        const [a, b, m] = [en(i), en(i + 1), en(i + 0.5)];
+        if (!vecinos || !tapado_(m[0] + (m[0] <= t.x0 ? 0.01 : m[0] >= t.x1 ? -0.01 : 0), m[2] + (m[2] <= t.z0 ? 0.01 : m[2] >= t.z1 ? -0.01 : 0))) M.poli([a, b, [b[0], b[1] + G, b[2]], [a[0], a[1] + G, a[2]]], n3, canto, uv);
+      }
     });
   }
   // el pedazo de pared que queda abajo de las aguas: sigue lo que tenga abajo, metro por metro, con su pintura, su textura y su material
@@ -575,9 +639,9 @@ function techo(M, t, suelto, V = M) {
       return { ...ep, capa: a.capa, col: rgb(w[mas ? 2 : 4] || a.colores[0]), m1: a.luz ? 64 : 0 };
     };
   // vidriada: el vidrio, los parantes y la viga siguen hasta el techo
-  const vidriera = (w, fijo, q, enX, alto) => {
+  // base: desde dónde, en cada punto
+  const vidriera = (w, fijo, q, enX, alto, base) => {
     const def = PAREDES.get(w[0]),
-      y0 = (t.n + 1) * H,
       R = ropaDe(w[2]),
       c = R?.[''],
       viga = { ...ep, m2: 0, capa: c && c[1] ? acab('pared', c[1]).capa : 255, col: rgb(c?.[0] || colorDe(w[2]) || def.colores[0]) },
@@ -586,58 +650,84 @@ function techo(M, t, suelto, V = M) {
       uv = p => uvDe(enX ? p[2] : p[0], -p[1]),
       N = s => (enX ? [s, 0, 0] : [0, 0, s]);
     for (let k = q; k < q + 0.99; k += 0.25) {
-      const A = Math.max(y0, alto(k)),
-        B = Math.max(y0, alto(k + 0.25)),
+      const y0 = base(k),
+        y1 = base(k + 0.25),
+        A = Math.max(y0, alto(k)),
+        B = Math.max(y1, alto(k + 0.25)),
         a = Math.max(y0, A - 0.1),
-        b = Math.max(y0, B - 0.1);
+        b = Math.max(y1, B - 0.1);
+      if (A <= y0 + 0.04 && B <= y1 + 0.04 && y0 > (t.n + 1) * H + 0.01) continue;
       for (const s of [-1, 1]) {
-        if (a > y0 + 0.001 || b > y0 + 0.001) V.poli([P(k, y0, s * 0.02), P(k + 0.25, y0, s * 0.02), P(k + 0.25, b, s * 0.02), P(k, a, s * 0.02)], N(s), vid, uv);
+        if (a > y0 + 0.001 || b > y1 + 0.001) V.poli([P(k, y0, s * 0.02), P(k + 0.25, y1, s * 0.02), P(k + 0.25, b, s * 0.02), P(k, a, s * 0.02)], N(s), vid, uv);
         M.poli([P(k, A - 0.34, s * 0.06), P(k + 0.25, B - 0.34, s * 0.06), P(k + 0.25, B, s * 0.06), P(k, A, s * 0.06)], N(s), viga, uv);
       }
       M.poli([P(k, A - 0.34, -0.06), P(k + 0.25, B - 0.34, -0.06), P(k + 0.25, B - 0.34, 0.06), P(k, A - 0.34, 0.06)], [0, -1, 0], viga, uv);
     }
     for (const k of [q, q + 1]) {
-      const y = alto(k) - 0.05;
+      const y = alto(k) - 0.05,
+        y0 = base(k);
       if (y > y0 + 0.05) enX ? M.caja(fijo - 0.05, fijo + 0.05, y0, y, k - 0.035, k + 0.035, viga) : M.caja(k - 0.035, k + 0.035, y0, y, fijo - 0.05, fijo + 0.05, viga);
     }
   };
-  const muro = (fijo, desde, hasta, enX) => {
+  // la altura de otro techo que pasa por ahí: donde se juntan dos, uno sube desde el otro
+  const otro = (x, z) => {
+    let y = 0;
+    for (const o of TECHOS_C.get(tc(x) + '|' + tc(z)) || []) if (o !== t && o.k !== t.k && o.n === t.n && !o.def.plano && x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1) y = Math.max(y, (o.forma ||= formaTecho(o)).alto(x, z) ?? 0);
+    return y;
+  };
+  // tabique: una pared de adentro, que sube solo donde está
+  const muro = (fijo, desde, hasta, enX, tabique) => {
     const paso = 0.25,
       g = GRUESO / 2,
       y0 = (t.n + 1) * H,
       alto = k => (F.alto(...(enX ? [fijo, k] : [k, fijo])) ?? y0) + 0.03,
-      afuera = fijo === (enX ? t.x0 : t.z0) ? -1 : 1;
+      afuera = tabique ? 0 : fijo === (enX ? t.x0 : t.z0) ? -1 : 1,
+      cuarto = (m, s) => habitacion(t.n, ...(enX ? [s > 0 ? fijo : fijo - 1, m] : [m, s > 0 ? fijo : fijo - 1]));
     for (let m = desde; m < hasta; m++) {
       if (alto(m) <= y0 + 0.001 && alto(m + 1) <= y0 + 0.001 && alto(m + 0.5) <= y0 + 0.001) continue;
-      const w = laDe(fijo, m, enX);
+      const propia = paredDe(fijo, m, enX);
+      if (tabique && !propia) continue;
+      const w = propia || laDe(fijo, m, enX),
+        // sin pared abajo y con otro techo al lado, se tapa solo el escalón entre los dos
+        base = propia || suelto ? () => y0 : k => Math.max(y0, otro(...(enX ? [fijo, k] : [k, fijo])));
       if (w && PAREDES.get(w[0])?.sube) {
-        if (Math.max(alto(m), alto(m + 1)) - 0.03 > y0 + SUBE_MIN) vidriera(w, fijo, m, enX, alto);
+        if (Math.max(alto(m), alto(m + 1)) - 0.03 > y0 + SUBE_MIN) vidriera(w, fijo, m, enX, alto, base);
         continue;
       }
       for (const s of [-1, 1]) {
-        // la cara de adentro lleva la luz del cuarto, como la pared que tiene abajo
-        const hab = s === afuera ? 0 : habitacion(t.n, ...(enX ? [afuera > 0 ? fijo - 1 : fijo, m] : [m, afuera > 0 ? fijo - 1 : fijo])),
-          e = hab ? { ...pinta(w, s > 0), hab, m2: 1 } : pinta(w, s > 0),
+        // cada cara lleva la luz del lado que mira, como la pared que tiene abajo
+        const hab = suelto ? 0 : cuarto(m, s),
+          e = hab ? { ...pinta(w, s > 0), hab, m2: 1 | 32 } : pinta(w, s > 0),
           // en las puntas llega justo hasta la esquina de la pared de abajo
-          mas = s === afuera ? g : -g;
+          mas = tabique ? 0 : s === afuera ? g : -g,
+          // la sombrita de los rincones, igual que abajo
+          ao = k => (hab && !tabique ? 1 - 0.26 * (Math.max(0, 1 - (k - desde) * 1.6) + Math.max(0, 1 - (hasta - k) * 1.6)) : 1);
         for (let q = m; q < m + 0.99; q += paso) {
           const a = q === desde ? q - mas : q,
             b = q + paso > hasta - 0.01 ? hasta + mas : q + paso,
             c = fijo + s * g,
-            A = Math.max(y0, alto(a)),
-            B = Math.max(y0, alto(b));
-          if (A <= y0 + 0.001 && B <= y0 + 0.001) continue;
+            ya = base(a),
+            yb = base(b),
+            A = Math.max(ya, alto(a)),
+            B = Math.max(yb, alto(b));
+          if (A <= ya + 0.04 && B <= yb + 0.04) continue;
           const P = (k, y) => (enX ? [c, y, k] : [k, y, c]);
-          M.poli([P(a, y0), P(b, y0), P(b, B), P(a, A)], enX ? [s, 0, 0] : [0, 0, s], e, p => uvDe(enX ? p[2] : p[0], -p[1]));
+          M.poli([P(a, ya), P(b, yb), P(b, B), P(a, A)], enX ? [s, 0, 0] : [0, 0, s], e, p => uvDe(enX ? p[2] : p[0], -p[1]), [ao(a), ao(b), ao(b), ao(a)]);
         }
       }
     }
   };
-  if (t.def.hastiales) {
-    muro(t.x0, t.z0, t.z1, true);
-    muro(t.x1, t.z0, t.z1, true);
-    muro(t.z0, t.x0, t.x1, false);
-    muro(t.z1, t.x0, t.x1, false);
+  if (!t.def.plano) {
+    if (t.def.hastiales) {
+      muro(t.x0, t.z0, t.z1, true);
+      muro(t.x1, t.z0, t.z1, true);
+      muro(t.z0, t.x0, t.x1, false);
+      muro(t.z1, t.x0, t.x1, false);
+    }
+    if (!suelto) {
+      for (let x = t.x0 + 1; x < t.x1; x++) muro(x, t.z0, t.z1, true, true);
+      for (let z = t.z0 + 1; z < t.z1; z++) muro(z, t.x0, t.x1, false, true);
+    }
   }
   if (t.def.plano) {
     const y = (t.n + 1) * H,

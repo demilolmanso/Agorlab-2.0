@@ -76,6 +76,13 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - La carretilla: **3D Models by PensamientoAzul** (https://pensamientoazul.itch.io), licencia CC BY 4.0: hay que nombrarlo siempre, y no repartir sus archivos sueltos. `fuentes/pesca-herramientas.py` le cambia las medidas, la alivia, la pinta de nuevo y la mete en `pesca.landsmod`, junto con el balde, que es propio. El fbx no está en el repositorio.
 - Los demás peces se hicieron estirando y repintando esos dos.
 
+### Construir 35: el cuarto llega hasta el techo inclinado (26/12/2026)
+
+- `fijarPiso` ya no pone la losa sola donde `aguasEn` encuentra un techo inclinado. Un piso puesto a mano arriba sigue estando.
+- `abiertoArriba(n, x, z)` da el techo al que llega esa celda, o null. Lo usan la luz (la parte de abajo del techo va metro por metro con la del cuarto), el mapa de lo techado, las paredes (los tabiques suben hasta el techo) y `colgarDe`, que cuelga lo de `en: 't'` del techo inclinado sin cambiar lo guardado.
+- Donde se juntan dos techos, el escalón se cierra con lo que tenga la pared más cercana, y el alero de uno no se mete en el cuarto del otro (`tapado_`).
+- `mirarCielo` pinta por adentro todos los techos inclinados del cuarto.
+
 ### Construir 34: el techo sigue a la pared de abajo (26/12/2026)
 
 - `muro` y `vidriera`, adentro de `techo()` en `30-malla.js`. Metro por metro toma la pared que tiene abajo (`laDe`): cada cara con su acabado y su color. Si es de vidrio, siguen el vidrio, los parantes y la viga, que queda inclinada contra el techo; esa pared se dibuja sin su viga (`sube`, en `20-catalogo.js`).

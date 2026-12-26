@@ -388,7 +388,7 @@ sumarPared({
   },
   // con un techo inclinado encima, el vidrio sigue hasta el techo: sin la viga de arriba (ver techo, en 30-malla.js)
   sube: B => {
-    B(0, 1, 0.1, 3, -0.02, 0.02, 'vidrio');
+    B(0, 1, 0.1, 3, -0.02, 0.02, 'vidrio', 'abierto');
     B(0, 1, 0, 0.1, -0.06, 0.06, 'c');
     B(-0.035, 0.035, 0, 3, -0.05, 0.05, 'c');
     B(0.965, 1.035, 0, 3, -0.05, 0.05, 'c');

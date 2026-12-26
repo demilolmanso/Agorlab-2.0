@@ -1029,14 +1029,19 @@ function mirarCielo(p, pin) {
         }
       }
     }
+    // los techos inclinados a los que llega ese cuarto: se pinta el lado de adentro
+    const te = new Set();
+    if (h) for (const c of CUARTOS.get(h).celdas) te.add(abiertoArriba(n, ...c));
+    else te.add(abiertoArriba(n, x, z));
+    te.delete(null);
+    if (te.size) {
+      const [t] = te;
+      if (p.ctrl) return { copia: t.v[5] ? [t.v[5], t.v[6]] : ['liso', 0], resalta: [...te].map(q => q.k) };
+      return { ops: [...[...te].map(q => [q.k, [...q.v.slice(0, 5), pin[0], pin[1] || 0]]), ...(l || []).map(c => [`h|${n}|${c}`, [pin[0], pin[1]]])], pinta: true };
+    }
     if (l?.length) {
       if (p.ctrl) return { copia: NIV[n].cielo.get(claveC(x, z)) || ['liso', 0], resalta: l.map(c => `h|${n}|${c}`) };
       return { ops: l.map(c => [`h|${n}|${c}`, [pin[0], pin[1]]]), pinta: true };
-    }
-    const te = [...(TECHOS_C.get(tc(x) + '|' + tc(z)) || [])].find(t => t.n === n && x >= t.x0 && x < t.x1 && z >= t.z0 && z < t.z1);
-    if (te) {
-      if (p.ctrl) return { copia: te.v[5] ? [te.v[5], te.v[6]] : ['liso', 0], resalta: [te.k] };
-      return { ops: [[te.k, [...te.v.slice(0, 5), pin[0], pin[1] || 0]]], pinta: true };
     }
   }
   return null;

@@ -144,6 +144,20 @@ const defDe = v => {
   const d = MUEBLES.get(v[0]);
   return (v[8] === EN_FONDO ? d?.fondo : v[8] && d?.pared) || d;
 };
+// el techo inclinado que tapa una celda de ese nivel, si hay
+const aguasEn = (n, x, z) => {
+    for (const t of TECHOS_C.get(tc(x) + '|' + tc(z)) || []) if (t.n === n && !t.def.plano && x >= t.x0 && x < t.x1 && z >= t.z0 && z < t.z1) return t;
+    return null;
+  },
+  // el cuarto llega hasta el techo inclinado: no hay ni losa ni un piso puesto en el medio
+  abiertoArriba = (n, x, z) => (!NIV[n + 1]?.piso.has(claveC(x, z)) && aguasEn(n, x, z)) || null,
+  // lo que cuelga del techo, colgado de donde esté
+  colgarDe = m => {
+    if (m.def?.en !== 't') return m.v[3];
+    const t = abiertoArriba(m.n, Math.floor(m.x), Math.floor(m.z)),
+      y = t && (t.forma ||= formaTecho(t)).alto(m.x, m.z);
+    return y ? m.v[3] + y - 0.06 - (m.n + 1) * H + LOSA : m.v[3];
+  };
 class Mueble {
   constructor(k, v) {
     this.k = k;
@@ -169,6 +183,7 @@ function aplicarIndice(cambios) {
   const muros = new Map(), // nivel -> celdas a los lados de las paredes que aparecieron o se fueron
     celdas = new Map(), // nivel -> celdas a las que les puede haber cambiado el piso
     luces = new Set(), // cuartos a los que les cambió la luz
+    cuelgan = new Set(), // lo del techo, que hay que volver a colgar
     tocar = (M, n, c) => (M.get(n) || M.set(n, new Map()).get(n)).set(claveC(...c), c),
     luzDeCelda = (n, x, z) => {
       const h = habitacion(n, x, z);
@@ -203,6 +218,7 @@ function aplicarIndice(cambios) {
         asegurar(m.n - 1);
         trozoEn(m.n, m.x, m.z, true).muebles.add(m);
         MUE.set(k, m);
+        if (m.def?.en === 't') cuelgan.add(m);
         tocarMueble(m, luces);
       }
       continue;
@@ -393,10 +409,19 @@ function aplicarIndice(cambios) {
         ELEM.set(k, w);
         poner_(w, c => (TECHOS_C.get(c) || TECHOS_C.set(c, new Set()).get(c)).add(w));
       }
+      // la losa de los cuartos que tapa aparece o se va, y lo que cuelga sube o baja
+      if (n >= 0) for (let X = x; X < q[4]; X++) for (let Z = z; Z < q[5]; Z++) tocar(celdas, n + 1, [X, Z]);
+      for (const m of mueblesEn(n, x, z, q[4], q[5])) if (m.def?.en === 't') cuelgan.add(m);
     }
   }
   for (const [n, M] of muros) recalcularCuartos(n, [...M.values()], (n, c) => tocar(celdas, n, c), luces);
   for (const [n, M] of celdas) for (const [c, [x, z]] of M) fijarPiso(n, c, x, z);
+  for (const m of cuelgan) {
+    const y = colgarDe(m);
+    if (MUE.get(m.k) !== m || Math.abs(y - m.y) < 0.001) continue;
+    m.y = y;
+    tocarMueble(m, luces);
+  }
   for (const h of luces) apagarCuarto(h);
   for (const l of VIEJAS) if (SUELTAS.get(l.k) === l) avisarSuelta(l);
   VIEJAS.clear();
@@ -412,7 +437,8 @@ function fijarPiso(n, c, x, z) {
   const e = N.tubo.get(c);
   if (N.agujero.has(c) || N.pil.has(c) || N.pozo.has(c) || (e && n > e.n)) q = null;
   else if (puesto) q = { f: puesto[0], c: puesto[1], solo: false };
-  else if (n > 0 && NIV[n - 1].cuarto.has(c)) q = LOSA_SOLA;
+  // abajo de un techo inclinado no hace falta: el cuarto llega hasta él
+  else if (n > 0 && NIV[n - 1].cuarto.has(c)) q = aguasEn(n - 1, x, z) ? null : LOSA_SOLA;
   // en el agua no sale nada solo: si le falta el piso o el techo, el cuarto se inunda
   else if (n < 0 && enMar(n, x, z)) q = null;
   else if (n < 0 && (N.cuarto.has(c) || N.escC.has(c))) q = TIERRA_SOLA;

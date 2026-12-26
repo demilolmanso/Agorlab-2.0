@@ -145,7 +145,7 @@ void main(){int m=vM.x;
  bool fuera=(vM.y&4)!=0,pared=abs(n.y)<.5;
  bool pil=(vM.y&16)!=0;float ad=fuera||pil?0.:coAdentro(vW+n*.12),y=vW.y-uBase,ao=vA*mix(1.,.72+.28*h,min(M.z*1.6,1.)),ru=M.x;
  // cerca del piso y del cielorraso hay menos luz
- if((vM.y&1)!=0&&pared)ao*=1.-.26*exp(-max(y,0.)*5.)-.20*exp(-max(${(H - LOSA).toFixed(2)}-y,0.)*5.);
+ if((vM.y&1)!=0&&pared)ao*=1.-.26*exp(-max(y,0.)*5.)-((vM.y&32)!=0?0.:.20*exp(-max(${(H - LOSA).toFixed(2)}-y,0.)*5.));
  // nada es parejo: manchas suaves, y tierra al pie de las paredes de afuera
  ${
    liv
@@ -482,7 +482,7 @@ function armarTrozo(T) {
       for (const [x, z, d] of bordesHueco(e)) pared(G.muro, G.vidrio, n, x, z, d, ['baranda', 'liso', 0, 'liso', 0], true);
       if (!n) for (const [x, z] of celdasDe(e)) brocal(G.muro, x, z);
     }
-  for (const t of T.techos) techo(G.techo, t, false, G.vidrio);
+  for (const t of T.techos) techo(G.techo, t, false, G.vidrio, G.cielo);
   // todo junto en un solo bloque: primero lo que se ve de lejos, después lo de adentro y al final los vidrios
   let total = 0;
   const R = {};
@@ -670,10 +670,13 @@ function hacerTapa(C) {
         const x = i % TR,
           z = (i / TR) | 0;
         if (!N.has(claveC(bx * TR + x, bz * TR + z))) continue;
+        // con un techo inclinado, el cuarto llega hasta él
+        const te = abiertoArriba(n, bx * TR + x, bz * TR + z);
         for (let k = 0; k < 4; k++) {
-          const q = ((z * 2 + (k >> 1)) * 32 + x * 2 + (k & 1)) * 4;
+          const q = ((z * 2 + (k >> 1)) * 32 + x * 2 + (k & 1)) * 4,
+            y = te ? te.forma.alto(bx * TR + x + (k & 1) / 2 + 0.25, bz * TR + z + (k >> 1) / 2 + 0.25) + 0.4 : 0;
           if (!D[q + 2]) D[q + 3] = n * H * 10;
-          D[q + 2] = Math.max(D[q + 2], (n + 1) * H * 10 - 1);
+          D[q + 2] = Math.min(255, Math.max(D[q + 2], (n + 1) * H * 10 - 1, y * 10));
         }
         algo = true;
       }
