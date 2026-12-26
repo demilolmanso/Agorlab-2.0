@@ -165,6 +165,13 @@ const PEDIDOS = {
     CUENTA.cred -= precio(id);
     CUENTA.pide.push(id);
   },
+  // mientras no llegó, se devuelve lo que salió
+  cancela(id) {
+    const i = CUENTA.pide.lastIndexOf(id);
+    if (i < 0) return;
+    CUENTA.pide.splice(i, 1);
+    CUENTA.cred += precio(id);
+  },
   obra(n, inv) {
     if (!Number.isFinite(n) || !inv || typeof inv !== 'object') return;
     CUENTA.cred = Math.max(0, Math.round(CUENTA.cred - n));
@@ -277,6 +284,31 @@ window.PESCA.llevar('conservadora', {
   radio: 0.32,
   enMano: deMano(() => [[mallaConserv()], [mallaTapaC(), 0.32, -0.184]], 0.36),
 });
+// lo que no va en la mano queda en Construir: se avisa, y por un rato se puede abrir desde el cartel con eso ya elegido
+let UBICA = null; // { id, hasta }
+function avisarUbicar(id) {
+  const f = ficha(id);
+  if (!f) return;
+  UBICA = { id, hasta: performance.now() + 25000 };
+  C.porUbicar = id;
+  aviso(f.nombre + ': ahora está en el modo Construir. ' + (MOBILE ? 'Tocá el cartel' : 'Apretá la B') + ' para elegir dónde va', 8000);
+}
+C.blancos.push(r => {
+  if (!UBICA) return null;
+  if (performance.now() > UBICA.hasta || !(CUENTA.inv[UBICA.id] > 0)) return (UBICA = null);
+  // lejos, para que gane cualquier otra cosa que se esté mirando
+  return {
+    t: Math.min(8, r.tapa - 0.01),
+    margen: -9,
+    texto: 'Ubicar',
+    nombre: ficha(UBICA.id)?.nombre || '',
+    hacer() {
+      C.porUbicar = UBICA.id;
+      UBICA = null;
+      C.abrir();
+    },
+  };
+});
 const queTrae = m => ficha(CUENTA.cajas[m.clave])?.nombre;
 mueble({
   id: 'caja',
@@ -296,7 +328,7 @@ mueble({
         suena('madera', 0.3, 0.12);
         if (!id) return;
         pedir('abre', m.clave, !tipo);
-        if (!tipo) return;
+        if (!tipo) return avisarUbicar(id);
         const [a = 0, d = 0] = manos(),
           q = [tipo, claveNueva()];
         // la caña va en la derecha; lo demás, en la que esté libre
@@ -362,7 +394,7 @@ const seVende = f => !!f && !NO_SE_VENDE.test(f.id) && !enElMomento(f);
 const SECCIONES = [
   ['Para empezar', ['progresion:conservadora', 'progresion:trampa', 'electrical:solar', 'electrical:bateria', 'progresion:dron', 'progresion:contenedor', 'progresion:barco', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
 ];
-let TI = { sec: 0, ver: null };
+let TI = { sec: 0, ver: null, carro: false };
 function secciones() {
   const o = new Map();
   for (const id of C.hay().muebles) {
@@ -494,7 +526,12 @@ const CONSERV_FOTO = (() => {
   cara('#eceae2', [46, 68], [78, 74], [78, 86], [47, 80]);
   return c.toDataURL();
 })();
-MOTOR.seccion('tienda', 10, '<div id="tiCab"><b id="tiC"></b><p id="tiP"></p></div>', () => {
+MOTOR.seccion('tienda', 10, '<div id="tiCab"><div><b id="tiC"></b><button id="tiCar" class="b" type="button"></button></div><p id="tiP"></p></div>', () => {
+  const q = $('tiCar');
+  q.hidden = !progresion();
+  q.textContent = 'Carrito' + (CUENTA.pide.length ? ' (' + CUENTA.pide.length + ')' : '');
+  q.classList.toggle('g', CUENTA.pide.length > 0);
+  q.setAttribute('aria-pressed', String(TI.carro));
   const v = CUENTA.ventas.reduce((s, q) => [s[0] + q[0], s[1] + q[1]], [0, 0]),
     t = [];
   $('tiC').textContent = progresion() ? 'Tenés ' + creditos(CUENTA.cred) : 'La tienda es del modo progresión';
@@ -502,7 +539,6 @@ MOTOR.seccion('tienda', 10, '<div id="tiCab"><b id="tiC"></b><p id="tiP"></p></d
     if (v[0]) t.push(`Hoy vendiste ${v[0]} ${v[0] > 1 ? 'pescados' : 'pescado'}: mañana cobrás ${creditos(v[1])}.`);
     else if (CUENTA.ayer[0]) t.push(`Ayer vendiste ${CUENTA.ayer[0]} ${CUENTA.ayer[0] > 1 ? 'pescados' : 'pescado'} y cobraste ${creditos(CUENTA.ayer[1])}.`);
     else t.push('Dejá pescado fresco en el baúl: bien cocinado vale hasta la mitad más. La camioneta pasa al mediodía y a las ocho de la noche.');
-    if (CUENTA.pide.length) t.push('Mañana llega: ' + CUENTA.pide.map(id => ficha(id)?.nombre || '').join(', ') + '.');
   } else t.push('En una partida libre ponés lo que quieras desde Construir, sin pagar.');
   $('tiP').textContent = t.join(' ');
 });
@@ -511,9 +547,11 @@ MOTOR.seccion('tienda', 20, '<div id="tiSec"></div><div id="tiV" hidden></div><d
     L = $('tiL'),
     V = $('tiV'),
     p = progresion();
-  S.hidden = L.hidden = !p || !!TI.ver;
-  V.hidden = !p || !TI.ver;
+  const ve = !!TI.ver || TI.carro;
+  S.hidden = L.hidden = !p || ve;
+  V.hidden = !p || !ve;
   if (!p) return;
+  if (TI.carro) return verCarro(V);
   if (TI.ver) return verCosa(V, TI.ver);
   const s = secciones();
   if (TI.sec >= s.length) TI.sec = 0;
@@ -538,6 +576,44 @@ MOTOR.seccion('tienda', 20, '<div id="tiSec"></div><div id="tiV" hidden></div><d
     }),
   );
 });
+// el carrito: lo que ya se pagó y llega mañana. Se puede cancelar hasta que llegue
+function verCarro(V) {
+  const n = new Map(),
+    l = [];
+  for (const id of CUENTA.pide) n.set(id, (n.get(id) || 0) + 1);
+  fotosFaltan = 0;
+  for (const [id, c] of n) {
+    const f = ficha(id);
+    if (!f) continue;
+    const e = nodo('div', 'q'),
+      i = nodo('i'),
+      d = nodo('div'),
+      s = fotoDe(id);
+    if (s) i.style.backgroundImage = `url(${s.src || s})`;
+    d.append(nodo('b', '', (c > 1 ? c + ' × ' : '') + f.nombre), nodo('p', '', creditos(precio(id) * c) + (c > 1 ? ', ' + precio(id) + ' cada uno' : '')));
+    e.append(
+      i,
+      d,
+      nodo('button', 'b', c > 1 ? 'Cancelar uno' : 'Cancelar', () => {
+        pedir('cancela', id);
+        suena('interruptor', 0.5);
+      }),
+    );
+    l.push(e);
+  }
+  const t = CUENTA.pide.reduce((s, id) => s + precio(id), 0);
+  V.replaceChildren(
+    nodo('p', '', l.length ? 'Ya está pagado y llega mañana a la mañana: ' + creditos(t) + ' en total. Si cancelás algo, te devolvemos todo.' : 'No compraste nada para mañana.'),
+    ...l,
+    nodo('button', 'b', 'Volver a la Tienda', () => ((TI.carro = false), MOTOR.pintar('tienda'))),
+  );
+}
+$('tiCar').addEventListener('click', () => {
+  TI.carro = !TI.carro;
+  TI.ver = null;
+  MOTOR.pintar('tienda');
+});
+MOTOR.estilo('#tiCab>div{display:flex;align-items:center;justify-content:space-between;gap:10px}#tiCar{flex:none;white-space:nowrap}#tiV .q>.b{flex:none;align-self:center;margin-left:auto}#tiV .q>.b+*{min-width:0}');
 function verCosa(V, id) {
   const f = ficha(id),
     i = nodo('i'),

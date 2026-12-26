@@ -36,6 +36,20 @@ MOTOR.cuando('cuadro', dt => {
   window.PESCA.espera = progresion() ? [5, 30] : null;
 });
 
+// ---------- qué día es, abajo de la hora ----------
+MOTOR.seccion('ini', 11, '<p id="prDia" hidden></p>', () => {
+  const p = $('prDia');
+  p.hidden = !progresion();
+  p.textContent = 'Día ' + DIA.n;
+});
+MOTOR.estilo('body.progre #prDia{position:relative;margin:6px auto auto;font:700 24px/1.2 system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 #0007;text-align:center}');
+let diaVisto = 0;
+MOTOR.cuando('cuadro', () => {
+  if (diaVisto === DIA.n) return;
+  diaVisto = DIA.n;
+  MOTOR.pintar('ini');
+});
+
 // ---------- en progresión no se vuela ----------
 // El ajuste de cada uno queda como estaba: solo se lee apagado mientras se juega así
 if ('vuelo' in AJ) {

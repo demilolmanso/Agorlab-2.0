@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 23
+// @version 24
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -4093,11 +4093,8 @@ MOTOR.cuando('cuadro', dt => {
   moverFreezers(dt);
   moverVuelos(dt);
   moverCortes(dt);
-  for (const j of JUG) if (MANOS.has(j) || EN_MANO.has(j)) moverManos(j, dt);
-  for (const [j, e] of CANAS) {
-    moverCana(j, e, dt);
-    burbujear(j, e, dt);
-  }
+  pasoManos += dt;
+  for (const [j, e] of CANAS) burbujear(j, e, dt);
   pescar(dt);
   if (TACTIL) {
     TACTIL[0].hidden = !listaCana() && !CORTO;
@@ -4107,6 +4104,17 @@ MOTOR.cuando('cuadro', dt => {
   const o = MANOS.has(casa);
   if (o !== ocupe && window.VIDA) VIDA.ocupado = o;
   ocupe = o;
+});
+
+// Lo que se lleva en la mano se acomoda recién al dibujar, cuando ya se sabe dónde quedaron la cámara y las manos en este cuadro.
+// Antes se usaban las del cuadro anterior: corriendo, el balde quedaba atrasado y temblaba
+let pasoManos = 0;
+MOTOR.pase('', 1, v => {
+  if (v.vi) return;
+  const dt = pasoManos;
+  pasoManos = 0;
+  for (const j of JUG) if (MANOS.has(j) || EN_MANO.has(j)) moverManos(j, dt);
+  for (const [j, e] of CANAS) moverCana(j, e, dt);
 });
 
 // ==================== la app ====================

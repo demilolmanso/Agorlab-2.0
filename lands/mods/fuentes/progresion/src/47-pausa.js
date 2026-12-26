@@ -26,7 +26,7 @@ MOTOR.estilo(`#prPau{position:fixed;inset:0;z-index:39;display:flex;gap:26px;ove
 @media (max-width:760px){#prPau.con .prC{display:none}#prPau.con .prPn{flex-direction:column;align-items:stretch;padding:14px;gap:10px}#prPau.con .prVo{display:block;flex:none;align-self:flex-start;font:600 16px/1.25 system-ui,sans-serif;color:#17130b;background:#ffc56b;border:0;border-radius:8px;padding:11px 18px;min-height:44px}#prPau .pn{width:100%;max-height:calc(var(--alto,100vh) - 90px)}}
 @media (max-height:460px){#prPau .prC{padding-top:12px;padding-bottom:12px;gap:6px}#prPau h1{font-size:30px}#prPau .prC button{min-height:40px;padding:8px 14px;font-size:15px}#prPau .prC p{font-size:13px;margin-bottom:2px}}
 #bt #bp{top:calc(6px + env(safe-area-inset-top));right:calc(14px + 96px*var(--tam,1) + env(safe-area-inset-right))}body.zurdo #bt #bp{right:auto;left:calc(14px + 96px*var(--tam,1) + env(safe-area-inset-left))}body.obra #bp,body.ajustando #bp{visibility:hidden}
-body.progre #tel #ini .ac{display:none}body.progre #tel #ini #re{margin:auto;padding:0}`);
+body.progre #tel #ini .ac{display:none}body.progre #tel #ini #re{margin:auto auto 0;padding:0}`);
 
 // ---------- frenar ----------
 {

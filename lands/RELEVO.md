@@ -115,6 +115,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **26/12/2026** — Progresión 28, Construir 31 y Pesca 24: carrito para cancelar compras, el día en el celular, aviso de que algo quedó en Construir, y los baldes ya no tiemblan.
 - **26/12/2026** — Progresión 27 y Construir 30: se duerme en la cucheta del barco, en medio del mar.
 - **26/12/2026** — Progresión 26: bodega del barco de 450 kilos. La pidió él: quería que el barco rinda un poco más.
 - **26/12/2026** — Progresión 25, Pesca 23, Construir 29 y Waypoints 4: el barco con su red, otras bases, la camioneta pasa por todos los contenedores, las bases como waypoints.

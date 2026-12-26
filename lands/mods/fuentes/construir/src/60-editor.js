@@ -89,7 +89,16 @@ function construir(v = !ED.on) {
     engancharShaders();
     for (const k in TE) delete TE[k];
     if (modo()[0] && !admin() && !parcelas().some(([, q]) => esSuya(q, YO))) elegir('parcela');
-    else elegir(ED.herr);
+    else {
+      const q = MUEBLES.get(window.CONSTRUIR.porUbicar);
+      window.CONSTRUIR.porUbicar = null;
+      if (q) {
+        SEL.cat = q.categoria;
+        SEL.mueble = [q.id, 0];
+        ED.idM = null;
+      }
+      elegir(q ? 'mueble' : ED.herr);
+    }
   } else {
     soltarMueble();
     ED.on = false;

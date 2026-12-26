@@ -63,6 +63,8 @@ window.CONSTRUIR = {
     if (m) [m.x, m.y, m.z, m.a] = [x, y, z, giro];
   },
   abrir: () => construir(true),
+  // el id de un mueble: la próxima vez que se abra, ya está elegido para poner
+  porUbicar: null,
   hay: () => ({ paredes: listaDe(PAREDES), aberturas: listaDe(ABERTURAS), techos: listaDe(TECHOS), muebles: listaDe(MUEBLES) }),
   // lo construido, para mods que quieran usarlo (un mapa, un trabajo, un servidor)
   muebles: () => [...MUE.values()].filter(m => m.def).map(contextoDe),

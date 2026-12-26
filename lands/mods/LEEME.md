@@ -107,6 +107,13 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 - `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
 - `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.
 
+### Progresión 28, Construir 31 y Pesca 24: el carrito, el día y los baldes
+
+- **Carrito** (`verCarro`, en `32-creditos.js`): lo que hay en `CUENTA.pide`. `PEDIDOS.cancela(id)` devuelve lo que sale. Comprar sigue siendo un solo toque.
+- **El día** se ve en el celular, abajo de la hora (`45-celular.js`).
+- Al abrir una caja con algo que va en Construir se avisa, y por 25 segundos el cartel dice "Ubicar" (`avisarUbicar`). `CONSTRUIR.porUbicar = id`: la próxima vez que se abra, eso ya está elegido.
+- **Lo que se lleva en la mano temblaba** porque se acomodaba con la cámara y los huesos del cuadro anterior: corriendo se corría hasta 70 cm. Ahora va en un pase, justo antes de dibujar (`MOTOR.pase('', 1)`, en Pesca). Cualquier cosa que siga a la cámara o a una mano tiene que ir ahí y no en `cuadro`. Lo mide `pruebas/balde.js`.
+
 ### Progresión 27 y Construir 30: la cucheta del barco
 
 - Se duerme en la proa. `DIA.cama` es la última cama; `DIA.base`, la última en tierra: ahí llegan las compras si se durmió lejos de todo. `d.sigue` lleva al que duerme si otro maneja.
