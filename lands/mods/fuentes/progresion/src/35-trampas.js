@@ -2,7 +2,7 @@
 // ==================== las trampas ====================
 // Pescan solas lo mismo que uno, una cosa cada tres horas del juego. Van enganchadas al costado de cualquier piso que esté arriba del agua.
 // Cuanto más hondo cuelgan, más grande es lo que entra. Lo que cae queda vivo: no se pasa hasta que se lo saca
-const TRAMPA = { cada: 3, tope: 10, n: 12, kg: 45, hondo: 0.5, sale: 0.62, alto: 0.44 };
+const TRAMPA = { cada: 3, n: 12, kg: 45, hondo: 0.5, sale: 0.62, alto: 0.44 };
 const TRAPS = ['progresion:trampa', 'progresion:trampapuesta'],
   ALAMBRE = '#8b9296',
   CANO = '#4d5558',
@@ -91,11 +91,7 @@ const colgada = m => {
     const [x, , z] = alMundo(m, 0, 0, TRAMPA.sale);
     return { x, z, fondo: AGUA.piso(x, z) };
   },
-  hondura = (x, z) => (AGUA.costa(x, z) > 0 ? AGUA.nivel - AGUA.piso(x, z) : 0),
-  cuantasTrampas = () =>
-    C.muebles().filter(m => TRAPS.includes(m.mueble)).length +
-    [...Object.values(CUENTA.cajas), ...CUENTA.pide].filter(id => id === TRAPS[0]).length +
-    [...MANOS.values()].flat().filter(q => q && q[0] === 'trampa').length;
+  hondura = (x, z) => (AGUA.costa(x, z) > 0 ? AGUA.nivel - AGUA.piso(x, z) : 0);
 function loQueCae(h) {
   const feo = window.CLIMA ? CLIMA.tormenta || 0 : 0,
     // en lo hondo, los que nunca crecen casi no aparecen
@@ -174,10 +170,13 @@ PARTES[TRAPS[1]] = m => {
   SUBE.set(m.clave, y);
   const techo = y + TRAMPA.alto + 0.1,
     // lo que se ve adentro: hasta cuatro
-    adentro = window.PESCA.adentro(m.clave).slice(-4);
+    lejos = Math.hypot(m.x - casa.P.x - casa.WR.x, m.z - casa.P.z - casa.WR.z),
+    // sin tope de trampas, hay que cuidar lo que se dibuja: los pescados, de cerca; y la jaula hundida, hasta donde se la distingue
+    adentro = lejos < 9 || a > 0.05 ? window.PESCA.adentro(m.clave).slice(-4) : [],
+    jaula = lejos < 24 || a > 0.05 || techo > agua;
   return [
     [mallaGancho()],
-    [mallaJaula(), 0, y, TRAMPA.sale],
+    jaula ? [mallaJaula(), 0, y, TRAMPA.sale] : null,
     [mallaSoga(Math.max(0.05, 0.11 - techo)), 0, 0.11, TRAMPA.sale],
     techo < agua - 0.15 ? [mallaBoya(), 0, agua + 0.01, TRAMPA.sale] : null,
     ...[0, 1, 2, 3].map(i => {
@@ -255,9 +254,7 @@ C.blancos.push(r => {
         ? 'Acá está muy playo'
         : puestas.some(m => Math.hypot(m.x - b.x, m.z - b.z) < 1.15)
           ? 'Muy pegada a la otra'
-          : puestas.length >= TRAMPA.tope
-            ? 'Ya tenés ' + TRAMPA.tope + ' puestas'
-            : '';
+          : '';
   return {
     t: b.t,
     margen: 1,

@@ -17,6 +17,8 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `contenedores-en-fila.js` | Comprar varios, la fila, y la camioneta de a uno |
 | `mouse.js` | Que el mouse vuelva solo al cerrar el celular, un mueble, la pausa o Construir |
 | `choques.js` | Caminar contra cada cosa, a pie y con la carretilla. Lo chato (caña, leña, sartén, tabla) se pisa |
+| `dron.js`, `dron-de-a-dos.js` | Un viaje entero, dormir tres días, comprarlo, y que el otro lo vea en el mismo lugar |
+| `borrar-partidas.js` | Borrar la puesta, todas, y volver a crear. Y que F11 pase |
 | `clima.js` | Que amanezca despejado, de a dos |
 | `vuelta-al-mundo.js` | Dar la vuelta al planeta, los polos y otras costas |
 | `pausa.js`, `pausa-de-a-dos.js` | Que Escape congele todo, los paneles, salir, y con otros en línea |

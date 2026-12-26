@@ -200,7 +200,7 @@ const VISTAS = {
   una(p) {
     const r = [nodo('h2', '', p.nombre), nodo('p', '', detalle(p)), nodo('button', 'prG', 'Jugar', () => jugar(p)), nodo('button', '', 'Cambiarle el nombre', () => INICIO.ir('nombre', p))];
     if (p.modo === 'progresion') r.push(nodo('button', '', 'Pasarla a libre', () => INICIO.ir('libre', p)));
-    if (p.id !== ACTUAL?.id) r.push(nodo('button', '', 'Borrarla', () => INICIO.ir('borrar', p)));
+    r.push(nodo('button', '', 'Borrarla', () => INICIO.ir('borrar', p)));
     r.push(nodo('button', 'prL', 'Volver', () => INICIO.ir('lista')));
     return r;
   },
@@ -253,6 +253,7 @@ const VISTAS = {
   },
 };
 // con la pantalla abierta, el teclado es de ella
+const delNavegador = e => /^F\d+$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey;
 for (const t of ['keydown', 'keyup'])
   addEventListener(
     t,
@@ -260,7 +261,8 @@ for (const t of ['keydown', 'keyup'])
       if (INI.hidden) return;
       if (e.target.tagName === 'INPUT' && INI.contains(e.target)) return;
       if (t === 'keydown' && e.key === 'Escape' && INICIO.ver !== 'lista') INICIO.ir('lista');
-      if (!['Tab', 'Enter', ' '].includes(e.key) || !INI.contains(e.target)) e.preventDefault();
+      // las del navegador (F11, F5, Ctrl y otra) siguen andando
+      if (!delNavegador(e) && (!['Tab', 'Enter', ' '].includes(e.key) || !INI.contains(e.target))) e.preventDefault();
       e.stopImmediatePropagation();
     },
     true,

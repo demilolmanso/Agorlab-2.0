@@ -237,7 +237,7 @@ addEventListener(
       return saliendo ? ((saliendo = false), pintarPausa()) : PAUSA.panel ? volverALista() : seguir();
     }
     if (e.target.closest?.('#prPau') && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-    if (!['Tab', 'Enter', ' '].includes(e.key) || !PAU.contains(e.target)) e.preventDefault();
+    if (!delNavegador(e) && (!['Tab', 'Enter', ' '].includes(e.key) || !PAU.contains(e.target))) e.preventDefault();
     if (e.key !== 'Enter') e.stopImmediatePropagation();
   },
   true,

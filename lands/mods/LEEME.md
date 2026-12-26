@@ -107,6 +107,13 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 - `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
 - `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.
 
+### Progresión 16: el dron, trampas sin tope, y borrar partidas
+
+- **Dron**, 3.000 créditos (`36-dron.js`, modelo propio en `horno/dron.py`). Sale a la 1, 4, 7, 10, 13 y 16 (`SALE`), pasa por las trampas con pescado, junta hasta 15 kilos y los deja en un contenedor de la fila. A las 19 y a las 22 no sale: ese pescado se pasaría antes de la camioneta del mediodía, y en la trampa sigue vivo. El viaje lo arma quien creó la partida (`repartir`) y viaja en el mensaje `progresion-dron`; el lugar sale de la hora. Dormido, `amanecer` ordena por hora los viajes y las pasadas de la camioneta.
+- **Trampas**: 1.500 créditos y sin tope. De lejos se dibujan con menos detalle.
+- Se puede borrar cualquier partida, también la puesta. Si se borran todas, `ACTUAL` es null y la pantalla de inicio ofrece crear una.
+- En la pantalla de inicio y en la pausa, F11 y las demás teclas del navegador andan (`delNavegador`).
+
 ### Progresión 15, Pesca 20 y Construir 27: choques
 
 - El balde, la carretilla y la trampa suelta ya no se atraviesan. Tampoco la camioneta mientras está abajo.

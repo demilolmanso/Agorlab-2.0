@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 15
+// @version 16
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
 // @necesita construir, pesca, cocina
@@ -134,9 +134,31 @@ async function crearPartida(nombre, modo, planeta, mini) {
   await irA(p.id);
 }
 async function borrarPartida(id) {
-  if (id === ACTUAL?.id) return;
-  guardarLista(leerLista().filter(p => p.id !== id));
+  const quedan = leerLista()
+    .filter(p => p.id !== id)
+    .sort((a, b) => (b.jugada || 0) - (a.jugada || 0));
+  if (id !== ACTUAL?.id) {
+    guardarLista(quedan);
+    await base('readwrite', p => p.delete(id)).catch(() => {});
+    return;
+  }
+  // la que está puesta: en su lugar queda la última que se jugó de las otras, y se abre todo de nuevo en la pantalla de inicio
+  let otra = null,
+    datos = {};
+  for (const p of quedan) {
+    const q = await base('readonly', o => o.get(p.id)).catch(() => null);
+    if (q) {
+      [otra, datos] = [p, q.datos];
+      break;
+    }
+  }
+  trabado = true;
+  guardarLista(quedan);
+  ponerMundo(datos);
+  poner('partida', otra ? otra.id : null);
   await base('readwrite', p => p.delete(id)).catch(() => {});
+  location.reload();
+  await new Promise(() => {});
 }
 // de progresión a libre se puede; al revés, no
 async function pasarALibre(id) {
@@ -153,7 +175,8 @@ if (!PRESTADO) {
   if (cambio) MOTOR.esperas.push(terminarCambio(cambio).then(v => v && new Promise(() => {})));
   let l = leerLista();
   ACTUAL = l.find(p => p.id === leer('partida')) || null;
-  if (!ACTUAL) {
+  // si las borró todas, no hay ninguna puesta: la pantalla de inicio ofrece crear una
+  if (!ACTUAL && (l.length || leer('partidas') === null)) {
     // la primera vez: lo que ya había es la primera partida, y además queda una copia que no se toca más
     ACTUAL = { id: idNuevo(), nombre: 'Mi mundo', modo: 'libre', dia: 1, jugada: Date.now() };
     guardarLista((l = [...l, ACTUAL]));
@@ -163,7 +186,7 @@ if (!PRESTADO) {
       .then(q => q || archivar('original', d))
       .catch(() => {});
   }
-  if (!cambio) archivar(ACTUAL.id, juntar()).catch(() => {});
+  if (!cambio && ACTUAL) archivar(ACTUAL.id, juntar()).catch(() => {});
 }
 // de quién es el mundo donde se está jugando, y cómo se juega
 let REMOTO = null; // en lo de otro: { prog, sinRuta }

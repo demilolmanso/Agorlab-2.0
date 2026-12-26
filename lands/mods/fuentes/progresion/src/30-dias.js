@@ -153,20 +153,26 @@ function despejar(ya) {
 function amanecer() {
   DIA.n++;
   despejar(true);
-  const horas = (((6 - HOUR) % 24) + 24) % 24;
+  const horas = (((6 - HOUR) % 24) + 24) % 24,
+    pasa = []; // [en cuántas horas, qué]
   // la camioneta pasa igual mientras uno duerme: se lleva lo que a esa hora siga fresco
   let ya = 0;
   for (const p of PASADAS) {
     // los que ya cargó mientras uno estaba despierto, no
     const l = cargas(p).filter(([h]) => h > HOUR);
     if (HOUR < 6 || !l.length) continue;
-    const falta = Math.max(ya, l[0][0] - HOUR);
-    pasarElTiempo(falta - ya);
-    ya = falta;
-    vender(
-      l.map(q => q[1]),
-      p,
-    );
+    pasa.push([l[0][0] - HOUR, () => vender(l.map(q => q[1]), p)]);
+  }
+  // y los drones hacen sus viajes
+  terminarViajes();
+  for (const h of SALE) {
+    const en = (((h - HOUR) % 24) + 24) % 24;
+    if (en > 0 && en <= horas) pasa.push([en, viajesDormido]);
+  }
+  for (const [en, hacer] of pasa.sort((a, b) => a[0] - b[0])) {
+    pasarElTiempo(en - ya);
+    ya = Math.max(ya, en);
+    hacer();
   }
   pasarElTiempo(horas - ya);
   // el fuego se consume solo

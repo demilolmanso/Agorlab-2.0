@@ -37,7 +37,8 @@ const ficha = id => C.ficha('mueble', id);
 // ---------- cuánto sale cada cosa ----------
 const PRECIOS = {
     'progresion:conservadora': 360,
-    'progresion:trampa': 1200,
+    'progresion:trampa': 1500,
+    'progresion:dron': 3000,
     'progresion:contenedor': 2200,
     'pesca:cuchillo': 110,
     'pesca:tabla': 80,
@@ -80,6 +81,7 @@ const PRECIOS = {
   DE_MANO = {
     'progresion:conservadora': 'conservadora',
     'progresion:trampa': 'trampa',
+    'progresion:dron': 'dron',
     'pesca:cuchillo': 'cuchillo',
     'pesca:tabla': 'tabla',
     'cocina:sarten': 'sarten',
@@ -113,7 +115,7 @@ function cobrarObra(cambios) {
     n += valorObra(k, b) - valorObra(k, a);
     if (k[0] !== 'm') continue;
     if (a && !b) {
-      if (/^progresion:(caja|leno|atado|trampa|trampapuesta)$/.test(a[0])) return a[0] === 'progresion:caja' ? 'Primero abrila' : 'Eso se agarra con la mano';
+      if (/^progresion:(caja|leno|atado|trampa|trampapuesta|dron)$/.test(a[0])) return a[0] === 'progresion:caja' ? 'Primero abrila' : 'Eso se agarra con la mano';
       if (window.PESCA.adentro(k).length) return 'Tiene cosas adentro: vacialo primero';
     }
     for (const [q, s] of [
@@ -155,7 +157,7 @@ C.caja = {
 const PEDIDOS = {
   compra(id) {
     const f = typeof id === 'string' && ficha(id);
-    if (!f || !seVende(f) || precio(id) > CUENTA.cred || CUENTA.pide.length > 150 || noEntranMas(id)) return;
+    if (!f || !seVende(f) || precio(id) > CUENTA.cred || CUENTA.pide.length > 150) return;
     CUENTA.cred -= precio(id);
     CUENTA.pide.push(id);
   },
@@ -320,10 +322,10 @@ function llegaron() {
 }
 
 // ---------- la Tienda, en el celular ----------
-const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!conservadora|contenedor|trampa$))/;
+const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!conservadora|contenedor|dron$|trampa$))/;
 const seVende = f => !!f && !NO_SE_VENDE.test(f.id) && !enElMomento(f);
 const SECCIONES = [
-  ['Para empezar', ['progresion:conservadora', 'progresion:trampa', 'progresion:contenedor', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
+  ['Para empezar', ['progresion:conservadora', 'progresion:trampa', 'progresion:dron', 'progresion:contenedor', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
 ];
 let TI = { sec: 0, ver: null };
 function secciones() {
@@ -350,11 +352,11 @@ MOTOR.panel('tienda', {
 // las fotos se sacan de a poco: si falta alguna, se vuelve a pintar
 let fotosFaltan = 0;
 const DIBUJADAS = new Map(),
-  noEntranMas = id => id === 'progresion:trampa' && cuantasTrampas() >= TRAMPA.tope && 'Ya tenés ' + TRAMPA.tope,
   QUE_HACE = {
     'pesca:balde': 'Entran 15 kilos de pescado. ',
     'pesca:carretilla': 'Como un balde, pero entran 60 kilos. Se empuja con las dos manos, y lo que lleves en la otra va arriba. ',
     'progresion:conservadora': 'El pescado crudo dura fresco un día y medio. Se lleva en la mano. ',
+    'progresion:dron': 'Vacía las trampas solo, también mientras dormís. Sale cada tres horas, junta hasta 15 kilos por viaje y los deja en el contenedor. Con muchas trampas, conviene más de uno. ',
     'progresion:trampa':
       'Pesca sola: algo cada tres horas, y queda vivo adentro. Se engancha al borde de un muelle o de cualquier piso que esté arriba del agua. Cuanto más hondo, más grande lo que saca. ',
     get 'progresion:contenedor'() {
@@ -489,9 +491,8 @@ function verCosa(V, id) {
     i = nodo('i'),
     s = fotoDe(id),
     q = nodo('div', 'f'),
-    tope = noEntranMas(id),
-    alcanza = precio(id) <= CUENTA.cred && !tope,
-    b = nodo('button', 'b g', tope ? tope : alcanza ? 'Comprar por ' + creditos(precio(id)) : 'Te faltan ' + creditos(precio(id) - CUENTA.cred), () => {
+    alcanza = precio(id) <= CUENTA.cred,
+    b = nodo('button', 'b g', alcanza ? 'Comprar por ' + creditos(precio(id)) : 'Te faltan ' + creditos(precio(id) - CUENTA.cred), () => {
       pedir('compra', id);
       suena('interruptor', 0.7);
       TI.ver = null;
