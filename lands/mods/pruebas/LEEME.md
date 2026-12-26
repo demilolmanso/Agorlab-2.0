@@ -45,6 +45,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `linea.js`, `linea2.js` | Casa de vidrio en L: sin línea a la altura del cielorraso viejo, desde afuera a seis horas y desde adentro |
 | `perfil.js [llena]`, `escon.js`, `escon2.js`, `pisa.js tag` | Qué cuesta cada parte del cuadro; caminar por la arena, nadar y lluvia; fotos de pisadas y estelas |
 | `total.js [gra]`, `dif.js`, `pas.js`, `cierre.js [cel]` | El cuadro entero en varios lugares; cuánto cambia la imagen cada ajuste; en qué se va el pasto; cielos y niveles |
+| `pasto3.js`, `olas.js tag`, `dif4.js`, `desarma.js` | Pasto según para dónde se mira; fotos de olas; arena y mar contra los de otra versión (`VIEJO=` carpeta); la arena parte por parte |
 | `casat.js [cel]` | La casa que es todo techo: hacerla con el mouse, entrar, chocar, y convertir la del subsuelo |
 | `aguas.js` | Una casa en ele con dos techos: sin cielorraso, lámparas, tabique y pintar por adentro |
 | `techos.js` | Techos sobre vidrio, pared negra, ladrillo y mezclas |

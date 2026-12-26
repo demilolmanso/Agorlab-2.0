@@ -57,6 +57,8 @@ function engancharShaders() {
             .replace('c+=albF*focos(vW);', '$&c+=albC*coAfuera(vW);')
             .replace('/*FOCO-N*/', '$&o.rgb+=k.rgb*coAfuera(vW)*(.75+.25*n.y);')
             .replace('o.rgb+=k.rgb*focosN(vW,n);', '$&o.rgb+=k.rgb*coAfuera(vW)*(.75+.25*n.y);');
+    // la arena y el mar ya son la playa: no hace falta calcular su forma otra vez, en cada punto, para saber que están al aire libre
+    const enPlaya = t => (/^playa (arena|mar)/.test(nombre) ? t.replace(/bool coPl\(highp vec3 w\)\{[^}]*\}/, 'bool coPl(highp vec3 w){return true;}') : t);
     // la forma de la playa puede venir ya en el shader: va una sola vez
     const una = t => {
       if (!MAR) return t;
@@ -85,7 +87,7 @@ function engancharShaders() {
     if (/^playa mar/.test(nombre) && f.includes('coTapa')) f = f.replace(/void main\(\)\s*\{/, '$&if(vW.y>-.22&&coTapa(vec3(vW.x,0.,vW.z)).g>.4)discard;');
     // adentro no llueve
     if (nombre === 'lluvia') v = una(v.replace(/void main\(\)/, conTomas(true).replace(/float coSombra[\s\S]*$/, '') + 'void main()')).replace('gl_Position=uVP*vec4(p,1.);', 'if(coTapa(p).r>p.y+.1)vG.z=0.;gl_Position=uVP*vec4(p,1.);');
-    return { vs: v, fs: f };
+    return { vs: v, fs: enPlaya(f) };
   });
   MOTOR.luz(u => {
     if (!u.uCoC) return;

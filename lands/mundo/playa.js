@@ -431,7 +431,10 @@ float plMata(vec2 q,float d){if(uCi.w>.5)return -1.;return vn(q*.109375)*.30+vn(
 
   // la espuma: los bordes de burbujas de varios tamaños (salen de la textura de las nubes). 1 es donde más dura
   const ENCAJE = `float plEnc(vec2 w){vec3 a=texture(uOl,vec3(w/5.6,1.)).xyw,b=texture(uOl,vec3(mat2(.8,.6,-.6,.8)*w/2.3+.37,1.)).xyz;return clamp(a.x*.40+b.x*.27+b.y*.21+b.z*.12+(a.z-.5)*.16,0.,1.);}
-float plFoam(float cu,float en){float u=1.-cu;return smoothstep(u,u+.16+cu*.25,en)*smoothstep(0.,.08,cu)*(.55+.45*cu);}
+// lo mismo, con lo que cambia el lugar de un punto a otro ya calculado: para usarlo adentro de un "if"
+float plEncG(vec2 w,vec2 x,vec2 y){const mat2 M=mat2(.8,.6,-.6,.8);vec3 a=textureGrad(uOl,vec3(w/5.6,1.),x/5.6,y/5.6).xyw,b=textureGrad(uOl,vec3(M*w/2.3+.37,1.),M*x/2.3,M*y/2.3).xyz;return clamp(a.x*.40+b.x*.27+b.y*.21+b.z*.12+(a.z-.5)*.16,0.,1.);}
+float plFoamS(float cu,float en,float a){float u=1.-cu;return smoothstep(u-a,u+.16+cu*.25+a,en)*smoothstep(0.,.08+a*.6,cu)*(.55+.45*cu);}
+float plFoam(float cu,float en){return plFoamS(cu,en,0.);}
 `;
 
   // el mod "construir" toma todo lo que está más abajo del pasto como un sótano, a oscuras. La playa baja, pero es al aire libre.
@@ -491,48 +494,50 @@ float plFoam(float cu,float en){float u=1.-cu;return smoothstep(u,u+.16+cu*.25,e
 highp vec2 lugar(out highp float r){r=aP.x<.001?0.:.35*pow(uFar/.35,aP.x);highp float a=aP.y*${TAU};if(aP.x>.999)r=60000.;return uEye.xz+vec2(cos(a),sin(a))*r;}
 `;
   const ARENA_VS = `#version 300 es
-precision highp float;${LUGAR}${FORMA}out vec3 vW;
-void main(){float r;vec2 w=lugar(r);float d=plCosta(w);vW=vec3(w.x,plTerr(d,w.y),w.y);gl_Position=uVP*vec4(vW,1.);gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);}`;
+precision highp float;${LUGAR}${FORMA}${OLAS}out vec3 vW;out highp float vD;out vec2 vP;out vec3 vO;
+// la distancia a la orilla, la pendiente y hasta dónde llega la ola cambian de a poco: se calculan en cada punta de la malla y no en cada punto de la imagen
+void main(){float r;vec2 w=lugar(r);float d=plCosta(w),y=plTerr(d,w.y),e=max(.3,r*.02);vD=d;vP=vec2(plTerr(d+e,w.y)-y,plTerr(d,w.y+e)-y)/e;vO=plOrilla(w.y);vW=vec3(w.x,y,w.y);gl_Position=uVP*vec4(vW,1.);gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);}`;
   const ARENA_FS = liv => `#version 300 es
-precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC,uTop;uniform sampler2DArray uOl,uHu;uniform highp vec3 uHc;uniform vec3 uMv;uniform float uGk;out vec4 o;
+precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;in highp float vD;in vec2 vP;in vec3 vO;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC,uTop;uniform sampler2DArray uOl,uHu;uniform highp vec3 uHc;uniform vec3 uMv;uniform float uGk;out vec4 o;
 ${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${GLSL.ruido}${FORMA}${OLAS}${HONDO}${ENCAJE}
 ${MATAS}uniform float uPa,uT;
 float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-void main(){float d=plCosta(vW.xz);if(d<-plAn-6.)discard;
- vec2 bp=mod(vW.xz,4096.);float dist=length(vW-uEye),cerca=1.-smoothstep(10.,38.,dist),y=plTerr(d,vW.z);
+void main(){float dist=length(vW-uEye),d=vD;if(uCi.w>.5||dist>900.)d=plCosta(vW.xz);else{plP=vW.xz;plAn=uMr.z;}if(d<-plAn-6.)discard;
+ vec2 bp=mod(vW.xz,4096.),gX=dFdx(vW.xz),gY=dFdy(vW.xz);float cerca=1.-smoothstep(10.,38.,dist),y=vW.y;
  // la tierra del pasto, igual que la del resto del mundo
  // pasando los médanos ya no hay pasto, y lejos de la orilla no llega la ola: ahí esas cuentas se saltean
  bool pasto=d<-plAn+33.;vec3 gc=vec3(0.);
  if(pasto){float dry=smoothstep(.42,.74,vn(bp*.046875)*.65+vn(bp*.171875+9.)*.35);gc=mix(mix(vec3(.25,.38,.13),vec3(.35,.45,.16),vn(bp*.296875)),vec3(.56,.50,.26),dry*.85);
  gc=mix(vec3(dot(gc,vec3(.3,.59,.11))),gc,.80)*vec3(1.03,.97,.96);gc=mix(gc,${SECO},plRalo(d)*.6);}
- float n1=vn(bp*.109375),n2=vn(bp*.90625),n3=vn(bp*4.75),gr=mix(.5,gh(floor(bp*22.))*.6+gh(floor(bp*9.))*.4,cerca);
+ float n1=vn(bp*.109375),n2=vn(bp*.90625),n3=vn(bp*4.75),gr=cerca>0.?mix(.5,gh(floor(bp*22.))*.6+gh(floor(bp*9.))*.4,cerca):.5;
  vec3 ar=mix(vec3(.690,.600,.440),vec3(.620,.520,.365),n1*.55+n2*.45)*(.88+.24*gr);
  // piedritas y conchillas, en la línea donde las deja el agua
- {vec2 q=bp*7.,i=floor(q);float g=gh(i+3.),lin=exp(-pow((d+13.+n1*7.)/5.,2.))*.75+.12;if(g>1.-.09*lin&&dist<30.){float c=1.-smoothstep(.16,.30,length(fract(q)-.5+(gh(i)-.5)*.3));ar=mix(ar,mix(vec3(.80,.74,.66),vec3(.42,.37,.33),gh(i+9.)),c*cerca);}}
+ if(dist<30.){vec2 q=bp*7.,i=floor(q);float g=gh(i+3.),lin=exp(-pow((d+13.+n1*7.)/5.,2.))*.75+.12;if(g>1.-.09*lin){float c=1.-smoothstep(.16,.30,length(fract(q)-.5+(gh(i)-.5)*.3));ar=mix(ar,mix(vec3(.80,.74,.66),vec3(.42,.37,.33),gh(i+9.)),c*cerca);}}
  float m=pasto?1.-smoothstep(-.13,.05,plMata(bp,d)+(n3-.5)*.07):1.;
  // inclinación: la del terreno y las arruguitas que hace el viento
- float e=max(.3,dist*.02),gz=(plTerr(d+e,vW.z)-y)/e;highp vec2 pD=plDir(vW.xz);float gx=gz*pD.x;gz=gz*pD.y+(plTerr(d,vW.z+e)-y)/e;
- vec3 O=d>-34.&&d<14.?plOrilla(vW.z):vec3(0.);if(uPlN>.5)O.xy-=smoothstep(.03,.22,y-plTerr0(d,vW.z))*40.;float seco=smoothstep(O.y-.5,O.y+3.4+n1*2.,-d+(n1-.5)*3.6+(n2-.5)*1.6);
+ float gz=vP.x;highp vec2 pD=plDir(vW.xz);float gx=gz*pD.x;gz=gz*pD.y+vP.y;
+ vec3 O=vO;if(uPlN>.5&&d>-34.&&d<14.)O.xy-=smoothstep(.03,.22,y-plTerr0(d,vW.z))*40.;float seco=smoothstep(O.y-.5,O.y+3.4+n1*2.,-d+(n1-.5)*3.6+(n2-.5)*1.6);
  ${liv ? '' : 'float ru=cos(bp.x*17.+bp.y*4.+n2*9.+n1*21.)*cerca*seco*m*smoothstep(.35,.65,n1+.12);gx-=ru*.11;gx+=(n3-.5)*.10*cerca;'}
  vec4 hp=vec4(0.);if(uHc.z>.5&&dist<30.){vec2 k=abs(vW.xz-uHc.xy);float b=(1.-smoothstep(14.,15.8,max(k.x,k.y)))*(1.-smoothstep(18.,30.,dist));if(b>0.){highp vec2 q=vW.xz/${L_HU}.;const float t=${(1.4 / N_HU).toFixed(6)};hp=textureLod(uHu,vec3(q,0.),0.)*b;vec2 a=textureLod(uHu,vec3(q+vec2(t,0.),0.),0.).rb-textureLod(uHu,vec3(q-vec2(t,0.),0.),0.).rb,c=textureLod(uHu,vec3(q+vec2(0.,t),0.),0.).rb-textureLod(uHu,vec3(q-vec2(0.,t),0.),0.).rb;vec2 h=vec2(-.055,.026)*b/(2.*t*${L_HU}.)*(1.-smoothstep(.1,.5,uMr.w-y));gx+=dot(a,h);gz+=dot(c,h);}}
  vec3 n=normalize(vec3(-gx,1.,-gz));
  float ag=max(max(1.-seco,hp.g),uMv.x*(.72+.28*n1));ar*=1.-.20*hp.r;ar=mix(ar,ar*vec3(.66,.62,.59),ag*(1.-.62*smoothstep(0.,.5,uMr.w-y)));vec3 b=ar;
- float som=chSh(vW)*mix(.3,1.,cloudSun(vW)),l=mix(.55,1.,smoothstep(0.,.5,uSun.y))*clamp(dot(n,uSun)/max(uSun.y,.12),0.,1.6);
+ float sh=chSh(vW),so=chAo(vW),som=sh*mix(.3,1.,cloudSun(vW)),l=mix(.55,1.,smoothstep(0.,.5,uSun.y))*clamp(dot(n,uSun)/max(uSun.y,.12),0.,1.6);
  float fo=0.,ca=1.,hu=max(uMr.w-y,0.);
  ${
    liv
      ? 'ca=1.;'
-     : `if(hu>.02&&hu<9.){vec2 q=vW.xz+uSunK.xz*hu*.7,z=(texture(uOl,vec3(q/16.,0.),1.).rg-.5)*.9;float t=uMt.z*.055,a=texture(uOl,vec3((q+z)/7.7+vec2(t,t*.6),1.),hu*.35).x,b2=texture(uOl,vec3(mat2(.8,.6,-.6,.8)*(q-z)/6.1-vec2(t*.8,-t),1.),hu*.35).x;float k=min(a,b2);k=smoothstep(.42,.95,k);ca=mix(1.,.90+k*k*.85*exp(-hu*.13),smoothstep(.02,.5,hu)*(1.-smoothstep(4.,9.,hu))*(1.-smoothstep(25.,80.,dist)));}`
+     : `if(hu>.02&&hu<9.){vec2 q=vW.xz+uSunK.xz*hu*.7,z=(textureGrad(uOl,vec3(q/16.,0.),gX/8.,gY/8.).rg-.5)*.9;const mat2 M=mat2(.8,.6,-.6,.8);float mi=exp2(hu*.35);float t=uMt.z*.055,a=textureGrad(uOl,vec3((q+z)/7.7+vec2(t,t*.6),1.),gX*mi/7.7,gY*mi/7.7).x,b2=textureGrad(uOl,vec3(M*(q-z)/6.1-vec2(t*.8,-t),1.),M*gX*mi/6.1,M*gY*mi/6.1).x;float k=min(a,b2);k=smoothstep(.42,.95,k);ca=mix(1.,.90+k*k*.85*exp(-hu*.13),smoothstep(.02,.5,hu)*(1.-smoothstep(4.,9.,hu))*(1.-smoothstep(25.,80.,dist)));}`
  }
- b*=chAo(vW);vec3 c=b*(uAmb+uSunC*som*l*ca)*.95;
+ b*=so;vec3 c=b*(uAmb+uSunC*som*l*ca)*.95;
  // la tierra del campo, con la misma cuenta que el suelo de siempre: si no, se nota la unión
  if(m<.999){${liv ? 'float gg=dist<40.?mix(vn(bp*7.3),.5,smoothstep(12.,40.,dist)):.5;vec3 bg=gc*(.95+gg*.16)' : 'float gg=mix(gh(floor(bp*9.))*.5+gh(floor(bp*3.125))*.5,.5,smoothstep(12.,40.,dist)),gw=sin(uT*1.3+dot(bp,vec2(.8,.45))*.22)*.5+.5;vec3 bg=gc*(.92+gg*.16+gw*gw*.06)'};
-  bg*=chAo(vW)*mix(1.,.72+.56*vn(bp*.0071+3.),smoothstep(40.,300.,uEye.y));c=mix(bg*(uAmb+uSunC*chSh(vW)*mix(.55,1.,smoothstep(0.,.5,uSun.y))*mix(.3,1.,cloudSun(vW))*mix(uPa,.80,smoothstep(12.,34.,dist)))*mix(.9,.95,smoothstep(8.,40.,dist)),c,m);b=mix(bg,b,m);}
+  bg*=so*mix(1.,.72+.56*vn(bp*.0071+3.),smoothstep(40.,300.,uEye.y));c=mix(bg*(uAmb+uSunC*som*mix(.55,1.,smoothstep(0.,.5,uSun.y))*mix(uPa,.80,smoothstep(12.,34.,dist)))*mix(.9,.95,smoothstep(8.,40.,dist)),c,m);b=mix(bg,b,m);}
  // el agua finita que corre por la arena: brilla, y la espuma va en el borde
- float x=O.x+d;if(d<5.&&(x>0.||ag>.01)&&(x>-9.||uMv.x>.02)){vec3 v=normalize(uEye-vW);float lam=smoothstep(0.,.25,x)*(1.-smoothstep(-.6,1.6,d));vec2 k=(texture(uOl,vec3(vW.xz/5.,0.),1.).rg-.5)*.5*lam;vec3 nn=normalize(vec3(-gx-k.x,1.,-gz-k.y));
+ // nunca más angosta que un punto de la imagen: si no, de lejos sale cortada en rayitas
+ float x=O.x+d,aE=max(.17,fwidth(x)*.9);if(d<5.&&(x>0.||ag>.01)&&(x>-9.||uMv.x>.02)){vec3 v=normalize(uEye-vW);float lam=smoothstep(0.,.25,x)*(1.-smoothstep(-.6,1.6,d));vec2 k=(textureGrad(uOl,vec3(vW.xz/5.,0.),gX/2.5,gY/2.5).rg-.5)*.5*lam;vec3 nn=normalize(vec3(-gx-k.x,1.,-gz-k.y));
   float F=(.02+.98*pow(1.-max(dot(nn,v),0.),5.))*mix(max(.55*ag*(1.-smoothstep(1.5,5.,-d-O.x)),.30*uMv.x*(.4+.6*n2)),1.,lam);vec3 R=reflect(-v,nn);R.y=abs(R.y);vec3 sk=mix(hz(R),uTop,max(pow(R.y,.45)-.06,0.));
   float sp=pow(max(dot(normalize(v+uSun),nn),0.),180.)*som;c=mix(c,c*vec3(.86,.93,.95),lam);c=mix(c,sk,F);c+=uSunC*sp*F*6.*max(lam,ag*.5);
-  float en=plEnc(vW.xz-pD*x*.12),cu=(exp(-pow((x-.14)/.17,2.))*.80+lam*exp(-x*.30)*.50)*(.5+.5*O.z);{float eo;plAgua(d,vW.xz,eo);cu=max(cu,eo*.46*smoothstep(0.,.25,x));}fo=plFoam(cu,en)*smoothstep(.2,1.2,O.x);}
+  float en=plEncG(vW.xz-pD*x*.12,gX,gY),cu=(exp(-pow((x-.14)/aE,2.))*.80*mix(1.,.17/aE,.35)+lam*exp(-x*.30)*.50)*(.5+.5*O.z);{float eo;plAgua(d,vW.xz,eo);cu=max(cu,eo*.46*smoothstep(0.,.25,x));}fo=plFoam(cu,en)*smoothstep(.2,1.2,O.x);}
  c=mix(c,vec3(.93,.95,.95)*(uAmb+uSunC*som*.75)*.88,fo*(1.-smoothstep(.5,2.5,d)));
  /*FOCO c;b;vW*/c=plHondo(c,vW,uEye);
  float f=clamp((dist-24.)/196.,0.,1.);c=mix(c,hz(vW-uEye)*mix(1.,.86,f),f*mix(.74,.5,smoothstep(-6.,30.,d)));
@@ -544,8 +549,8 @@ void main(){float d=plCosta(vW.xz);if(d<-plAn-6.)discard;
 
   // ==================== 5. el mar ====================
   const MAR_VS = () => `#version 300 es
-precision highp float;precision highp sampler2DArray;${LUGAR}${FORMA}${OLAS}${SIMGL}out vec3 vW;out vec2 vI;out float vR;
-void main(){float r,e,q;vec2 w=lugar(r);float d=plCosta(w),y=uMr.w;vI=vec2(0.);
+precision highp float;precision highp sampler2DArray;${LUGAR}${FORMA}${OLAS}${SIMGL}out vec3 vW;out vec2 vI;out float vR;out highp vec2 vD;
+void main(){float r,e,q;vec2 w=lugar(r);float d=plCosta(w),y=uMr.w;vD=vec2(d,plTerr(d,w.y));vI=vec2(0.);
  if(d>-22.&&r<700.){y=plAgua(d,w,e);float h=max(.18,r*.012);highp vec2 pD=plDir(w);vI=vec2(plAgua(d+pD.x*h,w+vec2(h,0.),q)-y,plAgua(d+pD.y*h,w+vec2(0.,h),q)-y)/h;float k=1.-smoothstep(260.,700.,r);y=mix(uMr.w,y,k);vI*=k;}if(uSc.z>.5&&d>-3.)y+=plSiH(w)*smoothstep(-3.,1.,d);
  vR=r;vW=vec3(w.x,y,w.y);gl_Position=uVP*vec4(vW,1.);gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);}`;
   // el cielo reflejado, con las mismas nubes que se ven arriba
@@ -561,19 +566,21 @@ vec3 plCielo(vec3 r,float bo){r.y=max(r.y,.001);vec3 h=hz(r),c=mix(h,uTop,clamp(
 `;
   // pil: la misma agua, pero quieta y a la altura que sea, para una pileta
   const MAR_FS = (liv, pil) => `#version 300 es
-precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;in vec2 vI;in float vR;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform sampler2DArray uOl;uniform float uGk,uLl;uniform vec4 uAn[8];uniform vec3 uMv;uniform highp vec4 uLz[8];uniform vec3 uLc[8];uniform int uLn;out vec4 o;${pil ? 'uniform highp vec3 uOf;uniform vec3 uPc;' : ''}${liv ? '' : 'uniform highp mat4 uVP;uniform sampler2DArray uCo;uniform highp sampler2DArray uCz;uniform highp vec4 uVi;'}
+precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;in vec2 vI;in float vR;${pil ? '' : 'in highp vec2 vD;'}uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform sampler2DArray uOl;uniform float uGk,uLl;uniform vec4 uAn[8];uniform vec3 uMv;uniform highp vec4 uLz[8];uniform vec3 uLc[8];uniform int uLn;out vec4 o;${pil ? 'uniform highp vec3 uOf;uniform vec3 uPc;' : ''}${liv ? '' : 'uniform highp mat4 uVP;uniform sampler2DArray uCo;uniform highp sampler2DArray uCz;uniform highp vec4 uVi;'}
 ${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${GLSL.ruido}${FORMA}${OLAS}${HONDO}${REFLEJO(liv)}${ENCAJE}${SIMGL}${SIMFS}
 ${liv ? '' : 'float plLin(highp float z){return z>=1.?1e5:uVi.z*uVi.w/(uVi.w-z*(uVi.w-uVi.z));}\n'}vec4 ol(vec2 p,float b){return texture(uOl,vec3(p,0.),b);}
 void main(){${
     pil
       ? 'vec2 vK=vec2(0.);float d=300.,dist=length(vW-uEye),e=0.,co=1.6;bool ab=uEye.y<vW.y;highp float Y0=vW.y;'
-      : 'vec2 vK=vI;float d=plCosta(vW.xz);if(d<-20.)discard;bool ab=uMt.w>.5;float dist=length(vW-uEye),e,y=plAgua(d,vW.xz,e),co=y-plTerr(d,vW.z);if(co<.004||(uSn>.5&&plSeco(vW)>0.))discard;highp float Y0=uMr.w;'
+      : 'vec2 vK=vI;float dist=length(vW-uEye),d=vD.x,te=vD.y;if(uCi.w>.5||dist>900.){d=plCosta(vW.xz);te=plTerr(d,vW.z);}if(d<-20.)discard;bool ab=uMt.w>.5;float e,y=plAgua(d,vW.xz,e),co=y-te;if(co<.004||(uSn>.5&&plSeco(vW)>0.))discard;highp float Y0=uMr.w;'
   }
  vec3 v=(uEye-vW)/dist;vec2 w=vW.xz;
  // olitas de tres tamaños. De lejos se promedian solas, y lo que se pierde en forma se gana en brillo desparramado
  vec4 a=ol(w/16.,0.),b=ol(mat2(.6,.8,-.8,.6)*w/5.1+.31,0.);vec2 s=(a.rg-.5)*.62+(mat2(.6,-.8,.8,.6)*(b.rg-.5))*.40;float al=a.b;
  ${liv ? '' : 'vec4 g=ol(mat2(.94,.34,-.34,.94)*w/83.+.17,0.);s+=(mat2(.94,-.34,.34,.94)*(g.rg-.5))*.55;al=al*.6+g.b*.4;'}
  float somero=smoothstep(.0,1.6,co);s*=mix(.35,1.,somero)*mix(.75,1.3,min(uMt.y*.55,1.));
+ // lo que mide en el agua un punto de la imagen. Las olitas más chicas que eso se promedian: si no, de lejos el mar se parte en barras
+ float fw=max(length(dFdx(w)),length(dFdy(w)));s/=1.+fw*fw*.16;
  // ráfagas: manchas rugosas que corren, y otras casi lisas
  float gu=textureLod(uNb,w/1024.+vec2(uMt.z*-.004*uMr.y,uMt.z*.0015),2.).r*.6+textureLod(uNb,w.yx/256.+vec2(uMt.z*.004,0.),2.).r*.4;gu=smoothstep(.36,.64,gu);s*=mix(1.,mix(.50,1.40,gu),smoothstep(10.,50.,d));${pil ? 's*=.20;' : ''}
  if(uLl>.02){vec2 q=w*3.2,i=floor(q);float t=uMt.z*2.4+plAz(i.x*7.+i.y*13.,3.)*9.,j=fract(t),r=length(fract(q)-.5);s+=(fract(q)-.5)/(r+.01)*sin((r-j*.5)*34.)*exp(-pow((r-j*.5)*9.,2.))*(1.-j)*uLl*.5*(1.-smoothstep(8.,24.,dist));}
@@ -582,7 +589,7 @@ void main(){${
  float sol=chSh(vW)*mix(.3,1.,cloudSun(vW));vec3 luz=uAmb+uSunC*sol*mix(.55,1.,smoothstep(0.,.5,uSun.y));
  // espuma: la de la ola que rompió, la de las crestas y la de los chapuzones, siempre como un encaje
  float bo=smoothstep(10.,260.,dist),en=plEnc(w+s*.7),cr=smoothstep(.28,.95,(vW.y-Y0)/max(uMt.y,.3)+(al-.5)*.5)*smoothstep(1.0,1.9,uMt.y)*smoothstep(26.,70.,d)*(1.-smoothstep(200.,600.,dist));
- float n1p=vn(w*.19+7.),cu=clamp(e*mix(.46,.80*(.75+.35*n1p),smoothstep(0.,8.,d))+(1.-exp(-an*1.15))*.86+cr*.50+(1.-smoothstep(.02,.22,co))*.20*(1.-bo)*smoothstep(2.,6.,d),0.,1.),es=plFoam(cu,en);
+ float n1p=vn(w*.19+7.),cu=clamp(e*mix(.46,.80*(.75+.35*n1p),smoothstep(0.,8.,d))+(1.-exp(-an*1.15))*.86+cr*.50+(1.-smoothstep(.02,.22,co))*.20*(1.-bo)*smoothstep(2.,6.,d),0.,1.),es=plFoamS(cu,en,min(fw*.09,.35));
  // lo que alumbran las lámparas de cerca: tiñe el agua y la espuma. Lo completa focos.js, y Construir con las de las casas
  vec3 la=vec3(0.);/*FOCO la;vec3(1.);vW*/la/=1.+max(la.r,max(la.g,la.b))*.9; // con muchas juntas no se quema a blanco
  if(ab){ // desde abajo: por arriba se ve el cielo apretado en un círculo; más al costado, el agua se refleja a sí misma

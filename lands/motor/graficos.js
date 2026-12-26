@@ -95,13 +95,15 @@ const VAO_PANTALLA = vao([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3); // un triángulo q
 const VQ = `#version 300 es
 precision highp float;layout(location=0) in vec3 aP;out vec2 vU;void main(){vU=aP.xy*.5+.5;gl_Position=vec4(aP.xy,0.,1.);}`;
 const GLSL = {
+  // Adentro de un "if" o de un "for" van textureLod o textureGrad, nunca texture: en Windows, con texture, la placa no puede
+  // saltearse esa parte y hace siempre todas las cuentas
   // color del horizonte según para dónde se mire: hz(dirección). Pide el uniform uFogC
   aire: `uniform vec3 uHorB;uniform vec2 uSH;vec3 hz(vec3 d){float a=dot(d.xz/max(length(d.xz),1e-4),uSH);return mix(uHorB,uFogC,smoothstep(-.7,1.,a));}
 `,
   // sombra de los personajes: chSh(punto) y oscurecido bajo los pies: chAo(punto)
   sombras: `uniform highp sampler2DShadow uShD;uniform mat4 uLD[4];uniform vec3 uPch[4],uDf[4];uniform int uNJ;
 float chS1(vec3 w,int i){vec3 u=(uLD[i]*vec4(w-uDf[i],1.)).xyz*.5+.5;if(u.x<.01||u.y<.01||u.z<0.||u.x>.99||u.y>.99||u.z>1.)return 1.;u.z-=.0007;u.x=(u.x+float(i))*.25;const float r=1.6/256.;
- return mix(.05,1.,(texture(uShD,u)*2.+texture(uShD,u+vec3(r*.25,r*.4,0.))+texture(uShD,u+vec3(-r*.1,r,0.))+texture(uShD,u-vec3(r*.25,r*.4,0.))+texture(uShD,u+vec3(r*.1,-r,0.)))/6.);}
+ return mix(.05,1.,(textureLod(uShD,u,0.)*2.+textureLod(uShD,u+vec3(r*.25,r*.4,0.),0.)+textureLod(uShD,u+vec3(-r*.1,r,0.),0.)+textureLod(uShD,u-vec3(r*.25,r*.4,0.),0.)+textureLod(uShD,u+vec3(r*.1,-r,0.),0.))/6.);}
 float chSh(vec3 w){float s=chS1(w,0);for(int i=1;i<4;i++){if(i>=uNJ)break;s=min(s,chS1(w,i));}return s;}
 float chAo(vec3 w){float a=1.;for(int i=0;i<4;i++){if(i>=uNJ)break;vec2 d=w.xz-uPch[i].xy;a*=1.-.45*exp(-dot(d,d)*8.)*uPch[i].z;}return a;}
 `,
@@ -115,7 +117,7 @@ float chAo(highp vec3 w){float a=1.;for(int i=0;i<4;i++){if(i>=uNJ)break;highp v
   nubes: `uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;float cloudSun(vec3 w){return texture(uCS,(w.xz-uSunK.xz*w.y-uCM.xy)*uCM.z+.5).r;}
 `,
   // ruido suave de 0 a 1. Pide el uniform uNz en la unidad 2
-  ruido: `uniform sampler2D uNz;float vn(vec2 p){return texture(uNz,p/64.).r;}
+  ruido: `uniform sampler2D uNz;float vn(vec2 p){return textureLod(uNz,p/64.,0.).r;}
 `,
 };
 // carga en un shader todo lo que piden GLSL.aire, GLSL.sombras y GLSL.nubes

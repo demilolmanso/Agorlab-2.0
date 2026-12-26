@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 38
+// @version 39
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -4658,6 +4658,11 @@ function engancharShaders() {
             .replace('c+=albF*focos(vW);', '$&c+=albC*coAfuera(vW);')
             .replace('/*FOCO-N*/', '$&o.rgb+=k.rgb*coAfuera(vW)*(.75+.25*n.y);')
             .replace('o.rgb+=k.rgb*focosN(vW,n);', '$&o.rgb+=k.rgb*coAfuera(vW)*(.75+.25*n.y);');
+    // la arena y el mar ya son la playa: no hace falta calcular su forma otra vez, en cada punto, para saber que están al aire libre
+    const enPlaya = t =>
+      /^playa (arena|mar)/.test(nombre)
+        ? t.replace(/bool coPl\(highp vec3 w\)\{[^}]*\}/, 'bool coPl(highp vec3 w){return true;}')
+        : t;
     // la forma de la playa puede venir ya en el shader: va una sola vez
     const una = t => {
       if (!MAR) return t;
@@ -4705,7 +4710,7 @@ function engancharShaders() {
         'gl_Position=uVP*vec4(p,1.);',
         'if(coTapa(p).r>p.y+.1)vG.z=0.;gl_Position=uVP*vec4(p,1.);',
       );
-    return { vs: v, fs: f };
+    return { vs: v, fs: enPlaya(f) };
   });
   MOTOR.luz(u => {
     if (!u.uCoC) return;

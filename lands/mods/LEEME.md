@@ -82,6 +82,10 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - **Niebla**, solo en progresión: `MAPA.visto`, un byte por casillero de 80 m, apretado con lo mismo que el planeta y guardado en la clave `mapa` de la partida. Se descubren 5 casilleros a la redonda, más si se está alto. De visita no se guarda.
 - Waypoints ofrece `WAYPOINTS.lista()`, `marcar(x, y, z)`, `cambiar(id, { n, c, v })`, `sacar(id)` y `COLORES`.
 
+### Construir 39: más liviano en la playa (26/12/2026)
+
+- En los dibujos de la arena y del mar, `coPl` contesta siempre que sí: ya se sabe que están al aire libre (`enPlaya`, en `40-dibujo.js`).
+
 ### Construir 38: el vidrio sin líneas (26/12/2026)
 
 - En planta baja la pared está levantada 6 cm (`PISO0`): el vidrio llegaba a 3,06 m y el del techo arranca en 3. Esa franja de vidrio doble se veía como una línea. Ahora la pared que sigue hasta el techo termina justo en 3 (`sigue` y `lim`, en `pared`).
