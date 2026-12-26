@@ -893,6 +893,8 @@ void main(){vec2 k=vU*2.-1.;vec3 d=normalize(uF+uR*k.x*uTan.x+uU*k.y*uTan.y);flo
   });
   // cuántas nubes hay. uNub: [de más o de menos en las bajas, de más o de menos en las altas]
   const CUANTAS = [
+    // tan despejado que no puede haber nubes bajas: ni se buscan
+    ['vec3 C=vec3(0.);\n  for(int i=0;', 'vec3 C=vec3(0.);\n  if(uMo.w+uNub.x>-.54)for(int i=0;'],
     ['+uMo.w;}', '+uMo.w+uNub.x;}'],
     ['ci=smoothstep(.42,.90,ci)*', 'ci=(1.+uNub.y)*smoothstep(.42,.90,ci)*'],
     ['me=smoothstep(.42,.80,me)*mk2', 'me=(1.+uNub.y)*smoothstep(.42,.80,me)*mk2'],

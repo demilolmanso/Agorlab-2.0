@@ -37,7 +37,7 @@ void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);
   float me=textureLod(uNb,q/3300.,l+1.).g*.7+textureLod(uNb,q/1250.+.3,l+2.).g*.3;me=smoothstep(.42,.80,me)*mk2;c=mix(c,mix(hi,mix(hr,uClC,.6),me*.35),me*.6*fd);
   // bajas: rebanadas de abajo hacia arriba
   l=clamp(log2(ft*800./5400.*512.),0.,4.5);float A=0.,jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 C=vec3(0.);
-  for(int i=0;i<${MOBILE ? 10 : 18};i++){float t=(float(i)+.35+jt*.3)/float(${MOBILE ? 10 : 18}),H=800.*(1.+t*.29);vec2 m=b*H+E;
+  for(int i=0;i<${MOBILE ? 10 : 12};i++){float t=(float(i)+.35+jt*.3)/float(${MOBILE ? 10 : 12}),H=800.*(1.+t*.29);vec2 m=b*H+E;
    float n=cBase(m,l),th=.60+.17*t*t+.05*pow(1.-t,8.);if(n<=th){if(n<th-.12&&b.x*b.x+b.y*b.y<30.)i++;continue;}float pf=cPuff(m+vec2(t*260.,-t*190.),l),er=(1.-pf)*(.13+.13*t),x=n-th-er;if(x<=0.)continue;
    float a=(1.-exp(-x*${MOBILE ? 11 : 7}.))*(1.-A);
    float su=clamp((n-cBase(m+sx*420.,l))*3.2+(pf-cPuff(m+sx*110.,l))*.75,-.5,.6);

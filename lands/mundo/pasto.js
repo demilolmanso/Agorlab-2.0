@@ -20,7 +20,7 @@ void main(){
   vec2 bq = mod(bp, 4096.); const float gy = 0.;
 
   { float q = idf, k = pow(clamp(10. / max(length(bp - uEyeL.xz), .001), .07, 1.), 1.8) * uLodQ; vec4 v = uVP * vec4(bp.x, .3, bp.y, 1.);
-    if (q >= k || abs(bp.x) < 7.2 || v.w < -1.5 || abs(v.x) > v.w + 3.) { gl_Position = vec4(2., 2., 2., 1.); return; } }
+    if (q >= k || abs(bp.x) < 7.2 || v.w < -1.5 || abs(v.x) > v.w + 1.6 || abs(v.y) > v.w + 1.6) { gl_Position = vec4(2., 2., 2., 1.); return; } }
   float pat = vn(bq * .046875) * .65 + vn(bq * .171875 + 9.) * .35, dry = smoothstep(.42, .74, pat);
   float h = (.38 + sd * .32) * mix(1.15, .8, dry) * (.85 + vn(bq * .90625) * .3);
   // donde termina se va perdiendo de a manchones, cada mata a su distancia: cortado parejo se veía un círculo alrededor de uno
@@ -30,6 +30,8 @@ void main(){
 
   float dE = length(bp - uEyeL.xz), lodB = uHeli > .5 ? uFar : pow(clamp(10. / max(dE, .001), .07, 1.), 1.8) * uLodQ;
   float fl = smoothstep(lodB, lodB * .8, idf); h *= fl; vF = fe * fl;
+  // la que no llega a verse no sigue: en los médanos y en el borde son muchas
+  if (h < .001) { gl_Position = vec4(2., 2., 2., 1.); return; }
   float w = (.035 + sd * .02) * min(3.4, pow(lodB, -.5));
   w = max(w, length(vec3(bp.x, 0., bp.y) - uEyeP) * uPx * .75);
   float a = aI.z * 3.14159265, ca = cos(a), sa = sin(a);
@@ -41,10 +43,14 @@ void main(){
   p.xz += normalize(uWind) * bend * h;
   p.y -= bend * bend * h * .35;
 
-  float tr = texture(uTr, bp * uTrS).r * step(length(bp - uPl.xz), 22.);
-  p.xz += vec2(cos(sd * 6.283), sin(sd * 6.283)) * tr * .55 * h * t; p.y -= tr * .6 * h * t * t;
+  // lo que solo pasa cerca (huellas, lo que uno empuja) no se calcula para las matas de lejos: son casi todas
+  if (dE < 26.) {
+  float tr = textureLod(uTr, bp * uTrS, 0.).r * step(length(bp - uPl.xz), 22.);
+  p.xz += vec2(cos(sd * 6.283), sin(sd * 6.283)) * tr * .55 * h * t; p.y -= tr * .6 * h * t * t; }
 
   p.y *= 1. - uWet * .18; p.xz += vec2(.15, .07) * uWet * h * t * t;
+
+  if (dE < 14.) {
 
   vec2 d = bp - uPl.xz; float dl = length(d), near = step(abs(uPl.y - gy), 1.2);
   float pr = clamp(1. - dl / 1.15, 0., 1.); pr = pr * pr * (3. - 2. * pr) * near;
@@ -55,9 +61,10 @@ void main(){
     vec2 sideDir = normalize(rel - vd * ahead + vec2(1e-4));
     p.xz += (vd * (ahead < 0. ? .45 : .1) + sideDir * (ahead > 0. ? .5 : .2)) * zone * h * t; p.y -= zone * .3 * h * t * t; }
 
-  p.xz += vec2(sin(uT * 9. + sd * 30.), cos(uT * 8. + sd * 21.)) * .05 * h * t * clamp(1. - dl / 1.6, 0., 1.) * step(.2, uPl.y - gy) * step(uPl.y - gy, 1.6);
+  p.xz += vec2(sin(uT * 9. + sd * 30.), cos(uT * 8. + sd * 21.)) * .05 * h * t * clamp(1. - dl / 1.6, 0., 1.) * step(.2, uPl.y - gy) * step(uPl.y - gy, 1.6); }
   vH = t; vW = p; vB = vec3(bp.x, .05 + gy, bp.y);
-  { float dy = max(h * .95 - vH * h, 0.), len = min(length(vec3(uSunK.x, 1., uSunK.z)), 4.); vec2 sp2 = mod(vB.xz + uSunK.xz * dy, 4096.);
+  vS = .72;
+  if (dE < 30.) { float dy = max(h * .95 - vH * h, 0.), len = min(length(vec3(uSunK.x, 1., uSunK.z)), 4.); vec2 sp2 = mod(vB.xz + uSunK.xz * dy, 4096.);
     float den = .35 + 1.9 * smoothstep(.35, .75, vn(sp2 * 2.75) * .6 + vn(sp2 * 6.5 + 31.) * .4), pt = smoothstep(.40, .66, vn(mod(vB.xz + uSunK.xz * .22, 4096.) * 1.25) * .65 + vn(mod(vB.xz + uSunK.xz * .22, 4096.) * 3.5 + 13.) * .35);
     vS = exp(-dy * len * den * 1.45) * mix(1., .62, pt * (1. - .55 * vH)); vS = mix(.72, vS, smoothstep(30., 8., dE)); }
   vec3 green = mix(vec3(.25, .38, .13), vec3(.35, .45, .16), vn(bq * .296875));
@@ -279,7 +286,8 @@ MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
       m = clamp((dn - 8) / 30, 0, 1),
       q = GR.q * (C / CELL) ** 2,
       lod = Math.pow(clamp(10 / Math.max(0.001, dn), 0.07, 1), 1.8) * q * (liv ? 1 - 0.6 * m * m * (3 - 2 * m) : 1),
-      cual = dn < (liv ? 4 : 9) ? 'near' : liv && dn > 14 ? 'punta' : 'far';
+      // más allá de 18 m la mata mide pocos puntos: con la punta alcanza
+      cual = dn < (liv ? 4 : 9) ? 'near' : dn > (liv ? 14 : 18) ? 'punta' : 'far';
     if (C !== lado) {
       lado = C;
       set1('uTile', C);

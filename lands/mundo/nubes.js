@@ -5,7 +5,7 @@ MOTOR.pieza('nubes', ['graficos', 'hora']);
 const CLH = 800; // altura de las nubes bajas (m)
 const CSN = MOBILE ? 512 : 768,
   CSW = 16000,
-  STEPS = MOBILE ? 28 : 44; // resolución y ancho (m) del mapa de sombra, pasos de la bruma
+  STEPS = 28; // resolución y ancho (m) del mapa de sombra, pasos de la bruma
 const mo = () => [CT * 4, -CT * 2.5, 0, 0.055 * Math.sin(CT / 1900) + 0.045 * Math.sin(CT / 810 + 1.3)];
 // forma: rojo, manchas grandes; verde, copetes. Unidad 8
 {
@@ -120,6 +120,7 @@ void main(){vec2 w=(vU-.5)/uCM.z+uCM.xy+uOff,m=w+uSunK.xz*840.;float n=cBase(m,1
  o=vec4((1.-smoothstep(0.,.07,n))*(1.-.25*me));}`;
 const PC = prog(VQ, CS_FS, 'sombra de nubes');
 let CMw = [1e9, 1e9],
+  CMt = 0, // CT de cuando se hizo
   CM = [0, 0, 1 / CSW, 0],
   CSB = null,
   CSM = null;
@@ -132,7 +133,7 @@ MOTOR.cuando('medidas', () => {
   if (CSM && CSM.w === lado) return;
   borrarLienzo(CSM);
   borrarLienzo(CSB);
-  [BANDAS, CADA] = enLiviano() ? [16, 900] : [8, 250];
+  [BANDAS, CADA] = enLiviano() ? [16, 900] : [24, 1200];
   CS_.t = -1;
   CS_.b = BANDAS;
   const m = () => {
@@ -153,7 +154,9 @@ MOTOR.luz(u => {
 
 // el mapa de sombra se rehace de a franjas, así nunca pesa de golpe
 MOTOR.pase('sombra de nubes', 100, ({ vi, eye }) => {
-  CM = [CMw[0] - WR.x, CMw[1] - WR.z, 1 / CSW, 0];
+  // entre que se hizo y ahora, el mapa se corre con el viento: así la sombra avanza pareja y no hace falta rehacerlo a cada rato
+  const corre = () => [CMw[0] - WR.x - (CT - CMt) * 3.6, CMw[1] - WR.z - (CT - CMt) * 1.4, 1 / CSW, 0];
+  CM = corre();
   const lado = CSM.w,
     tq = CSW / lado,
     cN = performance.now(),
@@ -169,6 +172,7 @@ MOTOR.pase('sombra de nubes', 100, ({ vi, eye }) => {
       o: [WR.x + CT * 3.6, WR.z + CT * 1.4],
       o2: [WR.x + CT * 8, WR.z - CT * 1.5],
       m: mo(),
+      ct: CT,
     });
   gl.disable(gl.DEPTH_TEST);
   gl.bindVertexArray(VAO_PANTALLA);
@@ -196,7 +200,8 @@ MOTOR.pase('sombra de nubes', 100, ({ vi, eye }) => {
       gl.generateMipmap(gl.TEXTURE_2D);
       [CSM, CSB] = [CSB, CSM];
       CMw = [CS_.cm[0] + CS_.w[0], CS_.cm[1] + CS_.w[1]];
-      CM = [CMw[0] - WR.x, CMw[1] - WR.z, 1 / CSW, 0];
+      CMt = CS_.ct;
+      CM = corre();
       CK = CS_.k;
     }
   }

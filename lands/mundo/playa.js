@@ -269,11 +269,12 @@ void main(){vec2 u=vU+vec2(sin(vU.y*12.566+1.),cos(vU.x*12.566))*.018+vec2(sin(v
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.deleteFramebuffer(fb);
-    const an = gl.getExtension('EXT_texture_filter_anisotropic');
-    if (an) gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, MOBILE ? 2 : 8);
   }
   const OND_U = new Float32Array(N_OL * 4);
-  let olCuadro = -1;
+  // qué tan nítidas se ven las olitas de costado. Es de lo más caro del agua: en Normal, 4 no se distingue de 8
+  const FILTRO = gl.getExtension('EXT_texture_filter_anisotropic');
+  let olCuadro = -1,
+    filtro = 0;
   function hacerOlitas(t) {
     ONDAS.forEach((o, i) => OND_U.set([o.x, o.z, o.a, (o.w * t + o.f) % TAU], i * 4));
     gl.bindFramebuffer(gl.FRAMEBUFFER, FB_OL);
@@ -287,6 +288,8 @@ void main(){vec2 u=vU+vec2(sin(vU.y*12.566+1.),cos(vU.x*12.566))*.018+vec2(sin(v
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.activeTexture(gl.TEXTURE0 + U_OL);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, TEX_OL);
+    const q = MOBILE ? 2 : AJ.gra > 2 ? 8 : 4;
+    if (FILTRO && filtro !== q) gl.texParameterf(gl.TEXTURE_2D_ARRAY, FILTRO.TEXTURE_MAX_ANISOTROPY_EXT, (filtro = q));
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   }
 
@@ -591,7 +594,7 @@ void main(){${
    liv
      ? ''
      : `// lo que hay cerca se refleja: se camina por el rayo hasta que choca con algo de lo ya dibujado
- float zs=plLin(gl_FragCoord.z);if(dist<70.&&uVi.x>0.){float t=.12,pa=.12;for(int i=0;i<20;i++){vec4 h=uVP*vec4(vW+R*t,1.);if(h.w<.1)break;vec2 q=h.xy/h.w*.5+.5;if(q.x<0.||q.x>1.||q.y>1.||q.y<0.)break;float zr=h.w,ze=plLin(textureLod(uCz,vec3(q,0.),0.).r);
+ float zs=plLin(gl_FragCoord.z);if(dist<70.&&uVi.x>0.&&F*smoothstep(0.,.10,co)>.03){float t=.12,pa=.12;for(int i=0;i<20;i++){vec4 h=uVP*vec4(vW+R*t,1.);if(h.w<.1)break;vec2 q=h.xy/h.w*.5+.5;if(q.x<0.||q.x>1.||q.y>1.||q.y<0.)break;float zr=h.w,ze=plLin(textureLod(uCz,vec3(q,0.),0.).r);
    if(zr>ze+.02){if(zr-ze<.35+t*.35){float a0=t-pa,a1=t;for(int k=0;k<4;k++){float m=(a0+a1)*.5;vec4 g=uVP*vec4(vW+R*m,1.);vec2 e=g.xy/g.w*.5+.5;if(g.w>plLin(textureLod(uCz,vec3(e,0.),0.).r)+.02){a1=m;q=e;}else a0=m;}
      vec2 b=min(q,1.-q);re=mix(re,textureLod(uCo,vec3(q,0.),0.).rgb,smoothstep(0.,.07,min(b.x,b.y))*(1.-smoothstep(40.,70.,dist)));}break;}
    pa=t*.32;t+=pa;}}`

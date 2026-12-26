@@ -6,6 +6,13 @@ MOTOR.estilo(
 );
 const md = MOTOR.html('<pre id="md" hidden></pre>');
 const TQ = gl.getExtension('EXT_disjoint_timer_query_webgl2'),
+  // cuál placa usa el navegador: en una compu con dos, puede ser la chica
+  PLACA = (() => {
+    const e = gl.getExtension('WEBGL_debug_renderer_info');
+    return String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+      .replace(/^ANGLE \([^,]*, *| Direct3D.*$|\)$/g, '')
+      .slice(0, 46);
+  })(),
   MD = { on: false, q: null, p: [], ms: {}, n: 0, t: 0, cpu: 0 };
 tick = k => {
   if (!MD.on || !TQ) return;
@@ -37,6 +44,7 @@ function medir(ms, cpu) {
         'FPS ' + f.toFixed(0) + ' (' + (1000 / f).toFixed(1) + ' ms)',
         'procesador ' + (MD.cpu / MD.n).toFixed(1) + ' ms',
         'imagen ' + bw + ' x ' + bh,
+        PLACA,
       ];
     if (TQ) {
       let s = 0;

@@ -13,7 +13,7 @@ const cv = $('c'),
       return false;
     }
   })(),
-  gl = cv.getContext('webgl2', { antialias: false, alpha: ALFA });
+  gl = cv.getContext('webgl2', { antialias: false, alpha: ALFA, powerPreference: 'high-performance' });
 // Si la placa se cae (o el navegador la apagó después de varias caídas), se explica cómo volver. Nunca deja a nadie afuera
 function sinPlaca(titulo, texto) {
   if (document.querySelector('.caida')) return;
