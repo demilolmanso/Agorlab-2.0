@@ -157,8 +157,13 @@ function amanecer() {
     pasa = []; // [en cuántas horas, qué]
   // y los paneles cargan las baterías
   const pasar = h => {
-    window.ELECTRICAL?.pasarHoras(HOUR + ya, h);
-    pasarElTiempo(h);
+    // de a una hora, para que la heladera se corte cuando se acaba la batería y no antes
+    for (let t = 0; t < h - 1e-6; t += 1) {
+      const d = Math.min(1, h - t);
+      window.ELECTRICAL?.pasarHoras(HOUR + ya + t, d);
+      gastarFrio(d);
+      pasarElTiempo(d);
+    }
   };
   // la camioneta pasa igual mientras uno duerme: se lleva lo que a esa hora siga fresco
   let ya = 0;

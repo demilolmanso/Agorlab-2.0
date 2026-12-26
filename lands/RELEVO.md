@@ -107,6 +107,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **26/12/2026** — Progresión 23 y Pesca 22: la heladera y el freezer se enchufan a una batería y gastan luz.
 - **25/12/2026** — Progresión 22: el logo del Gremio en el dron y su base. El balde y la carretilla quedan con el pescado.
 - **25/12/2026** — Progresión 21: el logo del Gremio Orbital de Comercio en la camioneta, baúles y cajas, y en la guía.
 - **25/12/2026** — Progresión 20 y Electrical 7: los drones se enchufan a una batería y se cargan solos.

@@ -107,6 +107,12 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 - `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
 - `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.
 
+### Progresión 23 y Pesca 22: la heladera y el freezer gastan luz
+
+- `37-frio.js`. Con Electrical puesto y en progresión, se enchufan a una batería a menos de 20 metros con el mismo cable que los drones. `estado`: 0 sin enchufar, 1 anda, 2 sin energía. Lo escribe quien creó la partida. En libre, o sin Electrical, andan como siempre.
+- Gastan 10, 15 y 20 watts (heladera, doble, freezer): 240, 360 y 480 por día. Un panel da unos 1.000. Sin energía, lo de adentro dura lo mismo que afuera. Luz celeste si enfría, roja que titila si no.
+- Pesca: `PESCA.sinFrio(clave)` y `PESCA.antes = { texto, hacer }`, para poner algo antes de abrir. Durmiendo, el tiempo pasa de a una hora.
+
 ### Progresión 21: el Gremio Orbital de Comercio
 
 - Es quien compra lo que uno produce y el dueño de la Tienda (sigla GOC). Su logo, hecho por Demián, está en `fuentes/progresion/horno/goc.png` (`goc.py` lo saca del original). Negro y celeste.

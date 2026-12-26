@@ -151,6 +151,9 @@ function enchufar(m) {
   if (!b) return suena('sordo', 0.4);
   m.cambiar(1);
   MIRADA.delete(m.clave);
+  chispaEn(b);
+}
+function chispaEn(b) {
   C.suena?.('interruptor', 0.9);
   MOTOR.chispas?.({ x: b.x, y: b.y + 0.24, z: b.z, cuantas: 5, color: [150, 225, 255], color2: [80, 160, 255], vel: 0.8, vida: 0.35, tam: 0.02 });
 }

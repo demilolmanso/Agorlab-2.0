@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 22
+// @version 23
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
 // @necesita construir, pesca, cocina
@@ -1375,8 +1375,13 @@ function amanecer() {
     pasa = []; // [en cuántas horas, qué]
   // y los paneles cargan las baterías
   const pasar = h => {
-    window.ELECTRICAL?.pasarHoras(HOUR + ya, h);
-    pasarElTiempo(h);
+    // de a una hora, para que la heladera se corte cuando se acaba la batería y no antes
+    for (let t = 0; t < h - 1e-6; t += 1) {
+      const d = Math.min(1, h - t);
+      window.ELECTRICAL?.pasarHoras(HOUR + ya + t, d);
+      gastarFrio(d);
+      pasarElTiempo(d);
+    }
   };
   // la camioneta pasa igual mientras uno duerme: se lleva lo que a esa hora siga fresco
   let ya = 0;
@@ -2028,14 +2033,25 @@ MOTOR.panel('tienda', {
 });
 // las fotos se sacan de a poco: si falta alguna, se vuelve a pintar
 let fotosFaltan = 0;
+const LUZ_DE = () => (ficha('electrical:bateria') ? 'Se enchufa a una batería: sin energía no enfría. ' : '');
 const DIBUJADAS = new Map(),
   QUE_HACE = {
     'pesca:balde': 'Entran 15 kilos de pescado. ',
     'pesca:carretilla':
       'Como un balde, pero entran 60 kilos. Se empuja con las dos manos, y lo que lleves en la otra va arriba. ',
     'progresion:conservadora': 'El pescado crudo dura fresco un día y medio. Se lleva en la mano. ',
+    get heladera() {
+      return 'El pescado crudo dura fresco 3 días. ' + LUZ_DE();
+    },
+    get heladerados() {
+      return 'El pescado crudo dura fresco 3 días. ' + LUZ_DE();
+    },
+    get 'pesca:freezer'() {
+      return 'El pescado dura fresco 30 días. ' + LUZ_DE();
+    },
     'electrical:solar': 'Con el sol carga la batería que tenga pegada, sin cables. Va al aire libre. Uno alcanza para un dron. ',
-    'electrical:bateria': 'Guarda la energía de los paneles. De ahí se cargan los drones. Ponela pegada a los paneles. ',
+    'electrical:bateria':
+      'Guarda la energía de los paneles. De ahí se enchufan los drones, la heladera y el freezer. Ponela pegada a los paneles. ',
     get 'progresion:dron'() {
       return (
         'Vacía las trampas solo, también mientras dormís. ' +
@@ -3323,6 +3339,9 @@ function enchufar(m) {
   if (!b) return suena('sordo', 0.4);
   m.cambiar(1);
   MIRADA.delete(m.clave);
+  chispaEn(b);
+}
+function chispaEn(b) {
   C.suena?.('interruptor', 0.9);
   MOTOR.chispas?.({
     x: b.x,
@@ -3800,6 +3819,87 @@ MOTOR.cuando('cuadro', dt => {
     focoD.fuerza = 1.1 * NIGHT;
   } else if (focoD) focoD = (focoD.quitar(), null);
 });
+
+// ==================== la heladera y el freezer gastan luz ====================
+// Se enchufan a una batería con el mismo cable que los drones. Sin energía, lo de adentro dura lo mismo que afuera.
+// estado: 0 sin enchufar, 1 enchufada y andando, 2 enchufada pero sin energía. Lo escribe quien creó la partida, así todos hacen la misma cuenta
+const FRIOS = { heladera: 10, heladerados: 15, 'pesca:freezer': 20 }, // watts. Un panel da unos 1.000 por día: una heladera gasta 240
+  gastaLuz = () => progresion() && !!window.ELECTRICAL,
+  bateriaDe = m => window.ELECTRICAL?.bateria(m.x, m.z, CABLE_D) || null,
+  FRIO_V = new Map(); // clave -> { t, e, b }: para no buscar en cada cuadro
+const mirarF = m => {
+  let q = FRIO_V.get(m.clave);
+  if (!q || performance.now() - q.t > 700 || q.e !== m.estado)
+    FRIO_V.set(m.clave, (q = { t: performance.now(), e: m.estado, b: bateriaDe(m) }));
+  return q;
+};
+window.PESCA.sinFrio = k => {
+  if (!gastaLuz()) return false;
+  const m = donde(k);
+  return !!m && !!FRIOS[m.mueble] && m.estado !== 1;
+};
+window.PESCA.antes = {
+  texto(m) {
+    if (!FRIOS[m.mueble] || !gastaLuz() || m.estado === 1) return '';
+    if (!m.estado && mirarF(m).b && !agachado()) return 'Enchufar a la batería';
+    return !m.estado
+      ? mirarF(m).b
+        ? 'Abrir'
+        : 'No enfría: falta una batería cerca. Abrir'
+      : mirarF(m).b
+        ? 'No enfría: la batería está vacía. Abrir'
+        : 'No enfría: falta la batería. Abrir';
+  },
+  hacer(m) {
+    if (!FRIOS[m.mueble] || !gastaLuz() || m.estado || agachado()) return false;
+    const b = bateriaDe(m);
+    if (!b) return false;
+    m.cambiar(window.ELECTRICAL.hay(b) > FRIOS[m.mueble] ? 1 : 2);
+    chispaEn(b);
+    return true;
+  },
+};
+// pasaron h horas: cada una saca lo suyo de su batería. Para volver a andar tiene que haber para una hora, así no titila
+function gastarFrio(h) {
+  if (!gastaLuz() || visita() || !(h > 0)) return;
+  for (const m of C.muebles()) {
+    const w = FRIOS[m.mueble];
+    if (!w || !m.estado) continue;
+    const b = bateriaDe(m),
+      anda = !!b && (m.estado === 1 || window.ELECTRICAL.hay(b) >= w * (h + 1)) && window.ELECTRICAL.gastar(w * h, b);
+    if (m.estado !== (anda ? 1 : 2)) m.cambiar(anda ? 1 : 2);
+  }
+}
+let frioH = null;
+MOTOR.cuando('cuadro', () => {
+  if (!gastaLuz() || visita() || !JUGANDO || paso_) return void (frioH = null);
+  if (frioH === null || HOUR < frioH || HOUR - frioH > 1) return void (frioH = HOUR);
+  if (HOUR - frioH < 0.1) return;
+  gastarFrio(HOUR - frioH);
+  frioH = HOUR;
+});
+// ---------- el cable, y una lucecita: celeste si enfría, roja que titila si no ----------
+const LUZ_F = { heladera: [0, 1.806, 0.29], heladerados: [0, 1.786, 0.29], 'pesca:freezer': [0.5, 0.74, 0.345] },
+  mallaLucecita = no =>
+    malla('friolus' + (no ? '-no' : ''), () =>
+      MOTOR.malla([[0, 0, 0, 0.12, 0.035, 0.03, 0]], [no ? [255, 30, 18, 1] : [110, 225, 255, 1]]),
+    );
+for (const id in FRIOS)
+  PARTES[id] = m => {
+    if (!gastaLuz()) return [null, null, null, null];
+    const { b } = mirarF(m),
+      no = m.estado !== 1,
+      s = Math.sin(m.giro),
+      c = Math.cos(m.giro),
+      [x, z] = b ? [b.x - m.x, b.z - m.z] : [0, 0],
+      en = m.estado && b;
+    return [
+      null, // el primero lleva sombra
+      en ? [mallaCable(m, b)] : null,
+      en ? [mallaFicha(), x * c - z * s, b.y - m.y + 0.27, x * s + z * c] : null,
+      no && performance.now() % 1100 > 500 ? null : [mallaLucecita(no), ...LUZ_F[id]],
+    ];
+  };
 
 // ==================== 4. la pantalla de inicio ====================
 let JUGANDO = false;
@@ -5563,7 +5663,7 @@ const CAPITULOS = [
       [
         'Guardar en frío',
         () =>
-          `${dibs(['conservadora', 'Se lleva en la mano', 130, 100], ['heladera', 'Heladera', 90, 120], ['pesca:freezer', 'Freezer', 130, 100])}<p>Sirven para <b>juntar varios días</b> de pesca sin que se pase, o para guardar lo que sacaste de noche.</p>${puntos_(`La <b>conservadora</b> se abre con ${tecla('E', 'el cartel')}. Para levantarla, ${AGACHADO()}. Entran 14 cosas.`, 'La <b>heladera</b> y el <b>freezer</b> son muebles: van en tu casa.')}`,
+          `${dibs(['conservadora', 'Se lleva en la mano', 130, 100], ['heladera', 'Heladera', 90, 120], ['pesca:freezer', 'Freezer', 130, 100])}<p>Para <b>juntar varios días</b> de pesca sin que se pase.</p>${puntos_(`La <b>conservadora</b> se abre con ${tecla('E', 'el cartel')}. Para levantarla, ${AGACHADO()}. Entran 14 cosas.`, 'La <b>heladera</b> y el <b>freezer</b> son muebles.' + (hayMod('electrical:solar') ? ` Con ${tecla('E', 'el cartel')} se <b>enchufan</b> a una batería, a menos de 20 metros.` : ' Van en tu casa.'))}${hayMod('electrical:solar') ? nota('luz <b>roja</b>: no enfría. Un panel alcanza para dos freezers.') : ''}`,
       ],
     ],
   },
@@ -5655,7 +5755,7 @@ if (hayMod('electrical:solar'))
   CAPITULOS.at(-1).p.push([
     'La electricidad',
     () =>
-      `${dibs(['electrical:solar', '', 110, 90], ['electrical:molino', '', 90, 110], ['electrical:bateria', '', 90, 80])}${puntos_('El <b>panel solar</b> da energía de día; el <b>molino</b>, con viento; el <b>generador</b>, cuando lo prendés.', 'La <b>batería</b> guarda lo que sobra, para la noche y para los <b>drones</b>. Pegada al panel no necesita cables.', 'Con <b>postes</b> y cables la llevás de un lugar a otro.', 'Los <b>interruptores</b> prenden las luces del cuarto.')}`,
+      `${dibs(['electrical:solar', '', 110, 90], ['electrical:molino', '', 90, 110], ['electrical:bateria', '', 90, 80])}${puntos_('El <b>panel solar</b> da energía de día; el <b>molino</b>, con viento; el <b>generador</b>, cuando lo prendés.', 'La <b>batería</b> guarda lo que sobra, para la noche, los <b>drones</b>, la <b>heladera</b> y el <b>freezer</b>. Pegada al panel no necesita cables.', 'Con <b>postes</b> y cables la llevás de un lugar a otro.', 'Los <b>interruptores</b> prenden las luces del cuarto.')}`,
   ]);
 CAPITULOS.push({
   n: 'Si algo no sale',

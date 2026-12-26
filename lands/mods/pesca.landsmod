@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 21
+// @version 22
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -168,6 +168,9 @@ window.PESCA = {
   // PESCA.estado(pescado) -> 'fresco', 'pasado' o 'podrido'
   // PESCA.guarda(..., { dura: [horas fresco, horas pasado, lo mismo cocinado] })
   frescura: false,
+  // PESCA.sinFrio(clave) -> true si esa heladera o freezer está sin energía: ahí adentro dura lo mismo que afuera
+  sinFrio: null,
+  antes: null,
   // PESCA.espera = [15, 60]: de cuántos a cuántos segundos tarda en picar. null: lo de siempre
   espera: null,
   pasarHoras: h => pasarHoras(h),
@@ -3009,18 +3012,22 @@ const DURA = { suelto: [12, 12, 24, 12], heladera: [72, 48, 120, 24], freezer: [
 function pasarHoras(h) {
   if (!window.PESCA.frescura || !(h > 0)) return;
   const tipo = new Map(C.muebles().map(m => [m.clave, m.mueble])),
-    duraEn = id => (id === 'pesca:freezer' ? DURA.freezer : HELADERAS[id] ? HELADERAS[id].dura || DURA.heladera : DURA.suelto),
+    duraEn = k => {
+      const id = tipo.get(k),
+        d = id === 'pesca:freezer' ? DURA.freezer : HELADERAS[id] ? HELADERAS[id].dura || DURA.heladera : DURA.suelto;
+      return d !== DURA.suelto && window.PESCA.sinFrio?.(k) ? DURA.suelto : d;
+    },
     crudo = q => !(q[5] + q[6] > 0.6);
   for (const m of MANOS.values()) for (const q of m) if (q && OTROS.has(q[0])) tipo.set(q[1], muebleDe(q[0]));
   for (const [k, l] of BALDES)
     BALDES.set(
       k,
-      l.map(q => envejecer(q, h, duraEn(tipo.get(k)), !crudo(q))),
+      l.map(q => envejecer(q, h, duraEn(k), !crudo(q))),
     );
   for (const [k, l] of CAJONES)
     CAJONES.set(
       k,
-      l.map(q => (q[0] === 'pez' ? [q[0], q[1], envejecer(q[2], h, duraEn(tipo.get(k)), !crudo(q[2]))] : q)),
+      l.map(q => (q[0] === 'pez' ? [q[0], q[1], envejecer(q[2], h, duraEn(k), !crudo(q[2]))] : q)),
     );
   for (const m of MANOS.values())
     m.forEach((q, i) => q && q[0] === 'pez' && (m[i] = [q[0], q[1], envejecer(q[2], h, undefined, !crudo(q[2]))]));
@@ -3804,9 +3811,10 @@ C.mueble({
 // la puerta está abierta mientras alguien mira adentro: se abre con la ventanita y se cierra con ella
 const USA_FRIO = [
   {
-    texto: () => 'Abrir',
+    // PESCA.antes = { texto(m), hacer(m) }: otro mod puede poner algo antes de abrir (enchufarla). hacer devuelve true si ya está
+    texto: m => window.PESCA.antes?.texto(m) || 'Abrir',
     hacer(m) {
-      abrirVentana(m);
+      if (!window.PESCA.antes?.hacer(m)) abrirVentana(m);
     },
   },
 ];

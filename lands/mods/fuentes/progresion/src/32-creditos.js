@@ -377,13 +377,23 @@ MOTOR.panel('tienda', {
 });
 // las fotos se sacan de a poco: si falta alguna, se vuelve a pintar
 let fotosFaltan = 0;
+const LUZ_DE = () => (ficha('electrical:bateria') ? 'Se enchufa a una batería: sin energía no enfría. ' : '');
 const DIBUJADAS = new Map(),
   QUE_HACE = {
     'pesca:balde': 'Entran 15 kilos de pescado. ',
     'pesca:carretilla': 'Como un balde, pero entran 60 kilos. Se empuja con las dos manos, y lo que lleves en la otra va arriba. ',
     'progresion:conservadora': 'El pescado crudo dura fresco un día y medio. Se lleva en la mano. ',
+    get heladera() {
+      return 'El pescado crudo dura fresco 3 días. ' + LUZ_DE();
+    },
+    get heladerados() {
+      return 'El pescado crudo dura fresco 3 días. ' + LUZ_DE();
+    },
+    get 'pesca:freezer'() {
+      return 'El pescado dura fresco 30 días. ' + LUZ_DE();
+    },
     'electrical:solar': 'Con el sol carga la batería que tenga pegada, sin cables. Va al aire libre. Uno alcanza para un dron. ',
-    'electrical:bateria': 'Guarda la energía de los paneles. De ahí se cargan los drones. Ponela pegada a los paneles. ',
+    'electrical:bateria': 'Guarda la energía de los paneles. De ahí se enchufan los drones, la heladera y el freezer. Ponela pegada a los paneles. ',
     get 'progresion:dron'() {
       return 'Vacía las trampas solo, también mientras dormís. ' + (ficha('electrical:bateria') ? 'Su base se enchufa a una batería: ahí se carga solo cada vez que vuelve. ' : '') + 'Junta hasta 15 kilos por viaje y sigue saliendo mientras quede pescado. Si hay varios contenedores, los llena parejos. Con muchas trampas, conviene más de uno. ';
     },
