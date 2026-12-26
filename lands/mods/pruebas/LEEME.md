@@ -55,6 +55,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `cucheta.js`, `cucheta-de-a-dos.js` | Dormir en el barco, recargar, y que uno maneje con el otro acostado |
 | `otra-base.js` | El muelle, vender en otra costa, los paquetes donde se durmió y el waypoint |
 | `espacio.js` | Subir volando y ver el planeta |
+| `bosque.js`, `bosque2.js` | El bosque: fotos y cuánto pesa; y que no crezca sobre lo construido y los troncos frenen |
 | `matas.js` | El pasto con la lista de matas y sin ella: tiene que decir 0 distintos |
 | `estre.js`, `nubla.js` | El cielo de noche: despejado, nublado, con tormenta y subiendo |
 | `casa.js` | Cuánto cuesta cada cosa adentro de una casa de vidrio en la playa |

@@ -87,6 +87,12 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Todos los archivos de `src/` de un mod comparten nombres: dos funciones que se llaman igual se pisan sin avisar. `listar.mjs` ahora lo revisa y corta.
 - `archivar`, `respaldar` y `traer`, en `10-partidas.js`: copias en fila, 6 respaldos por partida, y nunca algo vacío encima de algo.
 
+### Progresión 36: el bosque (26/12/2026)
+
+- `50-bosque.js`. `bosqueEn(x, z)` dice cuánto bosque hay (0 a 1) y `parcelaB` qué crece en cada casillero de 6,4 m. Cerca del campamento siempre hay uno.
+- Para otra planta: sumarla en `horno/bosque.py`, volver a hornear, y anotarla en `D` y en `parcelaB`.
+- Adentro el pasto es más ralo: envuelve a `MUNDO.mata`, del motor.
+
 ### Construir 40: texturas adentro de los `if` (26/12/2026)
 
 En `40-dibujo.js`, adentro de un `if` o un `for` va `textureGrad` (con las derivadas sacadas afuera) o `textureLod`, nunca `texture`: en Windows la placa termina haciendo siempre todas las ramas.

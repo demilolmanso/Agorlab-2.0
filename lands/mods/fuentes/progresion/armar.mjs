@@ -11,6 +11,7 @@ t = t.replace('/*CONTENEDOR*/', () => '// prettier-ignore\nconst CONTENEDOR = ' 
 t = t.replace('/*DRON*/', () => '// prettier-ignore\nconst DRON = ' + fs.readFileSync(A + '/horno/dron.json', 'utf8') + ';');
 t = t.replace('/*BARCO*/', () => '// prettier-ignore\nconst BARCO = ' + fs.readFileSync(A + '/horno/barco.json', 'utf8') + ';');
 t = t.replace('/*GOC*/', () => '// prettier-ignore\nconst GOC_CAJA = \'' + fs.readFileSync(A + '/horno/goc-caja.txt', 'utf8') + '\';');
+t = t.replace('/*BOSQUE*/', () => "// prettier-ignore\nconst BOSQUE = { im: 'data:image/png;base64," + fs.readFileSync(A + '/horno/bosque.png').toString('base64') + "', f: " + fs.readFileSync(A + '/horno/bosque.json', 'utf8') + '};');
 fs.writeFileSync(out, t);
 execFileSync('npx', ['-y', 'prettier@3', '--parser', 'babel', '--print-width', '130', '--single-quote', '--arrow-parens', 'avoid', '--write', out], { stdio: 'inherit' });
 console.log((fs.statSync(out).size / 1024) | 0, 'KB');
