@@ -110,6 +110,7 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 ### Progresión 18, Pesca 21 y Construir 28: el cuaderno, y drones que reparten
 
 - **El cuaderno** (`48-libro.js`): la guía de todo, incluso construir. Solo explica, no controla nada. Se abre con Q, con E en el que está al lado del fogón (`m|cuaderno`, aparece solo también en partidas viejas) o desde la pausa. El mundo sigue mientras se lee. Los textos están en `CAPITULOS`: si cambia una regla o un precio, revisar ahí.
+- Un toque afuera lo cierra (Progresión 19): `#prLib` ocupa toda la pantalla y no deja pasar nada al juego.
 - Los dibujos son retratos de las mallas de verdad (`retratar`): color, y una raya de tinta donde pega un salto la profundidad o la cara. Para sumar uno, agregarlo en `HECHOS`. Los muebles salen de `CONSTRUIR.foto(id, color, lado)`, que ahora acepta el tamaño.
 - Pesca: `PESCA.taller().mallasDe('balde' | 'carretilla' | 'cana')` y `fotoPez`.
 - **Drones:** cada uno va al contenedor más vacío de la fila contando lo prometido (`haceLugar`), y vuelve a salir mientras queden 8 kilos o más y llegue antes de la camioneta (`TURNOS`, `OTRO`). Antes hacían un solo viaje cada tres horas y llenaban de a uno. Medido durmiendo, con 6 drones y 6 contenedores: con 30 trampas pasó de unos 14.300 a 19.600 créditos por día; con 60, de 14.400 a 35.000.
