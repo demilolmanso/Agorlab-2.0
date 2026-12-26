@@ -206,6 +206,8 @@ const HECHOS = {
     camioneta: () => ({ im: CAMIONETA.im, l: [[camionetaDe('caja', 'van')], ...RUEDAS.map(([x, z]) => [camionetaDe('rueda', 'vanR'), x, 0.42, z])], mira: [0.85, 0.32, 0.6] }),
     barco: () => ({ im: BARCO.im, l: [[mallaBar('casco')], [mallaBar('tapa'), 0, CUB + 0.1, -0.42], [mallaBar('rueda'), 0, CUB + 0.95, 0.52], [mallaBar('motor'), 0, 0.72, -3.72], [mallaBar('red'), 0, CUB, -2.62]], mira: [0.85, 0.42, 0.6] }),
     trampa: () => ({ l: [[mallaJaula()]], mira: [0.5, 0.5, 0.85], raya: 0.4 }),
+    panelbarco: () => ({ l: [[mallaPanelB()]], mira: [0.5, 0.7, 0.75] }),
+    molinobarco: () => ({ l: [[mallaMastil()], [mallaCabeza(), 0, 1.02, 0], [mallaRotor(), 0, 1.02, 0.18]], mira: [0.6, 0.25, 0.8] }),
     conservadora: () => ({ l: [[mallaConserv()], [mallaTapaC(), 0, 0.32, -0.184]] }),
     'pesca:balde': () => ({ ...T.mallasDe('balde'), mira: [0.5, 0.42, 0.75] }),
     'pesca:carretilla': () => ({ ...T.mallasDe('carretilla'), mira: [0.8, 0.45, 0.5] }),
@@ -357,6 +359,11 @@ const CAPITULOS = [
               'Las baterías del barco',
               () =>
                 `<p>El barco anda a batería. Viene con <b>dos cargadas</b> y entran <b>diez</b>, en el cajón al costado de la bodega.</p>${dibs(['electrical:bateria', '', 70, 66])}${pasos('Cargá una batería al lado de un <b>panel solar</b>.', `${AGACHADO()[0].toUpperCase() + AGACHADO().slice(1)}, ${USAR()}: la llevás en la mano, con su carga.`, `En el barco, mirá el cajón y ${USAR()}.`)}${puntos_('Una llena alcanza para una <b>salida de pesca</b>. A fondo gasta mucho; <b>despacio</b>, muy poco.', 'Las diez llegan a <b>media vuelta al planeta</b>.', 'El reloj del tablero tiene una rayita por batería.')}${nota('si titila en <b>rojo</b>, va despacio. Sin carga no anda.')}`,
+            ],
+            [
+              'Que se cargue solo',
+              () =>
+                `<p>Dos cosas que se le ponen al barco y cargan sus baterías, aunque estés pescando o durmiendo.</p>${dibs(['panelbarco', 'Panel', 130, 90], ['molinobarco', 'Mini molino', 90, 110])}${pasos('Se compran en la <b>Tienda</b> y llegan en su caja.', 'Llevalos a bordo en la mano.', `El <b>panel</b> va en el techo: miralo y ${USAR()}. El <b>molino</b>, en el arco de atrás.`)}${puntos_('Entran <b>dos paneles</b> y <b>un molino</b>.', 'El panel da de día. El molino, con viento, también de noche.')}${nota('con los dos paneles y buen sol, yendo <b>despacio</b> casi no gastás.')}`,
             ],
           ]
         : []),

@@ -89,7 +89,8 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
 
 1. **Un mapa.** Lo pidió el 26/12/2026 para después del barco y las bases. Falta hablar cómo: el planeta ya está pintado (`26-mapa.js`) y las bases ya son waypoints.
    - Le copó (26/12/2026) que sea una app del celular con todo el planeta, los waypoints a la vista, y tocar el mapa para poner uno.
-   - **Mejoras del barco.** Pidió hacerlas después de las baterías. Le gustaron los paneles solares en el techo ("me copa mucho") y pidió un mini molino. Propuesto y sin confirmar: que lleguen en caja y se encajen con la E; motor más rápido; red más grande; heladera a bordo; módulos de cubierta que dan lugar pero ocupan espacio.
+   - **Más mejoras del barco.** Paneles y mini molino ya están. Propuesto y sin confirmar: motor más rápido; red más grande; heladera a bordo; módulos de cubierta que dan lugar pero ocupan espacio.
+   - El orden que aprobó: mejoras del barco, después los peces a la vista, y después el mapa.
    - **Peces a la vista en el mar** (26/12/2026): que al tirarse a nadar se los vea. Hoy no hay ninguno. Sin empezar.
 2. **Capitán robot para el barco.** Ojo: el nombre le pareció infantil. La idea ahora son robots como empleados, a los que uno les asigna un trabajo: 100.000 créditos cada uno y mucho gasto de batería. Todavía se está planeando: no empezar. Le gustó el 26/12/2026 (antes había dicho que nada de robots a bordo: cambió de idea). Más adelante. Se compra caro y se pone al timón: sale solo, tira y sube la red, vuelve al muelle y descarga en el contenedor. Rinde menos que uno y se carga en una batería entre viajes. Lo del invierno lo ve después.
 3. **Agricultura**, cerca del campamento y sobre pasto. A mano al principio (azada, semillas, balde), de a poco automática. Una planta sin regar no se muere: deja de crecer, como en Stardew. Lechuga, papa, tomate, zapallo y trigo para harina. Después, ganado y talar.
@@ -123,6 +124,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **26/12/2026** — Progresión 32 y Electrical 10: dos paneles y un mini molino para el barco, que cargan sus baterías.
 - **26/12/2026** — Progresión 31 y Electrical 9: las baterías se llevan en la mano (modelo nuevo, más chico), van en un cajón del barco, y el barco las gasta.
 - **26/12/2026** — Progresión 30 y Construir 32: sombra de sol para el barco y las cosas sueltas, sin la mancha negra; saltar sobre el agua ya no manda al fondo; la red sale por tramos y no se achica.
 - **26/12/2026** — Progresión 29: dormir hasta la mañana, desde las 20; siesta de 2 horas a cualquier hora, que también guarda.

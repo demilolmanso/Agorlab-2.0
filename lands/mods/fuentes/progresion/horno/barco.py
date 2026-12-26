@@ -119,13 +119,16 @@ quad(casco,[(.74,DECK+.0,CZ-.3),(-.74,DECK+.0,CZ-.3),(-.74,DECK+.86,CZ-.34),(.74
 caja(casco,(.5,DECK+1.02,CZ-.24),(.05,.16,.05),'metal',rx=.3);caja(casco,(.5,DECK+1.12,CZ-.26),(.09,.05,.05),'negro')
 # el techo
 caja(casco,(0,DECK+2.02,CZ-.6),(1.9,.08,1.5),'techo');caja(casco,(0,DECK+1.985,CZ-.6),(1.94,.03,1.54),'celeste')
-palo(casco,(.55,DECK+2.05,CZ-.9),(.55,DECK+2.95,CZ-1.0),'metal',.014,5);caja(casco,(-.35,DECK+2.1,CZ-.1),(.3,.1,.1),'metal')
-caja(casco,(0,DECK+2.12,CZ-.75),(.5,.12,.3),'celeste')
+# la antena y el farol van adelante, y dos rieles: ahí se apoyan los paneles
+palo(casco,(.88,DECK+2.05,CZ+.06),(.88,DECK+2.95,CZ-.02),'metal',.014,5);caja(casco,(-.35,DECK+2.1,CZ+.05),(.3,.1,.08),'metal')
+for z in (-.1,.66): caja(casco,(0,DECK+2.075,z),(1.78,.03,.05),'metal')
 # ==================== la popa: el arco y el rodillo de la red ====================
 for s in (-1,1): palo(casco,(s*.98,DECK,-3.0),(s*.9,DECK+1.75,-3.2),'metal',.04);palo(casco,(s*.98,DECK,-2.3),(s*.92,DECK+1.35,-3.13),'metal',.028)
 palo(casco,(-.92,DECK+1.75,-3.2),(.92,DECK+1.75,-3.2),'metal',.04)
 palo(casco,(-.95,1.2,-3.44),(.95,1.2,-3.44),'metal',.07,9)
 for s in (-1,1): caja(casco,(s*.98,1.16,-3.44),(.05,.2,.16),'oscuro')
+# la plaqueta del mini molino
+caja(casco,(-.9,DECK+1.785,-3.2),(.22,.025,.22),'metal')
 # donde cuelga el motor
 caja(casco,(0,.86,-3.56),(.3,.5,.14),'oscuro');caja(casco,(0,.98,-3.66),(.22,.1,.16),'metal')
 # la escalerita, para subir desde el agua

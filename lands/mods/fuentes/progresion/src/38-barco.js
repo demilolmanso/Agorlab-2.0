@@ -801,8 +801,8 @@ MOTOR.cuando('pose', (j, T_) => {
 // ---------- dibujarlo ----------
 const ESC_B = 4;
 function sacarDibujo(B) {
-  for (const c of [...(B.cosas || []), ...(B.enredados || []), ...(B.bates || []), ...(B.reloj ? [B.reloj] : [])]) c.quitar();
-  B.cosas = B.enredados = B.bates = B.reloj = null;
+  for (const c of [...(B.cosas || []), ...(B.enredados || []), ...(B.bates || []), ...(B.reloj ? [B.reloj] : []), ...(B.mej || [])]) c.quitar();
+  B.cosas = B.enredados = B.bates = B.reloj = B.mej = null;
 }
 // La red es una cadena de tramos de un metro, siempre del mismo tamaño: primero la red recogida y atrás las dos sogas.
 // Sale del montón, sube al arco, baja hasta el agua y sigue por arriba de ella. Cuando salió toda, se hunde y se abre.
@@ -878,7 +878,7 @@ function dibujarRed(B, red, redA, tramos, pone) {
     Object.assign(c, { malla: t.malla, visible: true, escala: Math.min(T.largoPez(p[0], p[1]), 0.8), x: m.x + Math.sin(k) * 0.16, y: m.y + 0.04 + 0.1 * Math.cos(k), z: m.z + Math.cos(k * 1.7) * 0.16, giro: m.giro + k, cabeceo: 0.5 * Math.sin(k), vuelco: 1.2 });
   }
 }
-function dibujarBarco(B) {
+function dibujarBarco(B, dt) {
   const lejos = Math.hypot(B.x - casa.P.x - casa.WR.x, B.z - casa.P.z - casa.WR.z);
   if (lejos > 900) return sacarDibujo(B);
   B.cosas ||= ['casco', 'tapa', 'rueda', 'motor', 'red', 'redA', ...ESLABONES.map(q => q.n)].map(n =>
@@ -896,6 +896,7 @@ function dibujarBarco(B) {
   pone(motor, 0, 0.72, -3.72, -B.timon * 0.42);
   dibujarRed(B, red, redA, tramos, pone);
   dibujarBates(B, lejos, pone);
+  dibujarMejoras(B, lejos, pone, dt);
   return lejos;
 }
 // la estela: manchas de espuma que quedan en el agua, se abren y se van deshaciendo
@@ -1035,7 +1036,7 @@ MOTOR.cuando('cuadro', dt => {
   let fuerte = 0,
     v = 0;
   for (const B of BARCOS.values()) {
-    const lejos = dibujarBarco(B);
+    const lejos = dibujarBarco(B, dt);
     if (lejos === undefined) continue;
     espumar(B, dt, lejos);
     const f = B.piloto ? clamp(1 - lejos / 130, 0, 1) ** 2 : 0;

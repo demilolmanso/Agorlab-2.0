@@ -1,6 +1,6 @@
 // @mod electrical
 // @nombre Electrical
-// @version 9
+// @version 10
 // @autor Demián
 // @necesita construir
 // @motor 5
@@ -536,8 +536,15 @@ function viento() {
   return clamp(w * (1 + 0.14 * Math.sin(CT / 17) + 0.08 * Math.sin(CT / 6.3 + 1)), 0.1, 1);
 }
 const ventea = m => (techado(m) ? 0 : viento());
-function soleado(m) {
-  if (techado(m)) return 0;
+const soleado = m => (techado(m) ? 0 : alSol_());
+// lo mismo que hace el juego con el sol de cada hora
+function altoSol(h) {
+  const a = ((h - 6) / 12) * Math.PI,
+    c = Math.cos(a),
+    n = Math.sin(a);
+  return (n * 0.87) / Math.hypot(-c * 0.35 + n * 0.45, n * 0.87, c * 0.94);
+}
+function alSol_() {
   const nubes = window.CLIMA ? Math.max(CLIMA.tormenta || 0, (CLIMA.lluvia || 0) * 0.8) : 0;
   return clamp(SUN[1] * 1.7, 0, 1) * (1 - 0.8 * nubes);
 }
@@ -765,6 +772,9 @@ window.ELECTRICAL = {
   // trae(clave) -> cuánto tenía (0 a 1) una que se acaba de apoyar; undefined si es nueva
   trae: null,
   PARTES_B,
+  // para lo que carga por su cuenta (el barco): cuánto sol y cuánto viento hay al aire libre, de 0 a 1. Con una hora, el sol que habría despejado
+  sol: h => (h === undefined ? alSol_() : clamp(altoSol(h) * 1.7, 0, 1)),
+  viento: durmiendo => (durmiendo ? BRISA.despejado : viento()),
   // lo que tiene una sola, de 0 a 1, y ponérselo (solo quien manda)
   carga: b => guarda_(b) / CAPACIDAD,
   ponerCarga: (b, f) => manda() && guardarCarga(b, clamp(f, 0, 1)),
@@ -793,11 +803,7 @@ window.ELECTRICAL = {
       const nafta = r.generadores.filter(anda).map(g => [g, FINO.get(g.clave) ?? naftaDe(g)]);
       for (let t = 0; t < horas; t += PASO) {
         const d = Math.min(PASO, horas - t),
-          a = ((desde + t + d / 2 - 6) / 12) * Math.PI,
-          c = Math.cos(a),
-          n = Math.sin(a),
-          // lo mismo que hace el juego con el sol de cada hora
-          e = (n * 0.87) / Math.hypot(-c * 0.35 + n * 0.45, n * 0.87, c * 0.94);
+          e = altoSol(desde + t + d / 2);
         let da = r.alSol * W_SOLAR * clamp(e * 1.7, 0, 1) + r.alViento * W_MOLINO * BRISA.despejado;
         for (const g of nafta) {
           if (g[1] <= 0) continue;

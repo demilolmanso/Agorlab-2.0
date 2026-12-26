@@ -203,6 +203,7 @@ function pasarDurmiendo(horas) {
     for (let t = 0; t < h - 1e-6; t += 1) {
       const d = Math.min(1, h - t);
       window.ELECTRICAL?.pasarHoras(HOUR + ya + t, d);
+      cargarDurmiendo(HOUR + ya + t, d);
       gastarFrio(d);
       pasarElTiempo(d);
     }

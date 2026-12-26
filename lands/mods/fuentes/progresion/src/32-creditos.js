@@ -11,6 +11,7 @@ const CUENTA = {
   cajas: {}, // cajas sin abrir: clave -> qué trae
   bat: {}, // baterías que alguien lleva en la mano: clave -> cuánto tienen, en diezmilésimos
   bb: {}, // las que lleva cada barco: clave del barco -> [[clave, cuánto, en qué lugar, pintura], ...]
+  mb: {}, // lo que tiene puesto cada barco: [panel, panel, molino]
   tr: {}, // cada trampa puesta: clave -> cuánto hace que no cae nada, en centésimas de hora
 };
 const creditos = n => Math.round(n).toLocaleString('es-AR') + (Math.round(n) === 1 ? ' crédito' : ' créditos');
@@ -30,6 +31,7 @@ function leerCuenta(q) {
     tr: Object.fromEntries(Object.entries(textos(q.tr)).map(([k, v]) => [k, n(v)])),
     // baterías sueltas: cuánto tienen, en diezmilésimos. Y las que lleva cada barco: [[cuál, cuánto], ...]
     bat: Object.fromEntries(Object.entries(textos(q.bat)).map(([k, v]) => [k, Math.min(1e4, n(v))])),
+    mb: Object.fromEntries(Object.entries(textos(q.mb)).map(([k, l]) => [k, [0, 1, 2].map(i => (Array.isArray(l) && typeof l[i] === 'string' ? l[i] : 0))])),
     bb: Object.fromEntries(
       Object.entries(textos(q.bb)).map(([k, l]) => [k, (Array.isArray(l) ? l : []).filter(b => Array.isArray(b) && typeof b[0] === 'string').slice(0, LUGAR_B).map(b => [b[0], Math.min(1e4, n(b[1])), n(b[2]) % LUGAR_B, b[3] || 0])]),
     ),
@@ -48,6 +50,8 @@ const PRECIOS = {
     'progresion:dron': 3000,
     'progresion:contenedor': 2200,
     'progresion:barco': 25000,
+    'progresion:panelbarco': 1500,
+    'progresion:molinobarco': 2200,
     'pesca:cuchillo': 110,
     'pesca:tabla': 80,
     'cocina:sarten': 140,
@@ -91,6 +95,8 @@ const PRECIOS = {
     'progresion:trampa': 'trampa',
     'progresion:dron': 'dron',
     'electrical:bateria': 'bateria',
+    'progresion:panelbarco': 'panelbarco',
+    'progresion:molinobarco': 'molinobarco',
     'pesca:cuchillo': 'cuchillo',
     'pesca:tabla': 'tabla',
     'cocina:sarten': 'sarten',
@@ -125,7 +131,7 @@ function cobrarObra(cambios) {
     if (k[0] !== 'm') continue;
     if (a && b && a[0] === 'progresion:barco') return 'El barco se mueve manejándolo';
     if (a && !b) {
-      if (/^progresion:(caja|leno|atado|trampa|trampapuesta|dron)$|^electrical:bateria$/.test(a[0])) return a[0] === 'progresion:caja' ? 'Primero abrila' : 'Eso se agarra con la mano';
+      if (/^progresion:(caja|leno|atado|trampa|trampapuesta|dron|panelbarco|molinobarco)$|^electrical:bateria$/.test(a[0])) return a[0] === 'progresion:caja' ? 'Primero abrila' : 'Eso se agarra con la mano';
       if (a[0] === 'progresion:barco') return 'El barco no se guarda';
       if (a[0] === 'progresion:cuaderno') return 'El cuaderno se puede mover, pero no sacar';
       if (window.PESCA.adentro(k).length) return 'Tiene cosas adentro: vacialo primero';
@@ -426,10 +432,11 @@ function llegaronCajas() {
 }
 
 // ---------- la Tienda, en el celular ----------
-const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!conservadora|contenedor|barco$|dron$|trampa$))/;
-const seVende = f => !!f && !NO_SE_VENDE.test(f.id) && !enElMomento(f);
+const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!conservadora|contenedor|barco$|dron$|trampa$|panelbarco$|molinobarco$))/;
+// las mejoras del barco cargan sus baterías: sin Electrical no harían nada
+const seVende = f => !!f && !(/^progresion:(panel|molino)barco$/.test(f.id) && !window.ELECTRICAL) && !NO_SE_VENDE.test(f.id) && !enElMomento(f);
 const SECCIONES = [
-  ['Para empezar', ['progresion:conservadora', 'progresion:trampa', 'electrical:solar', 'electrical:bateria', 'progresion:dron', 'progresion:contenedor', 'progresion:barco', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
+  ['Para empezar', ['progresion:conservadora', 'progresion:trampa', 'electrical:solar', 'electrical:bateria', 'progresion:dron', 'progresion:contenedor', 'progresion:barco', 'progresion:panelbarco', 'progresion:molinobarco', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
 ];
 let TI = { sec: 0, ver: null, carro: false };
 function secciones() {
@@ -470,6 +477,8 @@ const DIBUJADAS = new Map(),
     get 'pesca:freezer'() {
       return 'El pescado dura fresco 30 días. ' + LUZ_DE();
     },
+    'progresion:panelbarco': 'Va en el techo del barco y carga sus baterías de a poco, de día. Entran dos. Llevalo a bordo, mirá el techo y ponelo. ',
+    'progresion:molinobarco': 'Va en el arco de atrás del barco y carga sus baterías con el viento, también de noche. Entra uno. Llevalo a bordo, mirá el arco y ponelo. ',
     'electrical:solar': 'Con el sol carga la batería que tenga pegada, sin cables. Va al aire libre. Uno alcanza para un dron. ',
     'electrical:bateria': 'Guarda la energía de los paneles. De ahí se enchufan los drones, la heladera y el freezer. Ponela pegada a los paneles. Cargada, también se lleva al barco: es lo que lo mueve. ',
     get 'progresion:dron'() {
@@ -496,6 +505,7 @@ function fotoDe(id) {
   }
   if (id === 'progresion:contenedor') return CONT_FOTO();
   if (id === 'progresion:barco') return BARCO.foto;
+  if (/^progresion:(panel|molino)barco$/.test(id)) return fotoMejora(id);
   if (id === 'progresion:trampa') {
     if (!DIBUJADAS.has(id)) DIBUJADAS.set(id, fotoTrampa());
     return DIBUJADAS.get(id);
