@@ -40,9 +40,7 @@ const { PeerServer } = require('peer');
   const C = await B.pagina(b, { port: 8243, peer: 9897, nom: 'Beto', mods: [], hash: '#' + cod });
   await C.goto('http://127.0.0.1:8243/lands/#' + cod);
   await C.listo();
-  await C.waitForFunction(() => typeof MODS !== 'undefined' && MODS.oferta, null, { timeout: 30000 });
-  await C.evaluate(() => bajarMods());
-  await C.waitForFunction(() => typeof MODS !== 'undefined' && MODS.puestos.length === 5 && NET.on && JUG.length > 1, null, {
+  await C.waitForFunction(() => typeof MODS !== 'undefined' && MODS.puestos.length >= 7 && NET.on && JUG.length > 1, null, {
     timeout: 60000,
   });
   await C.waitForTimeout(4000);

@@ -33,7 +33,7 @@ MOTOR.estilo(`#prLib{--tinta:#22364a;--celeste:#3f93bd;--rojo:#c4552f;position:f
 #prLib .cadena{align-items:center;gap:4px}#prLib .cadena svg{flex:none}
 #prLib .txt{flex:1;min-height:0;display:flex;flex-direction:column;gap:inherit;overflow:hidden auto;scrollbar-width:none;margin:0 -8px;padding:0 8px}#prLib .txt>*{flex:none}#prLib .portada .txt{justify-content:center;align-items:center}
 #prLib .txt.mas{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),#0003);mask-image:linear-gradient(#000 calc(100% - 34px),#0003)}
-@media (max-height:480px){#prLib{font-size:15px;line-height:1.36}#prLib .tapa{margin-bottom:4px;padding:7px 8px 8px;height:calc(var(--alto,100vh) - 10px)}#prLib .pag{padding:12px 18px 32px;gap:6px}#prLib h2{font-size:22px}#prLib figure i{width:calc(var(--w,130px)*.62);height:calc(var(--h,98px)*.62)}#prLib .dibs{min-height:0}#prLib .pest{top:8px;gap:3px}#prLib .pest button{height:34px}#prLib .ind button{font-size:16px;padding:4px 6px}#prLib .portada h2{font-size:30px}#prLib.una .tapa{width:min(660px,calc(100vw - 84px))}#prLib .nota{font-size:14px;padding:5px 10px}#prLib table{font-size:14px}#prLib td,#prLib th{padding:1.5px 6px}#prLib td.p i{height:26px}#prLib ol,#prLib ul{gap:4px}#prLib ol li::before{width:17px;height:17px;border-width:1.5px;font-size:11px;line-height:17px;left:2px;top:1px}}
+@media (max-height:480px){#prLib{font-size:15px;line-height:1.36}#prLib .tapa{margin-bottom:4px;padding:7px 8px 8px;height:calc(var(--alto,100vh) - 10px)}#prLib .pag{padding:12px 18px 32px;gap:6px}#prLib h2{font-size:22px}#prLib figure i{width:calc(var(--w,130px)*.62);height:calc(var(--h,98px)*.62)}#prLib .dibs{min-height:0}#prLib .pest{top:8px;gap:3px}#prLib .pest button{height:34px}#prLib .ind button{font-size:16px;padding:2.5px 6px}#prLib .portada h2{font-size:30px}#prLib.una .tapa{width:min(660px,calc(100vw - 84px))}#prLib .nota{font-size:14px;padding:5px 10px}#prLib table{font-size:14px}#prLib td,#prLib th{padding:1.5px 6px}#prLib td.p i{height:26px}#prLib ol,#prLib ul{gap:4px}#prLib ol li::before{width:17px;height:17px;border-width:1.5px;font-size:11px;line-height:17px;left:2px;top:1px}}
 @media (prefers-reduced-motion:reduce){#prLib .tapa,#prLib .pag{animation:none!important}}`);
 
 // ---------- los dibujos: los modelos del juego, pasados a tinta y acuarela ----------
@@ -367,13 +367,71 @@ const CAPITULOS = [
     ],
   },
 ];
-// lo de otro mod, solo si está puesto
+// lo de otro mod, solo si está puesto. Los números salen de Electrical, 36-dron.js y 37-frio.js
 if (hayMod('electrical:solar'))
-  CAPITULOS.at(-1).p.push([
-    'La electricidad',
-    () =>
-      `${dibs(['electrical:solar', '', 110, 90], ['electrical:molino', '', 90, 110], ['electrical:bateria', '', 90, 80])}${puntos_('El <b>panel solar</b> da energía de día; el <b>molino</b>, con viento; el <b>generador</b>, cuando lo prendés.', 'La <b>batería</b> guarda lo que sobra, para la noche, los <b>drones</b>, la <b>heladera</b> y el <b>freezer</b>. Pegada al panel no necesita cables.', 'Con <b>postes</b> y cables la llevás de un lugar a otro.', 'Los <b>interruptores</b> prenden las luces del cuarto.')}`,
-  ]);
+  CAPITULOS.push({
+    n: 'Electricidad',
+    c: '#d4a017',
+    d: 'M6 0h3v1H8v2H7v1h3v1H9v1H8v1H7v1H6v1H5v2H3v-1h1V8h1V6H2V5h1V4h1V2h1V1h1z',
+    p: [
+      [
+        'Cómo empezar con la luz',
+        () =>
+          `${CADENA()}${pasos('Comprá un <b>panel solar</b> y una <b>batería</b> en la Tienda.', 'Ponelos juntos, a menos de 3 metros, con el panel al <b>aire libre</b>. Se conectan solos.', `Apuntale al dron, la heladera o el freezer y ${USAR()}: se <b>enchufa</b>.`)}${puntos_('El cable llega a 20 metros y busca la batería más cercana.', 'La batería llega <b>vacía</b>. Las rayitas verdes dicen cuánto tiene.')}${nota('mientras dormís, los paneles siguen cargando.', 'dato')}`,
+      ],
+      [
+        'De dónde sale',
+        () =>
+          `${dibs(['electrical:solar', '', 84, 74], ['electrical:molino', '', 70, 90], ['electrical:generador', '', 84, 74], ['electrical:bateria', '', 50, 84])}${tabla(['Qué', 'Cuándo da', 'Hasta', 'Créditos'], [
+            ['<b>Panel solar</b>', 'De día, sin techo', '120 W', cr('electrical:solar')],
+            ['<b>Molino</b>', 'Con viento. Más en tormenta', '200 W', cr('electrical:molino')],
+            ['<b>Generador</b>', `Cuando lo arrancás con ${tecla('E', 'el cartel')}`, '500 W', cr('electrical:generador')],
+            ['<b>Batería</b>', 'Guarda lo que sobra', '', cr('electrical:bateria')],
+          ])}${nota(`el generador anda 20 minutos con un tanque. Vacío, con ${tecla('E', 'el cartel')} lo volvés a llenar.`, 'dato')}`,
+      ],
+      [
+        'Cuánto gasta cada cosa',
+        () =>
+          `<p>Un <b>panel</b> junta unos <b>1.000</b> por día. Una <b>batería</b> guarda <b>3.000</b>.</p>${tabla(['Qué', 'Gasta por día'], [
+            ['Dron, a pleno', 'unos 1.000 (80 por viaje)'],
+            ['Freezer', '480'],
+            ['Heladera de dos puertas', '360'],
+            ['Heladera', '240'],
+            ['Una lámpara, toda la noche', 'de 120 a 480'],
+          ])}${puntos_('<b>Un panel por dron</b>, y otro cada dos freezers.', 'Con muchos drones, <b>dos baterías</b>, para que alcance a la madrugada.')}${nota('si la batería se vacía, los drones se quedan en su base y el pescado de la heladera se pasa.')}`,
+      ],
+      [
+        'Las luces de tu casa',
+        () =>
+          `<p>Se prenden solas de noche. Para manejarlas, poné uno de estos en la pared:</p>${tabla(['Qué', 'Qué hace'], [
+            ['<b>Interruptor</b>', 'Prende y apaga su cuarto'],
+            ['<b>Llave general</b>', 'Prende y apaga toda la casa'],
+            ['<b>Regulador</b>', 'Cuánto alumbran y de qué color'],
+            ['<b>Sensor de luz</b>', 'De noche prende, de día apaga'],
+            ['<b>Sensor de movimiento</b>', 'Prende cuando entra alguien'],
+          ])}${puntos_('Están en <b>Construir</b>, en Muebles, Luces. Se pagan al ponerlos.')}${nota('sin paneles ni baterías, las luces andan gratis. Apenas ponés uno en la casa, viven de esa energía.')}`,
+      ],
+      [
+        'Que maneje otras luces',
+        () =>
+          `<p>Un interruptor maneja su cuarto. Con cables, elegís vos cuáles.</p>${pasos('En la <b>pausa</b>, abrí <b>Electrical</b> y tocá <b>Conectar con cables</b>.', `Mirá el interruptor y ${MOBILE ? 'tocá <b>Elegir</b>' : 'apretá <kbd>E</kbd>'}.`, 'Mirá cada luz y hacé lo mismo. Otra vez, y la saca.', MOBILE ? 'Tocá <b>Listo</b>.' : 'Con <kbd>Esc</kbd> terminás.')}${nota('solo maneja luces de la misma casa.')}`,
+      ],
+      [
+        'Llevar la luz lejos',
+        () =>
+          `${dibs(['electrical:poste', 'Poste', 70, 110], ['electrical:transformador', 'Transformador', 100, 90])}${pasos('Poné <b>postes</b>, a no más de 30 metros uno del otro.', `Apuntale a uno y ${USAR()}. Después mirá el siguiente y ${USAR()}: queda el cable colgado.`, 'Uní una punta a los paneles o a la batería.', 'En la casa va un <b>transformador</b>, al lado. Unilo al último poste.')}${nota(`si un rayo corta un poste, apuntale y ${USAR()} para arreglarlo.`)}`,
+      ],
+      [
+        'El medidor',
+        () =>
+          `<p>En la <b>pausa</b>, en <b>Electrical</b>, abajo de todo. También se abre apuntándole a un panel o a una batería.</p>${tabla(['Barra', 'Qué dice'], [
+            ['<b>Entra</b>', 'Lo que dan el sol, el viento y el generador'],
+            ['<b>Se gasta</b>', 'Lo que piden las luces prendidas'],
+            ['<b>Batería</b>', 'Cuánta carga queda'],
+          ])}${puntos_('Si se gasta más de lo que entra, sale de la batería.', 'Si se vacía, <b>se corta la luz</b>. Apagá luces o sumá un panel, y vuelve sola.')}${nota('ahí mismo se cambian el color y la intensidad de las luces.', 'dato')}`,
+      ],
+    ],
+  });
 CAPITULOS.push({
   n: 'Si algo no sale',
   c: '#55606b',
@@ -387,7 +445,8 @@ CAPITULOS.push({
           ['El pescado volvió al agua', 'No había un balde cerca, o estaba lleno.'],
           ['La camioneta dejó pescados', 'No estaban frescos, o quedaron a medio hacer o quemados.'],
           ['No me pagaron', 'Se cobra a la mañana, cuando amanece.'],
-          ['El dron no sale', hayMod('electrical:solar') ? 'Luz roja: sin enchufar, o batería vacía. Si no, no hay pescado o no hay lugar.' : 'Las trampas están vacías, o no hay lugar en los contenedores.'],
+          ['El dron no sale', 'Las trampas están vacías, o no hay lugar en los contenedores.'],
+          ...(hayMod('electrical:solar') ? [['Hay una luz roja', 'Falta enchufarlo, o la batería se vació.']] : []),
           ['La trampa no se engancha', 'Está muy playo. Probá más adentro del mar.'],
           ['No encuentro lo que compré', 'La caja llega al otro día. Si es un mueble, después de abrirla está en Construir.'],
           ['Anda lento', 'En la pausa, Ajustes, poné los Gráficos en Liviano.'],

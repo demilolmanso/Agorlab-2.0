@@ -29,9 +29,7 @@ const Z = -645;
   });
   await C.goto('http://127.0.0.1:8131/lands/#' + cod);
   await C.listo();
-  await C.waitForFunction(() => MODS.oferta, null, { timeout: 30000 }).catch(() => console.log('sin oferta'));
-  await C.evaluate(() => bajarMods());
-  await C.waitForFunction(() => typeof MODS !== 'undefined' && MODS.puestos.length === 4 && NET.on && JUG.length > 1, null, {
+  await C.waitForFunction(() => typeof MODS !== 'undefined' && MODS.puestos.length >= 7 && NET.on && JUG.length > 1, null, {
     timeout: 60000,
   });
   await C.waitForTimeout(3500);

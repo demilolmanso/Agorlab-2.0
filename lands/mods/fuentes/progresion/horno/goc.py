@@ -1,4 +1,4 @@
-# Del logo del Gremio Orbital de Comercio (negro y celeste sobre blanco) a goc.png: 512 x 512, recortado y sin fondo.   python3 goc.py <logo.jpeg>
+# Del logo del Gremio Orbital de Comercio (negro y celeste sobre blanco) a goc.png: 512 x 512, recortado y sin fondo.   python3 goc.py <logo.jpeg> [goc-dibujo.png, si es el que no tiene letras]
 import sys
 import numpy as np
 from PIL import Image
@@ -13,4 +13,4 @@ i=Image.fromarray(o.astype('uint8'),'RGBA').crop([round(q) for q in (cx-R,cy-R,c
 # premultiplicado al achicar, para que no quede borde claro
 p=np.asarray(i).astype(float);p[...,:3]*=p[...,3:]/255;p=np.asarray(Image.fromarray(p.astype('uint8'),'RGBA').resize((512,512),Image.LANCZOS)).astype(float)
 p[...,:3]=np.where(p[...,3:]>0,np.clip(p[...,:3]*255/np.maximum(p[...,3:],1),0,255),0)
-Image.fromarray(p.astype('uint8'),'RGBA').save('goc.png',optimize=True)
+Image.fromarray(p.astype('uint8'),'RGBA').save(sys.argv[2] if len(sys.argv)>2 else 'goc.png',optimize=True)

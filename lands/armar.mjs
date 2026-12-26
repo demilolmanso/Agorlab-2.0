@@ -16,8 +16,13 @@ if (faltan.length) {
 }
 const meter = (nombre, t) => `<script>\n/* === ${nombre} === */\n${t.trim().replace(/<\/script/gi, '<\\/script')}\n</script>`;
 const todo = [meter('juego/juego', juego), ...ctx.J.piezas.map(p => meter(p, leer(join(raiz, p + '.js'), 'utf8')))].join('\n');
-const html = leer(join(raiz, 'index.html'), 'utf8')
-  .replace('<script src="juego/juego.js"></script>\n<script src="motor/cargar.js"></script>', () => todo);
+// las partes que están en mods/ van adentro, como texto
+const partes = (ctx.J.partes || []).map(id => ({ id, h: '', t: leer(join(raiz, 'mods', id + '.landsmod'), 'utf8') })),
+  trae = 'JUEGO.trae = Promise.resolve(' + JSON.stringify(partes).replace(/<\//g, '<\\/').replace(/<!--/g, '<\\!--') + ');';
+const html = leer(join(raiz, 'index.html'), 'utf8').replace(
+  '<script src="juego/juego.js"></script>\n<script src="motor/cargar.js"></script>',
+  () => todo.replace('\n</script>', () => '\n' + trae + '\n</script>'),
+);
 const salida = process.argv[2] || join(raiz, ctx.J.titulo + '.html');
 writeFileSync(salida, html);
 console.log(`${ctx.J.piezas.length} piezas en ${salida} (${Math.round(html.length / 1024)} KB)`);

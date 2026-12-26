@@ -20,7 +20,7 @@ Motor de juegos en 3D para el navegador, hecho de piezas. Hoy trae un juego: **L
 | `pantalla/` | El teléfono del juego, menú y paneles, ajustes, guardarropa, creador de personajes, rayos de luz y efecto de cine |
 | `red/` | Partidas en línea, nombres, chat de voz y pantalla dividida |
 | `lib/` | Código de otros (la caminata, con su licencia) |
-| `mods/` | La última versión de los mods hechos para este juego. Se activan desde la app Mods, y al que los tiene puestos se le actualizan solos |
+| `mods/` | Lo que es del juego pero está escrito como los mods: Construir, Pesca, Cocina, Electrical, Chat, Waypoints y Progresión. Se cargan siempre (`JUEGO.partes`, en `juego/juego.js`), no aparecen en la app Mods y no se apagan |
 | `ejemplo/` | Una pieza y un mod chiquitos para copiar |
 
 ## Personajes VRM
@@ -60,7 +60,11 @@ La pieza `mundo/playa`: el mar al costado de la ruta. Todo sale de `costa(x, z)`
 
 ## La carpeta de mods
 
-La app Mods muestra lo que hay en `mods/lista.json` (pieza `motor/carpeta`). Activar uno baja también los que necesita. Al abrir el juego, `ponerAlDia` (en `motor/mods`) cambia los que quedaron viejos: solo si el `@version` de la carpeta es mayor. Al cambiar un mod: subirle el `@version` y correr `node mods/listar.mjs`.
+**Las partes del juego.** `motor/cargar.js` las baja de `mods/` mientras se cargan las piezas (`JUEGO.trae`) y `motor/mods.js` las pone antes que cualquier mod (`fabrica: true`). A quien las tenía instaladas a mano se le borran solas de su lista. En línea no se mandan: cada uno tiene las suyas, y si la versión no es la misma se avisa. `JUEGO.calar` prepara la imagen para la tele desde el principio, sin tener que abrir dos veces.
+
+**La pantalla de carga.** `#carga`, en `index.html`: el fondo y el título del menú principal, para que nada se vea antes que él. La saca `motor/arranque.js`. Si algo no carga, ofrece probar de nuevo.
+
+La app Mods muestra, de lo que no es parte del juego, lo que hay en `mods/lista.json` (pieza `motor/carpeta`). Activar uno baja también los que necesita. Al abrir el juego, `ponerAlDia` (en `motor/mods`) cambia los que quedaron viejos: solo si el `@version` de la carpeta es mayor. Al cambiar un mod: subirle el `@version` y correr `node mods/listar.mjs`.
 
 ## Catálogo de mods
 

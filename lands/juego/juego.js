@@ -8,6 +8,11 @@ const JUEGO = {
   hora: 17.2,
   velocidad: { caminar: 1.45, correr: 7.6 },
 
+  // Lo que es del juego pero está escrito como los mods, cada uno en mods/<nombre>.landsmod: se carga siempre, no aparece en la app Mods
+  // y no se puede apagar. Para sacar uno, se le pone // adelante.
+  partes: ['construir', 'pesca', 'cocina', 'electrical', 'chat', 'waypoints', 'progresion'],
+  calar: true, // alguna de esas partes muestra videos en el mundo (la tele): la imagen se prepara para eso desde el principio
+
   // Las piezas, en orden. Para sacar una, se le pone // adelante. Las marcadas con * no se pueden sacar.
   piezas: [
     'motor/nucleo', // *

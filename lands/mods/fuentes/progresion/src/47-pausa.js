@@ -113,6 +113,14 @@ function abrirEnPausa(id) {
   callado(() => (ABRIR.get(id) || p.abrir)());
   pintarPausa();
 }
+// un mod que cierra los menúes para que uno haga algo en el mundo (conectar cables, desde Electrical): también se va la pausa
+{
+  const antes = MOTOR.menu;
+  MOTOR.menu = v => {
+    if (v === true && PAUSA.on) seguir();
+    return antes(v);
+  };
+}
 // ---------- la lista ----------
 const seVeEn = id => PANELES[id] && (SE_VE[id] ? SE_VE[id]() : true),
   EXTRAS = ['cocina', 'electrical', 'tele', 'waypoints'];

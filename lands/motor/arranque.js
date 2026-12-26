@@ -1,6 +1,14 @@
 // ARRANQUE: va último. Avisa que está todo cargado y prende el reloj.
 MOTOR.pieza('arranque', ['graficos', 'camara', 'jugadores']);
 
+// la pantalla de carga se va recién cuando ya se puede mostrar algo: el menú principal, o el mundo con unos cuadros dibujados
+let faltanCuadros = 8;
+function sacarCarga(ya) {
+  const c = document.getElementById('carga');
+  if (!c || (!ya && faltanCuadros-- > 0)) return;
+  c.removeAttribute('id');
+  c.remove();
+}
 const step = dt => MOTOR.avisar('paso', dt);
 let T0 = 0;
 function cuadro(ms) {
@@ -15,11 +23,16 @@ function cuadro(ms) {
   for (let i = 0; i < n; i++) step(dt / n);
   MOTOR.avisar('cuadro', dt);
   draw(t);
+  if (faltanCuadros >= 0) sacarCarga();
   MOTOR.avisar('medir', ms, performance.now() - c0);
   requestAnimationFrame(cuadro);
 }
 const arrancar = () => {
   MOTOR.avisar('listo');
+  // con el menú principal puesto, el mundo todavía no se dibuja
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => document.getElementById('prIni')?.hidden === false && sacarCarga(true)),
+  );
   requestAnimationFrame(cuadro);
 };
 // los mods pesados se leen aparte: si hay que esperarlos, se espera

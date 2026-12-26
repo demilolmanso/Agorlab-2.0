@@ -39,7 +39,7 @@ const cel = process.argv[2] == 'cel';
       const l = [...document.querySelectorAll('#prLib .pag')].filter(e => e.style.display != 'none');
       return l.map(e => [
         e.querySelector('h2')?.innerText,
-        e.querySelector('.txt').scrollHeight - e.querySelector('.txt').clientHeight,
+        (e.querySelector('.txt')?.scrollHeight || 0) - (e.querySelector('.txt')?.clientHeight || 0),
         [...e.querySelectorAll('[data-dib]')]
           .filter(f => !f.style.backgroundImage)
           .map(f => f.dataset.dib)

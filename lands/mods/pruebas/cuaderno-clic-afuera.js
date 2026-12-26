@@ -17,7 +17,12 @@ const cel = process.argv[2] === 'cel';
     console.log(
       n.padEnd(38),
       await p.evaluate(() =>
-        [prLib.hidden ? 'cerrado' : 'abierto', document.pointerLockElement ? 'mouse del juego' : 'mouse libre', 'gira ' + JUG[0].P.yaw.toFixed(3), prPau.hidden ? '' : 'PAUSA'].join(' · '),
+        [
+          prLib.hidden ? 'cerrado' : 'abierto',
+          document.pointerLockElement ? 'mouse del juego' : 'mouse libre',
+          'gira ' + JUG[0].P.yaw.toFixed(3),
+          prPau.hidden ? '' : 'PAUSA',
+        ].join(' · '),
       ),
     );
   const abrir = async () => {
@@ -60,7 +65,14 @@ const cel = process.argv[2] === 'cel';
     await p.waitForTimeout(900);
     await p.keyboard.press('e');
     await p.waitForTimeout(1200);
-    const v = () => p.evaluate(() => [document.getElementById('peV')?.hidden === false || !!document.getElementById('peV')?.offsetParent, !!document.pointerLockElement, !!CONSTRUIR.ocupado].join());
+    const v = () =>
+      p.evaluate(() =>
+        [
+          document.getElementById('peV')?.hidden === false || !!document.getElementById('peV')?.offsetParent,
+          !!document.pointerLockElement,
+          !!CONSTRUIR.ocupado,
+        ].join(),
+      );
     console.log('baúl: abierto, mouse del juego, ocupado', await v());
     await p.screenshot({ path: B.foto('baul-afuera.png') });
     await toca(40, 60);

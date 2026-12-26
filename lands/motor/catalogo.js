@@ -96,7 +96,7 @@ async function catTraer() {
     } while (sigue && l.length < 1000);
     CAT.lista = l
       .map(catLeer)
-      .filter(Boolean)
+      .filter(m => m && !PARTES.has(m.id))
       .sort((a, b) => a.nombre.localeCompare(b.nombre));
     CAT.dicho = '';
   } catch (e) {

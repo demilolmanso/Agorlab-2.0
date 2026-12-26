@@ -79,19 +79,16 @@ for _ in range(70):
 AQ=os.path.dirname(os.path.abspath(__file__))
 # el logo del gremio (goc.png), al doble de tamaño que el resto. En la base, que es oscura, lo negro va en blanco.
 # ancho y alto distintos porque la pintura del lomo y de los costados está estirada
-G=np.asarray(Image.open(AQ+'/goc.png').convert('RGBA'));neg=G[...,:3].max(2)<90
-# el dibujo del medio: lo pegado a lo celeste o al planeta
-DIB=np.asarray(Image.open(AQ+'/goc.png').convert('RGBA'))[...,3]>30;_y,_x=np.mgrid[:512,:512];DIB&=(np.hypot((_x-256)/1.0,(_y-256)/.78)<197)
+G=np.asarray(Image.open(AQ+'/goc.png').convert('RGBA'));D=np.asarray(Image.open(AQ+'/goc-dibujo.png').convert('RGBA'))
 # solo: sin las letras, para donde es muy chico
 def goc(cx,cy,w,h,claro=False,gordo=5,solo=False):
-    g=G.copy()
-    if solo: g[~DIB]=0
+    g=(D if solo else G).copy();neg=g[...,:3].max(2)<90
     if claro: g[neg,:3]=BL
     a=Image.fromarray(g);f=Image.new('RGBA',(512,512),BL+(0,) if claro else (16,18,22,0));f.paste(a,(0,0),a)
     al=Image.fromarray(g[...,3]).filter(ImageFilter.MaxFilter(gordo));co=Image.fromarray(np.where(g[...,3:]>40,g[...,:3],0 if claro else 255).astype('uint8')).filter((ImageFilter.MaxFilter if claro else ImageFilter.MinFilter)(gordo))
     t=(round(w*2),round(h*2));im.paste(co.resize(t,Image.LANCZOS),(round(cx*2-w),round(cy*2-h)),al.resize(t,Image.LANCZOS))
 im=Image.fromarray(np.clip(A,0,255).astype('uint8')).resize((L*2,L*2),Image.BICUBIC)
-goc(60,112,142,92,gordo=9,solo=True);goc(189,129,74,74,True);goc(34,24,32,52,gordo=13,solo=True)
+goc(60,112,108,70,gordo=7,solo=True);goc(189,129,74,74,True);goc(34,24,25,42,gordo=11,solo=True)
 q=io.BytesIO();im.save(q,'WEBP',quality=86);px=np.asarray(im.resize((L,L),Image.BOX)).astype(float)
 def b64(l): u=np.array(l,float);u[:,:3]*=10000;u[:,3:]*=30000;return base64.b64encode(np.clip(np.round(u),-32767,32767).astype('<i2').tobytes()).decode()
 def tonos(l): return base64.b64encode(bytes(int(c) for i in range(0,len(l),3) for c in np.mean([px[int(sum(k*l[i+j][4] for j,k in enumerate(w))*L)%L,int(sum(k*l[i+j][3] for j,k in enumerate(w))*L)%L] for w in ((.6,.2,.2),(.2,.6,.2),(.2,.2,.6),(.34,.33,.33))],0))).decode()

@@ -6,6 +6,7 @@ const $ = id => document.getElementById(id);
 const cv = $('c'),
   // con "alfa", una pieza o un mod puede calar la imagen para que se vea HTML atrás (MOTOR.pantalla). Lo prende la pieza "mods"
   ALFA = (() => {
+    if (JUEGO.calar) return true;
     try {
       return sessionStorage.getItem(JUEGO.clave + '-alfa') === '1';
     } catch (_) {
@@ -16,6 +17,7 @@ const cv = $('c'),
 // Si la placa se cae (o el navegador la apagó después de varias caídas), se explica cómo volver. Nunca deja a nadie afuera
 function sinPlaca(titulo, texto) {
   if (document.querySelector('.caida')) return;
+  document.getElementById('carga')?.remove();
   document.body.insertAdjacentHTML(
     'beforeend',
     `<div class="caida" style="position:fixed;inset:0;z-index:999;display:grid;place-content:center;gap:14px;padding:24px;background:#0b1422;color:#fff;font:500 16px/1.5 system-ui,sans-serif;user-select:text;-webkit-user-select:text"><b style="font-size:22px"></b><span style="max-width:34em;white-space:pre-line"></span><button type="button" style="justify-self:start;font:600 16px system-ui,sans-serif;padding:10px 18px;border:0;background:#ffc56b;color:#14100a;cursor:pointer">Probar de nuevo</button></div>`,

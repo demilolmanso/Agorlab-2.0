@@ -14,6 +14,8 @@ const MODS = {
   borra: null,
 };
 const MOD_MAX = 20000000; // letras
+// las que son del juego (JUEGO.partes): se cargan siempre y acá no se ven
+const PARTES = new Set(JUEGO.partes || []);
 
 // ---------- huella: para saber si dos aparatos tienen exactamente el mismo mod (SHA-256) ----------
 function huella(t) {
@@ -190,6 +192,10 @@ async function traerMods() {
       MODS.mios.push({ t: q.t, on: !!x.on });
     }
   }
+  // los que pasaron a ser parte del juego ya no hacen falta
+  const n = MODS.mios.length;
+  MODS.mios = MODS.mios.filter(x => !PARTES.has(leerMod(x.t).id));
+  if (MODS.mios.length < n) await guardarMods();
   vuelta.deBase = vuelta.mods === true;
   if (vuelta.deBase) vuelta.mods = (await base('readonly', m => m.get('vuelta')).catch(() => null)) || [];
 }
@@ -272,16 +278,21 @@ addEventListener('unhandledrejection', e => {
 
 // si un mod cuelga el juego al abrir, la próxima vez arranca sin mods
 MODS.seguro = leer('mods-abriendo') === '1';
-function cargarTodos() {
+function cargarTodos(partes) {
   const lista = new Map();
+  for (const { t, h } of partes) {
+    if (h) HUELLAS.set(t, h);
+    const m = leerMod(t);
+    if (m.id) lista.set(m.id, Object.assign(m, { fabrica: true }));
+  }
   if (!MODS.seguro) {
     for (const x of MODS.mios) {
       const m = x.on && leerMod(x.t);
-      if (m && m.id) lista.set(m.id, m);
+      if (m && m.id && !PARTES.has(m.id)) lista.set(m.id, m);
     }
     for (const t of vuelta.mods || []) {
       const m = leerMod(t);
-      if (m.id) lista.set(m.id, Object.assign(m, { prestado: true }));
+      if (m.id && !PARTES.has(m.id)) lista.set(m.id, Object.assign(m, { prestado: true }));
     }
   }
   // alguno quiere calar la imagen (MOTOR.pantalla): eso se decide antes de prender los gráficos, así que hay que volver a empezar
@@ -296,7 +307,7 @@ function cargarTodos() {
       sessionStorage.removeItem(JUEGO.clave + '-alfa');
     }
   }
-  if (lista.size) poner('mods-abriendo', '1');
+  if (lista.size > partes.length) poner('mods-abriendo', '1');
   // primero los que otros necesitan
   const ya = new Set(),
     cargar = m => {
@@ -316,7 +327,7 @@ async function traerCarpeta() {
   try {
     const r = await fetch('mods/lista.json', { cache: 'no-cache', signal: corte.signal });
     const l = r.ok ? await r.json() : [];
-    CARPETA.lista = l.filter(m => /^[a-z0-9][a-z0-9-]{1,39}$/.test(m.id) && /^[0-9a-f]{64}$/.test(m.h));
+    CARPETA.lista = l.filter(m => !PARTES.has(m.id) && /^[a-z0-9][a-z0-9-]{1,39}$/.test(m.id) && /^[0-9a-f]{64}$/.test(m.h));
   } catch (_) {
     CARPETA.lista ||= []; // sin internet, o el juego en un solo archivo
   } finally {
@@ -353,11 +364,9 @@ async function ponerAlDia() {
   }
   if (CARPETA.nuevos.length) await guardarMods();
 }
-if ((leer('mods') || '[]') !== '[]' || vuelta.mods)
+if (PARTES.size || (leer('mods') || '[]') !== '[]' || vuelta.mods)
   MOTOR.esperas.push(
-    traerMods()
-      .then(() => ponerAlDia().catch(() => {}))
-      .then(cargarTodos),
+    Promise.all([JUEGO.trae || [], traerMods().then(() => ponerAlDia().catch(() => {}))]).then(([partes]) => cargarTodos(partes)),
   );
 let abierto = 0;
 const abrioBien = () => poner('mods-abriendo', null);
@@ -383,7 +392,13 @@ MOTOR.cuando(
     if (MODS.seguro) aviso('La última vez no llegó a abrir: arranqué sin mods. Fijate en la app Mods', 8000);
     else if (vuelta.dicho) aviso(vuelta.dicho, 4000);
     const mal = MODS.puestos.find(m => m.falla && !m.sobra);
-    if (mal) aviso('El mod ' + mal.nombre + ' no anduvo: mirá la app Mods', 6000);
+    if (mal)
+      aviso(
+        mal.fabrica
+          ? 'Falló una parte del juego, ' + mal.nombre + ': mirá la app Mods'
+          : 'El mod ' + mal.nombre + ' no anduvo: mirá la app Mods',
+        6000,
+      );
   },
   97,
 );
@@ -394,6 +409,7 @@ const enPartida = () => NET.on || !!NET.cod;
 function revisarMod(t) {
   const m = leerMod(t);
   if (!m.id) return m;
+  if (PARTES.has(m.id)) return '"' + m.nombre + '" ya es parte del juego: no hace falta agregarlo.';
   if (MOTOR.tiene(m.id) && !modDe(m.id)) return '"' + m.nombre + '" ya es parte del motor.';
   try {
     compilar(m);
@@ -455,8 +471,24 @@ const TROZO = 8000,
       return [];
     }
   };
-const paraTodos = () => MODS.puestos.filter(m => !m.prestado && !m.falla);
+const paraTodos = () => MODS.puestos.filter(m => !m.prestado && !m.falla && !m.fabrica),
+  // qué versión del juego tiene cada uno, para avisar si no es la misma
+  miVersion = () =>
+    MODS.puestos
+      .filter(m => m.fabrica)
+      .map(m => m.id + ' ' + m.version)
+      .sort()
+      .join();
+MOTOR.mensaje(
+  'version',
+  m => {
+    if (NET.host || typeof m[1] !== 'string' || m[1] === miVersion()) return;
+    aviso('Quien creó la partida tiene otra versión del juego. Si algo anda raro, recarguen los dos', 9000);
+  },
+  { permiso: () => false },
+);
 MOTOR.cuando('bienvenida', mandarle => {
+  mandarle(['version', miVersion()]);
   const l = paraTodos();
   if (l.length) mandarle(['mods', l.map(m => [m.h, m.id, m.nombre, m.autor, m.t.length])]);
 });
@@ -466,7 +498,15 @@ MOTOR.mensaje(
     if (NET.host || de !== 0 || !Array.isArray(m[1]) || MODS.oferta) return;
     const l = m[1]
       .slice(0, 60)
-      .filter(x => Array.isArray(x) && /^[0-9a-f]{64}$/.test(x[0]) && Number.isInteger(x[4]) && x[4] > 0 && x[4] <= MOD_MAX)
+      .filter(
+        x =>
+          Array.isArray(x) &&
+          !PARTES.has(x[1]) &&
+          /^[0-9a-f]{64}$/.test(x[0]) &&
+          Number.isInteger(x[4]) &&
+          x[4] > 0 &&
+          x[4] <= MOD_MAX,
+      )
       .map(x => ({ h: x[0], nombre: corto(x[2] || x[1], 40), autor: corto(x[3], 30), largo: x[4] }))
       .filter(x => !MODS.puestos.some(p => p.h === x.h));
     if (!l.length) return;
@@ -694,7 +734,7 @@ function pintarMods() {
       });
       c.append(s, i);
       e.append(c);
-    } else e.append(parrafo(m.nombre + ' (de esta partida)'));
+    } else e.append(parrafo(m.nombre + (m.fabrica ? ' (parte del juego)' : ' (de esta partida)')));
     e.append(
       parrafo((m.descripcion ? m.descripcion + ' ' : '') + 'Versión ' + m.version + (m.autor ? ', de ' + m.autor : '') + '.'),
     );
@@ -731,6 +771,7 @@ function pintarMods() {
     const m = leerMod(x.t);
     if (m.id) fila(m, x);
   }
+  for (const m of MODS.puestos) if (m.fabrica && m.falla) fila(m);
   for (const m of MODS.puestos) if (m.prestado && !MODS.mios.some(x => leerMod(x.t).h === m.h)) fila(m);
 }
 {

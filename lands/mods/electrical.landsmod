@@ -1,6 +1,6 @@
 // @mod electrical
 // @nombre Electrical
-// @version 7
+// @version 8
 // @autor Demián
 // @necesita construir
 // @motor 5
@@ -1125,6 +1125,7 @@ MOTOR.estilo(
 );
 function empezarCables(k) {
   MODO.on = true;
+  MODO.tomado = !!document.pointerLockElement;
   MODO.de = k && porClave.has(k) ? k : null;
   dibujo = '';
   document.body.classList.add('elcab');
@@ -1282,7 +1283,11 @@ MOTOR.cuando('cuadro', dt => {
   HUD.classList.toggle('calla', !m && (quieto += dt) > 4);
 });
 // Escape suelta el mouse y el juego no se entera de la tecla: con eso también se termina
-document.addEventListener('pointerlockchange', () => document.pointerLockElement || terminarCables());
+// Solo si el mouse ya estaba tomado: al salir de un menú, el aviso de que se había soltado llega tarde
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement) MODO.tomado = true;
+  else if (MODO.tomado) terminarCables();
+});
 
 // ---------- dibujarlos: van derechitos, por el techo o por el piso ----------
 let dibujo = '';

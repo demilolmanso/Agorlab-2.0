@@ -32,8 +32,8 @@ const { PeerServer } = require('peer');
   const C = await B.pagina(b, { port: 8147, peer: 9899, nom: 'Beto', mods: [] });
   await C.goto('http://127.0.0.1:8147/lands/#' + cod);
   await C.listo();
-  await C.waitForFunction(() => (MODS.oferta && (bajarMods(), true)) || MODS.puestos.length === 4, null, { timeout: 30000 });
-  await C.waitForFunction(() => typeof MODS !== 'undefined' && MODS.puestos.length === 4 && NET.on && JUG.length > 1, null, {
+  await C.waitForFunction(() => (MODS.oferta && (bajarMods(), true)) || MODS.puestos.length >= 7, null, { timeout: 30000 });
+  await C.waitForFunction(() => typeof MODS !== 'undefined' && MODS.puestos.length >= 7 && NET.on && JUG.length > 1, null, {
     timeout: 60000,
   });
   await C.waitForTimeout(4000);

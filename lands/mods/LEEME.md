@@ -107,6 +107,13 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 - `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
 - `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.
 
+### Parte del juego, Progresión 24 y Electrical 8 (26/12/2026)
+
+- Los siete dejaron de ser mods opcionales: ver "Las partes del juego" en `../LEEME.md`. Se siguen editando igual, acá.
+- El cuaderno tiene un capítulo de **Electricidad** (`48-libro.js`). Los números salen de Electrical, `36-dron.js` y `37-frio.js`: si cambian, revisar ahí.
+- Conectar cables desde la pausa no andaba: la pausa quedaba abierta, y un aviso atrasado del mouse cortaba el modo. Ahora un mod que llama a `MOTOR.menu(true)` también cierra la pausa.
+- Logo sin letras (`goc-dibujo.png`) donde es chico: el dron, el baúl y las cajas.
+
 ### Progresión 23 y Pesca 22: la heladera y el freezer gastan luz
 
 - `37-frio.js`. Con Electrical puesto y en progresión, se enchufan a una batería a menos de 20 metros con el mismo cable que los drones. `estado`: 0 sin enchufar, 1 anda, 2 sin energía. Lo escribe quien creó la partida. En libre, o sin Electrical, andan como siempre.

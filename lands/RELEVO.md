@@ -66,6 +66,8 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - **El Gremio Orbital de Comercio (GOC)** es quien compra y el dueño de la Tienda. Se lo nombra sutil, sin chistes de marcas reales. En la camioneta y los baúles va su logo y no un pescado, porque se va a poder vender de todo.
 - **Sin historia de fondo (lore):** no está convencido. No meter restos de alguien que vivió antes.
 - **Jugar con otros queda abierto desde el principio**, en los dos modos. La nave habilita viajar a los planetas de otros.
+- **Construir, Pesca, Cocina, Electrical, Chat, Waypoints y Progresión son parte del juego** (26/12/2026), no mods. Cambiarlos sigue sin necesitar permiso; el resto del motor, sí.
+- **El menú principal es lo primero que se ve.** Nada antes: solo la pantalla de carga con el título.
 
 ## Ahora mismo
 
@@ -107,6 +109,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **26/12/2026** — Los siete mods pasan a ser parte del juego, pantalla de carga, capítulo de electricidad en el cuaderno (Progresión 24, Electrical 8).
 - **26/12/2026** — Progresión 23 y Pesca 22: la heladera y el freezer se enchufan a una batería y gastan luz.
 - **25/12/2026** — Progresión 22: el logo del Gremio en el dron y su base. El balde y la carretilla quedan con el pescado.
 - **25/12/2026** — Progresión 21: el logo del Gremio Orbital de Comercio en la camioneta, baúles y cajas, y en la guía.

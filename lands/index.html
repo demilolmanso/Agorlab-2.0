@@ -5,7 +5,15 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#aecbe6;touch-action:none;user-select:none;-webkit-user-select:none;font:600 13px system-ui,sans-serif}
 canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 .sin{position:fixed;left:16px;bottom:16px;margin:0}
-</style></head><body><canvas id="c"></canvas>
+/* la pantalla de carga: el mismo fondo y el mismo título que el menú principal, para que nada aparezca antes que él */
+#carga{position:fixed;inset:0;z-index:900;background:#07080f;color:#f6f3ea;transition:opacity .25s}
+#carga div{position:absolute;left:max(34px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);width:min(320px,calc(100vw - 68px))}
+#carga b{display:block;font:800 58px/1 system-ui,sans-serif;letter-spacing:-.03em}
+#carga i{display:block;height:4px;margin-top:22px;border-radius:2px;background:#ffffff26;overflow:hidden}
+#carga i u{display:block;height:100%;background:#ffc56b;transform:scaleX(0);transform-origin:0 0;transition:transform .3s}
+#carga p{margin:18px 0 0;font:500 16px/1.4 system-ui,sans-serif;color:#c8d0d6}
+#carga button{margin-top:14px;font:600 16px system-ui,sans-serif;color:#17130b;background:#ffc56b;border:0;border-radius:8px;padding:12px 18px;cursor:pointer}
+</style></head><body><canvas id="c"></canvas><div id="carga"><div><b>Lands</b><i><u id="cargaB"></u></i></div></div>
 <script src="juego/juego.js"></script>
 <script src="motor/cargar.js"></script>
 </body></html>

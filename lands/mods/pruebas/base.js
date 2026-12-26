@@ -51,9 +51,9 @@ exports.pagina = async (b, o = {}) => {
     await c.route('https://cdnjs.cloudflare.com/**', r =>
       r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(require.resolve('peerjs/dist/peerjs.min.js'), 'utf8') }),
     );
-  const mods = (o.mods || ['construir', 'pesca', 'cocina', 'progresion']).map(n =>
-    fs.readFileSync(R + '/lands/mods/' + n + '.landsmod', 'utf8'),
-  );
+  const mods = (o.mods || [])
+    .filter(n => !/^(construir|pesca|cocina|electrical|chat|waypoints|progresion)$/.test(n))
+    .map(n => fs.readFileSync(R + '/lands/mods/' + n + '.landsmod', 'utf8'));
   await p.addInitScript(
     ([m, mundo, peer, nom]) => {
       if (!localStorage.getItem('puse')) {
