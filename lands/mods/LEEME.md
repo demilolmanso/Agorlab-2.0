@@ -107,6 +107,12 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 - `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
 - `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.
 
+### Progresión 29: la siesta
+
+- `30-dias.js`. Desde las 20 se duerme hasta las 6 (`amanecer`); a cualquier hora, 2 horas (`dormirSiesta`). De noche, parado es dormir y agachado es siesta. Las dos guardan, así que la partida puede abrirse a cualquier hora, no solo a la mañana.
+- `pasarDurmiendo(horas)`: lo que sigue andando (camioneta, trampas, drones, luz, frío, fuego). De a dos, si uno eligió siesta, es siesta. Una siesta que pasaría de las 6 despierta a las 6.
+- **Las pruebas viejas que duermen de día** ahora hacen la siesta: poner `setHour(21)` antes.
+
 ### Progresión 28, Construir 31 y Pesca 24: el carrito, el día y los baldes
 
 - **Carrito** (`verCarro`, en `32-creditos.js`): lo que hay en `CUENTA.pide`. `PEDIDOS.cancela(id)` devuelve lo que sale. Comprar sigue siendo un solo toque.

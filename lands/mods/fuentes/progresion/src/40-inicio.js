@@ -279,12 +279,12 @@ MOTOR.seccion('partidas', 10, '<p id="prQue"></p><button id="prVolver" class="b 
   const v = visita();
   $('prQue').textContent = v
     ? progresion()
-      ? 'Estás en la partida de otro, en progresión. Van por el día ' + DIA.n + '. El día termina cuando se acuestan todos.'
+      ? 'Estás en la partida de otro, en progresión. Van por el día ' + DIA.n + '. El tiempo pasa cuando se acuestan todos.'
       : 'Estás en la partida de otro.'
     : !ACTUAL
       ? ''
       : ACTUAL.modo === 'progresion'
-        ? ACTUAL.nombre + ', día ' + DIA.n + '. Se guarda cuando te vas a dormir: si salís antes, el día empieza de nuevo.'
+        ? ACTUAL.nombre + ', día ' + DIA.n + '. Se guarda cuando dormís, aunque sea una siesta: si salís antes, volvés a la última vez que dormiste.'
         : ACTUAL.nombre + ', en modo libre. Se guarda sola.';
   $('prVolver').hidden = v || PRESTADO;
 });

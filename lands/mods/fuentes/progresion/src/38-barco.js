@@ -604,7 +604,7 @@ C.blancos.push(r => {
   if (z > 0.7 && progresion()) {
     const t = rayoBarco(B, r, [-0.62, 0.62, 0.6, 1.05, CUCHA[0], CUCHA[1]]),
       m = t !== null && C.muebles().find(m => m.clave === B.clave);
-    if (m) return { t, texto: 'Dormir', nombre: 'Cucheta', margen: 0.5, hacer: () => acostarse(m) };
+    if (m) return { t, texto: queDormir(), nombre: 'Cucheta', margen: 0.5, hacer: () => acostarse(m) };
   }
   if (z < -1.5) {
     const t = rayoBarco(B, r, [-1.05, 1.05, 0.6, 2.5, -3.6, -2.35]);

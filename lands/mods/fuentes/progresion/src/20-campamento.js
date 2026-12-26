@@ -151,7 +151,7 @@ mueble({
     },
   ],
 });
-mueble({ id: 'carpa', nombre: 'Carpa', pelado: 2.7, caja: [-1.25, 1.25, 0, 1.6, -1.4, 1.5], usos: [{ texto: () => (progresion() ? 'Dormir' : ''), hacer: m => acostarse(m) }] });
+mueble({ id: 'carpa', nombre: 'Carpa', pelado: 2.7, caja: [-1.25, 1.25, 0, 1.6, -1.4, 1.5], usos: [{ texto: () => queDormir(), hacer: m => acostarse(m) }] });
 // ya con casa, se duerme en cualquier cama
 // cualquier cama sirve, también las que traiga un pack
 const CAMAS = new Set(),
@@ -159,7 +159,7 @@ const CAMAS = new Set(),
     for (const id of C.hay().muebles) {
       if (CAMAS.has(id) || !/^(cama|cucheta|litera|catre|colch[oó]n)/i.test(id.split(':').pop() + '') && !/^(cama|cucheta|litera|catre|colch[oó]n)/i.test(C.ficha('mueble', id)?.nombre || '')) continue;
       CAMAS.add(id);
-      C.uso(id, { texto: () => (progresion() ? 'Dormir' : ''), hacer: m => acostarse(m) });
+      C.uso(id, { texto: () => queDormir(), hacer: m => acostarse(m) });
     }
   },
   esCama = m => m.mueble === 'progresion:carpa' || CAMAS.has(m.mueble);

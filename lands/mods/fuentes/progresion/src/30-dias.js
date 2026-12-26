@@ -65,6 +65,12 @@ function volverAlPiso() {
   saliDe = null;
 }
 const oscuro = v => (NOCHE.style.opacity = v);
+// Hasta la mañana se duerme desde las ocho de la noche, para que los días no pasen volando. La siesta, a cualquier hora: dos horas, y también guarda.
+// De noche se elige: parado, dormir; agachado, siesta
+const SIESTA = 2,
+  esDeNoche = () => HOUR >= 20 || HOUR < 6,
+  siestaYa = () => !esDeNoche() || agachado(),
+  queDormir = () => (!progresion() ? '' : !esDeNoche() ? 'Siesta de 2 horas' : agachado() ? 'Siesta de 2 horas' : 'Dormir hasta mañana (agachado, siesta)');
 function acostarse(m) {
   if (!progresion() || DUERMEN.has(casa) || paso_ || casa.paso) return;
   const lugar = gente() > 1 ? ([...DUERMEN.values()].some(d => d.lado === 1) ? -1 : 1) : 0,
@@ -77,6 +83,7 @@ function acostarse(m) {
       [d.x, , d.z] = enCucheta(B, lugar);
       d.yaw = -B.giro;
     };
+  d.siesta = siestaYa();
   DUERMEN.set(casa, d);
   saliDe = [casa.P.x + casa.WR.x, casa.P.z + casa.WR.z, casa.P.yaw];
   if (B) saliDe = desdeElBarco(B);
@@ -91,7 +98,7 @@ function acostarse(m) {
   C.ocupado = true;
   suena('tela', 0.9);
   suena('tela', 0.6, 0.5);
-  enviar(['progresion-duerme', 1, d.x, d.z, d.yaw, lugar]);
+  enviar(['progresion-duerme', 1, d.x, d.z, d.yaw, lugar, d.siesta ? 1 : 0]);
   // esperando al otro queda a media luz
   oscuro(gente() > 1 ? 0.72 : 1);
 }
@@ -147,8 +154,10 @@ function verSiDuermen() {
   oscuro(1);
   enviar(['progresion-noche']);
   setTimeout(() => {
-    amanecer();
-    enviar(['progresion-dia', DIA.n, 1]);
+    // con que uno haya elegido la siesta, es siesta. Si ya está por amanecer, se despiertan a la mañana
+    const corta = (!esDeNoche() || [...DUERMEN.values()].some(d => d.siesta)) && !(HOUR < 6 && HOUR + SIESTA >= 6);
+    corta ? dormirSiesta() : amanecer();
+    enviar(['progresion-dia', DIA.n, corta ? 2 : 1]);
     despertar();
   }, 1700);
 }
@@ -172,8 +181,22 @@ function despejar(ya) {
 function amanecer() {
   DIA.n++;
   despejar(true);
-  const horas = (((6 - HOUR) % 24) + 24) % 24,
-    pasa = []; // [en cuántas horas, qué]
+  pasarDurmiendo((((6 - HOUR) % 24) + 24) % 24);
+  setHour(6);
+  antesH = 6;
+  cobrarElDia();
+  traerRamas();
+  guardarDia();
+}
+function dormirSiesta() {
+  pasarDurmiendo(SIESTA);
+  setHour((HOUR + SIESTA) % 24);
+  antesH = HOUR;
+  guardarDia();
+}
+// todo lo que sigue andando mientras se duerme
+function pasarDurmiendo(horas) {
+  const pasa = []; // [en cuántas horas, qué]
   // y los paneles cargan las baterías
   const pasar = h => {
     // de a una hora, para que la heladera se corte cuando se acaba la batería y no antes
@@ -188,7 +211,7 @@ function amanecer() {
   let ya = 0;
   for (const p of PASADAS) {
     // los que ya cargó mientras uno estaba despierto, no
-    const l = cargas(p).filter(([h]) => h > HOUR);
+    const l = cargas(p).filter(([h]) => h > HOUR && h <= HOUR + horas);
     if (HOUR < 6 || !l.length) continue;
     pasa.push([l[0][0] - HOUR, () => vender(l.map(q => q[1]), p)]);
   }
@@ -210,11 +233,6 @@ function amanecer() {
       const n = queda(m) - Math.ceil(horas * 4);
       m.cambiar(n > 0 ? (n << 1) | 1 : 0);
     }
-  setHour(6);
-  antesH = 6;
-  cobrarElDia();
-  traerRamas();
-  guardarDia();
 }
 function despertar() {
   paso_ = 0;
@@ -318,7 +336,7 @@ MOTOR.cuando('bienvenida', mandarle => {
   if (progresion()) mandarle(['progresion-cuenta', CUENTA]);
   mandarle(['progresion', progresion() ? 1 : 0, DIA.n, sinRuta() ? 1 : 0]);
   for (const [j, d] of DUERMEN) {
-    const m = ['progresion-duerme', 1, d.x, d.z, d.yaw, d.lado];
+    const m = ['progresion-duerme', 1, d.x, d.z, d.yaw, d.lado, d.siesta ? 1 : 0];
     mandarle(j === casa ? m : ['@', j.id, m]);
   }
 });
@@ -340,7 +358,7 @@ MOTOR.mensaje(
 MOTOR.mensaje('progresion-duerme', (m, de) => {
   const j = porId(de);
   if (!j || j === casa) return;
-  if (m[1] && m.slice(2, 5).every(Number.isFinite)) DUERMEN.set(j, { x: m[2], z: m[3], yaw: m[4], lado: m[5] === 1 ? 1 : m[5] === -1 ? -1 : 0 });
+  if (m[1] && m.slice(2, 5).every(Number.isFinite)) DUERMEN.set(j, { x: m[2], z: m[3], yaw: m[4], lado: m[5] === 1 ? 1 : m[5] === -1 ? -1 : 0, siesta: !!m[6] });
   else DUERMEN.delete(j);
 });
 MOTOR.mensaje('progresion-noche', () => ((paso_ = 1), oscuro(1)), soloCentro);
@@ -349,7 +367,7 @@ MOTOR.mensaje(
   m => {
     DIA.n = Math.max(1, m[1] | 0);
     if (m[2]) {
-      if (window.CLIMA) pasarTormenta();
+      if (window.CLIMA && m[2] === 1) pasarTormenta();
       despertar();
     }
     MOTOR.pintar('partidas');

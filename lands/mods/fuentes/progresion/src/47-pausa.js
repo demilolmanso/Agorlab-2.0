@@ -143,7 +143,7 @@ function pintarPausa() {
   if (saliendo) {
     l.push(
       nodo('h2', '', '¿Salir sin dormir?'),
-      nodo('p', '', 'Lo que hiciste hoy no está guardado. Si salís ahora, el día ' + DIA.n + ' empieza de nuevo.'),
+      nodo('p', '', 'Lo que hiciste desde la última vez que dormiste no está guardado. Con una siesta alcanza para guardarlo.'),
       nodo('button', 'prG', 'No, seguir jugando', () => ((saliendo = false), seguir())),
       nodo('button', 'prX', 'Salir igual', salir),
     );
@@ -156,7 +156,7 @@ function pintarPausa() {
       '',
       (v ? 'En la partida de otro' : ACTUAL ? ACTUAL.nombre : '') +
         (pr ? ' · Día ' + DIA.n : '') +
-        (NET.on ? '. Hay otros jugando: para ellos el juego sigue.' : pr ? '. Está guardada hasta esta mañana: lo de hoy se guarda al dormir.' : '. Se guarda sola.'),
+        (NET.on ? '. Hay otros jugando: para ellos el juego sigue.' : pr ? '. Se guarda cada vez que dormís, aunque sea una siesta.' : '. Se guarda sola.'),
     ),
     nodo('button', PAUSA.panel ? '' : 'prG', 'Seguir jugando', seguir),
   );

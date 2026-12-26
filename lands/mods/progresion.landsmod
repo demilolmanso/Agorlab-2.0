@@ -1,8 +1,8 @@
 // @mod progresion
 // @nombre Progresión
-// @version 28
+// @version 29
 // @autor Demián
-// @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando te vas a dormir.
+// @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
 // @motor 6
 
@@ -378,7 +378,7 @@ mueble({
   nombre: 'Carpa',
   pelado: 2.7,
   caja: [-1.25, 1.25, 0, 1.6, -1.4, 1.5],
-  usos: [{ texto: () => (progresion() ? 'Dormir' : ''), hacer: m => acostarse(m) }],
+  usos: [{ texto: () => queDormir(), hacer: m => acostarse(m) }],
 });
 // ya con casa, se duerme en cualquier cama
 // cualquier cama sirve, también las que traiga un pack
@@ -392,7 +392,7 @@ const CAMAS = new Set(),
       )
         continue;
       CAMAS.add(id);
-      C.uso(id, { texto: () => (progresion() ? 'Dormir' : ''), hacer: m => acostarse(m) });
+      C.uso(id, { texto: () => queDormir(), hacer: m => acostarse(m) });
     }
   },
   esCama = m => m.mueble === 'progresion:carpa' || CAMAS.has(m.mueble);
@@ -1303,6 +1303,19 @@ function volverAlPiso() {
   saliDe = null;
 }
 const oscuro = v => (NOCHE.style.opacity = v);
+// Hasta la mañana se duerme desde las ocho de la noche, para que los días no pasen volando. La siesta, a cualquier hora: dos horas, y también guarda.
+// De noche se elige: parado, dormir; agachado, siesta
+const SIESTA = 2,
+  esDeNoche = () => HOUR >= 20 || HOUR < 6,
+  siestaYa = () => !esDeNoche() || agachado(),
+  queDormir = () =>
+    !progresion()
+      ? ''
+      : !esDeNoche()
+        ? 'Siesta de 2 horas'
+        : agachado()
+          ? 'Siesta de 2 horas'
+          : 'Dormir hasta mañana (agachado, siesta)';
 function acostarse(m) {
   if (!progresion() || DUERMEN.has(casa) || paso_ || casa.paso) return;
   const lugar = gente() > 1 ? ([...DUERMEN.values()].some(d => d.lado === 1) ? -1 : 1) : 0,
@@ -1325,6 +1338,7 @@ function acostarse(m) {
       [d.x, , d.z] = enCucheta(B, lugar);
       d.yaw = -B.giro;
     };
+  d.siesta = siestaYa();
   DUERMEN.set(casa, d);
   saliDe = [casa.P.x + casa.WR.x, casa.P.z + casa.WR.z, casa.P.yaw];
   if (B) saliDe = desdeElBarco(B);
@@ -1339,7 +1353,7 @@ function acostarse(m) {
   C.ocupado = true;
   suena('tela', 0.9);
   suena('tela', 0.6, 0.5);
-  enviar(['progresion-duerme', 1, d.x, d.z, d.yaw, lugar]);
+  enviar(['progresion-duerme', 1, d.x, d.z, d.yaw, lugar, d.siesta ? 1 : 0]);
   // esperando al otro queda a media luz
   oscuro(gente() > 1 ? 0.72 : 1);
 }
@@ -1409,8 +1423,10 @@ function verSiDuermen() {
   oscuro(1);
   enviar(['progresion-noche']);
   setTimeout(() => {
-    amanecer();
-    enviar(['progresion-dia', DIA.n, 1]);
+    // con que uno haya elegido la siesta, es siesta. Si ya está por amanecer, se despiertan a la mañana
+    const corta = (!esDeNoche() || [...DUERMEN.values()].some(d => d.siesta)) && !(HOUR < 6 && HOUR + SIESTA >= 6);
+    corta ? dormirSiesta() : amanecer();
+    enviar(['progresion-dia', DIA.n, corta ? 2 : 1]);
     despertar();
   }, 1700);
 }
@@ -1434,8 +1450,22 @@ function despejar(ya) {
 function amanecer() {
   DIA.n++;
   despejar(true);
-  const horas = (((6 - HOUR) % 24) + 24) % 24,
-    pasa = []; // [en cuántas horas, qué]
+  pasarDurmiendo((((6 - HOUR) % 24) + 24) % 24);
+  setHour(6);
+  antesH = 6;
+  cobrarElDia();
+  traerRamas();
+  guardarDia();
+}
+function dormirSiesta() {
+  pasarDurmiendo(SIESTA);
+  setHour((HOUR + SIESTA) % 24);
+  antesH = HOUR;
+  guardarDia();
+}
+// todo lo que sigue andando mientras se duerme
+function pasarDurmiendo(horas) {
+  const pasa = []; // [en cuántas horas, qué]
   // y los paneles cargan las baterías
   const pasar = h => {
     // de a una hora, para que la heladera se corte cuando se acaba la batería y no antes
@@ -1450,7 +1480,7 @@ function amanecer() {
   let ya = 0;
   for (const p of PASADAS) {
     // los que ya cargó mientras uno estaba despierto, no
-    const l = cargas(p).filter(([h]) => h > HOUR);
+    const l = cargas(p).filter(([h]) => h > HOUR && h <= HOUR + horas);
     if (HOUR < 6 || !l.length) continue;
     pasa.push([
       l[0][0] - HOUR,
@@ -1479,11 +1509,6 @@ function amanecer() {
       const n = queda(m) - Math.ceil(horas * 4);
       m.cambiar(n > 0 ? (n << 1) | 1 : 0);
     }
-  setHour(6);
-  antesH = 6;
-  cobrarElDia();
-  traerRamas();
-  guardarDia();
 }
 function despertar() {
   paso_ = 0;
@@ -1591,7 +1616,7 @@ MOTOR.cuando('bienvenida', mandarle => {
   if (progresion()) mandarle(['progresion-cuenta', CUENTA]);
   mandarle(['progresion', progresion() ? 1 : 0, DIA.n, sinRuta() ? 1 : 0]);
   for (const [j, d] of DUERMEN) {
-    const m = ['progresion-duerme', 1, d.x, d.z, d.yaw, d.lado];
+    const m = ['progresion-duerme', 1, d.x, d.z, d.yaw, d.lado, d.siesta ? 1 : 0];
     mandarle(j === casa ? m : ['@', j.id, m]);
   }
 });
@@ -1614,7 +1639,7 @@ MOTOR.mensaje('progresion-duerme', (m, de) => {
   const j = porId(de);
   if (!j || j === casa) return;
   if (m[1] && m.slice(2, 5).every(Number.isFinite))
-    DUERMEN.set(j, { x: m[2], z: m[3], yaw: m[4], lado: m[5] === 1 ? 1 : m[5] === -1 ? -1 : 0 });
+    DUERMEN.set(j, { x: m[2], z: m[3], yaw: m[4], lado: m[5] === 1 ? 1 : m[5] === -1 ? -1 : 0, siesta: !!m[6] });
   else DUERMEN.delete(j);
 });
 MOTOR.mensaje('progresion-noche', () => ((paso_ = 1), oscuro(1)), soloCentro);
@@ -1623,7 +1648,7 @@ MOTOR.mensaje(
   m => {
     DIA.n = Math.max(1, m[1] | 0);
     if (m[2]) {
-      if (window.CLIMA) pasarTormenta();
+      if (window.CLIMA && m[2] === 1) pasarTormenta();
       despertar();
     }
     MOTOR.pintar('partidas');
@@ -4786,7 +4811,7 @@ C.blancos.push(r => {
   if (z > 0.7 && progresion()) {
     const t = rayoBarco(B, r, [-0.62, 0.62, 0.6, 1.05, CUCHA[0], CUCHA[1]]),
       m = t !== null && C.muebles().find(m => m.clave === B.clave);
-    if (m) return { t, texto: 'Dormir', nombre: 'Cucheta', margen: 0.5, hacer: () => acostarse(m) };
+    if (m) return { t, texto: queDormir(), nombre: 'Cucheta', margen: 0.5, hacer: () => acostarse(m) };
   }
   if (z < -1.5) {
     const t = rayoBarco(B, r, [-1.05, 1.05, 0.6, 2.5, -3.6, -2.35]);
@@ -5602,12 +5627,15 @@ MOTOR.seccion(
     const v = visita();
     $('prQue').textContent = v
       ? progresion()
-        ? 'Estás en la partida de otro, en progresión. Van por el día ' + DIA.n + '. El día termina cuando se acuestan todos.'
+        ? 'Estás en la partida de otro, en progresión. Van por el día ' + DIA.n + '. El tiempo pasa cuando se acuestan todos.'
         : 'Estás en la partida de otro.'
       : !ACTUAL
         ? ''
         : ACTUAL.modo === 'progresion'
-          ? ACTUAL.nombre + ', día ' + DIA.n + '. Se guarda cuando te vas a dormir: si salís antes, el día empieza de nuevo.'
+          ? ACTUAL.nombre +
+            ', día ' +
+            DIA.n +
+            '. Se guarda cuando dormís, aunque sea una siesta: si salís antes, volvés a la última vez que dormiste.'
           : ACTUAL.nombre + ', en modo libre. Se guarda sola.';
     $('prVolver').hidden = v || PRESTADO;
   },
@@ -6408,7 +6436,7 @@ function pintarPausa() {
   if (saliendo) {
     l.push(
       nodo('h2', '', '¿Salir sin dormir?'),
-      nodo('p', '', 'Lo que hiciste hoy no está guardado. Si salís ahora, el día ' + DIA.n + ' empieza de nuevo.'),
+      nodo('p', '', 'Lo que hiciste desde la última vez que dormiste no está guardado. Con una siesta alcanza para guardarlo.'),
       nodo('button', 'prG', 'No, seguir jugando', () => ((saliendo = false), seguir())),
       nodo('button', 'prX', 'Salir igual', salir),
     );
@@ -6424,7 +6452,7 @@ function pintarPausa() {
         (NET.on
           ? '. Hay otros jugando: para ellos el juego sigue.'
           : pr
-            ? '. Está guardada hasta esta mañana: lo de hoy se guarda al dormir.'
+            ? '. Se guarda cada vez que dormís, aunque sea una siesta.'
             : '. Se guarda sola.'),
     ),
     nodo('button', PAUSA.panel ? '' : 'prG', 'Seguir jugando', seguir),
@@ -6959,7 +6987,7 @@ const CAPITULOS = [
       [
         'Dormir',
         () =>
-          `<p>Andá a la carpa, o a cualquier cama, y ${USAR()}. Te despertás a las <b>6 de la mañana</b>.</p>${dibs(['cama1', '', 150, 110])}${puntos_('Se puede dormir <b>a cualquier hora</b>.', 'Mientras dormís todo sigue: la camioneta pasa, las trampas pescan y los drones trabajan.', 'Con amigos, el día termina cuando se acuestan todos.')}${nota('<b>dormir es lo que guarda la partida.</b> Si te vas sin dormir, el día empieza de nuevo.')}`,
+          `<p>En la carpa, en cualquier cama o en la cucheta del barco.</p>${dibs(['cama1', '', 150, 110])}${puntos_(`Desde las <b>20</b>, ${USAR()} y dormís hasta las <b>6 de la mañana</b>.`, `A cualquier hora podés dormir una <b>siesta</b> de 2 horas. De noche, ${AGACHADO()}.`, 'Mientras dormís todo sigue: la camioneta, las trampas y los drones.', 'Con amigos, se tienen que acostar todos.')}${nota('<b>dormir es lo que guarda la partida.</b> Con una siesta alcanza.')}`,
       ],
     ],
   },
