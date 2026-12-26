@@ -39,26 +39,31 @@ const PARCELAS_B = new Map(), // "i,k" -> lo que hay en 8 x 8 casilleros
       D = azB(q(i + 1), k + 1, n);
     return (A * (1 - a) + B * a) * (1 - b) + (C * (1 - a) + D * a) * b;
   };
-// cuánto bosque hay en un lugar del mundo, de 0 a 1
-function bosqueEn(x, z) {
-  if (!MUNDO_P) return 0;
+// cuánto bosque hay en un lugar del mundo, de 0 a 1. Con borde: [bosque, cuánto borde], la franja de afuera donde hay arbustos y árboles jóvenes
+function bosqueEn(x, z, borde) {
+  if (!MUNDO_P) return borde ? [0, 0] : 0;
   semillaP();
   const d = -AGUA.costa(x, z) - AGUA.anchoEn(x, z); // metros tierra adentro desde donde termina la arena
-  if (d < 14) return 0;
+  if (d < 5) return borde ? [0, 0] : 0;
   const [lon, lat] = aPlaneta(x, z);
   let m = ruB(lon, lat, 640, 1) * 0.7 + ruB(lon, lat, 160, 2) * 0.3;
   // cerca del campamento siempre hay uno, para tener leña a mano y algo lindo a la vista
-  const r = Math.hypot(x - ANCLA[0] + 300, z - ANCLA[1] - 20) / 190;
+  const r = Math.hypot(x - ANCLA[0] + 270, z - ANCLA[1] - 20) / 260;
   if (r < 1) m = Math.max(m, 0.78 - 0.4 * r * r);
   // los claros
   m -= Math.max(0, ruB(lon, lat, 80, 3) * 0.75 + ruB(lon, lat, 20, 7) * 0.25 - 0.56) * 2;
-  return clamp((m - 0.47) / 0.13, 0, 1) * clamp((d - 14) / 26, 0, 1);
+  // en el campo, bosquecitos: nunca un árbol suelto en el medio de la nada
+  const isla = ruB(lon, lat, 80, 8);
+  if (isla > 0.74) m = Math.max(m, 0.36 + (isla - 0.74) * 1.5);
+  const k = clamp((d - 5) / 16, 0, 1),
+    b = clamp((m - 0.47) / 0.13, 0, 1) * k;
+  return borde ? [b, b > 0 ? 0 : clamp((m - 0.33) / 0.14, 0, 1) * k] : b;
 }
 // ---- lo construido: ahí no crece nada ----
 let OCUPA = new Set(),
   ocupaDe = '';
 const marcarB = (x, z) => {
-  for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) OCUPA.add(Math.floor(x / 2) + a + ',' + (Math.floor(z / 2) + b));
+  for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) OCUPA.add(Math.floor(x / 2) + a + ',' + (Math.floor(z / 2) + b));
 };
 function mirarObras() {
   const t = CONSTRUIR.exportar(),
@@ -78,6 +83,20 @@ function mirarObras() {
     PARCELAS_B.clear();
     BOS.v++;
   }
+}
+// ¿va un árbol en ese casillero? Apretados en unos lados y sueltos en otros
+function vaArbol(u, v, m) {
+  const w = PL.VUELTA / BOS.C,
+    x = (u + 0.5) * BOS.C,
+    z = (v + 0.5) * BOS.C;
+  m ??= bosqueEn(x, z);
+  return m > 0 && azB(((u % w) + w) % w, ((v % w) + w) % w, 10) < (0.12 + 0.55 * m) * (0.25 + 1.5 * ruB(...aPlaneta(x, z), 20, 6));
+}
+// los grandes nunca van solos: tiene que haber varios más al lado
+function acompanado(u, v) {
+  let n = 0;
+  for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if ((a || b) && vaArbol(u + a, v + b) && ++n > 2) return true;
+  return false;
 }
 // ---- qué hay en cada parcela: [forma, x, z, tamaño, giro, claridad, amarillo] ----
 const FORMAS_B = {}; // forma -> { tronco: radio para chocar, hasta: a cuántos metros se deja de ver, l: [cerca, medio, lejos] }
@@ -99,15 +118,24 @@ function parcelaB(i, k) {
             z = (v + 0.03 + azB(p, q, n + 1) * 0.94) * BOS.C;
           if (!OCUPA.has(Math.floor(x / 2) + ',' + Math.floor(z / 2))) l.push([f, x, z, e, azB(p, q, n + 2) * 6.283, 0.86 + azB(p, q, n + 3) * 0.26, azB(p, q, n + 4)]);
         },
-        m = bosqueEn((u + 0.5) * BOS.C, (v + 0.5) * BOS.C),
+        [m, borde] = bosqueEn((u + 0.5) * BOS.C, (v + 0.5) * BOS.C, true),
         r = azB(p, q, 10),
         t = azB(p, q, 11);
       const cual = (l, n) => l[Math.floor(azB(p, q, n) * l.length)],
         dt = -AGUA.costa((u + 0.5) * BOS.C, (v + 0.5) * BOS.C);
       if (m <= 0) {
-        // en el campo abierto, cada tanto, un árbol solo, unas piedras o un manchón de flores
-        if (dt < 90) continue;
-        if (r < 0.007) poner(cual(['arbol0', 'arbol1', 'abedul1', 'pinito1', 'pinito', 'roca0', 'roca2'], 21), 20, 0.8 + t * 0.5);
+        if (dt < 60) continue;
+        // el borde: lo que crece a la orilla de un bosque, cada vez más ralo y más bajo a medida que uno se aleja
+        if (borde > 0) {
+          for (let n = 0; n < 3; n++)
+            if (azB(p, q, 31 + n) < borde * borde * 0.75) {
+              const c = azB(p, q, 34 + n);
+              poner(c < 0.4 ? 'pinito' : c < 0.52 && borde > 0.45 ? 'pinito1' : c < 0.76 ? 'mata' : c < 0.86 ? 'mataflor' : 'helecho', 40 + n * 6, (0.45 + 0.6 * borde) * (0.75 + 0.5 * azB(p, q, 37 + n)));
+            }
+          continue;
+        }
+        // en el campo abierto, muy cada tanto unas piedras, o un manchón de flores
+        if (r < 0.003) poner(cual(['roca0', 'roca2'], 21), 20, 0.6 + t * 0.6);
         const f = ruB(...aPlaneta((u + 0.5) * BOS.C, (v + 0.5) * BOS.C), 20, 5);
         if (azB(p, q, 29) < 0.05) poner('guijarros', 30, 0.7 + t * 0.6);
         if (f > 0.7) for (let n = 0; n < 2; n++) if (azB(p, q, 24 + n) < 0.6) poner(cual(['florA', 'florB', 'florB', 'trebol'], 26 + n), 40 + n * 6, 0.8 + azB(p, q, 60 + n) * 0.5);
@@ -115,12 +143,14 @@ function parcelaB(i, k) {
       }
       // los pinos van juntos, en sus propios manchones. En el borde ralos y más chicos; adentro, altos y juntos
       const pinar = ruB(...aPlaneta((u + 0.5) * BOS.C, (v + 0.5) * BOS.C), 80, 4) > 0.56,
-        ta = (0.68 + 0.5 * azB(p, q, 12)) * (0.72 + 0.28 * m),
+        ta = (0.68 + 0.5 * azB(p, q, 12)) * (0.55 + 0.45 * Math.sqrt(m)),
         // apretados en unos lados y sueltos en otros
         junto = ruB(...aPlaneta((u + 0.5) * BOS.C, (v + 0.5) * BOS.C), 20, 6);
-      if (r < (0.12 + 0.55 * m) * (0.25 + 1.5 * junto)) {
-        if (t < 0.005) poner('rojo', 20, 0.85 + 0.3 * ta);
+      if (vaArbol(u, v, m)) {
+        if (m < 0.9 && !acompanado(u, v)) poner(t < 0.6 ? 'pinito' : 'mata', 20, 0.8 + 0.4 * t);
+        else if (t < 0.005) poner('rojo', 20, 0.85 + 0.3 * ta);
         else if (t < 0.025) poner('seco', 20, ta);
+        else if (m < 0.35 && t < 0.62) poner(cual(['pinito1', 'pinito1', 'abedul1', 'pinito1', 'mata'], 21), 20, 0.7 + 0.5 * azB(p, q, 12));
         else poner(cual(pinar !== t > 0.93 ? ['pino0', 'pino1', 'pino2', 'pino0', 'pino1', 'abedul0', 'pino2', 'pinito1'] : ['arbol1', 'abedul0', 'pino1', 'abedul1', 'arbol0', 'pino0', 'abedul0', 'pinito1', 'pino2'], 21), 20, ta);
       }
       if (azB(p, q, 13) < 0.06) poner(cual(['roca0', 'roca1', 'roca2'], 22), 30, 0.45 + azB(p, q, 14) ** 3 * 1.7);
@@ -259,7 +289,7 @@ const P_BOS = prog(
   `#version 300 es
 precision highp float;precision highp sampler2D;
 layout(location=0) in vec4 aP;layout(location=1) in vec2 aU;layout(location=2) in vec4 aN;layout(location=5) in vec4 aC;layout(location=3) in vec4 aL;layout(location=4) in vec4 aG;
-uniform mat4 uVP;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform float uT,uE,uVer;uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;uniform vec2 uWr;out mediump vec3 vC;out mediump vec4 vF;out vec2 vU;out mediump float vD;
+uniform mat4 uVP;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform float uT,uE,uVer,uFp;uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;uniform vec2 uWr;out mediump vec3 vC;out mediump vec4 vF;out vec2 vU;out mediump float vD;
 ${GLSL.aire}${GLSL_BOS}void main(){
  float s=aG.x,c=aG.y;vec3 q=aP.xyz*uE*aL.w,n=normalize(vec3(aN.x*c+aN.z*s,aN.y,aN.z*c-aN.x*s)),p=vec3(q.x*c+q.z*s,q.y,q.z*c-q.x*s);
  // cada uno crece torcido a su manera (aL.y), y unos más estirados que otros
@@ -271,7 +301,7 @@ ${GLSL.aire}${GLSL_BOS}void main(){
  float bq=boD(p),bs=boSol(p,bq*.9);al*=1.-.16*bq*(1.-smoothstep(5.,15.,p.y));cl*=bs;
  vec3 lu=vec3(0.);/*FOCO lu;vec3(1.);p*/
  vC=al*(lu+uAmb*(.78+.22*n.y)+uSunC*mix(.55,1.,smoothstep(0.,.5,uSun.y))*cl*(.2+.8*smoothstep(-.4,1.,l)));
- vF=vec4(hz(p-uEye),max(clamp((d-24.)/265.,0.,1.),smoothstep(uVer*.22,uVer*.95,d)));vU=aU;vD=aC.g>aC.r*1.05?d:9.;
+ vF=vec4(hz(p-uEye),max(clamp((d-24.)/265.,0.,1.),smoothstep(uVer*.22,uVer*.95,d)));vU=aU;vD=uFp<.5||aC.g>aC.r*1.05?d:9.;
  gl_Position=uVP*vec4(p,1.);
 }`,
   `#version 300 es
@@ -281,13 +311,19 @@ void main(){vec4 t=texture(uIm,vU,-.6);if(t.a<.36)discard;
  if(vD<2.6&&vD<1.1+1.5*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))))discard;o=vec4(mix(min(vC*t.rgb,1.),vF.rgb,vF.a),1.);}`,
   'bosque',
 );
-// la sombra en el suelo, estirada para donde cae la luz
-const P_BOS_S = prog(
+// Dos cosas en el suelo: la tierra oscura alrededor del tronco (y = 0), y la sombra que tira cada árbol: su silueta acostada para el lado
+// contrario al sol, tan larga como corresponde a la hora. y: el alto del árbol, más 100 si la copa es redonda
+const ALTO_B = { pino0: 25, pino1: 21, pino2: 28, pinito: 3, pinito1: 6.5, abedul0: 117, abedul1: 113.5, arbol0: 109.6, arbol1: 112.3, rojo: 114, seco: 107, mata: 101.4, mataflor: 101.4 },
+  P_BOS_S = prog(
     `#version 300 es
-precision highp float;layout(location=0) in vec2 aP;layout(location=1) in vec4 aL;uniform mat4 uVP;uniform vec2 uK;uniform vec3 uEye;out vec3 vP;
-void main(){float l=length(uK);vec2 d=l>.01?uK/l:vec2(1.,0.),q=d*aP.x*aL.w*(1.+l*.45)+vec2(-d.y,d.x)*aP.y*aL.w+uK*aL.y;vec3 p=vec3(aL.x+q.x,.03,aL.z+q.y);vP=vec3(aP,1.-smoothstep(60.,130.,length(p-uEye)));gl_Position=uVP*vec4(p,1.);}`,
+precision highp float;layout(location=0) in vec2 aP;layout(location=1) in vec4 aL;uniform mat4 uVP;uniform vec2 uK;uniform vec3 uEye;out vec3 vP;out vec2 vQ;
+void main(){float H=aL.y>=100.?aL.y-100.:aL.y,l=length(uK);vec2 d=l>.01?uK/l:vec2(1.,0.),q=H>0.?uK*H*(aP.x*.5+.5)*1.02+vec2(-d.y,d.x)*aP.y*aL.w:aP*aL.w;vec3 p=vec3(aL.x+q.x,.03,aL.z+q.y);
+ vP=vec3(aP,1.-smoothstep(60.,130.,length(p-uEye)));vQ=vec2(H>0.?aL.y>=100.?2.:1.:0.,.35/aL.w);gl_Position=uVP*vec4(p,1.);}`,
     `#version 300 es
-precision mediump float;in vec3 vP;uniform float uA;out vec4 o;void main(){float r=length(vP.xy);o=vec4(mix(vec3(1.),vec3(.50,.43,.34),(1.-smoothstep(.3,1.,r))*uA*vP.z),1.);}`,
+precision mediump float;in vec3 vP;in vec2 vQ;uniform float uA;out vec4 o;
+void main(){if(vQ.x<.5){float r=length(vP.xy);o=vec4(mix(vec3(1.),vec3(.50,.43,.34),(1.-smoothstep(.3,1.,r))*.8*vP.z),1.);return;}
+ float t=vP.x*.5+.5,y=abs(vP.y),j=abs(fract(t*11.)*2.-1.),c=vQ.x<1.5?(t<.27?0.:(1.-(t-.27)/.73)*(.72+.28*j)):t<.36?0.:sqrt(max(0.,1.-pow((t-.68)/.32,2.)))*(.86+.14*j);
+ float a=max(1.-smoothstep(vQ.y*.6,vQ.y*1.1,y)*1.,(1.-smoothstep(c*.78,c+.02,y))*step(.001,c)*.92);o=vec4(mix(vec3(1.),vec3(.46,.50,.60),a*uA*vP.z*(1.-.35*t)),1.);}`,
     'sombra del bosque',
   ),
   SOM_B = (() => {
@@ -337,13 +373,15 @@ MOTOR.pase('bosque', 218, v => {
       F.l[enLiviano() ? Math.min(2, n + 1) : n].l.push(x - WR.x, 0, z - WR.z, s, Math.sin(g), Math.cos(g), cl, am);
       // casi todos un poco; uno de cada tantos, algo más (0,15 son unos 9 grados: con 20 le pareció demasiado). Lo chico, en cualquier posición
       if (F.tronco || F.hasta < 60) { const q = F.l[enLiviano() ? Math.min(2, n + 1) : n].l, a = (g * 5.7) % 1; q[q.length - 7] = f[0] === 'r' && f !== 'rojo' ? 0 : a > 0.93 ? 0.15 : a * 0.09; }
-      if (F.sombra && d < 130) SOM_B.l.push(x - WR.x, F.hasta > 900 ? 3.4 * e : 0, z - WR.z, F.sombra * s);
+      if (ALTO_B[f] && d < 130) SOM_B.l.push(x - WR.x, (ALTO_B[f] % 100) * s * (0.88 + 0.3 * ((am * 7) % 1)) + (ALTO_B[f] > 100 ? 100 : 0), z - WR.z, F.sombra * s);
+      if (F.sombra && d < 130) SOM_B.l.push(x - WR.x, 0, z - WR.z, F.sombra * s * (F.tronco ? 0.62 : 1));
     }
   const { p, u } = P_BOS;
   gl.useProgram(p);
   cargarLuz(u, v);
   gl.uniform1f(u.uT, v.t % 1000);
   gl.uniform1f(u.uVer, ver);
+  gl.uniform1f(u.uFp, CAM.c < 0.75 ? 1 : 0); // en primera persona uno se puede acercar a un tronco y tiene que verlo
   gl.uniform2f(u.uWr, WR.x % 4096, WR.z % 4096);
   gl.uniform1i(u.uIm, 14);
   gl.activeTexture(gl.TEXTURE14);
@@ -366,12 +404,12 @@ MOTOR.pase('bosque', 218, v => {
 MOTOR.pase('sombra del bosque', 236, v => {
   if (!SOM_B.l.length) return;
   const { p, u } = P_BOS_S,
-    l = Math.min(1, 2 / (Math.hypot(SUNK[0], SUNK[2]) || 1));
+    l = Math.min(1, 3 / (Math.hypot(SUNK[0], SUNK[2]) || 1));
   gl.useProgram(p);
   gl.uniformMatrix4fv(u.uVP, false, v.VP);
   gl.uniform3fv(u.uEye, v.eye);
   gl.uniform2f(u.uK, SUNK[0] * l, SUNK[2] * l);
-  gl.uniform1f(u.uA, 0.85);
+  gl.uniform1f(u.uA, 0.9 * clamp(Math.max(...SUNC) * 1.1, 0, 1) * (1 - 0.8 * (window.CLIMA?.tormenta || 0)) * (/cubierto|tormenta|electrica/.test(window.CLIMA?.cielo) ? 0.15 : 1)); // nublado del todo, no hay sombras
   gl.enable(gl.BLEND);
   // tierra oscura y hojas secas, además de la sombra
   gl.blendFuncSeparate(gl.ZERO, gl.SRC_COLOR, gl.ZERO, gl.ONE);
@@ -459,4 +497,4 @@ MOTOR.cuando(
   24,
 );
 setInterval(() => MUNDO_P && mirarObras(), 1500);
-window.BIOMAS = { bosque: bosqueEn, cerca: (x, z, r) => [...PARCELAS_B.values()].flat().filter(q => Math.hypot(q[1] - x, q[2] - z) < r), get tri() { const t = BOS.tri; BOS.tri = 0; return t; } };
+window.BIOMAS = { bosque: bosqueEn, zona(x, z, r) { const L = BOS.C * BOS.T; BOS.faltan = 1e6; for (let i = Math.floor((x - r) / L); i <= (x + r) / L; i++) for (let k = Math.floor((z - r) / L); k <= (z + r) / L; k++) parcelaB(i, k); return this.cerca(x, z, r); }, cerca: (x, z, r) => [...PARCELAS_B.values()].flat().filter(q => Math.hypot(q[1] - x, q[2] - z) < r), get tri() { const t = BOS.tri; BOS.tri = 0; return t; } };
