@@ -107,6 +107,13 @@ function marcar(n, x0, z0, x1, z1) {
         const T = trozo(i, cx, cz);
         if (T) ensuciar(T);
       }
+  // el techo lleva la pintura y el material de las paredes que tiene abajo, y puede estar guardado lejos
+  for (let cx = tc(x0 - 1); cx <= tc(x1 + 1); cx++)
+    for (let cz = tc(z0 - 1); cz <= tc(z1 + 1); cz++)
+      for (const t of TECHOS_C.get(cx + '|' + cz) || []) {
+        const T = t.n === n && trozo(n, tc(t.x0), tc(t.z0));
+        if (T) ensuciar(T);
+      }
   ventanaVieja(x0 - 1, z0 - 1, x1 + 1, z1 + 1, true, false);
 }
 const hayCerca = (x, z) => {

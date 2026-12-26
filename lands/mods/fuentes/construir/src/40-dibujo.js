@@ -482,7 +482,7 @@ function armarTrozo(T) {
       for (const [x, z, d] of bordesHueco(e)) pared(G.muro, G.vidrio, n, x, z, d, ['baranda', 'liso', 0, 'liso', 0], true);
       if (!n) for (const [x, z] of celdasDe(e)) brocal(G.muro, x, z);
     }
-  for (const t of T.techos) techo(G.techo, t);
+  for (const t of T.techos) techo(G.techo, t, false, G.vidrio);
   // todo junto en un solo bloque: primero lo que se ve de lejos, después lo de adentro y al final los vidrios
   let total = 0;
   const R = {};

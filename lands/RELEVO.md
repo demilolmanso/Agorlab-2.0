@@ -89,6 +89,7 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
 
 1. **Un mapa.** Lo pidió el 26/12/2026 para después del barco y las bases. Falta hablar cómo: el planeta ya está pintado (`26-mapa.js`) y las bases ya son waypoints.
    - Le copó (26/12/2026) que sea una app del celular con todo el planeta, los waypoints a la vista, y tocar el mapa para poner uno.
+   - **Casa hecha de un techo al ras del piso** (preguntó el 26/12/2026 si se podría): puso un techo desde el subsuelo y quería usarlo de casa. Hoy no tiene puerta, por adentro no cuenta como cuarto y al caminar contra él uno se sube. Falta su sí.
    - **Más mejoras del barco.** Paneles y mini molino ya están. Propuesto y sin confirmar: motor más rápido; red más grande; heladera a bordo; módulos de cubierta que dan lugar pero ocupan espacio.
    - Mejoras del barco y peces a la vista ya están: sigue el mapa.
 2. **Capitán robot para el barco.** Ojo: el nombre le pareció infantil. La idea ahora son robots como empleados, a los que uno les asigna un trabajo: 100.000 créditos cada uno y mucho gasto de batería. Todavía se está planeando: no empezar. Le gustó el 26/12/2026 (antes había dicho que nada de robots a bordo: cambió de idea). Más adelante. Se compra caro y se pone al timón: sale solo, tira y sube la red, vuelve al muelle y descarga en el contenedor. Rinde menos que uno y se carga en una batería entre viajes. Lo del invierno lo ve después.
@@ -123,6 +124,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **26/12/2026** — Construir 34: el pedazo de pared de abajo del techo sigue a la pared: pintura, textura y material, también vidrio, sin línea en el medio.
 - **26/12/2026** — Motor, pedido por él: en Liviano el pasto llega a 120 m (80 en celular) en vez de 40, y cuesta lo mismo: de lejos va en parcelas de 16 m, más ralo, más ancho y con triángulos simples (`mundo/pasto.js`).
 - **26/12/2026** — Pesca 25: los peces se ven nadar en el mar, en cardúmenes, y se escapan.
 - **26/12/2026** — Motor, pedido por él: pasto también en Liviano, sin sombras propias y con menos matas (cuesta cerca de la cuarta parte que el pesado, medido sin placa de video).
