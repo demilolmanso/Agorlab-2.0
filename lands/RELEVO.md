@@ -72,24 +72,22 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
 - **La guía, como un librito** en el mundo, no en el celular. Falta hablar cómo es.
 - **Cocinar más intuitivo**, por color, sonido y humo, sin carteles: se charló, falta su sí.
 
-1. **Ahumador.** El pescado ahumado vale bastante más que el crudo; se habló del triple. La idea de fondo: que lo que se compra haga ganar más, y que con el tiempo se pueda hacer mucha plata rápido.
-2. **Barquito y redes.** Más adelante: navegar y traer decenas de peces de una.
-3. **Guía de campo** en el celular del juego, que enseñe sin carteles en pantalla.
-4. **Agricultura.** Después, ganado y talar.
-5. **Pasarse cosas de mano en mano** entre jugadores.
-6. **Rutas y calles** en el mod Construir.
-7. **Espacio:** la primera nave habilita jugar en línea en progresión, se viaja a los planetas de otros, y portales.
-8. **Al final de todo, empaquetar el juego en Tauri**, que ande sin internet. Internet solo para actualizar mods y jugar con otros.
+1. **Barquito y redes.** Más adelante: navegar y traer decenas de peces de una. Dijo que más adelante podría mandar gente tripulándolo.
+2. **Agricultura.** Después, ganado y talar.
+3. **Pasarse cosas de mano en mano** entre jugadores.
+4. **Rutas y calles** en el mod Construir.
+5. **Espacio:** la primera nave habilita jugar en línea en progresión, se viaja a los planetas de otros, y portales.
+6. **Al final de todo, empaquetar el juego en Tauri**, que ande sin internet. Internet solo para actualizar mods y jugar con otros.
 
-Descartado: la verdulería atendida por un amigo. No volver a proponerla.
+Descartado, no volver a proponer: la verdulería atendida por un amigo; y el 25/12/2026, el ahumador, juntar cosas en la playa (almejas, caracoles) y arrancar en una balsa en los planetas de puro agua.
 
 Él nota que el juego anda cada vez más lento (25/12/2026). Falta averiguar si es a medida que se juega o con cada versión. Medido sin placa de video: lo que más cuesta es el pasto, y los mods casi nada. Aligerarlo es tocar el motor: esperar su sí.
 
 Mandó el medidor de su compu en Liviano: 14 a 30 cuadros, con la imagen en 360 x 203; se van en sombra de nubes (7 a 11 ms), arena y mar (hasta 10 cada uno) y pasto (4 a 6). En compu, Liviano solo achica la imagen: usa los mismos dibujos pesados. Los livianos de verdad se prenden solo en celulares (`CALIDAD`, en `motor/graficos.js`: falta el `true`). Probado sin placa de video prendiéndolos en compu: de 136 a 80 ms por cuadro en el mar y de 132 a 79 en el pasto, y se ve casi igual. El comentario de ahí avisa que prepararlos de golpe podía voltear una placa floja; ya hay vuelta atrás automática. **No prenderlos todos juntos:** contó que antes, al pasar su compu al liviano de celular, se le trababa el navegador entero. Se le propuso ir de a uno, primero la sombra de las nubes (es el mismo dibujo, solo más chico: `mundo/nubes.js`), después mar y arena por separado, preparándolos de fondo. **Dijo que sí solo a la sombra de las nubes y ya está** (`mundo/nubes.js`): 18 veces menos puntos por cuadro, y dijo que anda un poco mejor. Después dijo que sí al mar y a la arena: hechos **sin preparar shaders nuevos** (`enLiviano`, en `motor/graficos.js`): la malla con un cuarto de triángulos, y el mar sin reflejos de lo cercano ni la imagen torcida del fondo. Medido sin placa: orilla de 148 a 113 ms por cuadro, adentro del agua de 137 a 114, arena de 111 a 99. Con los shaders de celular de mar y arena daba 106, 110 y 97: no vale el riesgo. Después pidió el pasto: en Liviano no se dibuja (campo: cerca de la mitad de tiempo por cuadro) y la tierra de cerca queda igual de clara que la de lejos (`uPa`); en los demás llega a 100 m (70 en celular) en vez de 40, con menos matas y más anchas, y se pierde de a manchones: 10 a 19 % menos que antes. Falta que cuente cómo le anda. Los rayos: falta su sí.
 
-Ideas que se charlaron y **no** confirmó: juntar almejas y caracoles en la orilla a la mañana; ver los planetas de las otras partidas en el cielo de noche.
+Ideas que se charlaron y **no** confirmó: ver los planetas de las otras partidas en el cielo de noche.
 
-Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esperar y vender. Falta que haya varias cosas para hacer a la vez. Los precios de venta quedan como están hasta ver cómo se siente con las trampas.
+Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esperar y vender. Falta que haya varias cosas para hacer a la vez. Los precios de venta quedan como están hasta ver cómo se siente con las trampas. Más tarde ese día, con trampas, drones y contenedores, contó que tiene 72.000 créditos. De la lista eligió hacer el librito de la guía.
 
 ## Sin comprobar
 
