@@ -224,7 +224,7 @@ function rala(pl, i, j, C, rx, rz, gira) {
   const V = new Uint16Array(D);
   g = V.length ? { ...grupo(V), U: V } : { n: 0 };
   RALAS.set(k, g);
-  if (RALAS.size > 900) {
+  if (RALAS.size > 2400) {
     const [viejo, h] = RALAS.entries().next().value;
     borrarRala(h);
     RALAS.delete(viejo);
