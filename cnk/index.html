@@ -716,10 +716,11 @@ body.cat-on #top{transform:none}
   @media (min-width:1000px){ .vprev{max-height:42vh;display:flex;justify-content:center} .vprev canvas{width:auto;height:42vh} }
   .frame .top{display:none!important}
 
-  #sh{position:absolute;left:50%;bottom:clamp(18px,3.2vw,38px);transform:translateX(-50%);z-index:11;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;transition:opacity .5s}
+  #sh{position:absolute;left:50%;top:calc(clamp(18px,3.2vw,38px) + env(safe-area-inset-top));transform:translateX(-50%);z-index:11;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;transition:opacity .5s}
   #sh span{font:400 15px var(--df);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.6);white-space:nowrap;text-shadow:0 2px 10px rgba(0,0,0,.8)}
-  #sh i{width:1px;height:26px;background:linear-gradient(rgba(255,255,255,.7),transparent);transform-origin:top;animation:shln 2s ease-in-out infinite}
-  @keyframes shln{0%{transform:scaleY(0);opacity:1}60%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+  #sh svg{width:24px;height:24px;color:rgba(255,255,255,.8);filter:drop-shadow(0 2px 6px rgba(0,0,0,.8));animation:shln 1.6s ease-in-out infinite}
+  @media (prefers-reduced-motion:reduce){#sh svg{animation:none}}
+  @keyframes shln{50%{transform:translateY(7px)}}
   /* Termómetro al lado del logo: sube mientras avanza la intro */
   #temp{position:absolute;z-index:11;pointer-events:none;transition:opacity .6s;
     right:calc(clamp(16px,3vw,40px) + clamp(64px,7vw,96px) + 16px);bottom:calc(clamp(16px,3vw,36px) + clamp(8px,1.2vw,16px));
@@ -780,7 +781,7 @@ body.cat-on #top{transform:none}
     <div id="caps"></div>
     <div class="hint" id="hint">BAJÁ DESPACIO<i></i></div>
     <div class="progress" id="prog"></div>
-    <div id="sh" aria-hidden="true"><span>Scrolleá para ver el catálogo</span><i></i></div>
+    <div id="sh" aria-hidden="true"><span>Deslizá para ver el catálogo</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M5 13l7 7 7-7"/></svg></div>
     <div id="temp" aria-hidden="true"><small>TEMP.</small><b><span id="tempN">20</span><em>°C</em></b><i><u id="tempBar"></u></i></div>
     <div id="ip" aria-hidden="true"><span class="ip-base"></span><span class="ip-fill" id="ipFill"></span></div>
   </div>
