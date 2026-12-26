@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 24
+// @version 25
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -4254,3 +4254,206 @@ MOTOR.seccion('pesca', 30, '<div><b id="pePt"></b><div id="pePq"></div></div>', 
   }
 });
 MOTOR.pintar('pesca');
+
+// ==================== los peces a la vista en el mar ====================
+// Andan en cardúmenes, cada uno en su pedazo de mar. Salen del lugar, del día y del reloj de las nubes, que es el mismo para todos:
+// así dos que juegan juntos ven los mismos. Son para mirar: los que pican se siguen eligiendo aparte (elegirPez), con las mismas reglas
+const MAR_L = 22, // el lado de cada pedazo de mar
+  MAR_VE = MOBILE ? 26 : 38, // hasta dónde se dibujan
+  MAR_MAX = MOBILE ? 14 : 34,
+  POSES_N = 8, // cuántas poses tiene el coletazo
+  NADANDO = new Map(), // pez -> sus poses
+  CARDUMEN = new Map(), // pedazo de mar -> { id, l: [cada uno] } o null si ahí no hay
+  // de cuántos anda cada uno
+  JUNTOS = { pejerrey: [7, 12], lisa: [4, 7], pescadilla: [4, 7], burriqueta: [3, 6], corvina: [2, 4], lubina: [1, 3], negra: [1, 1], besugo: [3, 6], anchoa: [4, 8], salmon: [2, 4] },
+  azarDe = s => () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let q = Math.imul(s ^ (s >>> 15), 1 | s);
+    q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q;
+    return ((q ^ (q >>> 14)) >>> 0) / 4294967296;
+  };
+// las poses: el mismo pez, parado y mirando para +z, doblado cada vez más hacia la cola
+function posesDe(id) {
+  if (NADANDO.has(id)) return NADANDO.get(id);
+  const at = atlasDe(id);
+  if (!at) return null;
+  const V = crudo(id),
+    q = PIELES[id],
+    l = Array.from({ length: POSES_N }, (_, k) => {
+      const puntos = [],
+        normales = [],
+        uv = [],
+        fase = (k / POSES_N) * Math.PI * 2,
+        dobla = x => 0.115 * Math.pow(clamp(0.42 - x, 0, 1), 1.7) * Math.sin(fase + x * 4.6);
+      for (const p of V) {
+        const n = [p[2] / (0.075 * q.w), p[1] / (0.13 * q.a) + 0.15, clamp(p[0], -0.2, 0.5) * 0.5],
+          m = Math.hypot(...n) || 1;
+        // el ancho va para -x, así queda del derecho y no espejado
+        puntos.push(-p[2] + dobla(p[0]), p[1], p[0]);
+        normales.push(-n[0] / m, n[1] / m, n[2] / m);
+        uv.push(p[3] / 2, p[4]);
+      }
+      const malla = MOTOR.modelo({ puntos, normales, uv, imagen: UN_PUNTO });
+      gl.deleteTexture(malla.tx);
+      malla.tx = at.tx;
+      return malla;
+    });
+  NADANDO.set(id, l);
+  return l;
+}
+// lo que hay hoy en ese pedazo de mar
+function poblar(i, k, dia) {
+  const r = azarDe((Math.imul(i, 73856093) ^ Math.imul(k, 19349663) ^ Math.imul(dia + 1, 83492791)) | 0);
+  r();
+  if (r() > 0.62) return null;
+  const x = (i + 0.3 + 0.4 * r()) * MAR_L,
+    z = (k + 0.3 + 0.4 * r()) * MAR_L,
+    h = hondoEn(x, z);
+  if (h < 0.55) return null;
+  const l = PECES.filter(p => h >= p.hondo + 0.2);
+  if (!l.length) return null;
+  let c = r() * l.reduce((s, p) => s + p.hay, 0);
+  const p = l.find(p => (c -= p.hay) <= 0) || l[0],
+    [de, a] = JUNTOS[p.id] || [2, 4],
+    n = de + Math.floor(r() * (a - de + 1)),
+    // que la vuelta que dan no se salga del agua
+    entra = R => [0, 1, 2, 3, 4, 5, 6, 7].every(e => hondoEn(x + Math.cos(e * 0.785) * R, z + Math.sin(e * 0.785) * R) >= Math.min(p.hondo, 0.5)),
+    R = [9, 6, 3.5, 2].find(entra);
+  if (!R) return null;
+  // todos los de un cardumen son de un tamaño parecido
+  const k0 = Math.pow(r(), 1.5),
+    abre = 0.5 + Math.cbrt(p.kg[1]) * 0.55,
+    // nadan a un paso tranquilo: los grandes, un poco más rápido
+    vel = ((0.45 + 0.2 * Math.cbrt(p.kg[1])) / R) * (r() < 0.5 ? -1 : 1);
+  return {
+    id: p.id,
+    x,
+    z,
+    R,
+    vel,
+    f: r() * 6.28,
+    f2: r() * 6.28,
+    alto: p.id === 'besugo' ? 0.18 : 0.3 + r() * 0.4, // entre el fondo y la superficie
+    l: Array.from({ length: n }, () => ({
+      kg: p.kg[0] + (p.kg[1] - p.kg[0]) * clamp(k0 + (r() - 0.5) * 0.25, 0, 1),
+      a: r() * 6.28,
+      d: Math.sqrt(r()) * abre,
+      y: (r() - 0.5) * 0.35 * abre,
+      s: r() * 6.28,
+      dx: 0,
+      dz: 0,
+      x: NaN,
+      z: 0,
+      yaw: 0,
+      cola: r() * POSES_N,
+      c: null,
+    })),
+  };
+}
+const quitarPez = e => e.c && (e.c.quitar(), (e.c = null), (e.x = NaN));
+let marT = 0,
+  CERCANOS = [];
+// cuáles cardúmenes están cerca. Con la orilla lejos, nada
+function mirarMar(x, z) {
+  const dia = DIA_MAR(),
+    hay = new Set(),
+    v = Math.ceil(MAR_VE / MAR_L),
+    I = Math.floor(x / MAR_L),
+    K = Math.floor(z / MAR_L);
+  CERCANOS = [];
+  if (AGUA.costa(x, z) > -MAR_VE)
+    for (let i = I - v; i <= I + v; i++)
+      for (let k = K - v; k <= K + v; k++) {
+        const id = i + '|' + k;
+        hay.add(id);
+        if (!CARDUMEN.has(id)) CARDUMEN.set(id, { dia, q: poblar(i, k, dia) });
+        const o = CARDUMEN.get(id);
+        if (o.q) CERCANOS.push(o.q);
+      }
+  for (const [id, o] of CARDUMEN)
+    // los que se están viendo no se cambian: recién cuando uno se aleja
+    if (!hay.has(id) || (o.dia !== dia && !o.q?.l.some(e => e.c))) {
+      o.q?.l.forEach(quitarPez);
+      CARDUMEN.delete(id);
+    }
+  CERCANOS.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+}
+// cambian de lugar cada tanto: cada 20 minutos del reloj de las nubes
+const DIA_MAR = () => Math.floor(CT / 1200);
+MOTOR.cuando('cuadro', dt => {
+  if (!window.AGUA) return;
+  const [x, z] = lugarDe(casa);
+  if ((marT -= dt) <= 0) {
+    marT = 0.7;
+    mirarMar(x, z);
+  }
+  if (!CERCANOS.length) return;
+  dt = Math.min(dt, 0.1);
+  // los que asustan: cualquiera que ande cerca, nadando o arriba de algo que flota
+  const G = JUG.map(j => {
+    const [a, b] = lugarDe(j);
+    return [a, j.P.y + (j.P.g || 0) + 0.6, b];
+  });
+  let n = 0;
+  for (const q of CERCANOS) {
+    const t = CT * q.vel,
+      cx = q.x + Math.cos(t + q.f) * q.R,
+      cz = q.z + Math.sin(t + q.f) * q.R * (0.7 + 0.3 * Math.sin(q.f2)),
+      lejos = Math.hypot(cx - x, cz - z) > MAR_VE,
+      poses = !lejos && posesDe(q.id);
+    if (!poses) {
+      for (const e of q.l) quitarPez(e);
+      continue;
+    }
+    for (const e of q.l) {
+      if (n >= MAR_MAX) {
+        quitarPez(e);
+        continue;
+      }
+      n++;
+      // cada uno en su lugar del grupo, que se va moviendo
+      const a = e.a + 0.35 * Math.sin(CT * 0.21 + e.s) + t * 0.6,
+        d = e.d * (1 + 0.25 * Math.sin(CT * 0.33 + e.s * 2)),
+        bx = cx + Math.cos(a) * d,
+        bz = cz + Math.sin(a) * d,
+        X0 = Number.isNaN(e.x) ? bx : e.x,
+        Z0 = Number.isNaN(e.x) ? bz : e.z,
+        piso = AGUA.piso(X0, Z0),
+        hondo = AGUA.nivel - piso,
+        largo = largoPez(PEZ.get(q.id), e.kg),
+        y = clamp(piso + hondo * q.alto + e.y + 0.08 * Math.sin(CT * 0.5 + e.s), piso + largo * 0.22 + 0.06, Math.max(piso + 0.1, AGUA.nivel - 0.3 - largo * 0.2));
+      // se escapan, y de a poco vuelven
+      let susto = 0;
+      for (const [gx, gy, gz] of G) {
+        const h = Math.hypot(X0 - gx, Z0 - gz),
+          R = 2.4 + largo;
+        if (h > R || Math.abs(gy - y) > 2.6) continue;
+        const k = 1 - h / R;
+        susto = Math.max(susto, k);
+        e.dx += ((X0 - gx) / (h || 1)) * k * 9 * dt;
+        e.dz += ((Z0 - gz) / (h || 1)) * k * 9 * dt;
+      }
+      if (!susto) {
+        const k = Math.exp(-dt * 0.35);
+        e.dx *= k;
+        e.dz *= k;
+      }
+      // que huyendo no terminen en la arena
+      const l = Math.hypot(e.dx, e.dz);
+      if (l > 6) [e.dx, e.dz] = [(e.dx * 6) / l, (e.dz * 6) / l];
+      if (hondoEn(bx + e.dx, bz + e.dz) < 0.45) [e.dx, e.dz] = [e.dx * 0.9, e.dz * 0.9];
+      const X = bx + e.dx,
+        Z = bz + e.dz,
+        vx = (X - X0) / Math.max(dt, 0.004),
+        vz = (Z - Z0) / Math.max(dt, 0.004),
+        v = Math.hypot(vx, vz);
+      if (v > 0.05 && v < 30) e.yaw += wrap(Math.atan2(vx, vz) - e.yaw) * (1 - Math.exp(-dt * (3 + 6 * susto)));
+      if (Number.isNaN(e.x)) e.yaw = Math.atan2(-Math.sin(t + q.f) * q.vel, Math.cos(t + q.f) * q.vel);
+      e.x = X;
+      e.z = Z;
+      e.cola = (e.cola + (dt * POSES_N * (0.7 + Math.min(v, 5) * 0.75)) / Math.sqrt(largo)) % POSES_N;
+      e.c ||= MOTOR.cosa({ malla: poses[0], sombra: false });
+      Object.assign(e.c, { malla: poses[Math.floor(e.cola)], x: X, y, z: Z, giro: e.yaw, escala: largo, visible: hondo > 0.4 });
+    }
+  }
+});

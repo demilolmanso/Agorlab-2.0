@@ -1,0 +1,25 @@
+// los peces a la vista: buceando, desde arriba, que se escapen, y que dos vean los mismos
+const fs=require('fs'),r=fs.readFileSync;fs.readFileSync=(f,...a)=>{if(!/pesca\.landsmod$/.test(String(f)))return r(f,...a);let t=r(f,'utf8');t=t.replace('const quitarPez =','window.__M={get C(){return CARDUMEN},get L(){return CERCANOS},v:id=>crudo(id).length};const quitarPez =');return a[0]?t:Buffer.from(t)};
+const B=require('./base.js');const cel=process.argv[2]==='cel'?{width:844,height:390}:null,dos=process.argv[2]==='dos';
+(async()=>{const P=cel?8172:8171;await B.server(P);let PS;if(dos){PS=9896;require('peer').PeerServer({port:PS,path:'/',host:'127.0.0.1'})}
+const b=await B.abrir();const p=await B.pagina(b,{port:P,cel,peer:PS,nom:'Ana'});const W=ms=>p.waitForTimeout(ms);const foto=n=>p.screenshot({path:'/tmp/p'+n+'.png'});
+await p.ir();console.log((await p.fallas()).filter(q=>q[2]!=='ok'));await p.boton('Nueva partida');await W(800);await p.boton('Empezar');await W(3000);await p.evaluate(()=>{setHour(12)});
+const mar=await p.evaluate(()=>{const j=JUG[0];let x=j.P.x+j.WR.x,z=j.P.z+j.WR.z;const [a,c]=AGUA.haciaElMar(x,z);for(let i=0;i<400;i++){x+=a;z+=c;if(AGUA.costa(x,z)>0&&AGUA.nivel-AGUA.piso(x,z)>2.6)break}return [x,z,a,c,AGUA.nivel-AGUA.piso(x,z)]});console.log('mar',mar.map(v=>+v.toFixed(2)));
+const ir=(pp,x,z,yy)=>pp.evaluate(([x,z,yy])=>{const j=JUG[0];j.P.x=x-j.WR.x;j.P.z=z-j.WR.z;j.P.y=yy;j.CAM.fp=true},[x,z,yy]);
+await ir(p,mar[0],mar[1],0);await W(5000);
+const est=pp=>pp.evaluate(()=>JSON.stringify({ve:__M.L.map(q=>[q.id,q.l.length,q.l.filter(e=>e.c&&e.c.visible).length,Math.round(Math.hypot(q.x-JUG[0].P.x-JUG[0].WR.x,q.z-JUG[0].P.z-JUG[0].WR.z))].join(' ')),ct:CT.toFixed(1)}));console.log(await est(p));
+// ir junto a un cardumen y hundirse
+const junto=(pp,d,pit)=>pp.evaluate(([d,pit])=>{const j=JUG[0],q=(window.CH&&__M.L.find(q=>q.id==='pejerrey'&&q.l.some(e=>e.c)))||__M.L.find(q=>q.l.some(e=>e.c));if(!q)return null;const e=q.l.find(e=>e.c);const a=Math.atan2(e.x-q.x,e.z-q.z);const x=e.x+Math.sin(a+1)*d,z=e.z+Math.cos(a+1)*d;j.P.x=x-j.WR.x;j.P.z=z-j.WR.z;window.SIG=q;return [q.id,q.l.length,e.kg]},[d,pit]);
+const mirar=(pp,ab)=>pp.evaluate(ab=>{const j=JUG[0];if(ab)dispatchEvent(new KeyboardEvent('keydown',{code:'KeyC'}));clearInterval(window.MI);window.MI=setInterval(()=>{const c=SIG.l.filter(e=>e.c);if(!c.length)return;const m=c.reduce((s,e)=>[s[0]+e.x/c.length,s[1]+e.c.y/c.length,s[2]+e.z/c.length],[0,0,0]);const o=MOTOR.ojo.eye;const X=m[0]-j.WR.x-o[0],Y=m[1]-o[1],Z=m[2]-j.WR.z-o[2];j.P.yaw=Math.atan2(X,-Z);j.P.pitch=Math.atan2(Y,Math.hypot(X,Z))},30)},ab);
+if(cel)await p.evaluate(()=>{window.CH=1});console.log('junto',await junto(p,3));await mirar(p,true);await W(2500);await p.evaluate(()=>dispatchEvent(new KeyboardEvent('keyup',{code:'KeyC'})));await W(400);await foto(1);await W(1200);await foto(2);
+console.log('profundidad',await p.evaluate(()=>[(JUG[0].P.y+JUG[0].P.g).toFixed(2),AGUA.nada(JUG[0])]));
+// susto
+const dist=()=>p.evaluate(()=>{const j=JUG[0];return Math.min(...SIG.l.filter(e=>e.c).map(e=>Math.hypot(e.x-j.P.x-j.WR.x,e.z-j.P.z-j.WR.z))).toFixed(2)});await p.evaluate(()=>{const e=SIG.l.find(e=>e.c),j=JUG[0];j.P.x=e.x-j.WR.x+.5;j.P.z=e.z-j.WR.z});console.log('encima',await dist());await W(700);await foto(3);console.log('0,7 s después',await dist());await W(1500);console.log('2 s',await dist());
+// desde arriba
+await p.evaluate(()=>{clearInterval(MI)});await junto(p,3.5);await W(3500);await mirar(p,false);await p.evaluate(()=>dispatchEvent(new KeyboardEvent('keydown',{code:'Space'})));await W(3500);await p.evaluate(()=>dispatchEvent(new KeyboardEvent('keyup',{code:'Space'})));await W(800);await foto(4);
+console.log(await est(p),'puntos por pez',await p.evaluate(()=>__M.v('salmon')));
+if(!dos){// cuánto pesa
+const mide=()=>p.evaluate(()=>new Promise(ok=>{let n=0,t=performance.now();const f=()=>{if(++n<40)return requestAnimationFrame(f);ok(((performance.now()-t)/40).toFixed(1))};requestAnimationFrame(f)}));console.log('ms por cuadro con',await mide());await p.evaluate(()=>{window.OC=COSAS.filter(c=>__M.L.some(q=>q.l.some(e=>e.c===c)));for(const q of __M.L)q.l.forEach(e=>e.c&&(e.c.quitar(),e.c=null));__M.L.length=0});await W(100);console.log('sin',await mide())}
+else{await p.evaluate(()=>{clearInterval(MI);crear()});await p.waitForFunction(()=>NET.cod);const c=await B.pagina(b,{port:P,peer:PS,nom:'Beto'});await c.goto('http://127.0.0.1:'+P+'/lands/#'+await p.evaluate(()=>NET.cod));await c.waitForFunction(()=>typeof NET!=='undefined'&&NET.on&&JUG.length>1,null,{timeout:90000});await W(4000);for(const q of [p,c])await ir(q,mar[0],mar[1],0);await W(6000);
+const f=q=>q.evaluate(()=>CT.toFixed(1)+' '+[...__M.C].filter(([k,o])=>o.q).sort().map(([k,o])=>{const e=o.q.l[0];return k+' '+o.q.id+' '+o.q.l.length+(e.c?' '+e.x.toFixed(1)+','+e.z.toFixed(1):'')}).join(' / '));console.log('Ana ',await f(p));console.log('Beto',await f(c));console.log(c.E.slice(0,3))}
+console.log(p.E.slice(0,4));await b.close();process.exit()})().catch(e=>{console.log(e);process.exit(1)})

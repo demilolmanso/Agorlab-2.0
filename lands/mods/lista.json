@@ -47,14 +47,14 @@
   {
     "id": "pesca",
     "nombre": "Pesca",
-    "version": "24",
+    "version": "25",
     "autor": "Demián",
     "descripcion": "Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar",
     "necesita": [
       "construir"
     ],
     "motor": 6,
-    "h": "609c24f3c61df4964002fd91e12dfc72efd8cd72f11d3df3d38ce64cf542f9bd"
+    "h": "e68b83127dd91e4ffe63f2bd8c63d9cbac8310a305bd8bc9fad495fe6548d18f"
   },
   {
     "id": "progresion",

@@ -90,8 +90,7 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
 1. **Un mapa.** Lo pidió el 26/12/2026 para después del barco y las bases. Falta hablar cómo: el planeta ya está pintado (`26-mapa.js`) y las bases ya son waypoints.
    - Le copó (26/12/2026) que sea una app del celular con todo el planeta, los waypoints a la vista, y tocar el mapa para poner uno.
    - **Más mejoras del barco.** Paneles y mini molino ya están. Propuesto y sin confirmar: motor más rápido; red más grande; heladera a bordo; módulos de cubierta que dan lugar pero ocupan espacio.
-   - El orden que aprobó: mejoras del barco, después los peces a la vista, y después el mapa.
-   - **Peces a la vista en el mar** (26/12/2026): que al tirarse a nadar se los vea. Hoy no hay ninguno. Sin empezar.
+   - Mejoras del barco y peces a la vista ya están: sigue el mapa.
 2. **Capitán robot para el barco.** Ojo: el nombre le pareció infantil. La idea ahora son robots como empleados, a los que uno les asigna un trabajo: 100.000 créditos cada uno y mucho gasto de batería. Todavía se está planeando: no empezar. Le gustó el 26/12/2026 (antes había dicho que nada de robots a bordo: cambió de idea). Más adelante. Se compra caro y se pone al timón: sale solo, tira y sube la red, vuelve al muelle y descarga en el contenedor. Rinde menos que uno y se carga en una batería entre viajes. Lo del invierno lo ve después.
 3. **Agricultura**, cerca del campamento y sobre pasto. A mano al principio (azada, semillas, balde), de a poco automática. Una planta sin regar no se muere: deja de crecer, como en Stardew. Lechuga, papa, tomate, zapallo y trigo para harina. Después, ganado y talar.
    - **Estaciones** de 14 días (tiene que ser múltiplo de 7), nieve, guerra de bolas de nieve y precios por estación. En invierno la costa y las trampas casi no dan: ahí salvan el barco con la red, o vender leña.
@@ -124,6 +123,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **26/12/2026** — Pesca 25: los peces se ven nadar en el mar, en cardúmenes, y se escapan.
 - **26/12/2026** — Motor, pedido por él: pasto también en Liviano, sin sombras propias y con menos matas (cuesta cerca de la cuarta parte que el pesado, medido sin placa de video).
 - **26/12/2026** — Construir 33: los filos de las paredes (puntas, costados y arriba) llevan la pintura de la pared. Antes salían siempre blancos.
 - **26/12/2026** — Progresión 32 y Electrical 10: dos paneles y un mini molino para el barco, que cargan sus baterías.
