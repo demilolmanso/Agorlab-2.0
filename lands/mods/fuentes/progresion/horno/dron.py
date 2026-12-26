@@ -1,7 +1,7 @@
 # Arma dron.json: el dron que vacía las trampas, y su base. Es propio.   python3 dron.py   (necesita: pip install pillow numpy)
 import json,base64,io,os,math,random
 import numpy as np
-from PIL import Image,ImageDraw
+from PIL import Image,ImageDraw,ImageFilter
 L=256
 U={'cuerpo':(0,0,150,60),'arriba':(0,62,120,162),'base':(122,62,256,196),'red':(0,164,120,224),'oscuro':(152,0,200,30),'celeste':(202,0,256,30),'blanco':(152,32,200,60),'metal':(202,32,256,60),'aro':(0,226,120,240),'pala':(0,242,120,256),'canto':(122,198,256,212),'gris':(122,214,256,256)}
 def en(r,u,v): a,b,c,d=U[r];return ((a+1+(c-a-2)*min(max(u,0),1))/L,(b+1+(d-b-2)*min(max(v,0),1))/L)
@@ -60,17 +60,13 @@ S=4;R=random.Random(3);im=Image.new('RGB',(L*S,L*S),(230,236,240));d=ImageDraw.D
 BL,BL2,GR,CE,CE2,AZ,OS,ME=(236,241,244),(218,227,233),(176,190,199),(122,200,232),(86,170,212),(38,84,112),(34,44,54),(120,132,142)
 def zona(n,c): a,b,c1,d1=U[n];d.rectangle([a*S,b*S,c1*S-1,d1*S-1],fill=c);return a,b,c1-a,d1-b
 def rec(x,y,w,h,c,r=0): d.rounded_rectangle([x*S,y*S,(x+w)*S,(y+h)*S],r*S,fill=c)
-def pez(x,y,k,c,f):
-    P=lambda q:[((x+u*k)*S,(y+v*k)*S) for u,v in q]
-    d.polygon(P([(-1,0),(-.6,-.34),(0,-.44),(.55,-.26),(.8,0),(.55,.26),(0,.44),(-.6,.34)]),fill=c);d.polygon(P([(.7,0),(1.25,-.42),(1.12,0),(1.25,.42)]),fill=c);d.ellipse([(x-.68*k)*S,(y-.16*k)*S,(x-.52*k)*S,y*S],fill=f)
-x,y,w,h=zona('cuerpo',BL);rec(x,y+h-16,w,16,CE2);rec(x,y+h-18,w,2,AZ);rec(x,y+10,w,1,GR);pez(x+34,y+26,15,CE2,BL)
+x,y,w,h=zona('cuerpo',BL);rec(x,y+h-16,w,16,CE2);rec(x,y+h-18,w,2,AZ);rec(x,y+10,w,1,GR)
 for i in range(8): rec(x+76+i*8,y+18,4,16,GR,1)
-x,y,w,h=zona('arriba',BL);rec(x+10,y+10,w-20,h-20,BL2,8);rec(x+36,y+22,w-72,h-44,CE,5);pez(x+58,y+50,15,BL,CE2)
+x,y,w,h=zona('arriba',BL);rec(x+10,y+10,w-20,h-20,BL2,8);
 for u in (16,w-16):
     for v in (16,h-16): d.ellipse([(x+u-2)*S,(y+v-2)*S,(x+u+2)*S,(y+v+2)*S],fill=ME)
 x,y,w,h=zona('base',(62,67,73));rec(x+6,y+6,w-12,h-12,(74,80,87),6);cx,cy=x+w/2,y+h/2
 for r,c in ((50,CE2),(45,(74,80,87)),(34,(66,72,78))): d.ellipse([(cx-r)*S,(cy-r)*S,(cx+r)*S,(cy+r)*S],fill=c)
-pez(cx-3,cy,22,BL,(66,72,78))
 for s in (0,1): 
     for i in range(6): d.polygon([((x+8+i*20+a)*S,(y+(8 if not s else h-14)+b)*S) for a,b in ((0,6),(6,0),(14,0),(8,6))],fill=(222,196,92))
 x,y,w,h=zona('red',(58,66,74))
@@ -80,9 +76,25 @@ zona('oscuro',OS);zona('celeste',CE);zona('blanco',BL);zona('metal',ME);x,y,w,h=
 im=im.resize((L,L),Image.LANCZOS);A=np.asarray(im).astype(float);r=np.random.default_rng(2);nub=np.asarray(Image.fromarray((r.random((20,20))*255).astype('uint8')).resize((L,L),Image.BICUBIC)).astype(float)/255-.5;A+=(r.normal(0,1,(L,L))*2.4+nub*12)[...,None]
 for _ in range(70):
     a,b,c,e=U[R.choice(['cuerpo','arriba','base','base','aro'])];X,Y_=R.randrange(a,c-6),R.randrange(b,e);A[Y_,X:X+R.randrange(2,6)]-=R.uniform(14,34)
-im=Image.fromarray(np.clip(A,0,255).astype('uint8'));q=io.BytesIO();im.save(q,'WEBP',quality=86);px=np.asarray(im).astype(float)
+AQ=os.path.dirname(os.path.abspath(__file__))
+# el logo del gremio (goc.png), al doble de tamaño que el resto. En la base, que es oscura, lo negro va en blanco.
+# ancho y alto distintos porque la pintura del lomo y de los costados está estirada
+G=np.asarray(Image.open(AQ+'/goc.png').convert('RGBA'));neg=G[...,:3].max(2)<90
+# el dibujo del medio: lo pegado a lo celeste o al planeta
+DIB=np.asarray(Image.open(AQ+'/goc.png').convert('RGBA'))[...,3]>30;_y,_x=np.mgrid[:512,:512];DIB&=(np.hypot((_x-256)/1.0,(_y-256)/.78)<197)
+# solo: sin las letras, para donde es muy chico
+def goc(cx,cy,w,h,claro=False,gordo=5,solo=False):
+    g=G.copy()
+    if solo: g[~DIB]=0
+    if claro: g[neg,:3]=BL
+    a=Image.fromarray(g);f=Image.new('RGBA',(512,512),BL+(0,) if claro else (16,18,22,0));f.paste(a,(0,0),a)
+    al=Image.fromarray(g[...,3]).filter(ImageFilter.MaxFilter(gordo));co=Image.fromarray(np.where(g[...,3:]>40,g[...,:3],0 if claro else 255).astype('uint8')).filter((ImageFilter.MaxFilter if claro else ImageFilter.MinFilter)(gordo))
+    t=(round(w*2),round(h*2));im.paste(co.resize(t,Image.LANCZOS),(round(cx*2-w),round(cy*2-h)),al.resize(t,Image.LANCZOS))
+im=Image.fromarray(np.clip(A,0,255).astype('uint8')).resize((L*2,L*2),Image.BICUBIC)
+goc(60,112,142,92,gordo=9,solo=True);goc(189,129,74,74,True);goc(34,24,32,52,gordo=13,solo=True)
+q=io.BytesIO();im.save(q,'WEBP',quality=86);px=np.asarray(im.resize((L,L),Image.BOX)).astype(float)
 def b64(l): u=np.array(l,float);u[:,:3]*=10000;u[:,3:]*=30000;return base64.b64encode(np.clip(np.round(u),-32767,32767).astype('<i2').tobytes()).decode()
 def tonos(l): return base64.b64encode(bytes(int(c) for i in range(0,len(l),3) for c in np.mean([px[int(sum(k*l[i+j][4] for j,k in enumerate(w))*L)%L,int(sum(k*l[i+j][3] for j,k in enumerate(w))*L)%L] for w in ((.6,.2,.2),(.2,.6,.2),(.2,.2,.6),(.34,.33,.33))],0))).decode()
-AQ=os.path.dirname(os.path.abspath(__file__));t={'dron':dron,'helice':helice,'luz':luz,'base':base,'baseluz':baseluz}
+t={'dron':dron,'helice':helice,'luz':luz,'base':base,'baseluz':baseluz}
 json.dump({'he':HE,'hy':Y+.045,'im':'data:image/webp;base64,'+base64.b64encode(q.getvalue()).decode(),'t':{n:b64(l) for n,l in t.items()},'c':{n:tonos(t[n]) for n in ('dron','base','helice')}},open(AQ+'/dron.json','w'))
 im.save('/tmp/dron.png');print({n:len(l)//3 for n,l in t.items()},os.path.getsize(AQ+'/dron.json')//1024,'KB')

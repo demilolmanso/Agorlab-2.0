@@ -111,6 +111,7 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 
 - Es quien compra lo que uno produce y el dueño de la Tienda (sigla GOC). Su logo, hecho por Demián, está en `fuentes/progresion/horno/goc.png` (`goc.py` lo saca del original). Negro y celeste.
 - Está en la camioneta (los dos costados y atrás), el baúl, el contenedor y las cajas. Va como calcomanía aparte porque la camioneta usa la misma pintura espejada en los dos costados. Para rehacerlos: `camioneta.py`, `contenedor.py`, `goc-caja.py`.
+- Progresión 22: también en la base del dron (en blanco, porque es oscura) y arriba del dron, solo el dibujo sin las letras (`dron.py`). El balde y la carretilla siguen con su pescado: así lo quiso.
 - El cuaderno lo nombra de pasada en Lo primero, La camioneta, La Tienda y Ganar durmiendo.
 
 ### Progresión 20 y Electrical 7: los drones se cargan con baterías
