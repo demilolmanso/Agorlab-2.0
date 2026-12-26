@@ -107,6 +107,13 @@ Pesca 16: en la ventanita de cualquier lugar donde se guardan cosas hay un tacho
 - `PESCA.guarda(..., { soloSacar: true })`: un lugar donde uno no puede meter nada. Con un balde se pasa todo de una.
 - `valeCred` (`34-camioneta.js`): bien cocinado vale hasta 1,5 veces. Ni quemado, ni a medias, ni mordido.
 
+### Progresión 27 y Construir 30: la cucheta del barco
+
+- Se duerme en la proa. `DIA.cama` es la última cama; `DIA.base`, la última en tierra: ahí llegan las compras si se durmió lejos de todo. `d.sigue` lleva al que duerme si otro maneja.
+- Antes de guardar el día, `anclarBarcos()` anota dónde quedó cada uno. Al abrir la partida, `pararEnBarco`.
+- `CONSTRUIR.apoyar(y)`: después de aparecer en otro lado, a qué altura quedan los pies.
+- Mientras carga la partida uno queda quieto (`espera`, en `40-inicio.js`): donde arranca el motor puede haber mar.
+
 ### Progresión 26: la bodega del barco pasa de 300 a 450 kilos
 
 - `BODEGA`, en `38-barco.js`: entran cinco tiradas llenas en vez de tres. Lo que da cada tirada no cambió. Un viaje lleno deja unos 9.000 créditos (cuenta, no medido jugando).

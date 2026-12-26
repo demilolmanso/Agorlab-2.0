@@ -173,10 +173,12 @@ const esBaul = m => m.mueble === 'progresion:baul' || m.mueble === 'progresion:c
   CERCA_BASE = 80,
   elBaul = l => {
     const b = baulDeCasa(l),
-      c = b && camaDe(DIA.cama),
-      a = c ? m => Math.hypot(m.x - c.x, m.z - c.z) : null;
-    if (!c || a(b) < CERCA_BASE) return b;
-    return l.filter(m => esBaul(m) && a(m) < CERCA_BASE).sort((p, q) => a(p) - a(q))[0] || b;
+      // la base donde se durmió. En el barco, la que tenga al lado, y si está en medio del mar, la última de tierra
+      cerca = c => {
+        const a = m => Math.hypot(m.x - c.x, m.z - c.z);
+        return c && (a(b) < CERCA_BASE ? b : l.filter(m => esBaul(m) && a(m) < CERCA_BASE).sort((p, q) => a(p) - a(q))[0]);
+      };
+    return b && (cerca(camaDe(DIA.cama)) || cerca(camaBase()) || b);
   },
   // todas las bases: [{ m: el contenedor que la nombra, l: todos los de ahí }]. La primera, la del campamento
   lasBases = l => {

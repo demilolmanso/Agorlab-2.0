@@ -49,6 +49,14 @@ window.CONSTRUIR = {
   fijo: null, // lo que dice el cartel mientras se maneja algo
   // a qué altura se pisa en un lugar viniendo con los pies en y, sin contar lo que se mueve
   suelo: (x, z, y) => sueloFijo(x, z, y),
+  // al aparecer en otro lado, a qué altura quedan los pies: si no, se sigue contando desde la de antes
+  apoyar(y) {
+    const j = JUG[0],
+      e = pies(j);
+    e.g = j.P.g = y;
+    e.v = 0;
+    [e.x, e.y, e.z] = [j.P.x + j.WR.x, y + j.P.y, j.P.z + j.WR.z];
+  },
   // correr un mueble sin guardarlo, para uno que se mueve en cada cuadro. Donde queda se guarda con cambiar()
   mover(clave, x, y, z, giro) {
     const m = MUE.get(clave);

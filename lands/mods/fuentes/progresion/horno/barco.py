@@ -9,7 +9,7 @@ DECK=.6
 U_=2000                                            # la red llega a 16 metros
 L=1024
 U={'banda':(0,0,1024,250),'piso':(0,252,512,508),'blanco':(516,252,640,376),'celeste':(644,252,768,376),'oscuro':(772,252,896,376),'gris':(900,252,1024,376),
-   'madera':(516,380,640,504),'goma':(644,380,768,504),'metal':(772,380,896,504),'techo':(900,380,1024,504),'goc':(0,512,384,896),'tablero':(388,512,644,640),'naranja':(648,512,712,576),'red':(716,512,972,768),'negro':(648,580,712,644),'interior':(388,644,712,768),'fondo':(388,772,700,896)}
+   'madera':(516,380,640,504),'goma':(644,380,768,504),'metal':(772,380,896,504),'techo':(900,380,1024,504),'goc':(0,512,384,896),'tablero':(388,512,644,640),'naranja':(648,512,712,576),'red':(716,512,972,768),'negro':(648,580,712,644),'interior':(388,644,712,768),'fondo':(388,772,700,896),'lona':(716,772,972,896)}
 def uvde(r,u,v):
     a,b,c,d=U[r];return (a+1+(c-a-2)*u)/L,(b+1+(d-b-2)*v)/L
 def tri(l,ps,r,uvs):
@@ -81,6 +81,26 @@ di=ancho(-3.5);quad(casco,[(-di,DECK,z+G),(di,DECK,z+G),(w-G,h,z+G),(-w+G,h,z+G)
 # la proa por adentro: una tapa a la altura de la borda, para apoyar el ancla
 quad(casco,[(-.36,1.4,2.95),(-.0,1.55,3.86),(.0,1.55,3.86),(.36,1.4,2.95)][0:1]+[(-.02,1.55,3.86),(.02,1.55,3.86),(.36,1.4,2.95)],'blanco')
 quad(casco,[(.55,DECK,2.95),(-.55,DECK,2.95),(-.62,1.41,2.95),(.62,1.41,2.95)],'interior')
+# la cucheta: el cajón, el colchón, la almohada, una frazada, y la capota de lona que tapa la cabeza
+def losa(x0,x1,y0,y1,a,b,r,x2=None):               # más angosta para la proa si se dice x2
+    w=x1 if x2 is None else x2
+    P=lambda s,y,z:(s*(x1 if z==a else w),y,z)
+    quad(casco,[P(-1,y1,b),P(1,y1,b),P(1,y1,a),P(-1,y1,a)][::-1],r);quad(casco,[P(1,y0,a),P(-1,y0,a),P(-1,y1,a),P(1,y1,a)],r)
+    quad(casco,[P(-1,y0,b),P(1,y0,b),P(1,y1,b),P(-1,y1,b)],r)
+    for s in (1,-1):
+        p=[P(s,y0,b),P(s,y0,a),P(s,y1,a),P(s,y1,b)];quad(casco,p if s>0 else [p[1],p[0],p[3],p[2]],r)
+losa(0,.62,DECK,DECK+.16,1.08,2.93,'madera',.5);losa(0,.58,DECK+.16,DECK+.29,1.11,2.9,'blanco',.46)
+losa(0,.6,DECK+.165,DECK+.315,1.1,2.2,'lona',.53)
+for s in (-1,1): caja(casco,(s*.235,DECK+.34,2.6),(.4,.1,.3),'blanco')
+AR=[(math.cos(a)*.74,.62+math.sin(a)*.62) for a in np.linspace(0,math.pi,9)]
+ZT=(2.15,2.95)
+for i in range(8):
+    (x0,y0),(x1,y1)=AR[i],AR[i+1];p=[(x0,DECK+y0,ZT[1]),(x0,DECK+y0,ZT[0]),(x1,DECK+y1,ZT[0]),(x1,DECK+y1,ZT[1])]
+    n_=[(q[0]*.975,DECK+(q[1]-DECK)*.982,q[2]) for q in p]
+    quad(casco,p[::-1],'lona');quad(casco,n_,'interior')
+    palo(casco,(x0,DECK+y0,ZT[0]),(x1,DECK+y1,ZT[0]),'metal',.018,4)
+    tri(casco,[(0,DECK+.62,ZT[1]),(x0,DECK+y0,ZT[1]),(x1,DECK+y1,ZT[1])],'lona',[(0,0),(1,0),(1,1)]);tri(casco,[(0,DECK+.62,ZT[1]-.01),(x1,DECK+y1,ZT[1]-.01),(x0,DECK+y0,ZT[1]-.01)],'interior',[(0,0),(1,0),(1,1)])
+for s in (-1,1): palo(casco,(s*.74,DECK,ZT[0]),(s*.74,DECK+.62,ZT[0]),'metal',.018,4)
 # defensas de goma y cornamusas
 for s in (-1,1):
     for z in (-2.9,-1.1,1.55): palo(casco,(s*(1.4 if z<1.2 else 1.3),.98,z),(s*(1.36 if z<1.2 else 1.2),.48,z),'goma',.075,7)
@@ -172,7 +192,7 @@ x,y,X,Y=Z('piso',(150,158,162))
 for i in range(0,Y-y,16): d.line([x,y+i,X,y+i],fill=(118,126,131))
 for i in range(0,X-x,8):
     for j in range(4,Y-y,16): d.point([(x+i+(j//16%2)*4,y+j+4)],fill=(182,188,190))
-for r,c in (('blanco',BL),('celeste',CE),('oscuro',(46,56,66)),('gris',(92,100,108)),('madera',(150,112,74)),('goma',(34,36,40)),('metal',(150,158,164)),('techo',(240,242,242)),('naranja',(236,108,38)),('negro',(24,26,30)),('interior',(206,213,215)),('fondo',(170,182,188))): Z(r,c)
+for r,c in (('blanco',BL),('celeste',CE),('oscuro',(46,56,66)),('gris',(92,100,108)),('madera',(150,112,74)),('goma',(34,36,40)),('metal',(150,158,164)),('techo',(240,242,242)),('naranja',(236,108,38)),('negro',(24,26,30)),('interior',(206,213,215)),('fondo',(170,182,188)),('lona',(38,108,158))): Z(r,c)
 x,y,X,Y=U['interior']
 for i in range(1,8): d.line([x+i*40,y,x+i*40,Y],fill=(180,188,191))
 d.rectangle([x,Y-14,X,Y],fill=(160,168,172))

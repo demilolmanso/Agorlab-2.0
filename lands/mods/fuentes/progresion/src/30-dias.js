@@ -1,6 +1,7 @@
 
 // ==================== 3. los días, y dormir ====================
-const DIA = { n: 1, cama: 'm|carpa', gente: 1 };
+// cama: la última donde se durmió. base: la última en tierra, que es a donde llegan las compras si se durmió en el barco
+const DIA = { n: 1, cama: 'm|carpa', base: 'm|carpa', gente: 1 };
 // lo que pasó mientras uno dormía se le cuenta a los demás; despierto, cada uno lleva la misma cuenta
 let vive = 0;
 function pasarElTiempo(h) {
@@ -12,7 +13,10 @@ function pasarElTiempo(h) {
 MOTOR.mensaje('progresion-horas', m => m[1] > 0 && m[1] < 25 && window.PESCA.pasarHoras(m[1]), { permiso: () => false });
 let antesH = 7; // la hora del cuadro anterior, para saber cuándo se hacen las seis
 const camaDe = k => C.muebles().find(m => m.clave === k) || C.muebles().find(m => m.mueble === 'progresion:carpa');
+// la cama de tierra: durmiendo en el barco, lo de la base sigue donde estaba
+const camaBase = () => camaDe(DIA.base);
 function pararEn(m) {
+  if (m.mueble === BA) return pararEnBarco(m);
   // delante de la carpa, mirando para afuera
   const [x, , z] = m.mueble === 'progresion:carpa' ? alMundo(m, -1.9 - (visita() ? NET.yo : 0) * 0.9, 0, 3.4) : alMundo(m, m.caja[1] + 0.5, 0, 0);
   casa.P.x = x - casa.WR.x;
@@ -26,7 +30,7 @@ function pararEn(m) {
 // las ramas que trae el mar: de a pocas, y no se juntan más de cinco
 function traerRamas() {
   const hay = C.muebles().filter(m => m.mueble === 'progresion:atado' && AGUA.costa(m.x, m.z) > -20).length,
-    c = camaDe(DIA.cama),
+    c = camaBase(),
     z0 = c ? c.z : 0,
     ops = [];
   for (let i = hay; i < 5; i++) {
@@ -49,6 +53,8 @@ let saliDe = null, // dónde estaba parado al acostarse
 // uno se levanta donde estaba, mirando para el otro lado
 function volverAlPiso() {
   if (!saliDe) return;
+  // en el barco, donde esté ahora
+  if (typeof saliDe === 'function') saliDe = saliDe();
   casa.P.x = saliDe[0] - casa.WR.x;
   casa.P.z = saliDe[1] - casa.WR.z;
   casa.P.yaw = saliDe[2] + Math.PI;
@@ -62,11 +68,22 @@ const oscuro = v => (NOCHE.style.opacity = v);
 function acostarse(m) {
   if (!progresion() || DUERMEN.has(casa) || paso_ || casa.paso) return;
   const lugar = gente() > 1 ? ([...DUERMEN.values()].some(d => d.lado === 1) ? -1 : 1) : 0,
-    [x, , z] = m.mueble === 'progresion:carpa' ? alMundo(m, lugar * 0.46, 0, 0.1) : alMundo(m, m.caja[1] - m.caja[0] > 1.3 ? lugar * 0.4 : 0, 0, 0.75),
-    d = { x: num(x), z: num(z), yaw: num(Math.PI - m.giro), lado: lugar, alto: m.mueble === 'progresion:carpa' ? 0 : 0.5 };
+    B = m.mueble === BA ? BARCOS.get(m.clave) : null,
+    [x, , z] = B ? enCucheta(B, lugar) : m.mueble === 'progresion:carpa' ? alMundo(m, lugar * 0.46, 0, 0.1) : alMundo(m, m.caja[1] - m.caja[0] > 1.3 ? lugar * 0.4 : 0, 0, 0.75),
+    d = { x: num(x), z: num(z), yaw: num((B ? 0 : Math.PI) - m.giro), lado: lugar, alto: B || m.mueble === 'progresion:carpa' ? 0 : 0.5 };
+  // el barco se mueve: el que duerme va con él
+  if (B)
+    d.sigue = () => {
+      [d.x, , d.z] = enCucheta(B, lugar);
+      d.yaw = -B.giro;
+    };
   DUERMEN.set(casa, d);
   saliDe = [casa.P.x + casa.WR.x, casa.P.z + casa.WR.z, casa.P.yaw];
-  if (!visita()) DIA.cama = m.clave;
+  if (B) saliDe = desdeElBarco(B);
+  if (!visita()) {
+    DIA.cama = m.clave;
+    if (!B) DIA.base = m.clave;
+  }
   desde = performance.now();
   casa.AC.cro = false;
   casa.AC.emo = null;
@@ -90,6 +107,7 @@ function acostado(j, dt) {
   const d = DUERMEN.get(j),
     o = mandos(0, dt);
   if (!d) return void (j.paso = undefined);
+  d.sigue?.();
   P.x = d.x - WR.x;
   P.z = d.z - WR.z;
   P.vx = P.vy = P.vz = 0;
@@ -109,6 +127,7 @@ MOTOR.cuando(
   () => {
     const d = DUERMEN.get(casa);
     if (!d) return;
+    d.sigue?.();
     casa.P.x = d.x - casa.WR.x;
     casa.P.z = d.z - casa.WR.z;
   },
@@ -213,8 +232,9 @@ function despertar() {
 // lo del día pasa a ser lo guardado
 function guardarDia() {
   if (visita() || PRESTADO || ACTUAL?.modo !== 'progresion') return;
+  anclarBarcos();
   DEL_DIA.set('construir-mundo', C.exportar());
-  DEL_DIA.set('progresion-mundo', JSON.stringify({ dia: DIA.n, hora: num(HOUR), cama: DIA.cama, gente: DIA.gente, cuenta: CUENTA }));
+  DEL_DIA.set('progresion-mundo', JSON.stringify({ dia: DIA.n, hora: num(HOUR), cama: DIA.cama, base: DIA.base, gente: DIA.gente, cuenta: CUENTA }));
   try {
     for (const [k, v] of DEL_DIA) v === null ? sacarDeVerdad.call(localStorage, PRE + k) : ponerDeVerdad.call(localStorage, PRE + k, v);
   } catch (_) {
@@ -265,7 +285,7 @@ function reloj(dt) {
     relojT = 0;
     // cada persona nueva que entra trae su caña
     if (JUG.length > DIA.gente && NET.host) {
-      const c = camaDe(DIA.cama);
+      const c = camaBase();
       if (c) {
         const [x, , z] = alMundo(c, -2.6 - DIA.gente * 0.35, 0, 2.6);
         C.cambiar([[claveNueva(), ['pesca:cana', 0, num(x), 0, num(z), 3, 0, 0, 0]]]);

@@ -10,6 +10,7 @@ const BA = 'progresion:barco',
   BODEGA = { n: 120, kg: 450 }, // cinco tiradas llenas
   CORRE = 18, // metros por segundo; con la red en el agua, mucho menos
   BARCOS = new Map(), // clave -> dónde está, para dónde va y qué hace
+  CUCHA = [1.08, 2.92], // de dónde a dónde va la cucheta, en la proa
   TIMON = [0, 0.2], // dónde se para el que lo lleva
   tuya = B => B.piloto === casa;
 const mallaBar = (n, e = 1) =>
@@ -62,7 +63,7 @@ const medioAncho = z => {
   },
   enCubierta = (lx, lz, m = 0) => lz > -3.42 - m && lz < 2.95 + m && Math.abs(lx) < medioAncho(lz) - 0.08 + m,
   // a qué altura del mundo está la cubierta en ese lugar. La tapa de la bodega está apenas más arriba
-  alturaCub = (B, lx, lz) => B.y + CUB + (Math.abs(lx) < 0.62 && lz > -1.55 && lz < -0.35 ? 0.15 : 0) - Math.sin(B.cab) * lz + Math.sin(B.vuelco) * lx,
+  alturaCub = (B, lx, lz) => B.y + CUB + (Math.abs(lx) < 0.62 && lz > -1.55 && lz < -0.35 ? 0.15 : Math.abs(lx) < 0.6 && lz > CUCHA[0] && lz < CUCHA[1] ? 0.3 : 0) - Math.sin(B.cab) * lz + Math.sin(B.vuelco) * lx,
   pieDe = j => j.P.y + (j.P.g || 0),
   // en qué barco está parado alguien, y dónde
   barcoDe = j => {
@@ -202,7 +203,7 @@ const dato = (x, z, giro) => [BA, 0, num(x), AGUA.nivel, num(z), 0, 0, Math.roun
 // los que se compraron: los pone en el agua, y devuelve los que no tuvieron dónde
 function amarrarBarcos() {
   const n = CUENTA.pide.filter(id => id === BA).length,
-    b = elBaul(C.muebles()) || camaDe(DIA.cama),
+    b = elBaul(C.muebles()) || camaBase(),
     van = [];
   CUENTA.pide = CUENTA.pide.filter(id => id !== BA);
   for (let i = 0; i < n && b; i++) {
@@ -392,6 +393,8 @@ const MACIZO = [
   [-0.84, 0.84, 0.58, 1.02],
   [0.72, 0.85, -0.02, 0.95],
   [-0.85, -0.72, -0.02, 0.95],
+  // la capota de la cucheta
+  [-0.7, 0.7, 2.15, 2.95],
 ];
 MOTOR.cuando(
   'paso',
@@ -598,6 +601,11 @@ C.blancos.push(r => {
     const t = rayoBarco(B, r, [-0.75, 0.75, 1.2, 2, 0.3, 0.98]);
     if (t !== null) return { t, texto: 'Manejar', nombre: 'Barco', hacer: () => agarrarTimon(B) };
   }
+  if (z > 0.7 && progresion()) {
+    const t = rayoBarco(B, r, [-0.62, 0.62, 0.6, 1.05, CUCHA[0], CUCHA[1]]),
+      m = t !== null && C.muebles().find(m => m.clave === B.clave);
+    if (m) return { t, texto: 'Dormir', nombre: 'Cucheta', margen: 0.5, hacer: () => acostarse(m) };
+  }
   if (z < -1.5) {
     const t = rayoBarco(B, r, [-1.05, 1.05, 0.6, 2.5, -3.6, -2.35]);
     if (t !== null) {
@@ -620,6 +628,40 @@ C.blancos.push(r => {
   }
   return null;
 });
+
+// ---------- dormir a bordo ----------
+// la cabeza para la proa: el lugar es el de la cadera. lado: -1 o 1 si son dos
+const enCucheta = (B, lado) => T.alMundo(B, lado * 0.27, 0, CUCHA[0] + 0.8),
+  // al levantarse vuelve a donde estaba parado, con el barco donde esté
+  desdeElBarco = B => {
+    const x = ESTOY?.x ?? 0,
+      z = ESTOY?.z ?? 0,
+      g = casa.P.yaw + B.giro;
+    return () => {
+      const [X, , Z] = T.alMundo(B, x, 0, z);
+      return [X, Z, g - B.giro];
+    };
+  };
+// al abrir la partida, uno está parado al lado del timón
+function pararEnBarco(m) {
+  verBarcos();
+  const [x, , z] = T.alMundo(m, 0, 0, -0.15);
+  casa.P.x = x - casa.WR.x;
+  casa.P.z = z - casa.WR.z;
+  casa.P.y = casa.P.vx = casa.P.vy = casa.P.vz = 0;
+  C.apoyar(BARCOS.get(m.clave).y + CUB);
+  casa.P.yaw = Math.PI - m.giro;
+  casa.P.pitch = -0.12;
+  casa.AC.fin = true;
+  casa.AC.rd = casa.P.yaw;
+}
+// antes de guardar el día: cada uno queda anotado donde está
+function anclarBarcos() {
+  for (const B of BARCOS.values()) {
+    B.v = B.gira = B.guarda = 0;
+    guardarBarco(B);
+  }
+}
 
 // ---------- cómo se paran ----------
 const EN_TIMON = new WeakMap(),

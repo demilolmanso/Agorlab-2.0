@@ -35,6 +35,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `trampas.js`, `trampas-de-a-dos.js` | Engancharlas, que pesquen, vaciarlas con el balde, dormir y volver |
 | `tiembla.js` | Que nada se sacuda solo al aparecer, quieto y caminando |
 | `barco.js`, `barco-costado.js`, `barco-de-a-dos.js`, `barco-tienda.js` | Comprarlo, manejarlo, la red, subir del agua, pasajeros, y que quede guardado |
+| `cucheta.js`, `cucheta-de-a-dos.js` | Dormir en el barco, recargar, y que uno maneje con el otro acostado |
 | `otra-base.js` | El muelle, vender en otra costa, los paquetes donde se durmió y el waypoint |
 | `espacio.js` | Subir volando y ver el planeta |
 

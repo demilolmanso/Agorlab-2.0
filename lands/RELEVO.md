@@ -67,7 +67,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - **Sin historia de fondo (lore):** no está convencido. No meter restos de alguien que vivió antes.
 - **Jugar con otros queda abierto desde el principio**, en los dos modos. La nave habilita viajar a los planetas de otros.
 - **Construir, Pesca, Cocina, Electrical, Chat, Waypoints y Progresión son parte del juego** (26/12/2026), no mods. Cambiarlos sigue sin necesitar permiso; el resto del motor, sí.
-- **El barco** (26/12/2026): lo maneja uno y la red se tira a mano. Nada de robots ni gente tripulándolo. Sirve para explorar, llegar a otras costas y, más adelante, para el invierno. Tiene su propia bodega, que **no se vende sola**.
+- **El barco** (26/12/2026): lo maneja uno y la red se tira a mano. Nada de robots ni gente tripulándolo. Sirve para explorar, llegar a otras costas y, más adelante, para el invierno. Tiene su propia bodega, que **no se vende sola**, y una cucheta para dormir (y guardar) en el mar.
 - **Otras bases** (26/12/2026): una cama y un contenedor cerca ya son una base, y el juego la reconoce solo. Lo que esté en un baúl o contenedor del Gremio se vende **esté donde esté**, sin plataformas ni nada extra. Lo que se compra llega a la base donde se durmió. Cada base es un waypoint. Cualquier cama sirve para dormir. La idea que le entusiasma: dejar una base automática trabajando e irse a armar otra.
 - La pesca tiene que terminar siendo una parte chica del juego (1 a 5 %), pero con su ciclo cerrado.
 - **El menú principal es lo primero que se ve.** Nada antes: solo la pantalla de carga con el título.
@@ -93,7 +93,7 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
 5. **Espacio:** la primera nave habilita jugar en línea en progresión, se viaja a los planetas de otros, y portales.
 6. **Al final de todo, empaquetar el juego en Tauri**, que ande sin internet. Internet solo para actualizar mods y jugar con otros.
 
-Descartado, no volver a proponer: la verdulería atendida por un amigo; y el 25/12/2026, el ahumador, juntar cosas en la playa (almejas, caracoles) y arrancar en una balsa en los planetas de puro agua; el 26/12/2026, tesoros o restos hundidos (uno es el primero en el planeta), y plataformas de aterrizaje para la camioneta. Bucear por perlas o corales, dormir en el barco y una app del Gremio con cada base se charlaron, sin confirmar.
+Descartado, no volver a proponer: la verdulería atendida por un amigo; y el 25/12/2026, el ahumador, juntar cosas en la playa (almejas, caracoles) y arrancar en una balsa en los planetas de puro agua; el 26/12/2026, tesoros o restos hundidos (uno es el primero en el planeta), y plataformas de aterrizaje para la camioneta. Bucear por perlas o corales y una app del Gremio con cada base se charlaron, sin confirmar.
 
 Él nota que el juego anda cada vez más lento (25/12/2026). Falta averiguar si es a medida que se juega o con cada versión. Medido sin placa de video: lo que más cuesta es el pasto, y los mods casi nada. Aligerarlo es tocar el motor: esperar su sí.
 
@@ -115,6 +115,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **26/12/2026** — Progresión 27 y Construir 30: se duerme en la cucheta del barco, en medio del mar.
 - **26/12/2026** — Progresión 26: bodega del barco de 450 kilos. La pidió él: quería que el barco rinda un poco más.
 - **26/12/2026** — Progresión 25, Pesca 23, Construir 29 y Waypoints 4: el barco con su red, otras bases, la camioneta pasa por todos los contenedores, las bases como waypoints.
 - **26/12/2026** — Los siete mods pasan a ser parte del juego, pantalla de carga, capítulo de electricidad en el cuaderno (Progresión 24, Electrical 8).

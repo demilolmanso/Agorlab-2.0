@@ -323,6 +323,7 @@ MOTOR.cuando(
       DIA.n = Math.max(1, d.dia | 0);
       DIA.gente = Math.max(1, d.gente | 0);
       if (typeof d.cama === 'string') DIA.cama = d.cama;
+      DIA.base = typeof d.base === 'string' ? d.base : DIA.cama;
       leerCuenta(d.cuenta);
       setHour(Number.isFinite(d.hora) ? d.hora : 7);
       antesH = HOUR;
@@ -330,10 +331,16 @@ MOTOR.cuando(
       despejar(true);
       // recién cuando Construir terminó de poner todo se sabe dónde está la carpa
       let t = 0;
+      // mientras tanto, quieto: donde arranca el motor puede haber agua, y se largaba a nadar
+      const espera = () => {
+        P.vx = P.vy = P.vz = 0;
+      };
+      casa.paso = espera;
       const poner = dt => {
         const m = camaDe(DIA.cama);
         if (!m && (t += dt) < 8) return;
         MOTOR.eventos.cuadro.splice(MOTOR.eventos.cuadro.findIndex(h => h.fn === poner), 1);
+        if (casa.paso === espera) casa.paso = undefined;
         if (!m) return;
         // la primera vez, cada cosa se apoya en la arena donde le tocó
         if (d.nuevo)
