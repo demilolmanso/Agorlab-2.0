@@ -4,6 +4,8 @@
 const guardadoDe = k => (DEL_DIA.has(k) ? DEL_DIA.get(k) : leer(k)) || '',
   hayMueble = r => C.muebles().some(m => r.test(m.mueble)),
   SE_VE = {
+    // un mundo con ruta no tiene planeta que mostrar
+    mapa: () => !!MUNDO_P,
     chat: () => NET.on || !!NET.cod,
     playa: () => !progresion(),
     clima: () => !progresion(),

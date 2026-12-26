@@ -41,6 +41,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `carrito.js`, `balde.js` | Cancelar compras, ubicar lo que trae una caja; y que lo de la mano no tiemble |
 | `baterias.js [cel]`, `baterias-de-a-dos.js` | Llevarlas en la mano con su carga, el cajón del barco, cuánto gasta, y que quede guardado |
 | `peces.js [cel, dos]` | Los peces del mar: buceando, desde arriba, el susto, y que dos vean los mismos |
+| `mapa.js [cel, dos]` | El mapa: tocar, marcar, acercar, la niebla, el compañero, y que quede guardado |
 | `casat.js [cel]` | La casa que es todo techo: hacerla con el mouse, entrar, chocar, y convertir la del subsuelo |
 | `aguas.js` | Una casa en ele con dos techos: sin cielorraso, lámparas, tabique y pintar por adentro |
 | `techos.js` | Techos sobre vidrio, pared negra, ladrillo y mezclas |

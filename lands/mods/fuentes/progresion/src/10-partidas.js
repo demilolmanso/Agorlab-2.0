@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 32
+// @version 33
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -20,7 +20,7 @@ const C = window.CONSTRUIR,
 // ==================== 1. las partidas ====================
 // El mundo son varias cosas guardadas por varios mods, cada una con su nombre. La partida que se juega está en su lugar de siempre;
 // las demás esperan enteras en la base del navegador. Para cambiar de una a otra se guarda esta, se pone la otra y se abre el juego de nuevo.
-const ES_MUNDO = /^(construir-mundo|construir-teles|pesca-.+|cocina-.+|electrical|waypoints|plata-.+|playa-cfg|planeta|progresion-mundo)$/,
+const ES_MUNDO = /^(construir-mundo|construir-teles|pesca-.+|cocina-.+|electrical|waypoints|plata-.+|playa-cfg|planeta|mapa|progresion-mundo)$/,
   PRE = JUEGO.clave + '-',
   claveMundo = k => typeof k === 'string' && k.startsWith(PRE) && ES_MUNDO.test(k.slice(PRE.length));
 const LS = Storage.prototype,

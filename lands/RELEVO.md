@@ -46,7 +46,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - **Trampas.** Pescan solas lo mismo que uno, algo cada 3 horas del juego, y lo que cae queda vivo. Van enganchadas al borde de cualquier piso que esté arriba del agua, que es lo que justifica hacer un muelle: cuanto más hondo, más grandes y más caros. Sin límite de cantidad. Todas cuestan lo mismo: pidió no modificarlas. El precio, 1.500, lo elegí yo: a ajustar cuando juegue.
 - **El muelle** es el que ya trae Construir. No agregar otro.
 - **Sin energía.** Se sacó entera: le resultó poco intuitiva y poco cómoda. Nadie se cansa ni tiene que comer. Cocinar sirve para vender más caro. No volver a ponerla.
-- **En progresión no se vuela.** El celular tiene solo la hora, la Tienda, Pesca y Música, y Mensajes si hay alguien conectado. Lo demás va en la pausa.
+- **En progresión no se vuela.** El celular tiene solo la hora, la Tienda, Pesca y Música, y Mensajes si hay alguien conectado. Lo demás va en la pausa. Desde el 26/12/2026 también está el Mapa.
 - **La pausa** se abre con Escape y congela el juego de verdad. No es el celular.
 - **Pique:** de 5 a 30 segundos en progresión, como en Minecraft (antes, 15 a 60). En libre queda como estaba.
 - **En el menú principal el mundo no anda de fondo.**
@@ -87,10 +87,8 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
 
 - **Cocinar más intuitivo**, por color, sonido y humo, sin carteles: se charló, falta su sí.
 
-1. **Un mapa.** Lo pidió el 26/12/2026 para después del barco y las bases. Falta hablar cómo: el planeta ya está pintado (`26-mapa.js`) y las bases ya son waypoints.
-   - Le copó (26/12/2026) que sea una app del celular con todo el planeta, los waypoints a la vista, y tocar el mapa para poner uno.
+1. **Más mejoras para lo ya hecho:**
    - **Más mejoras del barco.** Paneles y mini molino ya están. Propuesto y sin confirmar: motor más rápido; red más grande; heladera a bordo; módulos de cubierta que dan lugar pero ocupan espacio.
-   - Mejoras del barco y peces a la vista ya están: sigue el mapa.
 2. **Capitán robot para el barco.** Ojo: el nombre le pareció infantil. La idea ahora son robots como empleados, a los que uno les asigna un trabajo: 100.000 créditos cada uno y mucho gasto de batería. Todavía se está planeando: no empezar. Le gustó el 26/12/2026 (antes había dicho que nada de robots a bordo: cambió de idea). Más adelante. Se compra caro y se pone al timón: sale solo, tira y sube la red, vuelve al muelle y descarga en el contenedor. Rinde menos que uno y se carga en una batería entre viajes. Lo del invierno lo ve después.
 3. **Agricultura**, cerca del campamento y sobre pasto. A mano al principio (azada, semillas, balde), de a poco automática. Una planta sin regar no se muere: deja de crecer, como en Stardew. Lechuga, papa, tomate, zapallo y trigo para harina. Después, ganado y talar.
    - **Estaciones** de 14 días (tiene que ser múltiplo de 7), nieve, guerra de bolas de nieve y precios por estación. En invierno la costa y las trampas casi no dan: ahí salvan el barco con la red, o vender leña.
@@ -123,6 +121,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **26/12/2026** — Progresión 33 y Waypoints 5: el mapa, app del celular (tecla M), con niebla en progresión y waypoints tocando.
 - **26/12/2026** — Construir 37, pedido por él: casa que es todo techo (Techo, "Desde el piso"), con piso y puerta. Las que ya se habían hecho desde el subsuelo se convierten solas.
 - **26/12/2026** — Construir 36, pedido por él: con un techo inclinado ya no hay cielorraso plano en el medio; el cuarto llega hasta arriba, las lámparas suben solas y "Techo de adentro" pinta el inclinado.
 - **26/12/2026** — Construir 34: el pedazo de pared de abajo del techo sigue a la pared: pintura, textura y material, también vidrio, sin línea en el medio.

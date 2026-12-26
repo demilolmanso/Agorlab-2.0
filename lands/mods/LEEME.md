@@ -76,6 +76,12 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - La carretilla: **3D Models by PensamientoAzul** (https://pensamientoazul.itch.io), licencia CC BY 4.0: hay que nombrarlo siempre, y no repartir sus archivos sueltos. `fuentes/pesca-herramientas.py` le cambia las medidas, la alivia, la pinta de nuevo y la mete en `pesca.landsmod`, junto con el balde, que es propio. El fbx no está en el repositorio.
 - Los demás peces se hicieron estirando y repintando esos dos.
 
+### Progresión 33 y Waypoints 5: el mapa (26/12/2026)
+
+- `49-mapa.js`, panel `mapa`, tecla M. Solo donde hay planeta (`MUNDO_P`). El terreno se calcula con `pl.en()` en un lienzo chico (un punto cada 3 de pantalla) y arriba van las marcas. El norte siempre arriba: `aPlaneta` y `deCorrida` hacen las cuentas de ida y vuelta.
+- **Niebla**, solo en progresión: `MAPA.visto`, un byte por casillero de 80 m, apretado con lo mismo que el planeta y guardado en la clave `mapa` de la partida. Se descubren 5 casilleros a la redonda, más si se está alto. De visita no se guarda.
+- Waypoints ofrece `WAYPOINTS.lista()`, `marcar(x, y, z)`, `cambiar(id, { n, c, v })`, `sacar(id)` y `COLORES`.
+
 ### Construir 37: una casa que es todo techo (26/12/2026)
 
 - En Techo, "Desde el piso". Es un techo de ese nivel con 4 sumado al sentido (`esCasaT`): su base es el piso. Abajo hay paredes comunes en los cuatro lados, así todo lo demás (cuarto, luz, choques, pintar, vidrio, puertas) funciona sin saber nada. `bajoTecho` recorta la malla de cada pared con los planos del techo.

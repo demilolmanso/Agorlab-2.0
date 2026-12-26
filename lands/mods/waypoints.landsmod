@@ -1,6 +1,6 @@
 // @mod waypoints
 // @nombre Waypoints
-// @version 4
+// @version 5
 // @autor Demián
 // @descripcion Marcás lugares con la tecla P o desde el celular, con nombre y color. Con la L los escondés o los mostrás. Se ven desde lejos con un haz de luz y la distancia, y desde el espacio como un puntito.
 // @motor 2
@@ -31,8 +31,8 @@ const donde = () => [casa.P.x + casa.WR.x, casa.P.y + (casa.P.g || 0), casa.P.z 
   },
   metros = d => (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(d < 10000 ? 1 : 0).replace('.', ',') + ' km');
 
-function marcar() {
-  const [x, y, z] = donde(),
+function marcar(lugar) {
+  const [x, y, z] = lugar || donde(),
     ya = PUNTOS.find(p => Math.hypot(p.x - x, p.y - y, p.z - z) < 2);
   if (ya) {
     aviso('Acá ya está «' + ya.n + '»');
@@ -52,6 +52,28 @@ function marcar() {
 // las bases las marca el juego: WAYPOINTS.bases([[x, y, z], ...]). Se les cambia el nombre y el color, y se esconden, pero no se borran:
 // se van cuando la base deja de estar. b: 1 en esos puntos
 window.WAYPOINTS = {
+  // para un mapa: los puntos, marcar uno en un lugar, y cambiarle algo a uno (n, c o v) o sacarlo
+  lista: () => PUNTOS.map(p => ({ ...p })),
+  marcar(x, y, z) {
+    const p = marcar([x, y, z]);
+    MOTOR.pintar('waypoints');
+    return p && { ...p };
+  },
+  cambiar(id, q) {
+    const p = PUNTOS.find(p => p.id === id);
+    if (!p) return;
+    if (typeof q.n === 'string') p.n = q.n.slice(0, 24) || 'Sin nombre';
+    if (COLORES.includes(q.c)) p.c = q.c;
+    if (q.v !== undefined) p.v = q.v ? 1 : 0;
+    guardar();
+    MOTOR.pintar('waypoints');
+  },
+  sacar(id) {
+    PUNTOS = PUNTOS.filter(p => p.id !== id || p.b);
+    guardar();
+    MOTOR.pintar('waypoints');
+  },
+  COLORES,
   bases(l) {
     let cambio = false;
     const usados = new Set();

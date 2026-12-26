@@ -2,7 +2,7 @@
 // ==================== la pausa ====================
 // Escape congela el juego de verdad: ni se mueve, ni se dibuja, ni suena. No es el celular: es un menú aparte, afuera del mundo.
 // En progresión, todo lo que no es del celular se abre desde acá. Con otros en línea el mundo no se puede parar, y se avisa
-const EN_CEL = ['ini', 'tienda', 'pesca', 'mus', 'chat'],
+const EN_CEL = ['ini', 'mapa', 'tienda', 'pesca', 'mus', 'chat'],
   PAUSA = { on: false, panel: null, calla: false, cuadros: 0, juega: true, desde: 0 },
   PAU = document.createElement('main'),
   PAU_L = nodo('nav', 'prC'),
