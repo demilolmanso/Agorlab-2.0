@@ -306,9 +306,9 @@ MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
         nz = Math.max(z0 - eye[2], eye[2] - z0 - C, 0),
         dn = Math.hypot(nx, nz);
       if (dn > Rg) return -1;
-      const rr = C * 0.71 + 1.2,
+      const rr = C * 0.71 + 1.2 + (MUNDO.alto ? C * 0.3 : 0),
         dx = x0 + C / 2 - eye[0],
-        dy = 0.3 - eye[1],
+        dy = 0.3 + (MUNDO.alto?.(x0 + C / 2, z0 + C / 2) || 0) - eye[1],
         dz = z0 + C / 2 - eye[2],
         vz = dx * Fx + dy * Fy + dz * Fz,
         vx = Math.abs(dx * R[0] + dy * R[1] + dz * R[2]),

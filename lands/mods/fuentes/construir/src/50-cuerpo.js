@@ -438,17 +438,19 @@ MOTOR.cuando('cuadro', dt => {
     return;
   }
   if (baja || repite) enviar(['construir-g', Math.round((gDicha = g) * 100) / 10, 1]);
+  // subiendo una loma no hace falta contarlo: el otro ve la misma loma
+  else if (Math.abs(g - gDicha) > 1.2 && Math.abs(g - mundoY(JUG[0].P.x + JUG[0].WR.x, JUG[0].P.z + JUG[0].WR.z)) < 0.6) gDicha = g;
   else if (Math.abs(g - gDicha) > 1.2) enviar(['construir-g', Math.round((gDicha = g) * 10)]);
 });
 MOTOR.cuando('bienvenida', mandarle => Math.abs(gDicha) > 1 && mandarle(['construir-g', Math.round(gDicha * 10)]));
 MOTOR.mensaje('construir-g', (m, de) => {
   const j = porId(de);
   if (!j || !Number.isFinite(m[1])) return;
-  pies(j).dicho = [clamp(m[1] / 10, -3000, 40), m[2] ? 0.25 : 1.5];
+  pies(j).dicho = [clamp(m[1] / 10, -3000, 600), m[2] ? 0.25 : 1.5];
 });
 MOTOR.mensaje('construir-t', (m, de) => {
   const j = porId(de);
-  if (j && Number.isFinite(m[1])) pies(j).trepa = { y: clamp(m[1], -3000, 40), t: performance.now() };
+  if (j && Number.isFinite(m[1])) pies(j).trepa = { y: clamp(m[1], -3000, 600), t: performance.now() };
 });
 // otro que sube o baja por una escalerita: va a la altura que cuenta
 function treparOtro(j, e, dt) {
@@ -481,7 +483,7 @@ MOTOR.cuando('cuadro', dt => {
 });
 MOTOR.mensaje('construir-y', (m, de) => {
   const j = porId(de);
-  if (j && Number.isFinite(m[1])) pies(j).real = { y: clamp(m[1], -3000, 60), t: performance.now() };
+  if (j && Number.isFinite(m[1])) pies(j).real = { y: clamp(m[1], -3000, 600), t: performance.now() };
 });
 function corregirAltura(j, e, dt) {
   const R = e.real,

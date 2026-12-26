@@ -17,7 +17,7 @@ Object.assign(REVISAR, {
 });
 const enPlaya = (x, z) => !!MAR && MAR.costa(x, z) > -MAR.ancho;
 // a qué altura está el suelo del mundo, sin contar lo construido
-const mundoY = (x, z) => (MAR && MAR.costa(x, z) > -MAR.ancho ? MAR.piso(x, z) : 0);
+const mundoY = (x, z) => (MAR && MAR.costa(x, z) > -MAR.ancho ? MAR.piso(x, z) : MAR?.relieve ? MAR.relieve(x, z) : 0);
 const pileEn = (x, z) => NIV[0].pil.get(claveC(Math.floor(x), Math.floor(z)));
 // ¿ese lugar, más abajo del pasto, está igual al aire libre? (la arena, el mar o adentro de una pileta)
 const alAire = (x, y, z) => {

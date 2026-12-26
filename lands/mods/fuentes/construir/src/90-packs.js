@@ -10,6 +10,7 @@ window.CONSTRUIR = {
   techo: sumarTecho,
   mueble: sumarMueble,
   uso: sumarUso,
+  algo: () => HAY, // ¿hay algo construido? Si no, de a qué altura se pisa se ocupa el motor
   sentado: () => estaSentado(),
   pararse: () => pararse(),
   ocupado: false, // un mod con una ventana abierta: no se apunta a nada

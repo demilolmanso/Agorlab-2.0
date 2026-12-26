@@ -87,6 +87,12 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Todos los archivos de `src/` de un mod comparten nombres: dos funciones que se llaman igual se pisan sin avisar. `listar.mjs` ahora lo revisa y corta.
 - `archivar`, `respaldar` y `traer`, en `10-partidas.js`: copias en fila, 6 respaldos por partida, y nunca algo vacío encima de algo.
 
+### Progresión 41: el relieve (26/12/2026)
+
+- `49-relieve.js`. Para saber la altura del suelo: `AGUA.piso(x, z)`, como siempre. En la placa: `reH(lugar)`, de `GLSL_RE`.
+- Nada nuevo tiene que dar por hecho que el suelo está a 0. Lo que se dibuja apoyado, sumarle esa altura.
+- Las alturas están cada 4 m cerca y cada 32 m lejos, en pedazos que se hacen de a poco. Al construir se rehacen solo los que cambian.
+
 ### Progresión 38: el bosque (26/12/2026)
 
 - `50-bosque.js`. `bosqueEn(x, z)` dice cuánto bosque hay (0 a 1) y `parcelaB` qué crece en cada casillero de 6,4 m. Cerca del campamento siempre hay uno.

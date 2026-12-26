@@ -524,7 +524,7 @@ MOTOR.pieza('icaro', ['jugadores', 'interfaz', 'ajustes', 'andar', 'animar', 'ca
       ['*(.18+.82*eg)*fl;', '*(.18+.82*eg)*fl*(1.-smoothstep(16.,45.,uEyeL.y))*claro(bp);'],
     ),
   }));
-  MOTOR.reemplazar('pasto', antes => v => v.eye[1] < 58 && antes(v));
+  MOTOR.reemplazar('pasto', antes => v => v.eye[1] - (MUNDO.alto?.(v.eye[0], v.eye[2]) || 0) < 58 && antes(v));
 
   // arriba de las nubes da el sol de lleno
   for (const n of ['personaje', 'personaje liviano'])

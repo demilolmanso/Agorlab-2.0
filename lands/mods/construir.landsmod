@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 40
+// @version 41
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -3769,7 +3769,7 @@ Object.assign(REVISAR, {
 });
 const enPlaya = (x, z) => !!MAR && MAR.costa(x, z) > -MAR.ancho;
 // a qué altura está el suelo del mundo, sin contar lo construido
-const mundoY = (x, z) => (MAR && MAR.costa(x, z) > -MAR.ancho ? MAR.piso(x, z) : 0);
+const mundoY = (x, z) => (MAR && MAR.costa(x, z) > -MAR.ancho ? MAR.piso(x, z) : MAR?.relieve ? MAR.relieve(x, z) : 0);
 const pileEn = (x, z) => NIV[0].pil.get(claveC(Math.floor(x), Math.floor(z)));
 // ¿ese lugar, más abajo del pasto, está igual al aire libre? (la arena, el mar o adentro de una pileta)
 const alAire = (x, y, z) => {
@@ -7432,17 +7432,20 @@ MOTOR.cuando('cuadro', dt => {
     return;
   }
   if (baja || repite) enviar(['construir-g', Math.round((gDicha = g) * 100) / 10, 1]);
+  // subiendo una loma no hace falta contarlo: el otro ve la misma loma
+  else if (Math.abs(g - gDicha) > 1.2 && Math.abs(g - mundoY(JUG[0].P.x + JUG[0].WR.x, JUG[0].P.z + JUG[0].WR.z)) < 0.6)
+    gDicha = g;
   else if (Math.abs(g - gDicha) > 1.2) enviar(['construir-g', Math.round((gDicha = g) * 10)]);
 });
 MOTOR.cuando('bienvenida', mandarle => Math.abs(gDicha) > 1 && mandarle(['construir-g', Math.round(gDicha * 10)]));
 MOTOR.mensaje('construir-g', (m, de) => {
   const j = porId(de);
   if (!j || !Number.isFinite(m[1])) return;
-  pies(j).dicho = [clamp(m[1] / 10, -3000, 40), m[2] ? 0.25 : 1.5];
+  pies(j).dicho = [clamp(m[1] / 10, -3000, 600), m[2] ? 0.25 : 1.5];
 });
 MOTOR.mensaje('construir-t', (m, de) => {
   const j = porId(de);
-  if (j && Number.isFinite(m[1])) pies(j).trepa = { y: clamp(m[1], -3000, 40), t: performance.now() };
+  if (j && Number.isFinite(m[1])) pies(j).trepa = { y: clamp(m[1], -3000, 600), t: performance.now() };
 });
 // otro que sube o baja por una escalerita: va a la altura que cuenta
 function treparOtro(j, e, dt) {
@@ -7489,7 +7492,7 @@ MOTOR.cuando('cuadro', dt => {
 });
 MOTOR.mensaje('construir-y', (m, de) => {
   const j = porId(de);
-  if (j && Number.isFinite(m[1])) pies(j).real = { y: clamp(m[1], -3000, 60), t: performance.now() };
+  if (j && Number.isFinite(m[1])) pies(j).real = { y: clamp(m[1], -3000, 600), t: performance.now() };
 });
 function corregirAltura(j, e, dt) {
   const R = e.real,
@@ -9807,6 +9810,7 @@ function construir(v = !ED.on) {
   const j = JUG[0];
   if (v) {
     if (DIV) return aviso('Con la pantalla dividida no se puede construir');
+    if (mundoY(j.P.x + j.WR.x, j.P.z + j.WR.z) > NIVELES * H - 1.5) return aviso('Acá arriba todavía no se puede construir');
     pararse();
     MOTOR.menu(true);
     if (document.exitPointerLock) document.exitPointerLock();
@@ -14715,6 +14719,7 @@ window.CONSTRUIR = {
   techo: sumarTecho,
   mueble: sumarMueble,
   uso: sumarUso,
+  algo: () => HAY, // ¿hay algo construido? Si no, de a qué altura se pisa se ocupa el motor
   sentado: () => estaSentado(),
   pararse: () => pararse(),
   ocupado: false, // un mod con una ventana abierta: no se apunta a nada

@@ -72,6 +72,7 @@ function construir(v = !ED.on) {
   const j = JUG[0];
   if (v) {
     if (DIV) return aviso('Con la pantalla dividida no se puede construir');
+    if (mundoY(j.P.x + j.WR.x, j.P.z + j.WR.z) > NIVELES * H - 1.5) return aviso('Acá arriba todavía no se puede construir');
     pararse();
     MOTOR.menu(true);
     if (document.exitPointerLock) document.exitPointerLock();

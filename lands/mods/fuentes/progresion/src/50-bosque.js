@@ -68,14 +68,15 @@ const marcarB = (x, z) => {
 // de todo lo que crecería en una parcela, lo que queda
 const sacarObras = l => {
   l.length = 0;
-  for (const q of l.todo) if (!OCUPA.has(Math.floor(q[1] / 2) + ',' + Math.floor(q[2] / 2))) l.push(q);
+  for (const q of l.todo) if (!OCUPA.has(Math.floor(q[1] / 2) + ',' + Math.floor(q[2] / 2))) ((q[7] = relieve(q[1], q[2])), l.push(q));
   return l;
 };
-function mirarObras() {
+function mirarObras(ya) {
   const t = CONSTRUIR.exportar(),
     h = t.length + t.slice(-60);
-  if (h === ocupaDe) return;
+  if (h === ocupaDe && !ya) return;
   ocupaDe = h;
+  obrasRelieve(JSON.parse(t));
   const antes = OCUPA;
   OCUPA = new Set();
   for (const [k, v] of JSON.parse(t)) {
@@ -120,11 +121,13 @@ function parcelaB(i, k) {
         p = ((u % w) + w) % w,
         q = ((v % w) + w) % w,
         poner = (f, n, e) => {
+          if (roca > 0.25) return;
           const x = (u + 0.03 + azB(p, q, n) * 0.94) * BOS.C,
             z = (v + 0.03 + azB(p, q, n + 1) * 0.94) * BOS.C;
           l.push([f, x, z, e, azB(p, q, n + 2) * 6.283, 0.86 + azB(p, q, n + 3) * 0.26, azB(p, q, n + 4)]);
         },
         [m, borde] = bosqueEn((u + 0.5) * BOS.C, (v + 0.5) * BOS.C, true),
+        roca = relieve((u + 0.5) * BOS.C, (v + 0.5) * BOS.C, 2),
         r = azB(p, q, 10),
         t = azB(p, q, 11);
       const cual = (l, n) => l[Math.floor(azB(p, q, n) * l.length)],
@@ -228,17 +231,17 @@ arbol0: [0.3, 2.6, 999], arbol1: [0.26, 2.3, 999],
 // ==================== la luz de adentro ====================
 // Abajo de las copas está oscuro, con manchas de sol que cambian con la hora y, si hay bruma, rayos. Una foto chica (un punto cada 4 m) dice
 // cuánto bosque hay alrededor de quien mira, y la leen el suelo, el pasto, los personajes, los árboles y el aire
-const FB = { n: 96, c: 4, U: 27, a: new Uint8Array(96 * 96), b: new Uint8Array(96 * 96), fila: 96, x: 1e9, z: 1e9, t: gl.createTexture() };
-const GLSL_BOS = `uniform highp sampler2D uBq,uBr;uniform highp vec4 uBc;
-float boD(highp vec3 w){if(uBc.w<.5)return 0.;return textureLod(uBq,(w.xz-uBc.xy)*uBc.z+.5,0.).r;}
+const FB = { n: 96, c: 4, U: 27, b: new Float32Array(96 * 96 * 2), fila: 96, x: 1e9, z: 1e9, t: gl.createTexture() };
+const GLSL_BOS = `uniform highp sampler2D uBq,uBr;uniform highp vec4 uBc;highp float boH=0.; // a qué altura está el suelo ahí
+float boD(highp vec3 w){if(uBc.w<.5)return 0.;highp vec2 q=textureLod(uBq,(w.xz-uBc.xy)*uBc.z+.5,0.).rg;boH=q.g;return q.r;}
 // el sol que pasa entre las copas, de 0 a 1. Las manchas salen de donde la luz cruza los 12 m de alto
-float boSol(highp vec3 w,float b){if(b<.02)return 1.;highp vec2 q=w.xz+uSunK.xz*(12.-w.y);float n=textureLod(uBr,q*.0052,0.).r*.45+textureLod(uBr,q*.021+.3,0.).r*.38+textureLod(uBr,q*.062+.7,0.).r*.17;
- return mix(1.,mix(.20+1.*smoothstep(.53,.60,n),1.,smoothstep(7.,17.,w.y)),b);}
+float boSol(highp vec3 w,float b){if(b<.02)return 1.;highp vec2 q=w.xz+uSunK.xz*(12.-w.y+boH);float n=textureLod(uBr,q*.0052,0.).r*.45+textureLod(uBr,q*.021+.3,0.).r*.38+textureLod(uBr,q*.062+.7,0.).r*.17;
+ return mix(1.,mix(.20+1.*smoothstep(.53,.60,n),1.,smoothstep(7.,17.,w.y-boH)),b);}
 `;
 gl.activeTexture(gl.TEXTURE0 + FB.U);
 gl.bindTexture(gl.TEXTURE_2D, FB.t);
 gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 96, 96, 0, gl.RED, gl.UNSIGNED_BYTE, FB.a);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, 96, 96, 0, gl.RG, gl.FLOAT, FB.b);
 for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
 gl.activeTexture(gl.TEXTURE0);
 MOTOR.pase('', 99, v => {
@@ -257,7 +260,8 @@ MOTOR.pase('', 99, v => {
       const borde = i === 0 || i === n - 1 || FB.fila === 0 || FB.fila === n - 1,
         X = FB.sx + (i + 0.5 - n / 2) * FB.c,
         Z = FB.sz + (FB.fila + 0.5 - n / 2) * FB.c;
-      FB.b[FB.fila * n + i] = borde || OCUPA.has(Math.floor(X / 2) + ',' + Math.floor(Z / 2)) ? 0 : bosqueEn(X, Z) * 255;
+      FB.b[(FB.fila * n + i) * 2] = borde || OCUPA.has(Math.floor(X / 2) + ',' + Math.floor(Z / 2)) ? 0 : bosqueEn(X, Z);
+      FB.b[(FB.fila * n + i) * 2 + 1] = AGUA.relieve(X, Z);
     }
   if (FB.fila < n) return;
   [FB.x, FB.z, FB.v] = [FB.sx, FB.sz, FB.sv];
@@ -265,7 +269,7 @@ MOTOR.pase('', 99, v => {
   gl.bindTexture(gl.TEXTURE_2D, FB.t);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, n, gl.RED, gl.UNSIGNED_BYTE, FB.b);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, n, gl.RG, gl.FLOAT, FB.b);
   gl.activeTexture(gl.TEXTURE0);
 });
 MOTOR.luz(u => {
@@ -288,7 +292,7 @@ MOTOR.luz(u => {
     const a = '(.55+.45*exp(-w.y/277.)',
       b = /float k=exp\(-dt\*/;
     if (!fs.includes(a) || !b.test(fs) || fs.includes('uBq')) return {};
-    return { fs: fs.replace(/void main\(\) ?\{/, m => GLSL_BOS + m).replace(b, m => 'float bq=t<90.&&w.y<18.?boD(w)*(1.-smoothstep(9.,18.,w.y))*(1.-smoothstep(50.,90.,t)):0.;v*=boSol(w,bq);' + m).replace(a, () => a + '+bq*46.*smoothstep(.02,.2,uSun.y)') };
+    return { fs: fs.replace(/void main\(\) ?\{/, m => GLSL_BOS + m).replace(b, m => 'float bq=t<90.?boD(w)*(1.-smoothstep(9.,18.,w.y-boH))*(1.-smoothstep(50.,90.,t)):0.;v*=boSol(w,bq);' + m).replace(a, () => a + '+bq*46.*smoothstep(.02,.2,uSun.y)') };
   });
 }
 // ==================== el dibujo ====================
@@ -298,18 +302,18 @@ const P_BOS = prog(
 precision highp float;precision highp sampler2D;
 layout(location=0) in vec4 aP;layout(location=1) in vec2 aU;layout(location=2) in vec4 aN;layout(location=5) in vec4 aC;layout(location=3) in vec4 aL;layout(location=4) in vec4 aG;
 uniform mat4 uVP;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform float uT,uE,uVer,uFp;uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;uniform vec2 uWr;out mediump vec3 vC;out mediump vec4 vF;out vec2 vU;out mediump float vD;
-${GLSL.aire}${GLSL_BOS}void main(){
+${GLSL.aire}${GLSL_BOS}${GLSL_RE}void main(){
  float s=aG.x,c=aG.y;vec3 q=aP.xyz*uE*aL.w,n=normalize(vec3(aN.x*c+aN.z*s,aN.y,aN.z*c-aN.x*s)),p=vec3(q.x*c+q.z*s,q.y,q.z*c-q.x*s);
  // cada uno crece torcido a su manera (aL.y), y unos más estirados que otros
- p.y*=.88+.3*fract(aG.w*7.);p.xz+=vec2(s,-c)*aL.y*p.y;p.xz+=aL.xz;
+ p.y*=.88+.3*fract(aG.w*7.);p.xz+=vec2(s,-c)*aL.y*p.y;p.xz+=aL.xz;p.y+=reH(aL.xz);
  vec2 w=aL.xz+uWr;float f=sin(uT*1.3+dot(w,vec2(.8,.45))*.22)*.5+.5;
  p.xz+=vec2(.8,.45)*aP.w*.5*(f*f*1.8+.45*sin(uT*2.7+q.x*2.1+q.y*1.3+aL.x));
  vec3 al=aC.rgb*2.*aG.z;if(aC.g>aC.r*1.05)al*=mix(vec3(.94,1.,1.),vec3(1.14,1.02,.88),aG.w);
  float cl=mix(.3,1.,textureLod(uCS,(p.xz-uSunK.xz*p.y-uCM.xy)*uCM.z+.5,0.).r),l=dot(n,uSun),d=length(p-uEye);
- float bq=boD(p),bs=boSol(p,bq*.9);al*=1.-.16*bq*(1.-smoothstep(5.,15.,p.y));cl*=bs;
+ float bq=boD(p),bs=boSol(p,bq*.9);al*=1.-.16*bq*(1.-smoothstep(5.,15.,p.y-boH));cl*=bs;
  vec3 lu=vec3(0.);/*FOCO lu;vec3(1.);p*/
  vC=al*(lu+uAmb*(.78+.22*n.y)+uSunC*mix(.55,1.,smoothstep(0.,.5,uSun.y))*cl*(.2+.8*smoothstep(-.4,1.,l)));
- vF=vec4(hz(p-uEye),max(clamp((d-24.)/265.,0.,1.),smoothstep(uVer*.22,uVer*.95,d)));vU=aU;vD=uFp<.5||aC.g>aC.r*1.05?d:9.;
+ vF=vec4(hz(p-uEye)*mix(1.,.88,smoothstep(40.,160.,d)),max(clamp((d-24.)/265.,0.,1.),smoothstep(uVer*.22,uVer*.95,d))*.80);vU=aU;vD=uFp<.5||aC.g>aC.r*1.05?d:9.;
  gl_Position=uVP*vec4(p,1.);
 }`,
   `#version 300 es
@@ -324,8 +328,8 @@ void main(){vec4 t=texture(uIm,vU,-.6);if(t.a<.36)discard;
 const ALTO_B = { pino0: 25, pino1: 21, pino2: 28, pinito: 3, pinito1: 6.5, abedul0: 117, abedul1: 113.5, arbol0: 109.6, arbol1: 112.3, rojo: 114, seco: 107, mata: 101.4, mataflor: 101.4 },
   P_BOS_S = prog(
     `#version 300 es
-precision highp float;layout(location=0) in vec2 aP;layout(location=1) in vec4 aL;uniform mat4 uVP;uniform vec2 uK;uniform vec3 uEye;out vec3 vP;out vec2 vQ;
-void main(){float H=aL.y>=100.?aL.y-100.:aL.y,l=length(uK);vec2 d=l>.01?uK/l:vec2(1.,0.),q=H>0.?uK*H*(aP.x*.5+.5)*1.02+vec2(-d.y,d.x)*aP.y*aL.w:aP*aL.w;vec3 p=vec3(aL.x+q.x,.03,aL.z+q.y);
+precision highp float;layout(location=0) in vec2 aP;layout(location=1) in vec4 aL;uniform mat4 uVP;uniform vec2 uK;uniform highp vec3 uEye;out vec3 vP;out vec2 vQ;
+${GLSL_RE}void main(){float H=aL.y>=100.?aL.y-100.:aL.y,l=length(uK);vec2 d=l>.01?uK/l:vec2(1.,0.),q=H>0.?uK*H*(aP.x*.5+.5)*1.02+vec2(-d.y,d.x)*aP.y*aL.w:aP*aL.w;vec3 p=vec3(aL.x+q.x,0.,aL.z+q.y);p.y=reH(p.xz)+.05+.0035*length(p-uEye);
  vP=vec3(aP,1.-smoothstep(60.,130.,length(p-uEye)));vQ=vec2(H>0.?aL.y>=100.?2.:1.:0.,.35/aL.w);gl_Position=uVP*vec4(p,1.);}`,
     `#version 300 es
 precision mediump float;in vec3 vP;in vec2 vQ;uniform float uA;out vec4 o;
@@ -335,7 +339,7 @@ void main(){if(vQ.x<.5){float r=length(vP.xy);o=vec4(mix(vec3(1.),vec3(.50,.43,.
     'sombra del bosque',
   ),
   SOM_B = (() => {
-    const v = vao([-1, -1, 1, -1, -1, 1, 1, 1], 2),
+    const v = vao(Array.from({ length: 9 }, (_, i) => [i / 4 - 1, -1, i / 4 - 1, 1]).flat(), 2),
       b = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.enableVertexAttribArray(1);
@@ -365,7 +369,7 @@ MOTOR.pase('bosque', 218, v => {
     }
   Q.sort((a, b) => a[0] - b[0]);
   for (const [, i, k] of Q)
-    for (const [f, x, z, e, g, cl, am] of parcelaB(i, k) || []) {
+    for (const [f, x, z, e, g, cl, am, al] of parcelaB(i, k) || []) {
       const F = FORMAS_B[f],
         hasta = Math.min(F.hasta, ver),
         X = x - ex,
@@ -374,10 +378,10 @@ MOTOR.pase('bosque', 218, v => {
       if (d > hasta) continue;
       const r = F.tronco ? (f === 'rojo' ? 8 : 4.5) * e : f === 'caido' ? 5 : 1.3,
         alto = F.hasta > 900 ? 12 * e : 1, // el medio del árbol: mirando para abajo, la copa de los de cerca igual cuenta
-        fz = X * v.F[0] + Z * v.F[2];
-      if (fz < -r - alto * Math.abs(v.F[1]) || (Math.abs(X * v.R[0] + Z * v.R[2]) - (Math.max(0, fz) + alto * Math.abs(v.F[1])) / v.a) / lx > r) continue;
+        fz = X * v.F[0] + (al - v.eye[1]) * v.F[1] + Z * v.F[2];
+      if (fz < -r - alto * Math.abs(v.F[1]) || (Math.abs(X * v.R[0] + (al - v.eye[1]) * v.R[1] + Z * v.R[2]) - (Math.max(0, fz) + alto * Math.abs(v.F[1])) / v.a) / lx > r) continue;
       // los árboles se pierden en la bruma antes de donde se cortan; lo chico aparece creciendo
-      const s = e * clamp((hasta - d) / (hasta * (F.hasta < ver ? 0.14 : 0.05)), 0, 1),
+      const s = e * clamp((hasta - d) / (hasta * (F.hasta < ver ? 0.14 : 0.12)), 0, 1),
         n = d < (F.tronco ? 22 : 10) ? 0 : d < (F.tronco ? 65 : 30) ? 1 : 2;
       F.l[enLiviano() ? Math.min(2, n + 1) : n].l.push(x - WR.x, 0, z - WR.z, s, Math.sin(g), Math.cos(g), cl, am);
       // casi todos un poco; uno de cada tantos, algo más (0,15 son unos 9 grados: con 20 le pareció demasiado). Lo chico, en cualquier posición
@@ -421,6 +425,7 @@ MOTOR.pase('sombra del bosque', 236, v => {
     l = Math.min(1, 3 / (Math.hypot(SUNK[0], SUNK[2]) || 1));
   gl.useProgram(p);
   gl.uniformMatrix4fv(u.uVP, false, v.VP);
+  luz(u);
   gl.uniform3fv(u.uEye, v.eye);
   gl.uniform2f(u.uK, SUNK[0] * l, SUNK[2] * l);
   gl.uniform1f(u.uA, 0.9 * clamp(Math.max(...SUNC) * 1.1, 0, 1) * (1 - 0.8 * (window.CLIMA?.tormenta || 0)) * (/cubierto|tormenta|electrica/.test(window.CLIMA?.cielo) ? 0.15 : 1)); // nublado del todo, no hay sombras
@@ -431,7 +436,7 @@ MOTOR.pase('sombra del bosque', 236, v => {
   gl.bindVertexArray(SOM_B.v);
   gl.bindBuffer(gl.ARRAY_BUFFER, SOM_B.b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(SOM_B.l), gl.STREAM_DRAW);
-  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, SOM_B.l.length / 4);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 18, SOM_B.l.length / 4);
   gl.depthMask(true);
   gl.disable(gl.BLEND);
   gl.bindVertexArray(null);
@@ -442,7 +447,7 @@ MOTOR.pase('sombra del bosque', 236, v => {
   const PELADO = 'float boPel(vec2 b){return smoothstep(.60,.70,vn(b*.21+20.)*.55+vn(b*.83+3.)*.45);}\nvec3 boTono(vec3 c){float l=dot(c,vec3(.3,.59,.11));return mix(c,mix(vec3(l),c,.72)*vec3(1.06,.97,.92),step(50.,uSr));}\n',
     antesDe = (t, que, algo) => t.replace(que, m => algo + m);
   // adentro del bosque, ralo; y de lejos o desde arriba, del color del piso: las matas sueltas quedaban como puntitos amarillos
-  const RALEA = q => `float boB=boD(vec3(bp.x,0.,bp.y));float boN=smoothstep(.58,.70,vn(bq*.9+17.));if(fract(sd*7.13)<boB*mix(.99,.42,boN)){gl_Position=vec4(2.,2.,2.,1.);return;}float boL=smoothstep(3.,18.,length(vec3(bp.x,0.,bp.y)-${q}));`,
+  const RALEA = q => `float boB=boD(vec3(bp.x,0.,bp.y));float boN=smoothstep(.58,.70,vn(bq*.9+17.));if(fract(sd*7.13)<boB*mix(.99,.42,boN)){gl_Position=vec4(2.,2.,2.,1.);return;}float boL=smoothstep(3.,18.,length(vec3(bp.x,boH,bp.y)-${q}));`,
     PISO = 'gg=mix(gg,mix(vec3(.40,.41,.19),vec3(.33,.275,.165),boL),boB*(.6+.36*boL));';
   MOTOR.shader('pasto liviano', ({ vs }) => {
     const a = 'vec2 bq=mod(bp,4096.);',
@@ -521,7 +526,7 @@ MOTOR.pase('sombra del bosque', 236, v => {
 MOTOR.cuando(
   'paso',
   () => {
-    if (!MUNDO_P || (P.g || 0) + P.y > 1.2 || AGUA.nada(casa)) return;
+    if (!MUNDO_P || P.y > 3 || AGUA.nada(casa)) return;
     const x = P.x + WR.x,
       z = P.z + WR.z,
       L = BOS.C * BOS.T;

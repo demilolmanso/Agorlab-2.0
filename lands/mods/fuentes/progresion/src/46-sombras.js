@@ -22,7 +22,7 @@ void main(){vec2 d=max(abs(vP)-uL.zw*.8,0.);float a=1.-smoothstep(0.,.35+.2*min(
       if (!q || Math.abs(q.x - c.x) > 0.3 || Math.abs(q.z - c.z) > 0.3) {
         const g = AGUA.piso(c.x, c.z);
         // si no está más abajo que el pasto, queda la de siempre
-        if (g > -0.08 && c.y > -0.08) {
+        if (Math.abs(g) < 0.08 && c.y > -0.08) {
           if (q) (MIAS.delete(c), (c.sombra = true));
           continue;
         }
