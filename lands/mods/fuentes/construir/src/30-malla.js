@@ -173,10 +173,13 @@ function pared(M, V, n, x, z, d, val, suelto) {
     B = d ? habitacion(n, x - 1, z) : habitacion(n, x, z - 1),
     m1 = def.cierra ? 1 | (A ? 4 : 0) | (B ? 8 : 0) | (d ? 16 : 0) : 0;
   if (def.dibujar) {
-    const B = lapizDe(M, V, n, x, z, d, 0, 1, val[2], 0, base + (n || N.piso.has(claveC(x, z)) ? altoDe(n) - n * H : 0), def.colores[0]),
+    const alza = n || N.piso.has(claveC(x, z)) ? altoDe(n) - n * H : 0,
+      B = lapizDe(M, V, n, x, z, d, 0, 1, val[2], 0, base + alza, def.colores[0]),
       q = !suelto && def.cierra && N.hueco.get(claveP(x, z, d)),
-      lim = def.cierra && n < 0 ? H - LOSA + 0.01 : 99;
-    const dibujar = def.sube && !suelto && subeAlTecho(n, x, z, d) ? def.sube : def.dibujar;
+      sigue = def.sube && !suelto && subeAlTecho(n, x, z, d),
+      dibujar = sigue ? def.sube : def.dibujar,
+      // la que sigue hasta el techo termina justo donde empieza la de arriba: encimadas, el vidrio doble se ve como una línea
+      lim = def.cierra && n < 0 ? H - LOSA + 0.01 : sigue ? H - alza : 99;
     if (!q && lim > 9) return dibujar(B);
     // con una puerta o una ventana, lo que queda alrededor del hueco
     const [a, b, y0, y1] = q ? [...huecoDe(q.o).slice(0, 2).map(v => v - q.i), ...huecoDe(q.o).slice(2)] : [9, 9, 0, 0];
@@ -718,7 +721,11 @@ function techo(M, t, suelto, V = M, C = M) {
       if (alto(m) <= y0 + 0.001 && alto(m + 1) <= y0 + 0.001 && alto(m + 0.5) <= y0 + 0.001 && !(casa && PAREDES.get(propia[0])?.sube)) continue;
       const w = propia || laDe(fijo, m, enX),
         // sin pared abajo y con otro techo al lado, se tapa solo el escalón entre los dos
-        base = propia || suelto ? () => y0 : k => Math.max(y0, otro(...(enX ? [fijo, k] : [k, fijo])));
+        // arranca adentro de su espesor: si naciera justo en el borde, los pies asomarían por el cielorraso como una rayita
+        base = propia || suelto ? () => y0 : k => {
+          const y = otro(...(enX ? [fijo, k] : [k, fijo]));
+          return y > y0 - 0.001 ? y + 0.07 : y0;
+        };
       if (w && PAREDES.get(w[0])?.sube) {
         if (casa || Math.max(alto(m), alto(m + 1)) - 0.03 > y0 + SUBE_MIN) vidriera(w, fijo, m, enX, alto, base);
         continue;

@@ -74,6 +74,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - La pesca tiene que terminar siendo una parte chica del juego (1 a 5 %), pero con su ciclo cerrado.
 - **Dormir** (26/12/2026): hasta la mañana se puede desde las 20, para que nadie haga pasar los días volando. A cualquier hora, siesta de 2 horas, que guarda. De noche se elige entre las dos. Dormir es siempre opcional.
 - **El menú principal es lo primero que se ve.** Nada antes: solo la pantalla de carga con el título.
+- El juego nuevo se va a llamar **Astrágora** (26/12/2026). Por ahora es solo el nombre: no renombrar nada en el juego ni en el motor hasta que él lo pida.
 
 ## Ahora mismo
 
@@ -122,6 +123,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 ## Historial
 
 - **26/12/2026** — Progresión 33 y Waypoints 5: el mapa, app del celular (tecla M), con niebla en progresión y waypoints tocando.
+- **26/12/2026** — Construir 38: sin la línea que quedaba en el vidrio a la altura del cielorraso de antes, ni la rayita adentro donde se juntan dos techos.
 - **26/12/2026** — Construir 37, pedido por él: casa que es todo techo (Techo, "Desde el piso"), con piso y puerta. Las que ya se habían hecho desde el subsuelo se convierten solas.
 - **26/12/2026** — Construir 36, pedido por él: con un techo inclinado ya no hay cielorraso plano en el medio; el cuarto llega hasta arriba, las lámparas suben solas y "Techo de adentro" pinta el inclinado.
 - **26/12/2026** — Construir 34: el pedazo de pared de abajo del techo sigue a la pared: pintura, textura y material, también vidrio, sin línea en el medio.
