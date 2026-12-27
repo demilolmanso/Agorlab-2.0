@@ -76,6 +76,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - La pesca tiene que terminar siendo una parte chica del juego (1 a 5 %), pero con su ciclo cerrado.
 - **Dormir** (26/12/2026): hasta la mañana se puede desde las 20, para que nadie haga pasar los días volando. A cualquier hora, siesta de 2 horas, que guarda. De noche se elige entre las dos. Dormir es siempre opcional.
 - **El menú principal es lo primero que se ve.** Nada antes: solo la pantalla de carga con el título.
+- **La nave es una camioneta con dos modos** (27/12/2026, idea suya): en tierra, camioneta común "para conducir tranqui", con la conducción que tenía en `proyect` ("estaba genial": no cambiarle los números sin preguntarle); volando, las ruedas acostadas para abajo como la del Gremio, y **la de auxilio como propulsor fuerte**. En progresión se llega al espacio con ella; a pie sigue sin volarse.
 - El juego nuevo se va a llamar **Astrágora** (26/12/2026). Por ahora es solo el nombre: no renombrar nada en el juego ni en el motor hasta que él lo pida.
 
 - **Biomas** (charlado el 26/12/2026). Cinco para empezar: costa, pradera con lomas, bosque, montaña con nieve arriba y desierto. Primero solo el paisaje; recursos y vida, después. **De a uno, rápido, para que él los vaya probando.** En progresión el planeta sale al azar y la costa donde se arranca la elige uno; en libre se pinta. El relieve es como en The Forest: el terreno sube y baja, no se cava, y las cuevas van aparte, hechas a mano. Que nada quede parejo: "poco natural" fue su queja del primer bosque. Los modelos son de Quaternius (Stylized Nature MegaKit, CC0), que mandó él.
@@ -131,6 +132,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Sin comprobar
 
+- La nave: nadie escuchó su sonido, no se probó dar la vuelta al planeta con ella ni cuánto pesa en la compu de Demián, y falta saber la licencia del modelo de la SUV.
 - Nada de lo último se probó en un teléfono de verdad: solo con la pantalla de uno simulada.
 - No se escuchó ningún sonido: se sabe que suenan, no cómo.
 - Cuánto gasta el barco sale de cuentas hechas con el juego, no de jugar días enteros: hay que ver cómo se siente.
@@ -142,6 +144,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **27/12/2026** — Progresión 56, pedido por él: **la nave** (`54-nave.js`). Se compra en la Tienda (100.000: precio elegido por mí, de lo charlado antes) y amanece cerca. E sube y baja, R cambia de modo, Shift es la de auxilio, Espacio sube (en tierra, freno de mano) y C baja. No gasta nada: la batería del tablero es un dibujo, falta que él decida. El modelo es la SUV con cabina de `proyect` (borrada el 16/12, recuperada del historial), con la franja, la cola, los espejos y el tablero arreglados: `horno/nave.py`. Lleva a uno solo. Falta: a dónde ir allá afuera, acompañante, vidrios.
 - **27/12/2026** — Progresión 55, pedido por él con prioridad: **las partidas en la cuenta de Google** de cada uno, opcional, desde la pantalla de inicio. **Falta publicar las reglas nuevas de `firestore.rules` en la consola de Firebase** (con su permiso): hasta entonces dice que la cuenta no tiene permiso, y todo sigue guardándose en el navegador. Probado solo con un Firebase de mentira.
 - **27/12/2026** — Progresión 54, pedido por él: lo que se deja para vender queda **al costado** del baúl o contenedor, a la vista (antes atrás, tapado). Cualquiera de los dos lados, y si hay una carpa, una pared u otra cosa busca otro lugar.
 - **27/12/2026** — Progresión 53, pedido por él: las partidas nuevas arrancan con **un hacha en el campamento**, la misma de la Tienda ("la misma default"), donde se pueden comprar más. Cada uno que entra trae la suya, como la caña. Las partidas de antes no cambian.

@@ -106,7 +106,7 @@ const sacarObras = l => {
   return l;
 };
 // lo suelto que se deja en el piso no es una obra: alrededor sigue creciendo todo
-const SUELTO_B = /^progresion:(troncos|leno|atado|hacha|hallado)$/;
+const SUELTO_B = /^progresion:(nave|troncos|leno|atado|hacha|hallado)$/;
 function mirarObras(ya) {
   const t = CONSTRUIR.exportar(),
     h = t.length + t.slice(-60) + CONSTRUIR.cuartos();
@@ -672,5 +672,15 @@ MOTOR.cuando(
   },
   24,
 );
+// para lo que no es un jugador: cuánto se mete un círculo de radio r en un tronco o una piedra
+window.BOSQUE_CHOCA = (x, z, y, r) => {
+  if (!MUNDO_P || y - AGUA.piso(x, z) > 6) return 0;
+  const L = BOS.C * BOS.T;
+  let n = 0;
+  for (let i = Math.floor((x - 2) / L); i <= Math.floor((x + 2) / L); i++)
+    for (let k = Math.floor((z - 2) / L); k <= Math.floor((z + 2) / L); k++)
+      for (const [f, a, b, e] of PARCELAS_B.get(i + ',' + k) || []) if (FORMAS_B[f].tronco) n += Math.max(0, FORMAS_B[f].tronco * e + r - Math.hypot(x - a, z - b));
+  return n;
+};
 setInterval(() => MUNDO_P && mirarObras(), 1500);
 window.BIOMAS = { bosque: bosqueEn, zona(x, z, r) { const L = BOS.C * BOS.T; BOS.faltan = 1e6; for (let i = Math.floor((x - r) / L); i <= (x + r) / L; i++) for (let k = Math.floor((z - r) / L); k <= (z + r) / L; k++) parcelaB(i, k); return this.cerca(x, z, r); }, cerca: (x, z, r) => [...PARCELAS_B.values()].flat().filter(q => Math.hypot(q[1] - x, q[2] - z) < r), get tri() { const t = BOS.tri; BOS.tri = 0; return t; } };
