@@ -18,19 +18,21 @@ const MADERAS = {
   EN_PILA = 30,
   MADERA_CERCA = 6, // a cuánto de un baúl o contenedor se lo lleva la camioneta
   HA = new Map(), // jugador -> cómo va su golpe
-  HERIDOS = new Map(), // árbol -> { n: golpes, cosa, t }
+  HERIDOS = new Map(), // árbol -> { n: golpes, k: cuánto va comido, t }
+  LADO_TA = new Map(), // árbol talado -> de qué lado se le pegó
   CAEN_A = [], // los que están cayendo
   LARGO_H = 0.66; // de la mano de arriba al filo
 const especieDe = (f, x, z) => (/^pin/.test(f) ? (AGUA.relieve(x, z) > 28 ? 'a' : 'p') : f[0] === 'b' || /^abedul/.test(f) ? 'b' : f === 'rojo' ? 'c' : f === 'seco' ? 's' : 'r'),
   altoArbol = q => (ALTO_B[q[0]] % 100) * q[3],
   // el ancho del tronco a la altura del corte
   radioArbol = q => Math.max(0.09, { pino0: 0.5, pino1: 0.45, pino2: 0.57, abedul0: 0.235, abedul1: 0.185, arbol0: 0.53, arbol1: 0.51, rojo: 1, seco: 0.46, pinito1: 0.21 }[q[0]] * q[3]),
-  corteDeA = r => 0.42 + 0.55 * Math.min(r, 0.8),
+  corteDeA = r => 0.78 + 0.28 * Math.min(r, 0.8),
   troncosDe = q => {
     const h = altoArbol(q);
     return h < 5 ? 1 : h < 9 ? 2 : h < 13 ? 3 : h < 18 ? 4 : h < 23 ? 5 : 6;
   },
-  golpesDe = q => [5, 6, 8, 10, 13, 17][troncosDe(q) - 1],
+  golpesDe = q => [4, 5, 6, 7, 9, 11][troncosDe(q) - 1],
+  golpesTocon = q => 3 + (troncosDe(q) >> 1),
   tieneHacha = j => [1, 0].find(i => (MANOS.get(j) || [])[i] && MANOS.get(j)[i][0] === 'hacha'),
   maderaDe = k => CUENTA.tro[k] || '',
   enManoT = () => [1, 0].find(i => manos()[i] && manos()[i][0] === 'troncos'),
@@ -132,76 +134,245 @@ const mallaTroncos = (s, ancho) =>
       }
     return MOTOR.modelo({ ...o, imagen: MADERA_IM });
   });
-// lo que queda en la tierra: el pie del tronco, con el corte a la vista
-const mallaTocon = (e, r) =>
-  malla('tocon' + e + Math.round(r * 20), () => {
-    const o = vacioT(),
-      R = Math.round(r * 20) / 20,
-      h = corteDeA(R);
-    rollo(o, e, [0, -0.5, 0], [0, 0.16, 0], R * 1.45, R * 1.12, 0.3, 12, [0, 0]);
-    rollo(o, e, [0, 0.16, 0], [0, h, 0], R * 1.12, R * 1.02, 0.3, 12, [0, 1]);
-    return MOTOR.modelo({ ...o, imagen: MADERA_IM });
-  });
-// la boca que va abriendo el hacha: madera clara a la vista, más grande con cada golpe. Mira a +z
-const mallaBoca = (e, r, k) =>
-  malla('boca' + e + Math.round(r * 20) + '-' + k, () => {
-    const R = Math.round(r * 20) / 20,
-      puntos = [],
-      colores = [],
-      A = 0.35 + 0.28 * k,
-      H = (0.05 + 0.045 * k) * (0.7 + R),
-      N = 8,
-      claro = MADERAS[e][3],
-      oscuro = '#8d6538',
-      p = (i, s) => {
-        const t = (i / N) * 2 - 1,
-          a = t * A,
-          q = R * 1.09;
-        return [Math.sin(a) * q, (s * H + (s ? 0 : H * 0.25)) * Math.sqrt(Math.max(0, 1 - t * t)), Math.cos(a) * q];
-      };
-    for (let i = 0; i < N; i++)
-      for (const s of [1, -1]) {
-        const a = p(i, s, 0),
-          b = p(i + 1, s, 0),
-          c = p(i, 0, 1),
-          d = p(i + 1, 0, 1),
-          l = s > 0 ? [c, d, b, c, b, a] : [c, b, d, c, a, b];
-        puntos.push(...l.flat());
-        // arriba el corte entra al sesgo y queda en sombra
-        colores.push(s > 0 ? oscuro : claro, s > 0 ? oscuro : claro);
+// ---------- el tronco que se va comiendo ----------
+// Idea suya (27/12/2026): donde se pega, el árbol se va haciendo más fino, hasta que no queda nada y la parte de arriba cae.
+// Es el mismo árbol, con el tronco partido en rodajas alrededor del corte (tajoDe) para que se pueda deformar, y un shader que lo afina.
+// Primero va la parte de abajo y después la de arriba: el que cae usa la segunda, y el tocón, la primera
+const P_TAJO = prog(
+    BOS_V.replace('out mediump vec3 vC;', 'uniform vec4 uCa,uTj,uTc;uniform vec3 uT2;uniform vec2 uTd;out highp vec3 vW,vL;out mediump vec3 vLu;out mediump float vT;out mediump vec3 vC;')
+      .replace(' /*TAJO*/', () => ` float tj=(p.y-uTj.x)/uTj.y;vec2 ct=uTc.xy+uTc.zw*(p.y-uTj.x),aj=p.xz-ct;vT=0.;vL=vec3(aj,p.y-uTj.x);
+ // uTj: a qué altura, medio alto de la herida, cuánto va comido (1 es todo) y el radio. uTd: de qué lado se pega, que se come más
+ if(abs(tj)<1.&&uTj.z>0.&&aU.x>.495&&aU.y>.495&&length(aj)<uTj.w*2.2){float f=1.-abs(tj),az=atan(aj.y,aj.x),D=uTj.z*pow(f,.8);D=clamp(D+(sin(az*5.+tj*8.)+sin(az*9.-tj*15.))*.09*f*(1.-f)*uTj.z*2.,0.,1.);
+  p.xz=ct+aj*(1.-D)-uTd*uTj.w*.42*D;n=normalize(vec3(n.x,(tj<0.?.9:-.9)*uTj.z*uTj.w/uTj.y,n.z));vT=D;}
+ // y el tocón, por la base: uT2, lo mismo que uTj pero abajo
+ float tk=(p.y-uT2.x)/uT2.y;
+ if(uT2.z>0.&&abs(tk)<1.){vec2 c2=ct-uTd*uTj.w*.42*vT,a2=p.xz-c2;float f=1.-abs(tk),az=atan(a2.y,a2.x),D=clamp(uT2.z*pow(f,.8)+(sin(az*5.+tk*8.)+sin(az*9.-tk*15.))*.18*f*(1.-f)*uT2.z,0.,1.);
+  p.xz=c2+a2*(1.-D);n=normalize(vec3(n.x,(tk<0.?.9:-.9)*uT2.z,n.z));vT=max(vT,D);}
+ // el que está cayendo gira desde el corte: uCa = para dónde, y el seno y el coseno de cuánto
+ if(uCa.z!=0.){float a6=dot(p.xz-uTc.xy,uCa.xy),y6=p.y-uTj.x,n6=dot(n.xz,uCa.xy);p.xz+=uCa.xy*(a6*uCa.w+y6*uCa.z-a6);p.y=uTj.x+y6*uCa.w-a6*uCa.z;n.xz+=uCa.xy*(n6*uCa.w+n.y*uCa.z-n6);n.y=n.y*uCa.w-n6*uCa.z;}`)
+      .replace(' gl_Position=', ' vLu=vC/max(al,vec3(.02));vW=p-uEye;\n gl_Position='),
+    BOS_F.replace('in vec3 vC;', 'in vec3 vC,vLu;in highp vec3 vW,vL;in float vT;uniform vec3 uMa;')
+      // adentro es madera: clara contra la corteza y más oscura en el medio, con la veta y las marcas de los golpes
+      .replace('{vec4 t=', '{highp vec3 N=cross(dFdx(vW),dFdy(vW));vec4 t=')
+      .replace(' // las hojas', () => ` vec3 cj=vC*t.rgb;if(vT>.012){N=normalize(N+1e-9);N*=-sign(dot(N,vW));highp float az=atan(vL.y,vL.x);float fi=sin(az*37.+sin(vL.z*21.)*1.3)+sin(az*83.+vL.z*9.),go=sin(vL.z*64.+sin(az*4.)*2.4+az*3.);
+  vec3 m=mix(uMa*1.1,uMa*vec3(.88,.74,.62),smoothstep(.3,.95,vT))*(.96+.045*fi-.09*smoothstep(.5,.9,go));m*=mix(vec3(.40,.33,.28),vec3(1.),smoothstep(.015,.07,vT));cj=vLu*m*(.84+.26*dot(N,vec3(.33,.80,.5)));}
+ // las hojas`)
+      .replace('vC*t.rgb,1.)', 'cj,1.)'),
+    'bosque',
+  ),
+  TAJOS = new Map(), // árbol -> su malla en rodajas
+  TAJ_C = [[0, 4, 0], [1, 2, 4], [2, 4, 6], [5, 4, 10]];
+function tajoDe(q, r) {
+  let t = TAJOS.get(q[9]);
+  if (t) return ((t.t = 0), t);
+  const [f, , , e, g, , am] = q,
+    { e: E, v, i } = BOSQUE.f[f][enLiviano() ? 1 : 0],
+    bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),
+    D = new DataView(bytes(v).buffer),
+    I = new Uint16Array(bytes(i).buffer),
+    // del modelo al mundo, igual que en el shader
+    ky = E * e * (0.88 + 0.3 * ((am * 7) % 1)),
+    kx = E * e,
+    yc = corteDeA(r),
+    H = clamp(r * 0.95, 0.15, 0.5),
+    base = [-0.02, 0.05, 0.11, 0.15, 0.18, 0.21, 0.25, 0.31, 0.38].map(y => y / ky), // para poder talar también el tocón
+    P_ = [];
+  for (let k = 0; k < D.byteLength; k += 20) {
+    const p = [];
+    for (let j = 0; j < 4; j++) p.push(Math.max(-1, D.getInt16(k + j * 2, true) / 32767));
+    for (let j = 0; j < 2; j++) p.push(D.getUint16(k + 8 + j * 2, true) / 65535);
+    for (let j = 0; j < 4; j++) p.push(Math.max(-1, D.getInt8(k + 12 + j) / 127));
+    for (let j = 0; j < 4; j++) p.push(D.getUint8(k + 16 + j) / 255);
+    P_.push(p);
+  }
+  const planos = [-1, -0.8, -0.62, -0.45, -0.3, -0.17, -0.07, 0, 0.07, 0.17, 0.3, 0.45, 0.62, 0.8, 1].map(k => (yc + H * k) / ky),
+    todos = base.filter(y => y < planos[0] - 0.02 / ky).concat(planos),
+    U = todos.length,
+    entre = (a, b, k) => a.map((n, j) => n + (b[j] - n) * k),
+    hoja = p => !(p[4] > 0.495 && p[5] > 0.495),
+    abajo = [],
+    arriba = [],
+    // el medio del tronco en el corte y en las puntas de la herida: los hay torcidos
+    medio = y => {
+      let x = 0,
+        z = 0,
+        n = 0,
+        R = 0;
+      const l = [];
+      for (let k = 0; k < I.length; k += 3)
+        for (let j = 0; j < 3; j++) {
+          const a = P_[I[k + j]],
+            b = P_[I[k + ((j + 1) % 3)]];
+          if (hoja(a) || a[1] > y === b[1] > y) continue;
+          const c = entre(a, b, (y - a[1]) / (b[1] - a[1]));
+          if (Math.hypot(c[0], c[2]) * kx < r * 1.9) l.push(c);
+        }
+      for (const c of l) ((x += c[0]), (z += c[2]), n++);
+      if (!n) return [0, 0, r / kx];
+      ((x /= n), (z /= n));
+      for (const c of l) R += Math.hypot(c[0] - x, c[2] - z) / n;
+      return [x, z, R];
+    },
+    C0 = medio(planos[7]),
+    C1 = medio(planos[0]),
+    C2 = medio(planos[14]),
+    pone = (a, b, c) => {
+      const m = (a[1] + b[1] + c[1]) / 3;
+      (m < planos[7] && !hoja(a) ? abajo : arriba).push(...a, ...b, ...c);
+    },
+    // los lados largos se parten al medio, así la herida queda redonda y despareja
+    fino = (a, b, c, n) => {
+      const L = (p, q) => Math.hypot(p[0] - q[0], p[2] - q[2]) * kx > 0.1,
+        [x, y, z] = [L(a, b), L(b, c), L(c, a)];
+      if (!n || !(x || y || z)) return pone(a, b, c);
+      const M = (p, q) => entre(p, q, 0.5),
+        ab = x && M(a, b),
+        bc = y && M(b, c),
+        ca = z && M(c, a);
+      if (x && y && z) return (fino(a, ab, ca, n - 1), fino(ab, b, bc, n - 1), fino(ca, bc, c, n - 1), fino(ab, bc, ca, n - 1));
+      if (x && y) return (fino(a, ab, c, n - 1), fino(ab, bc, c, n - 1), fino(ab, b, bc, n - 1));
+      if (y && z) return (fino(b, bc, a, n - 1), fino(bc, ca, a, n - 1), fino(bc, c, ca, n - 1));
+      if (z && x) return (fino(c, ca, b, n - 1), fino(ca, ab, b, n - 1), fino(ca, a, ab, n - 1));
+      if (x) return (fino(a, ab, c, n - 1), fino(ab, b, c, n - 1));
+      if (y) return (fino(b, bc, a, n - 1), fino(bc, c, a, n - 1));
+      return (fino(c, ca, b, n - 1), fino(ca, a, b, n - 1));
+    };
+  for (let k = 0; k < I.length; k += 3) {
+    const T3 = [P_[I[k]], P_[I[k + 1]], P_[I[k + 2]]],
+      y0 = Math.min(T3[0][1], T3[1][1], T3[2][1]),
+      y1 = Math.max(T3[0][1], T3[1][1], T3[2][1]);
+    if (y0 >= planos[14] || y1 <= todos[0] || hoja(T3[0]) || Math.min(...T3.map(p => Math.hypot(p[0], p[2]) * kx)) > r * 2.5) {
+      pone(...T3);
+      continue;
+    }
+    let resto = T3;
+    for (let s = 0; s <= U && resto.length > 2; s++) {
+      // lo que queda abajo de este plano sale, y se sigue con lo de arriba
+      if (s === U) {
+        for (let j = 1; j + 1 < resto.length; j++) pone(resto[0], resto[j], resto[j + 1]);
+        break;
       }
+      const ab = [],
+        ar = [];
+      for (let j = 0; j < resto.length; j++) {
+        const a = resto[j],
+          b = resto[(j + 1) % resto.length],
+          A = a[1] - todos[s],
+          B = b[1] - todos[s];
+        if (A <= 1e-7) ab.push(a);
+        if (A >= -1e-7) ar.push(a);
+        if ((A < -1e-7 && B > 1e-7) || (A > 1e-7 && B < -1e-7)) {
+          // siempre de la misma punta a la otra: si no, los vecinos no coinciden y queda una rendija
+          const c = A < B ? entre(a, b, A / (A - B)) : entre(b, a, B / (B - A));
+          c[1] = todos[s];
+          (ab.push(c), ar.push(c));
+        }
+      }
+      for (let j = 1; j + 1 < ab.length; j++) s ? fino(ab[0], ab[j], ab[j + 1], 2) : pone(ab[0], ab[j], ab[j + 1]);
+      resto = ar;
+    }
+  }
+  const va = gl.createVertexArray(),
+    b0 = gl.createBuffer(),
+    b = gl.createBuffer();
+  gl.bindVertexArray(va);
+  gl.bindBuffer(gl.ARRAY_BUFFER, b0);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(abajo.concat(arriba)), gl.STATIC_DRAW);
+  for (const [k, n, o] of TAJ_C) (gl.enableVertexAttribArray(k), gl.vertexAttribPointer(k, n, gl.FLOAT, false, 56, o * 4));
+  gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  for (const [k, o] of [[3, 0], [4, 16]]) (gl.enableVertexAttribArray(k), gl.vertexAttribPointer(k, 4, gl.FLOAT, false, 32, o), gl.vertexAttribDivisor(k, 1));
+  gl.bindVertexArray(null);
+  const s = Math.sin(g),
+    c = Math.cos(g),
+    lean = inclinar(f, g, 0),
+    al = ([x, z], y) => [kx * (x * c + z * s) + s * lean * y, kx * (z * c - x * s) - c * lean * y],
+    m = al(C0, yc),
+    p0 = al(C1, yc - H),
+    p1 = al(C2, yc + H);
+  t = { v: va, b, b0, abajo: abajo.length / 14, total: (abajo.length + arriba.length) / 14, E, yc, H, R: Math.max(0.06, C0[2] * kx), c: [m[0], m[1], (p1[0] - p0[0]) / (2 * H), (p1[1] - p0[1]) / (2 * H)], ma: MADERAS[especieDe(f, q[1], q[2])][3].match(/\w\w/g).map(h => parseInt(h, 16) / 255), t: 0 };
+  TAJOS.set(q[9], t);
+  return t;
+}
+// que: 0 el árbol entero, 1 lo de abajo, 2 lo de arriba. d: de qué lado se pegó
+function unTajo(u, q, r, k, d, que, c, k2 = 0) {
+  const t = tajoDe(q, r),
+    [f, x, z, e, g, cl, am] = q;
+  gl.bindVertexArray(t.v);
+  gl.uniform1f(u.uE, t.E);
+  gl.uniform4f(u.uTj, t.yc, t.H * (0.45 + 0.55 * Math.min(1, k)), k, t.R);
+  gl.uniform3f(u.uT2, 0.18, 0.2, k2);
+  gl.uniform4f(u.uTc, ...t.c);
+  gl.uniform2f(u.uTd, Math.sin(d), Math.cos(d));
+  gl.uniform3f(u.uMa, ...t.ma);
+  gl.uniform4f(u.uCa, c ? c.dx : 0, c ? c.dz : 0, c ? Math.sin(c.th) : 0, c ? Math.cos(c.th) : 1);
+  gl.bindBuffer(gl.ARRAY_BUFFER, t.b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x - WR.x, inclinar(f, g, 0), z - WR.z, e, Math.sin(g), Math.cos(g), cl + (c ? Math.round(c.quita * 20) * 4 : 0), am]), gl.STREAM_DRAW);
+  const a = que === 2 ? t.abajo : 0;
+  gl.drawArraysInstanced(gl.TRIANGLES, a, (que === 1 ? t.abajo : t.total) - a, 1);
+}
+// lo llama el pase del bosque, con la imagen de los árboles ya puesta
+function dibujarTajos(v, ver) {
+  if (!HERIDOS.size && !CAEN_A.length && !TOCONES.size) return;
+  const { p, u } = P_TAJO,
+    ex = v.eye[0] + WR.x,
+    ez = v.eye[2] + WR.z;
+  gl.useProgram(p);
+  cargarLuz(u, v);
+  gl.uniform1f(u.uT, v.t % 1000);
+  gl.uniform1f(u.uVer, ver);
+  gl.uniform1f(u.uAi, 1 - 0.62 * suaveR(25, 100, v.eye[1] - AGUA.relieve(ex, ez)));
+  gl.uniform1f(u.uFp, CAM.c < 0.75 ? 1 : 0);
+  gl.uniform2f(u.uWr, WR.x % 4096, WR.z % 4096);
+  gl.uniform1i(u.uIm, 14);
+  for (const H of HERIDOS.values()) if (Math.hypot(H.q[1] - ex, H.q[2] - ez) < 60) unTajo(u, H.q, H.r, H.k, H.g, 0);
+  for (const c of CAEN_A) if (c.quita < 1) unTajo(u, c.q, c.r, c.k, c.lado, 2, c);
+  for (const t of TOCONES.values()) if ((t.x - ex) * v.F[0] + (t.z - ez) * v.F[2] > -3) unTajo(u, t.q, t.r, t.k, t.lado, 1, null, t.k2);
+}
+// las astillas que van quedando en el piso, más del lado de donde se pega
+const mallaAstillas = (e, r, k) =>
+  malla('astillas' + e + Math.round(r * 10) + '-' + k, () => {
+    const puntos = [],
+      colores = [],
+      az = i => Math.abs(Math.sin(i * 127.1 + 3.7) * 43758.5453) % 1,
+      base = MADERAS[e][3].match(/\w\w/g).map(h => parseInt(h, 16)),
+      R = Math.round(r * 10) / 10;
+    for (let i = 0; i < k * 11; i++) {
+      const a = (az(i) + az(i + 50) - 1) * 2.1,
+        d = R * 1.15 + 0.06 + az(i + 90) ** 1.5 * 0.95,
+        g = az(i + 130) * 6.3,
+        l = 0.025 + az(i + 170) * 0.05,
+        w = l * (0.35 + 0.35 * az(i + 210)),
+        y = 0.012 + az(i + 250) * 0.012,
+        s = (az(i + 290) - 0.5) * 0.03,
+        x = Math.sin(a) * d,
+        z = Math.cos(a) * d,
+        p = (u, v, h) => [x + u * Math.cos(g) - v * Math.sin(g), y + h, z + u * Math.sin(g) + v * Math.cos(g)],
+        A = p(-l, -w * 0.6, 0),
+        B = p(l * 0.8, -w, s),
+        C_ = p(l, w * 0.7, s + 0.012),
+        D = p(-l * 0.7, w, 0.012),
+        t = 0.78 + az(i + 330) * 0.28,
+        col = '#' + base.map(c => Math.min(255, Math.round(c * t)).toString(16).padStart(2, '0')).join('');
+      puntos.push(...A, ...C_, ...B, ...A, ...D, ...C_);
+      colores.push(col, col);
+    }
     return conColores({ puntos, colores });
   });
+function ponerAstillas(o, k) {
+  if (o.ka === k) return;
+  o.ka = k;
+  o.ast?.quitar();
+  const [, x, z] = o.q,
+    X = AGUA.relieve(x + 0.7, z) - AGUA.relieve(x - 0.7, z),
+    Z = AGUA.relieve(x, z + 0.7) - AGUA.relieve(x, z - 0.7),
+    s = Math.sin(o.lado),
+    c = Math.cos(o.lado);
+  // acostadas como está el suelo
+  o.ast = MOTOR.cosa({ malla: mallaAstillas(especieDe(o.q[0], x, z), o.r, k), sombra: false, x, y: o.q[7] + 0.01, z, giro: o.lado, cabeceo: -Math.atan((X * s + Z * c) / 1.4), vuelco: Math.atan((X * c - Z * s) / 1.4) });
+}
 // el hacha: el mango va para arriba, y el filo mira a +z
-const mallaHacha = () =>
-  malla('hacha', () => {
-    const l = [],
-      M = ['#a9743f', '#a06c39', '#ad7843'];
-    // el mango, apenas curvo y más gordo abajo
-    for (let i = 0; i < 8; i++) {
-      const t = i / 7;
-      l.push(cajaB([0, -0.2 + t * 0.9, -0.012 * Math.sin(t * 3.1) + 0.012], [0.03 - 0.004 * Math.sin(t * 3), 0.135, 0.042 + (i ? 0 : 0.012)], 0.009, M[i % 3]));
-    }
-    const o = pegar(...l),
-      quad = (a, b, c, d, col) => (o.puntos.push(...a, ...b, ...c, ...a, ...c, ...d), o.colores.push(col, col)),
-      G = '#5f666b',
-      F = '#c9d0d3',
-      // la cabeza: [z, medio alto, medio ancho]
-      P_ = [[-0.075, 0.034, 0.021], [0.03, 0.036, 0.022], [0.085, 0.047, 0.014], [0.125, 0.064, 0.007], [0.148, 0.072, 0.0008]],
-      y = LARGO_H;
-    for (let i = 0; i + 1 < P_.length; i++) {
-      const [z0, h0, a0] = P_[i],
-        [z1, h1, a1] = P_[i + 1],
-        col = i === 3 ? F : G;
-      quad([a0, y - h0, z0], [a0, y + h0, z0], [a1, y + h1, z1], [a1, y - h1, z1], col);
-      quad([-a0, y + h0, z0], [-a0, y - h0, z0], [-a1, y - h1, z1], [-a1, y + h1, z1], col);
-      quad([-a0, y + h0, z0], [-a1, y + h1, z1], [a1, y + h1, z1], [a0, y + h0, z0], col);
-      quad([-a0, y - h0, z0], [a0, y - h0, z0], [a1, y - h1, z1], [-a1, y - h1, z1], col);
-    }
-    const [z, h, a] = P_[0];
-    quad([-a, y - h, z], [-a, y + h, z], [a, y + h, z], [a, y - h, z], G);
-    return conColores(o);
-  });
+/*HACHA*/
+const mallaHacha = () => malla('hacha', () => conColores({ puntos: HACHA_M.t.flatMap(i => HACHA_M.v[i]), colores: HACHA_M.k.map(k => HACHA_M.c[k]) }));
 const FOTO_HACHA = (() => {
   const c = document.createElement('canvas'),
     g = c.getContext('2d');
@@ -472,8 +643,8 @@ function arbolAdelante(j, lejos = 1.7) {
   if (!MUNDO_P) return null;
   for (let i = Math.floor((x - 4) / L); i <= Math.floor((x + 4) / L); i++)
     for (let k = Math.floor((z - 4) / L); k <= Math.floor((z + 4) / L); k++)
-      for (const q of PARCELAS_B.get(i + ',' + k) || []) {
-        if (q[9] === undefined || !FORMAS_B[q[0]].tronco || Math.abs(q[1] - x) > 4 || Math.abs(q[2] - z) > 4) continue;
+      for (const q of (PARCELAS_B.get(i + ',' + k) || []).concat(PARCELAS_B.get(i + ',' + k)?.tocones || [])) {
+        if (q[9] === undefined || (!TALA_TOCON && TALADOS.has(q[9]) && creceA(q[9]) < 0.35) || (TALADOS.has(q[9]) && creceA(q[9]) < 0.35 && !(TOCONES.get(q[9])?.k >= 1)) || !FORMAS_B[q[0]].tronco || Math.abs(q[1] - x) > 4 || Math.abs(q[2] - z) > 4) continue;
         const r = radioArbol(q),
           dx = q[1] - x,
           dz = q[2] - z,
@@ -481,12 +652,12 @@ function arbolAdelante(j, lejos = 1.7) {
           la = Math.abs(dx * Math.cos(a) + dz * Math.sin(a)),
           d = Math.hypot(dx, dz) - r;
         if (ad < 0 || la > r + 0.3 || d > lejos || Math.abs(q[7] - (j.P.g || 0)) > 1.6) continue;
-        if (!mejor || d < mejor.d) mejor = { q, r, d, dx, dz };
+        if (!mejor || d < mejor.d) mejor = { q, r, d, dx, dz, toc: TOCONES.get(q[9]) };
       }
   return mejor;
 }
 // ---------- los golpes ----------
-const DURA_G = 0.6, // segundos por golpe
+const DURA_G = 0.85, // segundos por golpe
   PEGA = 0.6; // en qué parte del golpe llega el filo
 const golpeDe = j => {
   let g = HA.get(j);
@@ -508,7 +679,7 @@ C.blancos.push(r => {
     t: Math.min(1.5, r.tapa - 0.1),
     margen: 0.2,
     texto: otraLibre() ? 'Talar' : 'Necesitás la otra mano libre',
-    nombre: MADERAS[especieDe(a.q[0], a.q[1], a.q[2])][0].replace(/^./, c => c.toUpperCase()),
+    nombre: a.toc ? 'Tocón' : MADERAS[especieDe(a.q[0], a.q[1], a.q[2])][0].replace(/^./, c => c.toUpperCase()),
     hacer() {
       if (!otraLibre()) return suena('sordo', 0.5);
       SOLO_H = { id: a.q[9], x: casa.P.x + casa.WR.x, z: casa.P.z + casa.WR.z };
@@ -542,8 +713,10 @@ MOTOR.cuando(
         dx = q[1] - P.x - WR.x,
         dz = q[2] - P.z - WR.z,
         d = Math.hypot(dx, dz) || 1,
-        va = clamp(d - r - 1.02, -1.3 * dt, 1.3 * dt);
-      if (Math.abs(d - r - 1.02) > 0.02) ((P.x += (dx / d) * va), (P.z += (dz / d) * va));
+        // a medida que se come el tronco, un pasito más cerca
+        ideal = r + Math.max(0.42, 0.76 - comido(g.a)),
+        va = clamp(d - ideal, -1.3 * dt, 1.3 * dt);
+      if (Math.abs(d - ideal) > 0.02) ((P.x += (dx / d) * va), (P.z += (dz / d) * va));
       g.dist = clamp(d - r, 0.6, 1.25);
       // y se pone de frente
       if (SOLO_H || CAM.c > 0.75) ((AC.rd = Math.atan2(dx, -dz)), (AC.fin = true));
@@ -561,11 +734,14 @@ function arbolPorId(id, x, z) {
   const L = BOS.C * BOS.T;
   for (let i = Math.floor((x - 9) / L); i <= Math.floor((x + 9) / L); i++)
     for (let k = Math.floor((z - 9) / L); k <= Math.floor((z + 9) / L); k++) {
-      const q = (PARCELAS_B.get(i + ',' + k) || []).find(q => q[9] === id);
-      if (q) return { q, r: radioArbol(q), d: 1, dx: q[1] - x, dz: q[2] - z };
+      const l = PARCELAS_B.get(i + ',' + k),
+        q = l && (l.find(q => q[9] === id) || l.tocones.find(q => q[9] === id));
+      if (q) return { q, r: radioArbol(q), d: 1, dx: q[1] - x, dz: q[2] - z, toc: TOCONES.get(id) };
     }
   return null;
 }
+// cuánto se metió la herida del lado de quien corta, en metros
+const comido = a => (a.toc ? Math.min(1, a.toc.k2 || 0) * a.r : Math.min(1, HERIDOS.get(a.q[9])?.k || 0) * a.r * 1.42);
 // el filo llegó: astillas, ruido, la boca que se agranda, y si era el último, se cae
 function pegar_(j, g) {
   g.pego = true;
@@ -578,41 +754,78 @@ function pegar_(j, g) {
     // pega del lado derecho de quien corta
     nx = (x - q[1]) / d,
     nz = (z - q[2]) / d,
-    y = q[7] + 1.02,
+    y = q[7] + (g.a.toc ? 0.2 : corteDeA(r)),
     v = oigo(q[1], q[2], 60);
+  if (g.a.toc) {
+    const t = g.a.toc;
+    if (SIN_TOC.has(q[9])) return;
+    t.n = (t.n || 0) + 1;
+    ruidoT('golpe', 0.8 * v);
+    saltan(q[1] + nx * r, y, q[2] + nz * r, nx, nz);
+    if (j === casa && t.n >= golpesTocon(q)) (pedir('tocon', q[9], num(q[1]), num(q[2]), num(Math.atan2(nx, nz))), (SOLO_H = null));
+    return;
+  }
   let H = HERIDOS.get(q[9]);
-  if (!H) HERIDOS.set(q[9], (H = { n: 0, q, r, cosa: null, g: Math.atan2(nx, nz) }));
+  if (!H) HERIDOS.set(q[9], (H = { n: 0, k: 0, q, r, g: Math.atan2(nx, nz), lado: Math.atan2(nx, nz) }));
   H.n++;
   H.t = 0;
   ruidoT('golpe', 0.85 * v);
-  MOTOR.chispas({ x: q[1] + nx * r, y, z: q[2] + nz * r, cuantas: 9, brilla: false, color: [225, 185, 130], color2: [190, 145, 95], vel: 2.4, dir: [nx * 0.8, 0.7, nz * 0.8], abre: 0.6, vida: 0.9, tam: 0.032, peso: 9 });
+  saltan(q[1] + nx * r, y, q[2] + nz * r, nx, nz);
   // de vez en cuando cae alguna hoja
   if (Math.random() < 0.6) MOTOR.chispas({ x: q[1], y: q[7] + 3.4, z: q[2], cuantas: 3, disperso: 3, brilla: false, color: e === 'c' ? [190, 70, 35] : [96, 118, 52], vel: 0.4, dir: [0, -1, 0], abre: 0.9, vida: 2.4, tam: 0.05, peso: 1.1, roce: 1.6 });
-  const k = clamp(Math.ceil((H.n / golpesDe(q)) * 3), 1, 3);
-  if (H.k !== k) (H.cosa?.quitar(), (H.k = k), (H.cosa = MOTOR.cosa({ malla: mallaBoca(e, r, k), sombra: false, x: q[1], y: q[7] + 1.02, z: q[2], giro: H.g, escala: r / (Math.round(r * 20) / 20) })));
+  ponerAstillas(H, clamp(Math.ceil((H.n / golpesDe(q)) * 3), 1, 3));
   if (H.n === golpesDe(q) - 2) ruidoT('cruje', 0.35 * v);
   if (j === casa && H.n >= golpesDe(q)) {
     // para el otro lado de quien corta, y si hay pendiente, más bien para abajo
     const [gx, gz] = window.ESCALAR.cuesta(q[1], q[2], 3),
       a = Math.atan2(-nx - gx * 1.1 + (Math.random() - 0.5) * 0.3, -nz - gz * 1.1 + (Math.random() - 0.5) * 0.3);
-    pedir('tala', q[9], num(q[1]), num(q[2]), num(a));
+    pedir('tala', q[9], num(q[1]), num(q[2]), num(a), num(H.g));
     SOLO_H = null;
   }
 }
-PEDIDOS.tala = (id, x, z, a) => {
-  if (![id, x, z, a].every(Number.isFinite) || faltaArbol(id)) return;
-  // lo hace caer quien lo cortó en el momento, y los demás cuando avisa quien lleva la cuenta
-  empezarCaida(id, x, z, a, !visita());
-  if (!visita()) enviar(['progresion-cae', id, x, z, a, DIA.n]);
+const saltan = (x, y, z, nx, nz) => MOTOR.chispas({ x, y, z, cuantas: 9, brilla: false, color: [225, 185, 130], color2: [190, 145, 95], vel: 2.4, dir: [nx * 0.8, 0.7, nz * 0.8], abre: 0.6, vida: 0.9, tam: 0.032, peso: 9 });
+// el tocón: se afina por la base igual que el árbol, y cuando se suelta queda un tronco más. Ahí ya no vuelve a crecer
+PEDIDOS.tocon = (id, x, z, a) => {
+  if (![id, x, z, a].every(Number.isFinite) || !TALADOS.has(id) || SIN_TOC.has(id)) return;
+  if (!visita()) {
+    const A = arbolPorId(id, x, z);
+    enviar(['progresion-sin', id]);
+    if (A) unTronco(especieDe(...A.q), x + Math.sin(a + 0.9) * 0.35, z + Math.cos(a + 0.9) * 0.35, a + 1.2);
+  }
+  sacarTocon(id);
 };
-MOTOR.mensaje('progresion-cae', m => visita() && m.slice(1, 6).every(Number.isFinite) && (faltaArbol(m[1]) || empezarCaida(m[1], m[2], m[3], m[4], false)), { permiso: () => false });
-function empezarCaida(id, x, z, a, dueno) {
+MOTOR.mensaje('progresion-sin', m => visita() && Number.isFinite(m[1]) && TALADOS.has(m[1]) && sacarTocon(m[1]), { permiso: () => false });
+function sacarTocon(id) {
+  const t = TOCONES.get(id);
+  SIN_TOC.add(id);
+  tocT = 0;
+  if (t) ruidoT('golpe', 0.7 * oigo(t.x, t.z, 60));
+  for (const p of PARCELAS_B.values()) if (p.todo.some(o => o[9] === id)) sacarObras(p);
+}
+function unTronco(e, X, Z, a) {
+  const y = AGUA.piso(X, Z),
+    k = claveNueva();
+  CUENTA.tro[k] = e;
+  C.cambiar([[k, ['progresion:troncos', Math.max(0, Math.round(y / 3)), num(X), +y.toFixed(3), num(Z), ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8, 0, 0, 0]]]);
+  contarCuenta();
+  miraT = 0;
+}
+PEDIDOS.tala = (id, x, z, a, g = 0) => {
+  if (![id, x, z, a, g].every(Number.isFinite) || faltaArbol(id)) return;
+  // lo hace caer quien lo cortó en el momento, y los demás cuando avisa quien lleva la cuenta
+  empezarCaida(id, x, z, a, !visita(), g);
+  if (!visita()) enviar(['progresion-cae', id, x, z, a, g]);
+};
+MOTOR.mensaje('progresion-cae', m => visita() && m.slice(1, 6).every(Number.isFinite) && (faltaArbol(m[1]) || empezarCaida(m[1], m[2], m[3], m[4], false, m[5])), { permiso: () => false });
+function empezarCaida(id, x, z, a, dueno, lado) {
   BOS.faltan = Math.max(BOS.faltan, 4);
   const L = BOS.C * BOS.T;
   parcelaB(Math.floor(x / L), Math.floor(z / L)); // por si quien lleva la cuenta está lejos y no la tenía
   const A = arbolPorId(id, x, z);
+  const H = HERIDOS.get(id);
   TALADOS.set(id, DIA.n);
-  HERIDOS.get(id)?.cosa?.quitar();
+  LADO_TA.set(id, lado);
+  H?.ast?.quitar();
   HERIDOS.delete(id);
   if (!A) return;
   const q = A.q.slice(),
@@ -622,8 +835,10 @@ function empezarCaida(id, x, z, a, dueno) {
     h = corteDeA(A.r),
     // hasta dónde llega: acostado en el suelo que haya de ese lado
     fin = clamp(Math.PI / 2 - Math.atan2(AGUA.relieve(q[1] + dx * l, q[2] + dz * l) - q[7] - h + A.r * 0.6, l), 0.5, 2.3);
-  CAEN_A.push({ id, q, r: A.r, e: especieDe(q[0], q[1], q[2]), dx, dz, a, h, th: 0.015, om: 0.07, fin, t: 0, toco: 0, dueno, alto: altoArbol(q) });
+  CAEN_A.push({ id, q, r: A.r, e: especieDe(q[0], q[1], q[2]), dx, dz, a, h, th: 0.004, om: 0.05, fin, quita: 0, lado, k: H ? H.k : 0.8, t: 0, toco: 0, dueno, alto: altoArbol(q) });
   for (const p of PARCELAS_B.values()) if (p.todo.some(o => o[9] === id)) sacarObras(p);
+  tocT = 0;
+  verTocones(0); // ya mismo: si no, por un cuadro no está ni el árbol ni el tocón
   ruidoT('cruje', 0.9 * oigo(x, z, 90));
 }
 function moverCaidas(dt) {
@@ -631,6 +846,9 @@ function moverCaidas(dt) {
     const c = CAEN_A[i],
       [, x, z] = c.q;
     c.t += dt;
+    // lo último que lo sostenía se corta, y recién ahí se empieza a ir
+    c.k = Math.min(1.06, c.k + dt * 1.6);
+    if (c.k < 1) continue;
     if (!c.toco || c.om) {
       // un palo parado que se va de costado: arranca lento y termina rápido. Los altos tardan más
       c.om += Math.sin(Math.max(c.th, 0.03)) * (34 / Math.max(6, c.alto)) * dt;
@@ -681,41 +899,36 @@ function dejarTroncos(c) {
   contarCuenta();
   miraT = 0;
 }
-// el dibujo de los que caen, con el mismo shader que los demás. Lo llama el pase del bosque
-function dibujarCaidas(u) {
-  for (const c of CAEN_A) {
-    const [f, x, z, e, g, cl, am] = c.q,
-      m = FORMAS_B[f].l[enLiviano() ? 1 : 0];
-    if (c.quita >= 1) continue;
-    gl.bindVertexArray(m.v);
-    gl.uniform1f(u.uE, m.e);
-    gl.uniform4f(u.uCa, c.dx, c.dz, Math.sin(c.th), Math.cos(c.th));
-    gl.uniform1f(u.uCh, c.h);
-    gl.bindBuffer(gl.ARRAY_BUFFER, m.b);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x - WR.x, inclinar(f, g, 0), z - WR.z, e, Math.sin(g), Math.cos(g), cl + Math.round(c.quita * 20) * 4, am]), gl.STREAM_DRAW);
-    gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, 1);
-  }
-}
 // ---------- los tocones ----------
-const TOCONES = new Map();
+const TOCONES = new Map(),
+  TALA_TOCON = false; // sacar el tocón: escrito, falta terminar de probarlo ("lo del tocón después")
 let tocT = 0;
 function verTocones(dt) {
+  for (const t of TOCONES.values()) {
+    t.k = Math.min(1.06, t.k + dt * 1.6);
+    t.k2 += (0.92 * Math.min(1, (t.n || 0) / golpesTocon(t.q)) - t.k2) * (1 - Math.exp(-dt * 13));
+  }
   if ((tocT -= dt) > 0) return;
   tocT = 0.4;
   const hay = new Set(),
     x = casa.P.x + casa.WR.x,
     z = casa.P.z + casa.WR.z,
     L = BOS.C * BOS.T;
-  if (MUNDO_P && TALADOS.size && maderaLista)
+  if (MUNDO_P && TALADOS.size)
     for (let i = Math.floor((x - 90) / L); i <= Math.floor((x + 90) / L); i++)
       for (let k = Math.floor((z - 90) / L); k <= Math.floor((z + 90) / L); k++)
         for (const q of PARCELAS_B.get(i + ',' + k)?.tocones || []) {
           hay.add(q[9]);
           if (TOCONES.has(q[9])) continue;
           const r = radioArbol(q);
-          TOCONES.set(q[9], { r, x: q[1], z: q[2], y: q[7], c: MOTOR.cosa({ malla: mallaTocon(especieDe(q[0], q[1], q[2]), r), x: q[1], y: q[7], z: q[2], giro: q[4], sombra: false }) });
+          const cae = CAEN_A.find(c => c.id === q[9]),
+            t = { q, r, x: q[1], z: q[2], y: q[7], lado: LADO_TA.get(q[9]) || 0, k: cae ? cae.k : 1.06, k2: 0 };
+          ponerAstillas(t, 3);
+          TOCONES.set(q[9], t);
         }
-  for (const [k, t] of TOCONES) if (!hay.has(k)) (t.c.quitar(), TOCONES.delete(k));
+  for (const [k, t] of TOCONES) if (!hay.has(k)) (t.ast.quitar(), TOCONES.delete(k));
+  // las mallas que ya nadie usa
+  for (const [k, t] of TAJOS) if ((t.t += 0.4) > 6 && !HERIDOS.has(k) && !TOCONES.has(k) && !CAEN_A.some(c => c.id === k)) (gl.deleteVertexArray(t.v), gl.deleteBuffer(t.b), gl.deleteBuffer(t.b0), TAJOS.delete(k));
 }
 MOTOR.cuando(
   'paso',
@@ -733,65 +946,118 @@ MOTOR.cuando(
   24,
 );
 // ---------- el cuerpo y el hacha ----------
-// Todo en los ejes del cuerpo: x a la izquierda, y arriba, z adelante, desde los pies. De ahí salen los brazos y el hacha
-// cada momento: [mano derecha], [para dónde va el mango], [para dónde mira el filo], torso
+// Rehecho el 27/12/2026 ("el movimiento era poco natural"). Todo en los ejes del cuerpo: x a la izquierda, y arriba, z adelante, desde
+// los pies. Cada momento: [mango donde va la mano izquierda], [para dónde va el mango], [para dónde mira el filo], torso, dónde agarra la derecha.
+// La llevada es la misma en primera y en tercera: adelante, a la derecha. El golpe no depende de para dónde se mira: el filo va al corte
 const HACHA_P = {
-    hombro: [[-0.27, 1.12, 0.2], [-0.1, 0.72, -0.62], [0, 0.6, 0.72], 0],
-    lista: [[-0.16, 1.02, 0.4], [0.12, 0.62, 0.72], [0.9, 0, -0.1], -0.1],
-    atras: [[-0.4, 1.3, 0.02], [-0.66, 0.62, -0.42], [0.35, 0.3, 0.9], -0.85],
-    pega: [[-0.14, 1.1, 0.5], [0.02, -0.13, 0.98], [0.98, -0.08, 0.1], 0.3],
+    lleva: [[-0.25, 0.96, 0.3], [0.1, 0.84, 0.5], [0.12, -0.5, 0.84], 0, 0.02],
+    lista: [[0.0, 0.98, 0.34], [-0.42, 0.62, 0.62], [0.5, -0.35, 0.72], -0.12, 0.16],
+    atras: [[-0.13, 1.2, 0.2], [-0.62, 0.72, -0.3], [-0.05, 0.42, 0.9], -0.8, 0.33],
   },
+  FILO_H = 0.3, // del mango al filo
   mezclaV = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k),
-  mezclaP = (a, b, k) => [mezclaV(a[0], b[0], k), norm(mezclaV(a[1], b[1], k)), norm(mezclaV(a[2], b[2], k)), a[3] + (b[3] - a[3]) * k];
-function momentoDe(g) {
-  const p = HACHA_P,
-    // el filo tiene que llegar justo a la corteza
-    pega = [p.pega[0].slice(), p.pega[1], p.pega[2], p.pega[3]];
-  pega[0][2] = clamp(g.dist - LARGO_H + 0.06, 0.2, 0.58);
-  let q;
-  if (g.t < 0.38) q = mezclaP(g.t0 || p.lista, p.atras, suaveR(0, 1, g.t / 0.38));
-  else if (g.t < PEGA) q = mezclaP(p.atras, pega, ((g.t - 0.38) / (PEGA - 0.38)) ** 1.9);
-  else if (g.t < 0.76) q = pega;
-  else q = mezclaP(pega, p.lista, suaveR(0, 1, (g.t - 0.76) / 0.24) * 0.6);
+  mezclaP = (a, b, k) => [mezclaV(a[0], b[0], k), norm(mezclaV(a[1], b[1], k)), norm(mezclaV(a[2], b[2], k)), a[3] + (b[3] - a[3]) * k, a[4] + (b[4] - a[4]) * k];
+// el punto donde tiene que llegar el filo, en los ejes del cuerpo
+function puntoH(j, g) {
+  if (!g.a) return [0.02, 0.95, 1];
+  const { q, r, toc } = g.a,
+    a = j === casa && CAM.c < 0.75 ? j.P.yaw : j.AC.by,
+    dx = q[1] - j.P.x - j.WR.x,
+    dz = q[2] - j.P.z - j.WR.z,
+    d = Math.hypot(dx, dz) || 1,
+    l = clamp(d - r + comido(g.a) + 0.05, 0.3, 1.35) / d,
+    X = dx * l,
+    Z = dz * l;
+  return [-(X * Math.cos(a) + Z * Math.sin(a)), q[7] + (toc ? 0.2 : corteDeA(r)) - (j.P.g || 0) - j.P.y, X * Math.sin(a) - Z * Math.cos(a)];
+}
+// cómo queda el cuerpo en el momento del golpe, para que el filo caiga justo ahí
+function pegaEn(E) {
+  const F = norm([0.66, -0.3, 0.69]);
+  let D = norm([-0.6, 0.02, 0.62]),
+    m = null;
+  for (let i = 0; i < 3; i++) {
+    m = [0, 1, 2].map(k => E[k] - F[k] * FILO_H - D[k] * LARGO_H);
+    // las manos no bajan de la cintura ni se van lejos: lo que falta lo pone el mango
+    const c = [clamp(m[0], -0.05, 0.26), clamp(m[1], 0.74, 1.15), clamp(m[2], 0.22, 0.5)];
+    D = norm([0, 1, 2].map(k => E[k] - F[k] * FILO_H - c[k]));
+    m = c;
+  }
+  m = [0, 1, 2].map(k => E[k] - F[k] * FILO_H - D[k] * LARGO_H);
+  return [m, D, F, 0.3, 0.06];
+}
+function momentoDe(j, g) {
+  const { lista, atras } = HACHA_P,
+    t = g.t;
+  // sube despacio, frena arriba y baja con todo
+  if (t < 0.44) return mezclaP(g.t0 || lista, atras, suaveR(0, 1, t / 0.44));
+  const pega = pegaEn(puntoH(j, g));
+  if (t < PEGA) {
+    const k = (t - 0.44) / (PEGA - 0.44),
+      q = mezclaP(atras, pega, k ** 2.1);
+    // el torso arranca antes que los brazos, y las manos hacen una curva: no van derecho
+    q[3] = atras[3] + (pega[3] - atras[3]) * Math.sin((k * Math.PI) / 2);
+    const s = Math.sin(Math.PI * k ** 2.1);
+    ((q[0][0] -= 0.07 * s), (q[0][2] += 0.05 * s));
+    return q;
+  }
+  // un instante clavada, un tironcito para sacarla, y vuelve
+  const s = suaveR(0.7, 0.8, t);
+  if (t < 0.8) {
+    const q = [pega[0].slice(), pega[1], pega[2], pega[3] - 0.08 * s, pega[4]];
+    for (let k = 0; k < 3; k++) q[0][k] -= pega[2][k] * 0.13 * s;
+    return q;
+  }
+  const q = mezclaP(pega, lista, suaveR(0, 1, (t - 0.8) / 0.2));
+  for (let k = 0; k < 3; k++) q[0][k] -= pega[2][k] * 0.13 * (1 - suaveR(0, 1, (t - 0.8) / 0.2));
   return q;
 }
-function llevarHacha(g, dt) {
-  const antes = g.t;
+function llevarHacha(j, g, dt) {
   if (g.t < 1) {
-    if (!antes) g.t0 = g.q;
+    if (!g.t) g.t0 = g.q;
     g.t = Math.min(1, g.t + dt / DURA_G);
     g.quieta = 0;
   } else g.quieta = (g.quieta || 0) + dt;
-  const meta = g.t < 1 ? momentoDe(g) : mezclaP(mezclaP(momentoDe({ ...g, t: 0.9999 }), HACHA_P.lista, 0.5), HACHA_P.hombro, suaveR(0.35, 1, g.quieta));
-  g.q = g.t < 1 ? meta : g.q ? mezclaP(g.q, meta, 1 - Math.exp(-dt * 14)) : HACHA_P.hombro;
+  const meta = g.t < 1 ? momentoDe(j, g) : mezclaP(HACHA_P.lista, HACHA_P.lleva, suaveR(0.25, 0.9, g.quieta));
+  g.q = g.t < 1 ? meta : g.q ? mezclaP(g.q, meta, 1 - Math.exp(-dt * 12)) : HACHA_P.lleva;
 }
 MOTOR.cuando('pose', (j, Q) => {
   const g = HA.get(j);
   if (!g || !g.q || !g.ver) return;
   const { giroDe, codoDe, sumaV, menosV } = BOS.ik,
-    [m, dir, , tor] = g.q,
-    trabaja = 1 - suaveR(0.35, 1, g.quieta || 0),
-    cad = [Q[44], Q[45], Q[46]],
+    [m, dir, , tor, sube] = g.q,
+    trabaja = 1 - suaveR(0.25, 0.9, g.quieta || 0),
+    // para pegar abajo se dobla; al levantarla se endereza
+    dobla = trabaja * (0.1 + clamp(1.12 - m[1], 0, 0.45) * 0.9),
+    parado = trabaja > 0.3 && Math.hypot(j.P.vx || 0, j.P.vz || 0) < 0.6 && !(j.P.y > 0.05),
+    cad = parado ? [0, 12 * PXL - 0.025, 0] : [Q[44], Q[45], Q[46]],
     s = Math.sin(tor),
     c = Math.cos(tor),
-    yc = [0, 1, 0],
-    // el torso gira con el golpe y se echa un poco adelante
     xh = [c, 0, s],
-    yh = norm([-Math.sin(tor) * 0.1, 1, 0.16 * trabaja]),
-    cin = sumaV([cad, 1], [yc, 6 * PXL]),
+    yh = norm([-s * 0.12, 1, dobla]),
+    cin = sumaV([cad, 1], [trabaja > 0.02 ? yh : [0, 1, 0], 6 * PXL]),
     poner = (i, q) => {
       for (let k = 0; k < 4; k++) Q[i * 4 + k] = q[k];
     };
-  if (trabaja > 0.02) poner(1, giroDe(xh, yh));
-  const derecha = sumaV([m, 1], [[0, Q[45] - 12 * PXL, 0], 1]),
-    izquierda = sumaV([derecha, 1], [dir, -0.17]);
-  for (const i of trabaja > 0.3 ? [0, 1] : [1]) {
+  if (trabaja > 0.02) {
+    poner(1, giroDe(xh, yh));
+  }
+  if (parado) {
+    // bien plantado: el pie izquierdo adelante, el derecho atrás. Si no, seguía con la pose de estar aburrido
+    for (let k = 0; k < 3; k++) Q[44 + k] = cad[k];
+    poner(0, giroDe([1, 0, 0], [0, 1, 0]));
+    for (const i of [7, 8]) poner(i, giroDe([1, 0, 0.1], norm([-0.1, 0.67, -0.15])));
+    for (const i of [9, 10]) poner(i, giroDe([1, 0, 0.3], norm([0.1, 0.67, 0.13])));
+  }
+  const pie = [0, parado ? 0 : Q[45] - 12 * PXL, 0],
+    izquierda = sumaV([m, 1], [dir, -0.1], [pie, 1]),
+    derecha = sumaV([m, 1], [dir, sube], [pie, 1]);
+  for (const i of trabaja > 0.25 ? [0, 1] : [1]) {
     const l = i ? -1 : 1,
-      S = sumaV([cin, 1], [trabaja > 0.02 ? xh : [1, 0, 0], 5.5 * PXL * l], [yh, 4 * PXL]),
-      [k, f] = codoDe(S, i ? derecha : izquierda, 4 * PXL, 6 * PXL, [0.55 * l, -0.85, -0.25]);
+      S = sumaV([cin, 1], [trabaja > 0.02 ? xh : [1, 0, 0], 5.5 * PXL * l], [trabaja > 0.02 ? yh : [0, 1, 0], 4 * PXL]),
+      [k, f] = codoDe(S, i ? derecha : izquierda, 4 * PXL, 6 * PXL, [0.6 * l, -0.8, -0.3]);
     poner(3 + i * 2, giroDe(xh, menosV(S, k)));
     poner(4 + i * 2, giroDe(xh, menosV(k, f)));
-    if (i) g.mano = f;
+    if (i) g.mano = sumaV([f, 1], [dir, -sube]);
   }
 });
 // el hacha se dibuja recién al final, cuando ya se sabe dónde quedaron las manos y la cámara
@@ -806,7 +1072,10 @@ MOTOR.cuando('cuadro', dt => {
     if (TALADOS.size) for (const p of PARCELAS_B.values()) sacarObras(p);
   }
   // un árbol a medio cortar que quedó lejos se olvida
-  for (const [k, h] of HERIDOS) if ((h.t += dt) > 240) (h.cosa?.quitar(), HERIDOS.delete(k));
+  for (const [k, h] of HERIDOS) {
+    h.k += (0.94 * Math.min(1, h.n / golpesDe(h.q)) - h.k) * (1 - Math.exp(-dt * 13));
+    if ((h.t += dt) > 240) (h.ast?.quitar(), HERIDOS.delete(k));
+  }
   for (const j of JUG) {
     const con = tieneHacha(j) !== undefined && !(j.AC.roll > 0) && !AGUA.nada(j) && (j.red ? !/Otro$/.test(j.paso?.name || '') : !j.paso);
     if (!con) {
@@ -814,11 +1083,12 @@ MOTOR.cuando('cuadro', dt => {
       if (g) (g.cosa?.quitar(), HA.delete(j));
       continue;
     }
+    P_TAJO.p; // se prepara al agarrar el hacha, y no en el primer golpe
     const g = golpeDe(j),
       a = g.t;
     // empujando la carretilla, el hacha va en la batea
     g.ver = MANOS.get(j)?.[0]?.[0] !== 'carretilla';
-    llevarHacha(g, dt);
+    llevarHacha(j, g, dt);
     if (!g.pego && a < PEGA && g.t >= PEGA) pegar_(j, g);
   }
   for (const [j, g] of HA) if (!JUG.includes(j)) (g.cosa?.quitar(), HA.delete(j));
@@ -839,26 +1109,23 @@ MOTOR.pase('', 1.2, v => {
       Object.assign(g.cosa, { x: j.P.x + j.WR.x + Math.sin(a) * 1.05, y: (j.P.g || 0) + j.P.y + 0.5, z: j.P.z + j.WR.z - Math.cos(a) * 1.05, giro: Math.PI - a, cabeceo: Math.PI / 2, vuelco: 0 });
       continue;
     }
-    if (primera) {
-      // en primera persona, delante de los ojos: abajo a la derecha cuando descansa
-      const des = suaveR(0.35, 1, g.quieta || 0);
-      if (des > 0) ((m = mezclaV(m, [-0.33, 1.16, 0.5], des)), (dir = norm(mezclaV(dir, [0.22, 0.86, 0.3], des))), (filo = norm(mezclaV(filo, [0.35, -0.2, 0.9], des))));
-      X = v.R.map(q => -q);
-      Y = v.U;
-      Z = v.F;
-      o = [0, 1, 2].map(k => v.eye[k] + (k === 0 ? WR.x : k === 2 ? WR.z : 0) - Y[k] * (1.26 + 0.14 * des));
-    } else {
-      const a = j.AC.by;
-      X = [-Math.cos(a), 0, -Math.sin(a)];
-      Y = [0, 1, 0];
-      Z = [Math.sin(a), 0, -Math.cos(a)];
-      o = [j.P.x + j.WR.x, (j.P.g || 0) + j.P.y, j.P.z + j.WR.z];
-      if (g.mano) m = g.mano;
-    }
+    const des = suaveR(0.25, 0.9, g.quieta || 0);
+    // trabajando, los ejes son los del cuerpo también en primera persona: el hacha va al corte aunque uno mire para arriba.
+    // Descansando acompaña a la cámara, para que se la vea
+    const a = primera ? j.P.yaw : j.AC.by;
+    X = [-Math.cos(a), 0, -Math.sin(a)];
+    Y = [0, 1, 0];
+    Z = [Math.sin(a), 0, -Math.cos(a)];
+    o = [j.P.x + j.WR.x, (j.P.g || 0) + j.P.y, j.P.z + j.WR.z];
+    if (primera && des > 0) {
+      const e = [v.eye[0] + WR.x, v.eye[1], v.eye[2] + WR.z].map((q, k) => q - v.U[k] * 1.42 + v.F[k] * 0.12);
+      X = norm(mezclaV(X, v.R.map(q => -q), des));
+      Y = norm(mezclaV(Y, v.U, des));
+      Z = norm(mezclaV(Z, v.F, des));
+      o = mezclaV(o, e, des);
+    } else if (!primera && g.mano) m = g.mano;
     const al = q => [0, 1, 2].map(k => X[k] * q[0] + Y[k] * q[1] + Z[k] * q[2]),
-      // en primera persona la cámara va un poco adelante del cuerpo
-      adel = primera ? 0.2 : 0,
-      p = al([m[0], m[1], m[2] - adel]),
+      p = al(m),
       ey = norm(al(dir)),
       f = al(filo),
       ez = norm(f.map((q, k) => q - ey[k] * (f[0] * ey[0] + f[1] * ey[1] + f[2] * ey[2]))),
@@ -868,7 +1135,7 @@ MOTOR.pase('', 1.2, v => {
 });
 // ---------- en línea ----------
 MOTOR.cuando('bienvenida', mandarle => {
-  const l = [...TALADOS];
+  const l = guardarTala();
   for (let i = 0; i < l.length || !i; i += 400) mandarle(['progresion-talados', i ? 0 : 1, l.slice(i, i + 400)]);
 });
 MOTOR.mensaje(

@@ -72,17 +72,18 @@ const marcarB = (x, z) => {
 // ---- los que se talaron ----
 // árbol -> el día en que cayó. Queda el tocón, y desde el cuarto día vuelve a crecer; en doce es el de antes
 const TALADOS = new Map(),
+  SIN_TOC = new Set(), // de los talados, a cuáles también se les sacó el tocón: ahí ya no vuelve a crecer
   creceA = id => {
     const d = DIA.n - TALADOS.get(id);
-    return d < 4 ? 0 : clamp(0.15 + ((d - 4) / 8) * 0.85, 0, 1);
+    return d < 4 || SIN_TOC.has(id) ? 0 : clamp(0.15 + ((d - 4) / 8) * 0.85, 0, 1);
   },
   faltaArbol = id => TALADOS.has(id) && creceA(id) < 0.35;
 function leerTala(l, suma) {
-  if (!suma) TALADOS.clear();
-  for (const q of Array.isArray(l) ? l : []) if (Array.isArray(q) && Number.isInteger(q[0]) && Number.isInteger(q[1])) TALADOS.set(q[0], q[1]);
+  if (!suma) (TALADOS.clear(), LADO_TA.clear(), SIN_TOC.clear());
+  for (const q of Array.isArray(l) ? l : []) if (Array.isArray(q) && Number.isInteger(q[0]) && Number.isInteger(q[1])) (TALADOS.set(q[0], q[1]), LADO_TA.set(q[0], Number.isFinite(q[2]) ? q[2] : 0), q[3] && SIN_TOC.add(q[0]));
   for (const p of PARCELAS_B.values()) sacarObras(p);
 }
-const guardarTala = () => [...TALADOS].filter(([, d]) => DIA.n - d < 12).slice(-4000);
+const guardarTala = () => [...TALADOS].filter(([i, d]) => DIA.n - d < 12 || SIN_TOC.has(i)).map(([i, d]) => [i, d, LADO_TA.get(i) || 0, SIN_TOC.has(i) ? 1 : 0]).slice(-4000);
 // de todo lo que crecería en una parcela, lo que queda
 const sacarObras = l => {
   l.length = 0;
@@ -92,7 +93,7 @@ const sacarObras = l => {
     q[7] = relieve(q[1], q[2]);
     if (TALADOS.size && q[9] !== undefined && TALADOS.has(q[9])) {
       const k = creceA(q[9]);
-      if (k < 0.35) l.tocones.push(q);
+      if (k < 0.35 && !SIN_TOC.has(q[9])) l.tocones.push(q);
       if (k > 0) {
         const c = q.slice();
         c[3] *= k;
@@ -401,36 +402,34 @@ MOTOR.reemplazar('rayos', antes => v => {
 });
 // ==================== el dibujo ====================
 // La luz se calcula por punta y no por punto de la pantalla: con miles de hojas chicas no se nota, y pesa mucho menos
-const P_BOS = prog(
-  `#version 300 es
+const BOS_V = `#version 300 es
 precision highp float;precision highp sampler2D;
 layout(location=0) in vec4 aP;layout(location=1) in vec2 aU;layout(location=2) in vec4 aN;layout(location=5) in vec4 aC;layout(location=3) in vec4 aL;layout(location=4) in vec4 aG;
-uniform mat4 uVP;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform float uT,uE,uVer,uFp,uAi;uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;uniform vec2 uWr;uniform vec4 uCa;uniform float uCh;out mediump vec3 vC;out mediump vec4 vF;out vec2 vU;out mediump float vD;flat out mediump float vK;
+uniform mat4 uVP;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform float uT,uE,uVer,uFp,uAi;uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;uniform vec2 uWr;out mediump vec3 vC;out mediump vec4 vF;out vec2 vU;out mediump float vD;flat out mediump float vK;
 ${GLSL.aire}${GLSL_BOS}${GLSL_RE}void main(){
  float s=aG.x,c=aG.y,kq=floor(aG.z*.25),cl0=aG.z-kq*4.;vK=mix(.36,1.02,kq*.05);if(aL.y<0.)vK=-vK;vec3 q=aP.xyz*uE*aL.w,n=normalize(vec3(aN.x*c+aN.z*s,aN.y,aN.z*c-aN.x*s)),p=vec3(q.x*c+q.z*s,q.y,q.z*c-q.x*s);
  // cada uno crece torcido a su manera (aL.y), y unos más estirados que otros
  p.y*=.88+.3*fract(aG.w*7.);if(aL.y<0.)p.y+=aL.y;else p.xz+=vec2(s,-c)*aL.y*p.y;
- // el que está cayendo gira desde el corte: uCa = para dónde, y el seno y el coseno de cuánto
- if(uCa.z!=0.){float a6=dot(p.xz,uCa.xy),y6=max(p.y-uCh,0.),n6=dot(n.xz,uCa.xy);p.xz+=uCa.xy*(a6*uCa.w+y6*uCa.z-a6);p.y=uCh+y6*uCa.w-a6*uCa.z;n.xz+=uCa.xy*(n6*uCa.w+n.y*uCa.z-n6);n.y=n.y*uCa.w-n6*uCa.z;}
+ /*TAJO*/
  p.xz+=aL.xz;p.y+=reH(aL.xz);
  vec2 w=aL.xz+uWr;float f=sin(uT*1.3+dot(w,vec2(.8,.45))*.22)*.5+.5;
  p.xz+=vec2(.8,.45)*aP.w*.5*(f*f*1.8+.45*sin(uT*2.7+q.x*2.1+q.y*1.3+aL.x));
- vec3 al=aC.rgb*2.*cl0;if(aC.g>aC.r*1.05)al*=mix(vec3(.94,1.,1.),vec3(1.14,1.02,.88),aG.w);
+ // la corteza con musgo también es verdosa, pero no es hoja: se la reconoce por su lugar en la imagen
+ bool ho=aC.g>aC.r*1.05&&!(aU.x>.495&&aU.y>.495);vec3 al=aC.rgb*2.*cl0;if(ho)al*=mix(vec3(.94,1.,1.),vec3(1.14,1.02,.88),aG.w);
  if(aL.y<0.)al=mix(al,vec3(1.75,1.8,1.9),smoothstep(195.,225.,p.y)*smoothstep(.3,.75,n.y));
  float cl=mix(.3,1.,textureLod(uCS,(p.xz-uSunK.xz*p.y-uCM.xy)*uCM.z+.5,0.).r),l=dot(n,uSun),d=length(p-uEye);
  float bq=boD(p),bs=boSol(p,bq*.9);al*=1.-.16*bq*(1.-smoothstep(5.,15.,p.y-boH));cl*=bs;
  vec3 lu=vec3(0.);/*FOCO lu;vec3(1.);p*/
  vC=al*(lu+uAmb*(.78+.22*n.y)+uSunC*mix(.55,1.,smoothstep(0.,.5,uSun.y))*cl*(.2+.8*smoothstep(-.4,1.,l)));
- vF=vec4(hz(p-uEye)*mix(1.,.88,smoothstep(40.,160.,d)),max(clamp((d-24.)/265.,0.,1.),smoothstep(uVer*.22,uVer*.95,d))*.80*uAi);vU=aU;vD=aC.g>aC.r*1.05?d:9.;
+ vF=vec4(hz(p-uEye)*mix(1.,.88,smoothstep(40.,160.,d)),max(clamp((d-24.)/265.,0.,1.),smoothstep(uVer*.22,uVer*.95,d))*.80*uAi);vU=aU;vD=ho?d:9.;
  gl_Position=uVP*vec4(p,1.);
 }`,
-  `#version 300 es
+  BOS_F = `#version 300 es
 precision mediump float;in vec3 vC;in vec4 vF;in highp vec2 vU;in float vD;flat in float vK;uniform sampler2D uIm;out vec4 o;
 void main(){vec4 t=texture(uIm,vU,-.6);if(t.a<vK)discard;if(vK<0.)t.rgb=dot(t.rgb,vec3(.4,.35,.25))*vec3(1.12,1.06,.98);
  // las hojas que quedan pegadas a la cámara no van, para no taparlo a uno
  if(vD<2.)discard;o=vec4(mix(min(vC*t.rgb,1.),vF.rgb,vF.a),1.);}`,
-  'bosque',
-);
+  P_BOS = prog(BOS_V, BOS_F, 'bosque');
 // Dos cosas en el suelo: la tierra oscura alrededor del tronco (y = 0), y la sombra que tira cada árbol: su silueta acostada para el lado
 // contrario al sol, tan larga como corresponde a la hora. y: el alto del árbol, más 100 si la copa es redonda
 const ALTO_B = { pino0: 25, pino1: 21, pino2: 28, pinito: 3, pinito1: 6.5, abedul0: 117, abedul1: 113.5, arbol0: 109.6, arbol1: 112.3, rojo: 114, seco: 107, mata: 101.4, mataflor: 101.4 },
@@ -481,7 +480,7 @@ MOTOR.pase('bosque', 218, v => {
     }
   Q.sort((a, b) => a[0] - b[0]);
   for (const [, i, k] of Q)
-    for (let [f, x, z, e, g, cl, am, al, hu] of parcelaB(i, k) || []) {
+    for (let [f, x, z, e, g, cl, am, al, hu, id] of parcelaB(i, k) || []) {
       const F = FORMAS_B[f],
         hasta = Math.min(F.hasta, ver),
         X = x - ex,
@@ -500,14 +499,16 @@ MOTOR.pase('bosque', 218, v => {
         D = F.tronco ? [26, 74] : [11, 34],
         n = d < D[0] ? 0 : d < D[1] ? 1 : 2,
         paso = n && !enLiviano() ? (d / D[n - 1] - 1) * 3.5 : 1; // de 0 a 1 en la franja
-      if (paso < 1 && F.hasta > 60) {
+      // el que se está talando lo dibuja 52-talar, con el tronco comido
+      const herido = HERIDOS.size && d < 60 && HERIDOS.has(id);
+      if (paso < 1 && F.hasta > 60 && !herido) {
         const quita = k => Math.round(clamp(k, 0, 1) * 20) * 4;
         F.l[n - 1].l.push(x - WR.x, F.tronco ? inclinar(f, g, hu) : 0, z - WR.z, s, Math.sin(g), Math.cos(g), cl + quita(paso * 2 - 1), am);
         cl += quita(1 - paso * 2);
       }
-      F.l[enLiviano() ? Math.min(2, n + 1) : n].l.push(x - WR.x, 0, z - WR.z, s, Math.sin(g), Math.cos(g), cl, am);
+      if (!herido) F.l[enLiviano() ? Math.min(2, n + 1) : n].l.push(x - WR.x, 0, z - WR.z, s, Math.sin(g), Math.cos(g), cl, am);
       // casi todos un poco; uno de cada tantos, algo más (0,15 son unos 9 grados: con 20 le pareció demasiado). Lo chico, en cualquier posición
-if (F.tronco || F.hasta < 60) { const q = F.l[enLiviano() ? Math.min(2, n + 1) : n].l; q[q.length - 7] = inclinar(f, g, hu); }
+if (!herido && (F.tronco || F.hasta < 60)) { const q = F.l[enLiviano() ? Math.min(2, n + 1) : n].l; q[q.length - 7] = inclinar(f, g, hu); }
       if (ALTO_B[f] && d < 130) SOM_B.l.push(x - WR.x, (ALTO_B[f] % 100) * s * (0.88 + 0.3 * ((am * 7) % 1)) + (ALTO_B[f] > 100 ? 100 : 0), z - WR.z, F.sombra * s);
       if (F.sombra && d < 130) SOM_B.l.push(x - WR.x, 0, z - WR.z, F.sombra * s * (F.tronco ? 0.62 : 1));
     }
@@ -525,7 +526,6 @@ if (F.tronco || F.hasta < 60) { const q = F.l[enLiviano() ? Math.min(2, n + 1) :
   gl.uniform1f(u.uFp, CAM.c < 0.75 ? 1 : 0); // en primera persona uno se puede acercar a un tronco y tiene que verlo
   gl.uniform2f(u.uWr, WR.x % 4096, WR.z % 4096);
   gl.uniform1i(u.uIm, 14);
-  gl.uniform4f(u.uCa, 0, 0, 0, 1);
   gl.activeTexture(gl.TEXTURE14);
   gl.bindTexture(gl.TEXTURE_2D, BOS.tx);
   // primero lo de cerca: lo que queda tapado atrás ya no se pinta
@@ -541,7 +541,7 @@ if (F.tronco || F.hasta < 60) { const q = F.l[enLiviano() ? Math.min(2, n + 1) :
       BOS.tri = (BOS.tri || 0) + (m.n / 3) * (m.l.length / 8);
       m.l.length = 0;
     }
-  dibujarCaidas(u);
+  dibujarTajos(v, ver);
   gl.bindVertexArray(null);
 });
 MOTOR.pase('sombra del bosque', 236, v => {

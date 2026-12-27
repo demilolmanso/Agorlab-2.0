@@ -142,6 +142,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **27/12/2026** — Progresión 48: el árbol **se va afinando donde se pega** hasta separarse (idea suya: la muesca pegada encima le pareció fea), astillas en el piso, **su hacha** (AxeV1), y el golpe rehecho: va siempre al corte y se lleva igual en primera y en tercera. Sacar el tocón está escrito pero apagado (`TALA_TOCON`): pidió subir primero esto.
 - **27/12/2026** — Progresión 47: **talar**. Hacha, árboles que caen, troncos a mano o en carretilla, montones al lado del contenedor que se lleva la camioneta, y capítulo en el cuaderno.
 - **27/12/2026** — Construir 43 y Progresión 46: **la impresora del Gremio**. Lo que se pone sale de abajo para arriba en menos de un segundo, con una línea de luz y su sonido. Solo para ver: no hace esperar. Explicado en el cuaderno y en la app Construir.
 - **27/12/2026** — Progresión 45, Construir 42 y motor (`playa.js`), pedido por él: **construir en toda la montaña**, con casas metidas en la roca; la **escalada rehecha** (la primera era "ridículamente antinatural"); el cuerpo flojo ya no atraviesa paredes ni deja trabado (se trabó en la esquina de su pileta); los cuartos submarinos muestran el cielo arriba del agua; **el barco rinde mucho más** ("incluso teniendo muchísimos automáticos, que valga mucho más la pena").

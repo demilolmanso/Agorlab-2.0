@@ -87,6 +87,16 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Todos los archivos de `src/` de un mod comparten nombres: dos funciones que se llaman igual se pisan sin avisar. `listar.mjs` ahora lo revisa y corta.
 - `archivar`, `respaldar` y `traer`, en `10-partidas.js`: copias en fila, 6 respaldos por partida, y nunca algo vacío encima de algo.
 
+### Progresión 48: el tronco que se come (27/12/2026)
+
+- `tajoDe` arma, para un árbol a medio cortar, su misma malla con el tronco en rodajas alrededor del corte. `P_TAJO` es el shader del bosque con un agregado que lo afina ahí (`uTj`) y pinta de madera lo comido. A los demás árboles no les cuesta nada: solo pasan por ahí los heridos, los que caen y los tocones.
+- La malla va en dos partes: la de abajo es el tocón y la de arriba la que cae. Por eso no se nota el cambio.
+- De qué lado se pegó se guarda (`LADO_TA`), así el tocón queda igual al volver.
+- El golpe: `puntoH` es el corte en los ejes del cuerpo y `pegaEn` acomoda manos y mango para que el filo llegue. Dura `DURA_G`; son menos golpes que antes, y tarda parecido.
+- El hacha: `horno/hacha.py` la convierte del FBX que pasó. Falta saber de qué paquete es, por la licencia.
+- La corteza con musgo se tomaba por hoja y de muy cerca desaparecía. Ahora se la reconoce por su lugar en la imagen.
+- Prueba: `tajo.js f abedul`.
+
 ### Progresión 47: talar (27/12/2026)
 
 - Todo en `52-talar.js`. Cada árbol lleva su número (`q[9]`, el casillero). `TALADOS` (en `50-bosque.js`): número -> día en que cayó. Lo lleva quien creó la partida, se guarda en `progresion-mundo` (`tala`) y se manda al entrar. A los cuatro días vuelve a crecer, y en doce está como antes.

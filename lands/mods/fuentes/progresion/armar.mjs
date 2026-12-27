@@ -8,6 +8,7 @@ let t = fs.readdirSync(A + '/src').sort().map(f => fs.readFileSync(A + '/src/' +
 t = t.replace('/*MODELOS*/', () => '// prettier-ignore\nconst MODELOS = ' + fs.readFileSync(A + '/horno/modelos.json', 'utf8') + ';');
 t = t.replace('/*CAMIONETA*/', () => '// prettier-ignore\nconst CAMIONETA = ' + fs.readFileSync(A + '/horno/camioneta.json', 'utf8') + ';');
 t = t.replace('/*CONTENEDOR*/', () => '// prettier-ignore\nconst CONTENEDOR = ' + fs.readFileSync(A + '/horno/contenedor.json', 'utf8') + ';');
+t = t.replace('/*HACHA*/', () => '// prettier-ignore\nconst HACHA_M = ' + fs.readFileSync(A + '/horno/hacha.json', 'utf8') + ';');
 t = t.replace('/*DRON*/', () => '// prettier-ignore\nconst DRON = ' + fs.readFileSync(A + '/horno/dron.json', 'utf8') + ';');
 t = t.replace('/*BARCO*/', () => '// prettier-ignore\nconst BARCO = ' + fs.readFileSync(A + '/horno/barco.json', 'utf8') + ';');
 t = t.replace('/*GOC*/', () => '// prettier-ignore\nconst GOC_CAJA = \'' + fs.readFileSync(A + '/horno/goc-caja.txt', 'utf8') + '\';');
