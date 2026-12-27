@@ -305,12 +305,16 @@ function reloj(dt) {
   antesH = HOUR;
   if ((relojT += dt) > 5) {
     relojT = 0;
-    // cada persona nueva que entra trae su caña
+    // cada persona nueva que entra trae su caña y su hacha
     if (JUG.length > DIA.gente && NET.host) {
       const c = camaBase();
       if (c) {
         const [x, , z] = alMundo(c, -2.6 - DIA.gente * 0.35, 0, 2.6);
-        C.cambiar([[claveNueva(), ['pesca:cana', 0, num(x), 0, num(z), 3, 0, 0, 0]]]);
+        const [u, , w] = alMundo(c, -2.6 - DIA.gente * 0.35, 0, 4.2);
+        C.cambiar([
+          [claveNueva(), ['pesca:cana', 0, num(x), +AGUA.piso(x, z).toFixed(3), num(z), 3, 0, 0, 0]],
+          [claveNueva(), ['progresion:hacha', 0, num(u), +AGUA.piso(u, w).toFixed(3), num(w), 1, 0, 0, 0]],
+        ]);
       }
       DIA.gente = JUG.length;
     }

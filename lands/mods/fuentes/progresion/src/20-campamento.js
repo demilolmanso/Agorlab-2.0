@@ -317,6 +317,8 @@ function mundoNuevo() {
     ['m|fogon', ['progresion:fogon', 0, X0 + 4.4, 0, Z0 + 0.7, 2, 0, 0, 0]],
     // sin leñera desde el 27/12/2026: la primera leña es la que trae el mar, y después, los árboles. En las partidas de antes sigue estando
     ['m|cana1', ['pesca:cana', 0, X0 + 2.5, 0, Z0 + 2.6, 3, 0, 0, 0]],
+    // la misma que se vende en la Tienda (27/12/2026)
+    ['m|hacha1', ['progresion:hacha', 0, X0 + 2.7, 0, Z0 + 4.1, 1, 0, 0, 0]],
     ['m|balde', ['pesca:balde', 0, X0 + 3.6, 0, Z0 + 3.4, 1, 0, 0, 0]],
     ['m|baul', ['progresion:baul', 0, ...BAUL, 2, 0, 0, 0]],
   ];

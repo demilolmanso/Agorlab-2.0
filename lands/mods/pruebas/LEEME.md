@@ -76,6 +76,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `cargar.js` | Cuatro troncos por mano, dieciséis en la carretilla, y dejarlos para vender |
 | `tajo.js f abedul` | El golpe y el tronco afinándose, de costado y en primera persona |
 | `talar.js f` | Talar cuadro por cuadro, llevar los troncos, la carretilla y la venta |
+| `hachacamp.js` | La partida nueva arranca con un hacha en el campamento, y cada uno que entra trae la suya |
 | `hallar.js` | Dónde aparecen las cosas para encontrar, juntarlas y venderlas; el cartel con precio para un pescado y un balde |
 | `hallados.js` | Lo mismo de a dos: junta y vende un invitado desde el celular |
 | `ramas.js` | Los atados de la orilla se venden a 10 |
