@@ -87,6 +87,14 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Todos los archivos de `src/` de un mod comparten nombres: dos funciones que se llaman igual se pisan sin avisar. `listar.mjs` ahora lo revisa y corta.
 - `archivar`, `respaldar` y `traer`, en `10-partidas.js`: copias en fila, 6 respaldos por partida, y nunca algo vacío encima de algo.
 
+### Construir 43: la impresora del Gremio (27/12/2026)
+
+- `42-imprimir.js`: `imprimir(nuevas)` arma una caja por cada cosa nueva y junta las pegadas (`juntarCajas`, hasta 8). El shader de la casa no dibuja lo que está en una caja más arriba de la línea (`uImB.z`), y le da luz a lo recién hecho. Los datos, los choques y los cuartos ya están desde el primer momento.
+- Se imprime solo lo que antes no estaba: ni pintar, ni mover, ni cargar una partida.
+- El shader de jugar (`P_CASA_J`) no lo lleva, para no perder velocidad (las líneas con `/*IMP*/` se le sacan). Si un amigo construye y uno ya entró a construir alguna vez, mientras dura se usa el otro. Si no, le aparece de golpe.
+- Más de 8 cajas, o más de 900 cosas (una casa entera pegada): aparece de golpe.
+- Pruebas: `imprime.js` e `imprimedos.js`.
+
 ### Progresión 45 y Construir 42 (27/12/2026)
 
 - **Construir alto:** `NIVELES` pasó de 5 a 150 (450 m). `TOPN` es el piso más alto con algo: los recorridos llegan hasta ahí. El mapa de techos (`TAPA`) pasó a `RGBA32F`, porque en 8 bits las alturas se cortaban a los 25 m.

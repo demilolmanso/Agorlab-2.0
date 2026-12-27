@@ -71,6 +71,14 @@ function tallerDeSonido(sr) {
     madera: () => { const d = nada(0.4); madera(d, 0.002); madera(d, 0.034 + Math.random() * 0.012, 0.22, 1.08); return d; },
     // algo grande: una mesa, un mueble que se apoya
     pesado: () => { const d = nada(0.5); vibra(d, 0.002, [[58, 0.8, 0.07], [94, 0.7, 0.06]], 0.5, 0.003); madera(d, 0.002, 0.8, 0.72); madera(d, 0.05, 0.35, 0.8); return d; },
+    // la impresora: un motorcito que va y viene, y el material que sale. Lo último, el golpe al apoyarse, se toca aparte
+    imprime: () => {
+      const d = nada(0.62);
+      soplo(d, 0, 0.58, t => joroba(t) * (0.55 + 0.45 * Math.abs(Math.sin(t * 34))), 700, t => 2600 + 1600 * t, 0.55);
+      soplo(d, 0, 0.58, t => joroba(t) * 0.8, 90, 340, 0.8);
+      for (let i = 0; i < 9; i++) clic(d, 0.02 + i * 0.06 + az() * 0.004, 0.07, 0.8 + (i % 2) * 0.12);
+      return d;
+    },
     sordo: () => { const d = nada(0.25); vibra(d, 0.002, [[96, 0.8, 0.03], [171, 0.4, 0.022]], 0.6, 0.003); soplo(d, 0.002, 0.04, cae(2), 120, 700, 1.4); return d; },
     loza: () => { const d = nada(0.6); vibra(d, 0.002, LOZA, 0.4, 0.0004); toque(d, 0.002, 6000, 0.5); vibra(d, 0.03 + Math.random() * 0.01, LOZA, 0.1, 0.0004); madera(d, 0.003, 0.28, 1.2); return d; },
     hierro: () => { const d = nada(0.8); vibra(d, 0.002, HIERRO, 0.42, 0.0006); toque(d, 0.002, 3800, 0.8); vibra(d, 0.041, HIERRO, 0.13, 0.0006); vibra(d, 0.002, [[118, 0.5, 0.05]], 0.6, 0.002); return d; },

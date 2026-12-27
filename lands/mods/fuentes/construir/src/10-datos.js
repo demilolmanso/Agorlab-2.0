@@ -214,6 +214,7 @@ function hacer(ops, { recordar = true, callado = false, gratis = false } = {}) {
     return false;
   }
   const antes = aplicar(ops);
+  if (!callado) imprimir(ops.filter((o, i) => o[1] && !antes[i]?.[1]));
   if (recordar) {
     HECHO.push([antes.reverse(), ops]);
     if (HECHO.length > 200) HECHO.shift();
@@ -262,8 +263,9 @@ MOTOR.mensaje(
   'construir',
   m => {
     if (!Array.isArray(m[1])) return;
-    const l = m[1].filter(vale);
-    if (l.length) aplicar(l);
+    const l = m[1].filter(vale),
+      nuevas = l.filter(([k, v]) => v && !DATOS.has(k));
+    if (l.length) aplicar(l), imprimir(nuevas);
     if (ED.on) pintarBarra();
     MOTOR.pintar('construir');
   },

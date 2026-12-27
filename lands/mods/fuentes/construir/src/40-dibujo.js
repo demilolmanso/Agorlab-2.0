@@ -127,13 +127,15 @@ vec3 lugar(out vec3 n){float c=cos(iP.w),s=sin(iP.w);n=vec3(c*aN.x+s*aN.z,aN.y,c
 const FS_CO = (liv, vidrio) => `#version 300 es
 precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW,vN,vP;in vec2 vT;in vec3 vC,vL;in float vA;flat in ivec4 vM;flat in vec2 vI;out vec4 o;
 uniform sampler2DArray uTx;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC,uOf,uCie;uniform vec4 uFan,uMa[96];uniform float uBase,uT,uHondo;
+/*IMP*/uniform int uImN;uniform highp vec4 uImA[8],uImB[8];
 ${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${liv ? '' : GLSL.ruido}${conTomas(liv)}${MAR ? MAR.glsl.hondo + 'uniform sampler2DArray uOl;' : ''}
 vec3 li(vec3 c){return pow(max(c,0.),vec3(2.2));}
 // el cielo, el horizonte y el piso reflejados, más borrosos cuanto más áspero
 vec3 entorno(vec3 r,float ru){float b=.04+ru*.7;vec3 h=hz(r),c=mix(h,uCie,smoothstep(-b*.3,.5+b,r.y)),p=mix(uAmb*vec3(.34,.35,.24),h*.5,smoothstep(-.5-b,0.,r.y));return li(mix(p,c,smoothstep(-b,b,r.y)));}
 float golpe(float nh,float nl,float nv,float ru){float a=ru*ru,a2=a*a,d=nh*nh*(a2-1.)+1.,k=(ru+1.)*(ru+1.)/8.;return a2/(d*d)*.25/((nl*(1.-k)+k)*(nv*(1.-k)+k));}
 vec3 tono(vec3 x){float m=max(x.r,max(x.g,x.b));x*=m>.5?(.5+.5*(1.-exp(-(m-.5)/.5)))/m:1.;x=pow(max(x,0.),vec3(1./2.2));return mix(x,x*x*(3.-2.*x),.22);}
-void main(){int m=vM.x;
+void main(){int m=vM.x;float im=0.;
+ /*IMP*/for(int i=0;i<uImN;i++){highp vec4 a=uImA[i],b=uImB[i];if(vW.x>a.x&&vW.x<a.z&&vW.z>a.y&&vW.z<a.w&&vW.y>b.x&&vW.y<b.y){float q=b.z-vW.y;if(q<0.)discard;im=max(im,b.z>9e3?.16*b.w*b.w:exp(-q*42.)+.38*exp(-q*5.)+.16);}}
  if(vI.x>.5&&(m&2)==0&&vW.y>uBase+${CORTE_Y.toFixed(2)})discard;
  vec3 n=normalize(vN),v=-vP;float dist=length(v);v/=dist;if(dot(n,v)<0.)n=-n;
  vec3 k=vC,np=n;vec4 M=(vM.y&2)!=0?vec4(.3,.45,0.,0.):vec4(.5,0.,0.,.25);float h=1.;
@@ -201,13 +203,14 @@ void main(){int m=vM.x;
      : ''
  }
  float fo=clamp((dist-24.)/196.,0.,1.);o.rgb=mix(o.rgb,hz(vW-uEye)*mix(1.,.86,fo),fo*.62);
+ /*IMP*/o.rgb=mix(o.rgb,vec3(1.,.93,.80),min(im,1.)*.9);
  if(uFan.a>0.)o.rgb=mix(o.rgb,uFan.rgb,uFan.a);
 }`;
 const CUERPO_VS = `uniform vec3 uEye;out vec3 vW,vN,vP;out vec2 vT;out vec3 vC,vL;out float vA;flat out ivec4 vM;flat out vec2 vI;
 void main(){int q=int(aL.a*255.+.5),m=int(aE.y+.5)|(q&31);bool c=corta(m);vec3 n,p=lugar(n);vP=p+(uOf-uEye);p+=uOf;vM=ivec4(m,int(aE.z+.5),int(aK+.5),0);vI=vec2(c?1.:0.,iC.a);
  vW=p;vN=n;vT=aT/256.;vA=aE.x/255.;// una puerta tiene dos luces, una por cara
  vL=((q&64)!=0&&(abs(aN.z)>.5?aN.z:aP.z)<0.?iL.rgb:aL.rgb)*2.;vC=(m&32)!=0?iC.rgb*aC.r*2.:aC.rgb;gl_Position=((m&2)!=0&&!c)?vec4(2.,2.,2.,1.):uVP*vec4(p,1.);}`;
-const sinCorte = t => t.replace(/ if\(vI\.x>\.5&&[^\n]*discard;/, '');
+const sinCorte = t => t.replace(/ if\(vI\.x>\.5&&[^\n]*discard;/, '').replace(/^ ?\/\*IMP\*\/.*$/gm, '');
 const P_CASA = segunModo(
     () => prog(VS_CO('') + CUERPO_VS, FS_CO(false, false), 'construir'),
     () => prog(VS_CO('') + CUERPO_VS, FS_CO(true, false), 'construir liviano'),
@@ -1295,6 +1298,7 @@ const cargarCasa = (u, v) => {
   gl.uniform4fv(u.uMa || u['uMa[0]'], MATERIAL);
   gl.uniform3fv(u.uCie, TOP);
   gl.uniform1f(u.uHondo, ED.on ? 0 : 1);
+  cargarImp(u);
   if (u.uNz) gl.uniform1i(u.uNz, 2);
 };
 MOTOR.pase('construccion', 203, v => {
@@ -1303,7 +1307,9 @@ MOTOR.pase('construccion', 203, v => {
     oz = ORIGEN[1] - WR.z;
   listar(v.VP, ox, oz, ...v.eye);
   if (!VISTOS.length && !LINDES.n) return;
-  const { p, u } = ED.on ? P_CASA() : P_CASA_J();
+  // jugando, lo que imprime un amigo se ve salir solo si ya se entró a construir: si no, habría que armar otro shader y se traba
+  if (ED.on) CO.obra = true;
+  const { p, u } = ED.on || (impN && CO.obra) ? P_CASA() : P_CASA_J();
   gl.useProgram(p);
   cargarCasa(u, v);
   if (u.uCorte) gl.uniform1f(u.uCorte, 0);

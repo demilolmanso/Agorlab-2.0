@@ -1579,11 +1579,13 @@ MOTOR.pase('construccion fantasma', 304, v => {
   const { p, u } = P_CASA();
   gl.useProgram(p);
   cargarCasa(u, v);
+  if (u.uImN) gl.uniform1i(u.uImN, 0);
   gl.uniform1f(u.uCorte, 0);
   gl.uniform1f(u.uBase, ED.nivel * H);
   gl.enable(gl.POLYGON_OFFSET_FILL);
   gl.polygonOffset(-1.5, -3);
-  for (const f of [...FAN_E, ...FAN]) {
+  const calla = imprimiendoAca();
+  for (const f of [...FAN_E, ...(calla ? [] : FAN)]) {
     if (f.dib) continue;
     gl.uniform4fv(u.uFan, f.c);
     gl.uniform3f(u.uOf, ORIGEN[0] - WR.x + (f.of ? f.of[0] : 0), 0, ORIGEN[1] - WR.z + (f.of ? f.of[1] : 0));
@@ -1688,7 +1690,10 @@ MOTOR.pase('construccion grilla', 305, v => {
 
 // ---------- dos golpecitos: poner y sacar ----------
 function sonar(que) {
-  suena(que === 'pone' ? 'pesado' : 'madera', que === 'pone' ? 0.9 : 0.6);
+  if (que === 'pone' && IMP.length) {
+    suena('imprime', 0.8);
+    suena('pesado', 0.7, IMP[IMP.length - 1].dura);
+  } else suena(que === 'pone' ? 'pesado' : 'madera', que === 'pone' ? 0.9 : 0.6);
 }
 
 // Antes, para tener un techo al ras del piso había que ponerlo desde el subsuelo, sin nada abajo. Al salir de construir pasa a ser una casa de verdad

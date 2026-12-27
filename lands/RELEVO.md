@@ -64,7 +64,8 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 - **Los drones necesitan electricidad** (25/12/2026): sin baterías cargadas no salen, tampoco los que ya tenía. La base se enchufa a la batería con un cable que se ve, y el dron vuelve solo a cargarse. Las trampas siguen sin necesitar nada.
 - **El Gremio Orbital de Comercio (GOC)** es quien compra y el dueño de la Tienda. Se lo nombra sutil, sin chistes de marcas reales. En la camioneta y los baúles va su logo y no un pescado, porque se va a poder vender de todo.
-- **Sin historia de fondo (lore):** no está convencido. No meter restos de alguien que vivió antes.
+- **Construir es un servicio del Gremio** (27/12/2026): su impresora arma en el lugar lo que uno pone. Le gusta construir como en los Sims y sentía que no encajaba: "eso es lo que le falta", una explicación. **Sigue siendo instantáneo**: descartó levantar con materiales ("muy aburrido") y que lo arme un dron ("muy tonto, y cada cambio tarda su tiempo").
+- **Historia de fondo:** antes no estaba convencido; el 27/12/2026 la charló y lo que quedó en 3e le copa. Sigue sin arrancar. No meter restos de alguien que vivió antes.
 - **Jugar con otros queda abierto desde el principio**, en los dos modos. La nave habilita viajar a los planetas de otros.
 - **Construir, Pesca, Cocina, Electrical, Chat, Waypoints y Progresión son parte del juego** (26/12/2026), no mods. Cambiarlos sigue sin necesitar permiso; el resto del motor, sí.
 - **El barco** (26/12/2026): lo maneja uno y la red se tira a mano. Nada de gente tripulándolo. Sirve para explorar, llegar a otras costas y, más adelante, para el invierno. Tiene su propia bodega, que **no se vende sola**, y una cucheta para dormir (y guardar) en el mar.
@@ -105,6 +106,12 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
    - **Estructuras como en Minecraft** (idea suya): las construye él en una partida libre, y el juego las planta solas en el mundo. Es una herramienta para hacer el juego, no para los jugadores.
    - **Vida, sin barra:** le copa que se note en cómo se ve y en cómo camina el personaje, porque las skins son todas distintas. **La comida cocinada cura; la cruda no.** Sin hambre ni energía.
    - Le gusta la idea de un viaje de pesca con amigos. Peces propios de mar abierto (atún, pez espada) harían falta modelos con licencia.
+3e. **La historia, charlada el 27/12/2026, sin arrancar** (no empezar sin su sí):
+   - El Gremio no puede tocar un planeta que tenga habitantes. A uno, que anda justo de plata, le **vende** uno barato como deshabitado y le compra lo que produzca para que pueda ahorrar. Parece un favor. Ni regalado, ni prestado, ni empleado: eso no le cerró.
+   - Por eso el Gremio **nunca ordena: ofrece trabajos por plata**, y se puede decir que no. Una app de mensajes en el teléfono, con avisos de precios y misiones: le gusta, pero dijo "todavía no".
+   - Un trabajo es ir a buscar un **satélite caído** (idea suya), que resulta que apuntaba a tu campamento. Después aparecen señales de gente que vive ahí, y el Gremio lo niega. "Me copa."
+   - Lo cursi no va ("lo único tuyo es lo que construiste con tus amigos": "muy boludo"). El final no está decidido.
+   - Una **moto**: preguntó a cuánto y para qué. Los **dinosaurios** (y montarlos) lo entusiasman, pero primero el mundo se tiene que sentir vivo sin animales, y que ellos sumen.
 4. **Pasarse cosas de mano en mano** entre jugadores.
 5. **Rutas y calles** en el mod Construir.
 6. **Espacio:** la primera nave habilita jugar en línea en progresión, se viaja a los planetas de otros, y portales.
@@ -133,6 +140,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **27/12/2026** — Construir 43 y Progresión 46: **la impresora del Gremio**. Lo que se pone sale de abajo para arriba en menos de un segundo, con una línea de luz y su sonido. Solo para ver: no hace esperar. Explicado en el cuaderno y en la app Construir.
 - **27/12/2026** — Progresión 45, Construir 42 y motor (`playa.js`), pedido por él: **construir en toda la montaña**, con casas metidas en la roca; la **escalada rehecha** (la primera era "ridículamente antinatural"); el cuerpo flojo ya no atraviesa paredes ni deja trabado (se trabó en la esquina de su pileta); los cuartos submarinos muestran el cielo arriba del agua; **el barco rinde mucho más** ("incluso teniendo muchísimos automáticos, que valga mucho más la pena").
 - **27/12/2026** — Progresión 44: **escalar** las paredes de la montaña y **soltar el cuerpo** con doble Espacio cuando no se puede volar (`51-escalar.js`). El murallón: una pared que da la vuelta, así a la cima se llega escalando. En el cuaderno, la hoja "La montaña".
 - **27/12/2026** — Progresión 43 y motor (`playa.js`): la luz del cielo sin cuadraditos, **huellas en la nieve** iguales a las de la arena, y sin sombras de árboles donde no hay árboles.

@@ -778,7 +778,7 @@ MOTOR.panel('construir', { titulo: 'Construir', orden: 60, icono: DIB.techo });
 MOTOR.seccion(
   'construir',
   10,
-  '<p>Paredes, pisos, techos y muebles, como en los Sims. En la compu también se entra con la B.</p><button id="coEntra" class="b g" type="button">Construir</button><button id="coCasa" class="b" type="button">Poner una casa de ejemplo</button>',
+  '<p>Paredes, pisos, techos y muebles. Elegís dónde va, y la impresora del <b>Gremio Orbital de Comercio</b> lo arma en el lugar. En la compu también se entra con la B.</p><button id="coEntra" class="b g" type="button">Construir</button><button id="coCasa" class="b" type="button">Poner una casa de ejemplo</button>',
 );
 MOTOR.seccion(
   'construir',

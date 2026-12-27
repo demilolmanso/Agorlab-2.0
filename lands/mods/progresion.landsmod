@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 45
+// @version 46
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -8072,7 +8072,7 @@ const CAPITULOS = [
       [
         'Entrar a construir',
         () =>
-          `<p>${MOBILE ? 'Tocá el botón de <b>pausa</b> y elegí Construir' : 'Apretá <kbd>B</kbd>'}. Ves todo desde arriba, y abajo están las herramientas.</p>${
+          `<p>Construir es un servicio del <b>Gremio Orbital de Comercio</b>: vos elegís qué va y dónde, y su impresora lo hace en el lugar.</p><p>${MOBILE ? 'Tocá el botón de <b>pausa</b> y elegí Construir' : 'Apretá <kbd>B</kbd>'}. Ves todo desde arriba, y abajo están las herramientas.</p>${
             MOBILE
               ? puntos_(
                   'Un dedo arrastra lo que estés haciendo.',
