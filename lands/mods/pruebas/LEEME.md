@@ -76,6 +76,9 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `cargar.js` | Cuatro troncos por mano, dieciséis en la carretilla, y dejarlos para vender |
 | `tajo.js f abedul` | El golpe y el tronco afinándose, de costado y en primera persona |
 | `talar.js f` | Talar cuadro por cuadro, llevar los troncos, la carretilla y la venta |
+| `hallar.js` | Dónde aparecen las cosas para encontrar, juntarlas y venderlas; el cartel con precio para un pescado y un balde |
+| `hallados.js` | Lo mismo de a dos: junta y vende un invitado desde el celular |
+| `ramas.js` | Los atados de la orilla se venden a 10 |
 | `talados.js` | Tala un invitado desde el celular: los dos ven lo mismo, y el que entra después también |
 | `talag.js` | Que lo talado se guarde, y vuelva a crecer |
 | `imprime.js` | Cuadros de un cuarto, un mueble y un techo saliendo de la impresora |

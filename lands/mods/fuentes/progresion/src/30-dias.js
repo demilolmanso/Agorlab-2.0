@@ -42,6 +42,7 @@ function traerRamas() {
     ops.push([claveNueva(), ['progresion:atado', 0, num(x), +AGUA.piso(x, z).toFixed(3), num(z), Math.floor(Math.random() * 8), 0, 0, 0]]);
   }
   if (ops.length) C.cambiar(ops);
+  traerHallazgos();
 }
 // ---------- acostarse ----------
 const DUERMEN = new Map(), // jugador -> { x, z, yaw, k }

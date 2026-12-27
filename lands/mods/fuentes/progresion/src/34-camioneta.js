@@ -235,6 +235,21 @@ const crudoVende = q => !(q[5] + q[6] > 0.6),
   cocidoVende = q => Math.min(q[5], q[6]) > 0.55 && Math.max(q[5], q[6]) <= 2 && !(q[8] < 1),
   masPorCocido = q => (cocidoVende(q) ? 1 + 0.5 * clamp(1.25 - Math.max(Math.abs(q[5] - 1.05), Math.abs(q[6] - 1.05)), 0, 1) : 1);
 const valeCred = q => Math.max(1, Math.round((T.PEZ.get(q[0]).vale * q[1] * masPorCocido(q)) / 40));
+// lo que se paga por algo de la mano: un pescado, o un balde con varios. 0 si no se lo llevan
+const sirveVender = q => window.PESCA.estado(q) === 'fresco' && (crudoVende(q) || cocidoVende(q)),
+  valeMano = q => {
+    if (!q) return 0;
+    if (q[0] === 'pez') return sirveVender(T.corta(q[2])) ? valeCred(T.corta(q[2])) : 0;
+    if (q[0] === 'balde' || q[0] === 'carretilla') return window.PESCA.adentro(q[1]).reduce((n, p) => n + (sirveVender(p) ? valeCred(p) : 0), 0);
+    if (q[0] === 'atado') return VALE_RAMAS;
+    return q[0] === 'troncos' || q[0] === 'hallado' ? valeMadera(maderaDe(q[1])) : 0;
+  };
+window.PESCA.precio = q => valeMano(q);
+window.PESCA.total = m => {
+  if (!esBaul(m)) return '';
+  const n = window.PESCA.adentro(m.clave).reduce((n, p) => n + (sirveVender(p) ? valeCred(p) : 0), 0);
+  return n ? ` · se vende en ${n.toLocaleString('es-AR')}` : '';
+};
 // cuando ya cargó de cada uno, en horas del juego: [[a qué hora, el contenedor], ...]
 const cargas = p => {
   return filasDe(C.muebles())
@@ -252,7 +267,7 @@ function vender(lista, p) {
       n0 = n;
     for (const q of P_.adentro(b.clave)) {
       // fresco, y crudo o bien cocinado: ni quemado, ni a medias, ni mordido. Si apenas tocó el fuego todavía es crudo: la misma cuenta que usa Pesca para el nombre
-      if (P_.estado(q) !== 'fresco' || !(crudoVende(q) || cocidoVende(q))) queda_.push(q);
+      if (!sirveVender(q)) queda_.push(q);
       else ((n += 1), (c += valeCred(q)));
     }
     if (n > n0) P_.poner(b.clave, queda_);

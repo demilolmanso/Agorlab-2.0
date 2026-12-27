@@ -1,0 +1,9 @@
+// los atados de la orilla se dejan al lado del baúl y se venden a 10. node ramas.js
+const B=require('./basev');(async()=>{const P=8250+Math.floor(Math.random()*400);await B.server(P);const b=await B.abrir();const p=await B.pagina(b,{port:P});await p.setViewportSize({width:1000,height:600});await p.ir();await p.boton('Nueva partida');await p.waitForTimeout(500);await p.boton('Empezar');await p.waitForTimeout(6000);
+const at=()=>p.evaluate(()=>CONSTRUIR.muebles().filter(m=>/atado/.test(m.mueble)).length);
+const bau=()=>p.evaluate(()=>{const m=CONSTRUIR.muebles().find(m=>/:baul/.test(m.mueble)),j=JUG[0];const x=m.x+1.6*Math.sin(m.giro),z=m.z+1.6*Math.cos(m.giro);j.P.x=x-j.WR.x;j.P.z=z-j.WR.z;j.P.yaw=Math.atan2(m.x-x,z-m.z);j.P.pitch=-.5;j.CAM.fp=true;j.CAM.c=0});
+await p.evaluate(()=>{setHour(9);PESCA.taller().cambiarManos(JUG[0],[0,0])});
+for(let i=0;i<5;i++){const a=await p.evaluate(i=>{const l=CONSTRUIR.muebles().filter(m=>/atado/.test(m.mueble)&&AGUA.costa(m.x,m.z)>-16);const m=l[0];return m&&[m.x,m.z]},i);if(!a)break;await p.mirar(a[0],.05,a[1],a[0]-1.2,a[1]);await p.waitForTimeout(1300);const u=await p.E1();await p.waitForTimeout(500);await bau();await p.waitForTimeout(1300);console.log(u,'→',await p.E1());await p.waitForTimeout(600)}
+await p.evaluate(()=>{const m=CONSTRUIR.muebles().find(m=>/:baul/.test(m.mueble)),j=JUG[0];j.P.x+=(m.x-j.P.x-j.WR.x)*-1.2;j.P.z+=(m.z-j.P.z-j.WR.z)*-1.2;j.P.pitch=-.35});await p.waitForTimeout(1500);await p.screenshot({path:'/tmp/ram.png'});console.log('atados',await at(),'gana',await p.evaluate(()=>TALAR.cuenta.gana));
+await p.evaluate(()=>setHour(11.97));for(let i=0;i<40;i++){await p.waitForTimeout(2500);if(await p.evaluate(()=>TALAR.cuenta.gana>0))break}
+console.log('atados',await at(),await p.evaluate(()=>JSON.stringify([TALAR.cuenta.gana,TALAR.cuenta.ventas,HOUR])));console.log(p.E.slice(0,4));process.exit()})().catch(e=>{console.log(String(e).slice(0,700));process.exit()})

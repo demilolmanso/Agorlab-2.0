@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 25
+// @version 26
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -150,7 +150,12 @@ window.PESCA = {
     mirarMuebles,
     hacer,
     lugarDe,
+    porQueNo,
+    guardarDeMano,
   }),
+  // PESCA.precio(como va en la mano) -> cuánto se paga, o 0. PESCA.total(mueble) -> lo que se escribe arriba, al lado de los kilos
+  precio: null,
+  total: null,
   // PESCA.guarda(mueble, { kg, n, nombre, suena: 'puerta', hueco: { l: [[x0, x1, y, alto, z0, z1, cuántos por fila]], sale: 0 } })
   //   un mueble de otro mod donde se guardan pescados, baldazos enteros y cosas de la mano. hueco: dónde se ven
   // PESCA.abierto(clave) -> de 0 a 1, cuánto está abierto, para mover la tapa
@@ -3296,6 +3301,7 @@ const esFrio = m => m.mueble === 'pesca:freezer' || !!HELADERAS[m.mueble],
 const llenaCubo = (m, q) => !!HELADERAS[m.mueble]?.llenaCubos && esCubo(q) && !dentro(q[1]).length && dentro(m.clave).length > 0;
 // por qué no se puede guardar eso ahí, o '' si se puede
 function porQueNo(m, q) {
+  if (OTROS.get(q[0])?.afuera && esFrio(m)) return 'Va al lado, no adentro';
   // de una trampa solo se saca, y con un balde se saca de a muchos
   if (HELADERAS[m.mueble]?.soloSacar) return !esCubo(q) ? 'Acá no se guarda' : loDe(m).length ? '' : 'No hay nada para pasar';
   if (llenaCubo(m, q)) return '';
@@ -3492,7 +3498,7 @@ function casilla(q, chica, tocar, saca) {
   s.textContent =
     chica ||
     (q[0] === 'pez'
-      ? kilos(q[2][1]) + (window.PESCA.frescura ? ' · ' + estadoDe(q[2]) : '')
+      ? kilos(q[2][1]) + (window.PESCA.frescura ? ' · ' + estadoDe(q[2]) : '') + (window.PESCA.precio?.(q) ? ' · vale ' + window.PESCA.precio(q) : '')
       : esCubo(q)
         ? dentro(q[1]).length
           ? kilos(pesa(q[1]))
@@ -3527,7 +3533,7 @@ function pintarVentana() {
   VENT.falta = false;
   V_CAB.children[0].textContent = nombreMueble(m);
   V_CAB.children[1].textContent =
-    `${l.length} de ${n}` + (esFrio(m) ? ` · ${kilos(pesa(m.clave)).replace(/^0 g/, '0 kg')} de ${cabeEn(m.mueble)}` : '');
+    `${l.length} de ${n}` + (esFrio(m) ? ` · ${kilos(pesa(m.clave)).replace(/^0 g/, '0 kg')} de ${cabeEn(m.mueble)}` : '') + (window.PESCA.total?.(m) || '');
   const y = V_HUE.scrollTop,
     // los lugares libres se ven vacíos; en un freezer enorme, solo una fila de más
     ver = Math.max(l.length, Math.min(n, Math.max(10, l.length + 5)));

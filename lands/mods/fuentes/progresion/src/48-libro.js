@@ -196,6 +196,7 @@ const abrirFoto = src =>
       i.src = src;
     });
 // de qué está hecho cada uno: { im: la imagen que hay que esperar, l: las partes, mira y lo demás de retratar }
+const de_ = d => Object.values(HALLAZGOS).filter(h => h[3] === d).map(h => h[0].toLowerCase() + ' ' + h[1]).join(', ');
 const HECHOS = {
     carpa: () => ({ im: MODELOS.im.carpa, l: [[simple('carpa', 'carpa')], [simple('palos', 'palos')]], mira: [0.75, 0.42, 0.72] }),
     fogon: () => ({ im: MODELOS.im.madera, l: [[simple('piedras', 'madera')], [simple('lenos', 'madera')], [mallaReja(), 0, 0.236, 0, 0.07, 0.02]] }),
@@ -211,6 +212,8 @@ const HECHOS = {
     conservadora: () => ({ l: [[mallaConserv()], [mallaTapaC(), 0, 0.32, -0.184]] }),
     hacha: () => ({ l: [[mallaHacha(), 0, 0, 0, 0.5, 1.45]], mira: [0.75, 0.5, 0.5], raya: 0.6 }),
     troncos: () => ({ im: BOSQUE.im, l: [[mallaTroncos('ppbprb')]], mira: [0.45, 0.35, 0.85] }),
+    playa: () => ({ l: [[mallaHallado('KEDOT', 3)]], mira: [0.3, 0.9, 0.7] }),
+    cristales: () => ({ l: [[mallaHallado('QMA', 3)]], mira: [0.3, 0.6, 0.9] }),
     'pesca:balde': () => ({ ...T.mallasDe('balde'), mira: [0.5, 0.42, 0.75] }),
     'pesca:carretilla': () => ({ ...T.mallasDe('carretilla'), mira: [0.8, 0.45, 0.5] }),
     // la caña de verdad es finita como un pelo: en el papel va más gorda
@@ -327,7 +330,8 @@ const CAPITULOS = [
     p: [
       ['Cortar un árbol', () => `<p>El <b>hacha</b> se compra en la Tienda.</p>${dibs(['hacha', cr('progresion:hacha'), 170, 110])}${pasos('Con el hacha en una mano y la <b>otra libre</b>, apuntale a un árbol.', `${MOBILE ? 'Tocá el cartel y sigue solo. Si te movés, para' : 'Mantené apretado el <b>clic</b>. O <kbd>E</kbd>, y sigue solo hasta que te movés'}.`, 'Cuando <b>cruje</b>, está por caer: para el otro lado de donde estás.', 'Quedan los <b>troncos</b> en el suelo. El <b>tocón</b> te da uno más.')}${nota('si dejás el tocón, a los cuatro días vuelve a crecer.', 'dato')}`],
       ['Llevar y vender', () => `${dibs(['troncos', '', 150, 110], ['pesca:carretilla', 'Entran 16', 150, 110])}${puntos_('Hasta <b>cuatro en cada mano</b>, uno arriba del otro. Empujando la carretilla, apuntales y se cargan.', 'Frente al baúl o a un contenedor, <b>dejalos para vender</b>: quedan apilados al lado y se los lleva la camioneta.', 'Un contenedor <b>en el medio del bosque</b> te ahorra el camino.', 'En el fogón, un tronco dura como <b>cuatro leños</b>.')}`],
-      ['Cada madera', () => `<p>Mirá qué árbol es <b>antes de cortarlo</b>: el cartel te lo dice.</p>${tabla(['Madera', 'Cada tronco'], ESPECIES.map(e => [MADERAS[e][0].replace(/^./, c => c.toUpperCase()), String(MADERAS[e][1])]))}${nota('cuanto más alto el árbol, más troncos: hasta seis. Los más altos están bien adentro del bosque y al pie de la montaña.', 'dato')}`],
+      ['Cada madera', () => `<p>Mirá qué árbol es <b>antes de cortarlo</b>: el cartel te lo dice.</p>${tabla(['Madera', 'Cada tronco'], [...ESPECIES.map(e => [MADERAS[e][0].replace(/^./, c => c.toUpperCase()), String(MADERAS[e][1])])])}${nota('cuanto más alto el árbol, más troncos: hasta seis. Los más altos están bien adentro del bosque y al pie de la montaña.', 'dato')}`],
+      ['Cosas para encontrar', () => `<p>En la <b>orilla</b>, en el <b>bosque</b> y en la <b>montaña</b>. Cada mañana aparecen más.</p>${dibs(['playa', '', 150, 80], ['cristales', '', 150, 80])}${tabla(['Dónde', 'Qué, y cuánto pagan'], [['Orilla', `atado de ramas ${VALE_RAMAS}, ` + de_('playa')], ['Bosque', de_('bosque')], ['Montaña', de_('monte')]])}${nota('entran ocho en cada mano. Frente al baúl, el cartel te dice cuánto te dan.')}`],
     ],
   },
   {

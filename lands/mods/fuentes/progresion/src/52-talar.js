@@ -4,12 +4,12 @@
 // Qué árboles faltan lo sabe quien creó la partida (TALADOS, en 50-bosque) y se guarda con el día. Qué hay en cada montón: CUENTA.tro
 const MADERAS = {
     // [nombre, créditos por tronco, tinte de la corteza, color de adentro]
-    p: ['pino', 40, '#a98a6c', '#d8b27c'],
-    a: ['pino de montaña', 60, '#8f8078', '#c98f5e'],
-    b: ['abedul', 45, '', '#ecd9b0'],
-    r: ['roble', 80, '#8b7763', '#b9824c'],
-    c: ['arce rojo', 200, '#7d5548', '#b5523a'],
-    s: ['madera seca', 20, '#b3aba0', '#c9b795'],
+    p: ['pino', 20, '#a98a6c', '#d8b27c'],
+    a: ['pino de montaña', 30, '#8f8078', '#c98f5e'],
+    b: ['abedul', 22, '', '#ecd9b0'],
+    r: ['roble', 40, '#8b7763', '#b9824c'],
+    c: ['arce rojo', 100, '#7d5548', '#b5523a'],
+    s: ['madera seca', 10, '#b3aba0', '#c9b795'],
   },
   ESPECIES = Object.keys(MADERAS),
   LARGO_T = 1,
@@ -44,7 +44,7 @@ const especieDe = (f, x, z) => (/^pin/.test(f) ? (AGUA.relieve(x, z) > 28 ? 'a' 
   },
   enManoT = () => [1, 0].find(i => manos()[i] && manos()[i][0] === 'troncos'),
   conCarro = () => manos()[0] && manos()[0][0] === 'carretilla',
-  valeMadera = s => [...s].reduce((n, c) => n + MADERAS[c][1], 0),
+  valeMadera = s => [...s].reduce((n, c) => n + (MADERAS[c] || HALLAZGOS[c])[1], 0),
   nombreMadera = s => (s.length === 1 ? 'Tronco de ' + MADERAS[s][0] : s.length + ' troncos');
 
 // ---------- cómo se ven ----------
@@ -418,6 +418,7 @@ const conC = k => JUG.some(j => (MANOS.get(j) || [])[0]?.[0] === 'carretilla' &&
 window.PESCA.llevar('troncos', {
   mueble: 'progresion:troncos',
   nombre: 'Troncos',
+  afuera: true,
   radio: 0.4,
   enMano(k) {
     let c = null,
@@ -505,9 +506,9 @@ function usarTroncos(m) {
   suena('madera', 0.6);
 }
 // al lado de un baúl o contenedor: ahí los junta la camioneta
-function lugarMadera(b, n) {
+function lugarMadera(b, n, que = 'progresion:troncos') {
   const M = C.muebles(),
-    cerca = M.filter(m => m.mueble === 'progresion:troncos' && Math.hypot(m.x - b.x, m.z - b.z) < MADERA_CERCA - 1.5 && maderaDe(m.clave).length + n <= EN_PILA);
+    cerca = M.filter(m => m.mueble === que && Math.hypot(m.x - b.x, m.z - b.z) < MADERA_CERCA - 1.5 && maderaDe(m.clave).length + n <= EN_PILA);
   if (cerca.length) return { m: cerca[0] };
   for (const [x, z] of [[0, -1.25], [0, -2.4], [1.1, -1.25], [-1.1, -1.25], [-1.7, 0], [1.7, 0], [0, -3.5]]) {
     const [X, , Z] = alMundo(b, x, 0, b.caja[4] + 0.31 + z);
@@ -516,9 +517,26 @@ function lugarMadera(b, n) {
   }
   return null;
 }
+// los atados de ramas de la orilla: de a uno, en filas de tres, una arriba de la otra. Devuelve el primer lugar libre
+const VALE_RAMAS = 10; // pedido el 27/12/2026
+function lugarRamas(b) {
+  const M = C.muebles();
+  for (const [X, Z] of [[-1.7, 0], [1.7, 0], [0, -1.25], [0, -2.4], [-1.7, -1.6]]) {
+    const [x0, , z0] = alMundo(b, X, 0, b.caja[4] + 0.31 + Z);
+    if (M.some(m => m.clave !== b.clave && m.mueble !== 'progresion:atado' && Math.hypot(m.x - x0, m.z - z0) < 1) || CONSTRUIR.solido(x0, b.y + 0.3, z0)) continue;
+    for (let i = 0; i < 24; i++) {
+      const [x, , z] = alMundo(b, X, 0, b.caja[4] + 0.31 + Z + ((i % 3) - 1) * 0.26),
+        y = (b.nivel ? b.y : AGUA.piso(x, z)) + Math.floor(i / 3) * 0.13;
+      if (!M.some(m => m.mueble === 'progresion:atado' && Math.hypot(m.x - x, m.z - z) < 0.13 && Math.abs(m.y - y) < 0.06)) return { x, y, z };
+    }
+  }
+  return null;
+}
+// frente al baúl o a un contenedor, con algo que se vende en la mano: el cartel dice cuánto pagan (pedido el 27/12/2026). Agachado, se abre
 C.blancos.push(r => {
-  const i = enManoT();
-  if (i === undefined || agachado() || casa.paso) return null;
+  if (agachado() || casa.paso) return null;
+  const i = [1, 0].find(k => valeMano(manos()[k]) > 0);
+  if (i === undefined) return null;
   const h = Math.hypot(r.F[0], r.F[2]) || 1,
     b = C.muebles()
       .filter(esBaul)
@@ -526,24 +544,31 @@ C.blancos.push(r => {
       .filter(([d, m]) => d < 3 && ((m.x - r.x) * r.F[0] + (m.z - r.z) * r.F[2]) / (h * (d || 1)) > 0.6 && Math.abs(m.y - r.y) < 1.5)
       .sort((a, c) => a[0] - c[0])[0];
   if (!b) return null;
-  const s = maderaDe(manos()[i][1]);
-  if (!s) return null;
+  const q = manos()[i],
+    que = q[0],
+    pesca = que === 'pez' || que === 'balde' || que === 'carretilla',
+    no = pesca && T.porQueNo(b[1], q),
+    s = que === 'troncos' || que === 'hallado' ? maderaDe(q[1]) : 'x',
+    n = pesca && que !== 'pez' ? window.PESCA.adentro(q[1]).length : 1;
   return {
     t: Math.max(0.2, Math.min(b[0], r.tapa - 0.1)),
     margen: 9,
-    texto: 'Dejar para vender',
-    nombre: nombreMadera(s),
+    texto: no || 'Vender por ' + valeMano(q).toLocaleString('es-AR'),
+    nombre: que === 'troncos' ? nombreMadera(s) : que === 'hallado' ? nombreHallado(s) : que === 'atado' ? 'Atado de ramas' : que === 'pez' ? T.nombrePieza(q[2]).replace(/^./, c => c.toUpperCase()) : n + (n > 1 ? ' pescados' : ' pescado'),
     hacer() {
-      const l = lugarMadera(b[1], s.length),
-        q = manos().slice(),
-        k = q[i][1];
-      if (!l) return aviso('No hay lugar al lado para apilarlos', 2500);
+      if (no) return suena('sordo', 0.5);
+      if (pesca) return void T.guardarDeMano(b[1], i);
+      const l = que === 'atado' ? lugarRamas(b[1]) : lugarMadera(b[1], s.length, 'progresion:' + que),
+        h = manos().slice(),
+        k = q[1];
+      if (!l) return aviso('No hay lugar al lado para dejarlo', 2500);
       if (l.m) pedir('pasaT', k, l.m.clave, 60);
-      else if (C.cambiar([[k, ['progresion:troncos', b[1].nivel, num(l.x), +l.y.toFixed(3), num(l.z), (Math.round(b[1].giro / (Math.PI / 4)) + 8) % 8, 0, 0, 0]]]) === false) return aviso('Acá no se puede', 2500);
-      q[i] = 0;
-      T.cambiarManos(casa, q);
+      else if (C.cambiar([[k, ['progresion:' + que, b[1].nivel, num(l.x), +l.y.toFixed(3), num(l.z), (Math.round(b[1].giro / (Math.PI / 4)) + 8) % 8, 0, 0, 0]]]) === false) return aviso('Acá no se puede', 2500);
+      h[i] = 0;
+      T.cambiarManos(casa, h);
       T.mirarMuebles();
       miraT = 0;
+      if (que === 'hallado') return suena('loza', 0.5);
       for (let n = 0; n < Math.min(5, s.length); n++) (suena('madera', 0.9, n * 0.12), suena('sordo', 0.5, n * 0.12));
     },
   };
@@ -571,7 +596,13 @@ function maderaDeLosDe(b) {
     c = 0;
   const ops = [];
   for (const m of C.muebles()) {
-    if (m.mueble !== 'progresion:troncos' || Math.hypot(m.x - b.x, m.z - b.z) > MADERA_CERCA) continue;
+    if (Math.hypot(m.x - b.x, m.z - b.z) > MADERA_CERCA) continue;
+    if (m.mueble === 'progresion:atado') {
+      n++;
+      c += VALE_RAMAS;
+      ops.push([m.clave, null]);
+    }
+    if (m.mueble !== 'progresion:troncos' && m.mueble !== 'progresion:hallado') continue;
     const s = maderaDe(m.clave);
     n += s.length;
     c += valeMadera(s);

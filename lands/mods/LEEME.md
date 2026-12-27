@@ -111,9 +111,17 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - **La caída:** `moverCaidas` es un palo que se va de costado. Se dibuja con el shader del bosque (`uCa`, `uCh`), una llamada por árbol que cae: a los demás no les cuesta nada.
 - **El golpe:** `HACHA_P` son los momentos (mano, mango, filo, torso) y los brazos salen de ahí (`BOS.ik`, de `51-escalar.js`). En primera persona se usa lo mismo, delante de la cámara.
 - **La venta:** `maderaDeLosDe(b)`, los montones a menos de 6 m de cada baúl o contenedor.
-- Cuentas: pino 40 por tronco, abedul 45, pino de montaña 60, roble 80, arce rojo 200, seca 20. Un pino grande son 240 créditos en unos 10 segundos de hacha, más el acarreo: 8 por viaje a mano, 16 en la carretilla.
+- Cuentas: pino 20 por tronco, abedul 22, pino de montaña 30, roble 40, arce rojo 100, seca 10 (la mitad que antes, dicho por él; bajados el 27/12/2026 porque pagaban mucho más que pescar en la costa: el pino valía 40). Un pino grande son 120 créditos en unos 10 segundos de hacha, más el acarreo: 8 por viaje a mano, 16 en la carretilla.
 - Lo suelto (`SUELTO_B`) no cuenta como obra: alrededor de un tronco sigue creciendo el pasto.
 - Pruebas: `talar.js`, `talados.js`, `talag.js`.
+
+### Progresión 52, Pesca 26 y Construir 44: cosas para encontrar, y el precio antes de vender (27/12/2026)
+
+- `53-hallazgos.js`: un solo mueble, `progresion:hallado`; qué hay va en `CUENTA.tro` como los troncos, con una letra **mayúscula** por cosa (`HALLAZGOS`: nombre, créditos, dónde, cada cuánto sale). Los modelos están hechos en código (`FORMA_H`), 1,75 veces más grandes que de verdad para que se vean desde parado.
+- Aparecen con `traerHallazgos()`, desde `traerRamas()`: 9 en la orilla, 9 en el bosque y 7 en la montaña. Buscar en la montaña cuesta medio segundo, por eso es un generador que avanza 5 ms por cuadro. La montaña queda a distinta distancia en cada partida: se busca cada vez más lejos.
+- **Vender:** el cartel frente al baúl dice "Vender por N" (`C.blancos.push` en `52-talar.js`, `valeMano` en `34-camioneta.js`) con troncos, ramas, hallazgos, un pescado, o un balde o carretilla con pescados. Agachado, se abre el baúl. Adentro, cada pescado dice cuánto vale y arriba está el total (`PESCA.precio`, `PESCA.total`).
+- Un texto de la E que termina en `\u200b` no lleva el nombre del mueble atrás (Construir).
+- Pruebas: `hallar.js`, `hallados.js`, `ramas.js`.
 
 ### Construir 43: la impresora del Gremio (27/12/2026)
 

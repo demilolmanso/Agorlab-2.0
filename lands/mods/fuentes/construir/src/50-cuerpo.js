@@ -790,7 +790,8 @@ MOTOR.cuando('cuadro', dt => {
     PUNTITO.style.top = 100 - ((MOTOR.ojo.oy + bh / 2) / cv.height) * 100 + '%';
   }
   if (t) CARTEL.innerHTML = (MOBILE ? '' : '<b>E</b> ') + '<span></span>';
-  if (t) CARTEL.lastChild.textContent = t + (MIRA.m && MIRA.m.def ? ' · ' + MIRA.m.def.nombre : MIRA.nombre ? ' · ' + MIRA.nombre : '');
+  // un texto que termina en \u200b (no se ve) ya dice qué es: no se le agrega el nombre
+  if (t) CARTEL.lastChild.textContent = t + (t.endsWith('\u200b') ? '' : MIRA.m && MIRA.m.def ? ' · ' + MIRA.m.def.nombre : MIRA.nombre ? ' · ' + MIRA.nombre : '');
 });
 const usar = () => {
   if (!MIRA) return;

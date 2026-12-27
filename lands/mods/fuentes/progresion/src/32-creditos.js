@@ -12,7 +12,7 @@ const CUENTA = {
   bat: {}, // baterías que alguien lleva en la mano: clave -> cuánto tienen, en diezmilésimos
   bb: {}, // las que lleva cada barco: clave del barco -> [[clave, cuánto, en qué lugar, pintura], ...]
   mb: {}, // lo que tiene puesto cada barco: [panel, panel, molino]
-  tro: {}, // cada montón de troncos: clave -> una letra por tronco, según la madera (52-talar)
+  tro: {}, // cada montón de troncos o de cosas encontradas: clave -> una letra por cada una (52-talar y 53-hallazgos)
   tr: {}, // cada trampa puesta: clave -> cuánto hace que no cae nada, en centésimas de hora
 };
 const creditos = n => Math.round(n).toLocaleString('es-AR') + (Math.round(n) === 1 ? ' crédito' : ' créditos');
@@ -30,7 +30,7 @@ function leerCuenta(q) {
     inv: Object.fromEntries(Object.entries(textos(q.inv)).map(([k, v]) => [k, n(v)])),
     cajas: Object.fromEntries(Object.entries(textos(q.cajas)).filter(([, v]) => typeof v === 'string')),
     tr: Object.fromEntries(Object.entries(textos(q.tr)).map(([k, v]) => [k, n(v)])),
-    tro: Object.fromEntries(Object.entries(q.tro && typeof q.tro === 'object' ? q.tro : {}).filter(([, v]) => typeof v === 'string' && /^[pabrcs]{1,60}$/.test(v)).slice(-1500)),
+    tro: Object.fromEntries(Object.entries(q.tro && typeof q.tro === 'object' ? q.tro : {}).filter(([, v]) => typeof v === 'string' && /^[pabrcsA-Z]{1,60}$/.test(v)).slice(-1500)),
     // baterías sueltas: cuánto tienen, en diezmilésimos. Y las que lleva cada barco: [[cuál, cuánto], ...]
     bat: Object.fromEntries(Object.entries(textos(q.bat)).map(([k, v]) => [k, Math.min(1e4, n(v))])),
     mb: Object.fromEntries(Object.entries(textos(q.mb)).map(([k, l]) => [k, [0, 1, 2].map(i => (Array.isArray(l) && typeof l[i] === 'string' ? l[i] : 0))])),
@@ -133,7 +133,7 @@ function cobrarObra(cambios) {
     if (k[0] !== 'm') continue;
     if (a && b && a[0] === 'progresion:barco') return 'El barco se mueve manejándolo';
     if (a && !b) {
-      if (/^progresion:(caja|leno|atado|hacha|troncos|trampa|trampapuesta|dron|panelbarco|molinobarco)$|^electrical:bateria$/.test(a[0])) return a[0] === 'progresion:caja' ? 'Primero abrila' : 'Eso se agarra con la mano';
+      if (/^progresion:(caja|leno|atado|hacha|troncos|hallado|trampa|trampapuesta|dron|panelbarco|molinobarco)$|^electrical:bateria$/.test(a[0])) return a[0] === 'progresion:caja' ? 'Primero abrila' : 'Eso se agarra con la mano';
       if (a[0] === 'progresion:barco') return 'El barco no se guarda';
       if (a[0] === 'progresion:cuaderno') return 'El cuaderno se puede mover, pero no sacar';
       if (window.PESCA.adentro(k).length) return 'Tiene cosas adentro: vacialo primero';

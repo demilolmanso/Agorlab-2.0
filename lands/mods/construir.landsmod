@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 43
+// @version 44
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -7958,9 +7958,11 @@ MOTOR.cuando('cuadro', dt => {
     PUNTITO.style.top = 100 - ((MOTOR.ojo.oy + bh / 2) / cv.height) * 100 + '%';
   }
   if (t) CARTEL.innerHTML = (MOBILE ? '' : '<b>E</b> ') + '<span></span>';
+  // un texto que termina en \u200b (no se ve) ya dice qué es: no se le agrega el nombre
   if (t)
     CARTEL.lastChild.textContent =
-      t + (MIRA.m && MIRA.m.def ? ' · ' + MIRA.m.def.nombre : MIRA.nombre ? ' · ' + MIRA.nombre : '');
+      t +
+      (t.endsWith('\u200b') ? '' : MIRA.m && MIRA.m.def ? ' · ' + MIRA.m.def.nombre : MIRA.nombre ? ' · ' + MIRA.nombre : '');
 });
 const usar = () => {
   if (!MIRA) return;

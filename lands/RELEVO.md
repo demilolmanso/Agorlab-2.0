@@ -142,6 +142,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **27/12/2026** — Progresión 52, Pesca 26, Construir 44, pedido por él: **cosas para encontrar** en la orilla, el bosque y la montaña, cada una con su precio (solo de la naturaleza); los atados de ramas se venden a 10; la E dice **"Vender por N"** antes de vender; y **la madera vale la mitad** ("tampoco que sea tan barato"). Se charló acortar los días y dijo que no: "perdería el chiste de la siesta". Sin decidir: si se arranca con un hacha vieja.
 - **27/12/2026** — Progresión 51: las partidas nuevas arrancan **sin leñera** (pedido por él: "al pedo al principio"). La primera leña son las ramas de la orilla. La fogata queda; se le ofreció arrancar con un hacha vieja y no lo contestó: no hacerlo sin su sí.
 - **27/12/2026** — Progresión 49, pedido por él: **sacar el tocón** a golpes, que da un tronco más (y ahí ya no crece); hasta **cuatro troncos por mano**, apilados como en The Forest, y **dieciséis en la carretilla**. Al talar ya no camina en el lugar.
 - **27/12/2026** — Progresión 48: el árbol **se va afinando donde se pega** hasta separarse (idea suya: la muesca pegada encima le pareció fea), astillas en el piso, **su hacha** (AxeV1), y el golpe rehecho: va siempre al corte y se lleva igual en primera y en tercera.

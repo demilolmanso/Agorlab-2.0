@@ -354,7 +354,7 @@ MOTOR.cuando(
         const b = JSON.parse(C.exportar()).find(([k, v]) => k === 'm|baul' && v[2] === 8.6);
         if (b) C.cambiar([[b[0], ['progresion:baul', 0, BAUL[0], +AGUA.piso(BAUL[0], BAUL[2]).toFixed(3), BAUL[2], ...b[1].slice(5)]]]);
         pararEn(m);
-        if (!C.muebles().some(q => q.mueble === 'progresion:atado')) traerRamas();
+        if (!C.muebles().some(q => q.mueble === 'progresion:atado') || !C.muebles().some(q => q.mueble === 'progresion:hallado')) traerRamas();
       };
       MOTOR.cuando('cuadro', poner);
     }
