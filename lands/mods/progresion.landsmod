@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 56
+// @version 57
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -14107,7 +14107,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     RADIO = 0.36,
     LARGO_N = 4.4,
     FLOTA = 0.95, // a cuánto del suelo queda flotando
-    ASIENTO = [0.48, -0.42],
+    ASIENTO = [0.45, -0.42],
     // el perfil de la SUV de proyect, tal cual
     CARP = {
       vmax: 30,
@@ -14125,8 +14125,8 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       roll: 0.5,
       pitch: 0.4,
     },
-    // volando: sin la de auxilio, con ella, y con ella bien arriba. Igual que Ícaro, pasando los 1900 m todo va cada vez más rápido
-    VUELO = { lento: 26, fondo: 75, alto: 150, orbita: 1900, techo: 14000 },
+    // volando: frenada, de paseo, acelerada, con la de auxilio, y con ella bien arriba. Igual que Ícaro, pasando los 1900 m todo va cada vez más rápido
+    VUELO = { minimo: 10, paseo: 36, rapido: 78, fondo: 105, alto: 150, orbita: 1900, techo: 14000 },
     mia = N => N.piloto === casa,
     suaveN = (dt, k) => 1 - Math.exp(-dt * k),
     sube01 = (a, b, x) => {
@@ -14254,6 +14254,18 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
         vuela: 0,
         alas: 0,
         baja: false,
+        px: 0,
+        py: 0,
+        pica: 0,
+        gas: 0,
+        rollo: 0,
+        ladeo: 0,
+        rueda: 0,
+        pulso: 0,
+        despega: 0,
+        miraX: 0,
+        miraY: 0,
+        p0: 0,
         empuje: 0,
         piloto: null,
         R: null,
@@ -14269,7 +14281,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
   }
 
   // ---------- en tierra: la conducción de proyect ----------
-  const M_ = { th: 0, st: 0, hb: false, turbo: false, sube: 0, s: 0 };
+  const M_ = { th: 0, st: 0, hb: false, turbo: false, pulso: false, mx: 0, my: 0, s: 0 };
   function conducir(N, dt) {
     const P_ = CARP,
       { th, st, hb } = M_,
@@ -14369,25 +14381,79 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
   }
 
   // ---------- volando ----------
+  // Los controles que él pidió, de vuelo libre: el mouse mueve la palanca (N.px, N.py), que se suelta sola, y con ella dobla y sube o baja
+  // la trompa; A y D la ruedan; W acelera, S frena, y sin tocar nada sigue a velocidad de paseo: en el aire nunca queda quieta. Shift es la
+  // de auxilio; Espacio, el pulso, solo en el espacio. Todo gira desde la nave, así que puede dar vueltas enteras
   function volarN(N, dt) {
-    const { th, s, sube } = M_,
-      cp = Math.cos(P.pitch),
-      F = [Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp],
-      L = [Math.cos(P.yaw), 0, Math.sin(P.yaw)],
+    const { th, s, turbo, mx, my } = M_,
       lejos = Math.max(0, N.y - VUELO.orbita),
-      d = [0, 1, 2].map(i => F[i] * th + L[i] * s * 0.6),
-      va = Math.hypot(...d) > 0.05 || sube,
-      fuerte = M_.turbo && th > 0 ? 1 : 0;
-    N.empuje += (fuerte - N.empuje) * suaveN(dt, fuerte ? 1 : 2.2);
-    const v =
-        VUELO.lento * (1 + lejos * 0.0008) +
-        (VUELO.fondo + (VUELO.alto - VUELO.fondo) * sube01(120, 700, N.y) + lejos * 0.14 - VUELO.lento) * N.empuje,
-      k = suaveN(dt, va ? 1.5 : 1.1);
-    N.vx += (d[0] * v - N.vx) * k;
-    N.vz += (d[2] * v - N.vz) * k;
-    N.vy +=
-      ((N.baja ? -5 : d[1] * v + sube * (9 + 24 * N.empuje) * (1 + lejos * 0.002)) - N.vy) *
-      suaveN(dt, N.baja ? 3 : va ? 1.7 : 1.3);
+      r0 = Math.hypot((N.px += mx * 2.2), (N.py += my * 2.2));
+    if (r0 > 1) ((N.px /= r0), (N.py /= r0));
+    N.despega = Math.max(0, N.despega - dt);
+    const quieta = N.baja || N.despega > 0.5;
+    if (quieta) N.px = N.py = 0;
+    const { px, py } = N;
+    N.px *= Math.exp(-dt * 2);
+    N.py *= Math.exp(-dt * 2);
+    N.empuje += ((turbo && !quieta ? 1 : 0) - N.empuje) * suaveN(dt, turbo ? 1.4 : 2);
+    N.pulso += ((M_.pulso && lejos > 0 && !quieta ? 1 : 0) - N.pulso) * suaveN(dt, M_.pulso ? 0.8 : 1.6);
+    // la velocidad: de paseo, y a los dos lados lo que piden W y S
+    const quiere = quieta
+      ? 0
+      : th > 0
+        ? VUELO.paseo + (VUELO.rapido - VUELO.paseo) * th
+        : VUELO.paseo + (VUELO.paseo - VUELO.minimo) * th;
+    N.gas += (quiere - N.gas) * suaveN(dt, quiere > N.gas ? 0.9 : 1.3);
+    const crucero = N.gas * (1 + lejos * 0.0012),
+      tope = VUELO.fondo + (VUELO.alto - VUELO.fondo) * sube01(120, 700, N.y) + lejos * 0.14,
+      v = (crucero + Math.max(0, tope - crucero) * N.empuje) * (1 + 3 * N.pulso);
+    // frenada dobla cerrado; a fondo, más abierta
+    const agil = clamp(1.2 - (N.gas - VUELO.minimo) / 130 - 0.3 * N.empuje - 0.45 * N.pulso, 0.4, 1.2),
+      kg = suaveN(dt, 5);
+    N.gira += (-px * 1.3 * agil - N.gira) * kg;
+    N.pica += (-py * 1.25 * agil - N.pica) * kg;
+    N.rueda += ((quieta ? 0 : s) * 2.1 - N.rueda) * suaveN(dt, 4.5);
+    if (quieta) {
+      N.cab -= N.cab * suaveN(dt, 3);
+      N.rollo -= N.rollo * suaveN(dt, 3);
+    } else {
+      const g = qmul(
+          qmul(gY(N.giro), qmul(gX(N.cab), gZ(N.rollo))),
+          qmul(gY(N.gira * dt), qmul(gX(N.pica * dt), gZ(N.rueda * dt))),
+        ),
+        e = enTres(g);
+      [N.giro, N.cab, N.rollo] = [e.giro, e.cabeceo, e.vuelco];
+      // con aire abajo se endereza sola, si no la están rodando
+      if (!lejos && Math.abs(s) < 0.1) N.rollo -= clamp(N.rollo, -1, 1) * Math.cos(N.cab) ** 2 * suaveN(dt, 0.9);
+    }
+    const cf = Math.cos(N.cab),
+      F = [Math.sin(N.giro) * cf, -Math.sin(N.cab), Math.cos(N.giro) * cf];
+    // nunca se estrella: si viene contra el piso, levanta la trompa antes de llegar
+    if (!quieta && N.y < 400) {
+      const e = 1.2,
+        aca = abajoN(N.x, N.z, N.y),
+        al = Math.min(N.y - aca, N.y + F[1] * v * e - Math.max(aca, abajoN(N.x + F[0] * v * e, N.z + F[2] * v * e, N.y)));
+      if (al < 8 && F[1] < 0.5) N.cab = Math.max(-1.45, N.cab - clamp((8 - al) * 0.2, 0, 1.7) * dt);
+    }
+    // va para donde apunta la trompa; suelta, se le nota apenas el peso
+    const k = suaveN(dt, 2.6);
+    let tx = F[0] * v,
+      ty = F[1] * v + (N.despega > 0 ? 11 : 0),
+      tz = F[2] * v;
+    if (N.baja) {
+      // aterriza sola: va hasta el lugar elegido y baja
+      const dx = N.sitio[0] - N.x,
+        dz = N.sitio[1] - N.z,
+        l = Math.hypot(dx, dz),
+        h = alturaDeN(N),
+        a = Math.min(14, l * 1.6) / (l || 1);
+      tx = dx * a;
+      tz = dz * a;
+      ty = l > 1.2 && h < 6 ? 0 : -clamp(h * 0.9, 1.6, 22);
+    }
+    N.vx += (tx - N.vx) * k;
+    N.vy += (ty - N.vy) * k;
+    N.vz += (tz - N.vz) * k;
     N.vy = Math.min(N.vy, Math.max(0, (VUELO.techo - N.y) * 0.8));
     const x = N.x + N.vx * dt,
       z = N.z + N.vz * dt;
@@ -14399,8 +14465,10 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     ) {
       const h = Math.hypot(N.vx, N.vz);
       if (h > 2) suena('chapa', clamp(h / 20, 0.3, 1));
-      N.vx *= -0.25;
-      N.vz *= -0.25;
+      // contra un árbol o una pared: frena y la pasa por arriba
+      N.vx *= 0.1;
+      N.vz *= 0.1;
+      N.vy = Math.max(N.vy, 9);
     } else [N.x, N.z] = [x, z];
     N.y += N.vy * dt;
     // el colchón de aire: abajo de eso, empuja para arriba. Mirando adelante también, así no se come una loma
@@ -14411,20 +14479,14 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       N.vy = Math.max(N.vy, 0);
     }
     if (N.y < g) ((N.y = g), (N.vy = Math.max(0, N.vy)));
-    // la trompa va para donde se mira; se acuesta al doblar, y levanta o baja con el vuelo
-    const gira = wrap(Math.PI - P.yaw - N.giro),
-      w = clamp(gira * 2.6, -1.9, 1.9),
-      h = Math.hypot(N.vx, N.vz),
+    // se acuesta para el lado que dobla, y vuelve sola
+    const h = Math.hypot(N.vx, N.vz),
       ad = Math.sin(N.giro) * N.vx + Math.cos(N.giro) * N.vz;
-    N.giro += w * dt;
     N.va = N.giro;
     N.v = ad;
-    N.gira += (w - N.gira) * suaveN(dt, 4);
-    const cab = N.baja ? 0 : clamp(-Math.atan2(N.vy, Math.max(h, 6)) * 0.8, -1.1, 1.1) + 0.05 * th * (1 - N.empuje),
-      vue = clamp(-N.gira * (0.12 + 0.3 * Math.min(1, h / 50)) + s * 0.16, -0.7, 0.7);
-    N.cab += (cab - N.cab) * suaveN(dt, 3);
-    N.vuelco += (vue - N.vuelco) * suaveN(dt, 3);
-    N.dobla += (clamp(-w * 0.3, -0.5, 0.5) * -1 - N.dobla) * suaveN(dt, 5);
+    N.ladeo += (clamp(-N.gira * (0.2 + 0.3 * Math.min(1, h / 45)), -0.6, 0.6) - N.ladeo) * suaveN(dt, 3.5);
+    N.vuelco = N.rollo + N.ladeo;
+    N.dobla += (clamp(N.gira * 0.3, -0.5, 0.5) - N.dobla) * suaveN(dt, 5);
     N.patina = 0;
     N.clava = false;
     N.pt = N.rl = 0;
@@ -14432,6 +14494,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       // tocó: vuelve a ser camioneta
       N.vuela = 0;
       N.baja = false;
+      N.vuelco = N.rollo + N.ladeo;
       N.v = clamp(ad, -5, 12);
       N.vy = 0;
       suena('chapa', 0.35);
@@ -14441,10 +14504,33 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
   // dónde van los pies: la cadera queda en el asiento aunque la nave esté muy inclinada
   const enAsiento = N => {
     const q = alN(N, ASIENTO[0], 0.68, ASIENTO[1]);
-    return [q[0], q[1] - 0.27, q[2]];
+    return [q[0], q[1] - 0.23, q[2]];
   };
   const alturaDeN = N => N.y - abajoN(N.x, N.z, N.y);
-  // la R: de camioneta a nave levanta sola; de nave a camioneta baja y apoya, si está cerca de algo firme
+  // el lugar libre, seco y parejo más cercano a donde va
+  function dondeAterrizar(N) {
+    const X = N.x + N.vx * 0.6,
+      Z = N.z + N.vz * 0.6;
+    for (let r = 0; r <= 120; r += r < 40 ? 2.5 : 8)
+      for (let i = 0, n = r ? 16 + (r >> 2) : 1; i < n; i++) {
+        const x = X + Math.cos((i / n) * 6.283) * r,
+          z = Z + Math.sin((i / n) * 6.283) * r,
+          y = sueloN(x, z, N.y);
+        if (AGUA.costa(x, z) > 0 && AGUA.nivel - y > 0.3) continue;
+        if (
+          [
+            [2, 0],
+            [-2, 0],
+            [0, 2],
+            [0, -2],
+          ].some(([a, c]) => Math.abs(sueloN(x + a, z + c, N.y) - y) > 1)
+        )
+          continue;
+        if (chocaN(x, z, N.giro, y, N.clave) < 0.01) return [x, z];
+      }
+    return null;
+  }
+  // la R: de camioneta a nave levanta sola; de nave a camioneta aterriza sola, desde hasta 120 metros
   function cambiarModo() {
     const N = [...NAVES.values()].find(mia);
     if (!N) return;
@@ -14454,12 +14540,26 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       N.vx = Math.sin(N.va) * N.v;
       N.vz = Math.cos(N.va) * N.v;
       N.vy = 4;
-      // que no se tuerza de golpe para donde justo se estaba mirando
-      P.yaw = Math.PI - N.giro;
+      // sigue con la velocidad que traía
+      Object.assign(N, {
+        px: 0,
+        py: 0,
+        pica: 0,
+        gira: 0,
+        rueda: 0,
+        pulso: 0,
+        rollo: N.vuelco,
+        ladeo: 0,
+        gas: Math.max(0, N.v),
+        despega: 1.6,
+        miraX: 0,
+        miraY: 0,
+        p0: P.pitch,
+      });
       P.pitch = 0;
       suena('interruptor', 0.8);
     } else if (N.baja) N.baja = false;
-    else if (alturaDeN(N) < 9 && !(AGUA.costa(N.x, N.z) > 0 && AGUA.nivel - sueloN(N.x, N.z, N.y) > 0.5)) {
+    else if (alturaDeN(N) < 120 && (N.sitio = dondeAterrizar(N))) {
       N.baja = true;
       suena('interruptor', 0.6);
     } else return void suena('sordo', 0.5);
@@ -14484,8 +14584,11 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
   }
   function bajarse(aLaFuerza) {
     const N = [...NAVES.values()].find(mia);
-    // en el aire no se abre la puerta
-    if (N && aLaFuerza !== 1 && (N.vuela || Math.abs(N.v) > 2.5)) return void suena('sordo', 0.5);
+    // en el aire no se abre la puerta: aterriza
+    if (N && aLaFuerza !== 1 && N.vuela) return void (N.baja || cambiarModo());
+    // rodando, primero frena, y baja apenas para
+    if (N && aLaFuerza !== 1 && Math.abs(N.v) > 2.5) return void (N.para = true);
+    if (N) N.para = false;
     C.fijo = null;
     document.body.classList.remove('enNave');
     if (casa.paso === pilotear) casa.paso = undefined;
@@ -14517,10 +14620,12 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       o = mandos(0, dt);
     if (!N) return void bajarse(1);
     // al dar la vuelta al planeta el motor lo pasa a uno a la otra punta del mapa: la nave va con él
+    let salto = false;
     if (puestaN) {
       const dx = P.x + WR.x - puestaN[0],
         dz = P.z + WR.z - puestaN[1];
       if (Math.hypot(dx, dz) > 500) {
+        salto = true;
         const g = P.yaw - puestaN[2],
           c = Math.cos(g),
           s = Math.sin(g);
@@ -14530,29 +14635,46 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
         [N.vx, N.vz] = [N.vx * c - N.vz * s, N.vx * s + N.vz * c];
       }
     }
+    // lo que se movió el mouse (o el dedo) desde el paso anterior
+    const mx = puestaN && !salto ? wrap(P.yaw - puestaN[2]) : 0,
+      my = puestaN && !salto ? P.pitch - puestaN[3] : 0;
     const f = clamp(o.f, -1, 1),
       s = clamp(o.s, -1, 1),
       fondo = !!o.run || o.vel >= VEL.correr;
-    Object.assign(M_, {
-      th: f,
-      st: -s,
-      s,
-      turbo: fondo,
-      hb: !N.vuela && !!K.Space,
-      sube: N.vuela ? (K.Space ? 1 : 0) - (K.KeyC ? 1 : 0) : 0,
-    });
+    Object.assign(M_, { mx, my, th: f, st: -s, s, turbo: fondo, hb: !N.vuela && !!K.Space, pulso: N.vuela && !!K.Space });
     P.jq = false;
+    if (N.para && !N.vuela) {
+      if (f || Math.abs(N.v) <= 2.5) {
+        N.para = false;
+        if (!f) return void bajarse();
+      } else Object.assign(M_, { th: -Math.sign(N.v), st: 0, turbo: false });
+    }
     const g0 = N.giro;
-    if (N.vuela) volarN(N, dt);
-    else {
+    if (N.vuela) {
+      // con Alt se mira para los costados sin mover la nave
+      if (K.AltLeft) {
+        N.miraX = clamp(N.miraX + M_.mx, -2.8, 2.8);
+        N.miraY = clamp(N.miraY + M_.my, -1.2, 1.2);
+        M_.mx = M_.my = 0;
+      } else {
+        N.miraX *= Math.exp(-dt * 6);
+        N.miraY *= Math.exp(-dt * 6);
+      }
+      volarN(N, dt);
+      // la cámara es la de la nave (más abajo): esto queda en cero para medir cuánto se movió el mouse
+      P.yaw = wrap(Math.PI - N.giro);
+      P.pitch = 0;
+    } else {
       conducir(N, dt);
       apoyarN(N, dt);
       // la vista dobla con la camioneta, y se puede mirar para los costados
       P.yaw = wrap(P.yaw - wrap(N.giro - g0));
     }
-    sentarN(N);
+    // para el cuerpo está apoyado: si no, hace que cae
+    P.y = P.vy = 0;
     AC.ts = 0;
     animar(dt);
+    sentarN(N);
     CAM.c += ((CAM.fp ? 0 : CAM.d) - CAM.c) * suaveN(dt, 9);
   }
   // la inclinación, en un solo giro
@@ -14573,7 +14695,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     P.vx = P.vy = P.vz = 0;
     AC.by = wrap(Math.PI - N.giro);
     envolver();
-    puestaN = [P.x + WR.x, P.z + WR.z, P.yaw];
+    puestaN = [P.x + WR.x, P.z + WR.z, P.yaw, P.pitch];
   }
   // lo último de cada paso: lo demás (el piso, el agua, los choques) no lo tiene que mover del asiento
   MOTOR.cuando(
@@ -14687,11 +14809,11 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
   const pilotando = () => casa.paso === pilotear;
   MOTOR.tecla('KeyE', e => (pilotando() ? ((e && e.repeat) || bajarse(), 'alto') : undefined), 0);
   MOTOR.tecla('KeyR', e => (pilotando() ? ((e && e.repeat) || cambiarModo(), 'alto') : undefined), 0);
-  for (const k of ['KeyC', 'KeyX']) MOTOR.tecla(k, () => (pilotando() ? 'alto' : undefined), 0);
+  for (const k of ['KeyC', 'KeyX', 'KeyQ', 'AltLeft']) MOTOR.tecla(k, () => (pilotando() ? 'alto' : undefined), 0);
   MOTOR.ayuda(
     131,
-    'En la camioneta: R cambia entre andar y volar, E baja',
-    'En la camioneta: el botón de arriba cambia entre andar y volar',
+    'En la camioneta: R despega o aterriza, E baja. Volando, el mouse la dirige, W acelera, S frena, A y D la ruedan, Shift acelera a fondo, Espacio es el pulso (en el espacio) y E aterriza',
+    'En la camioneta: el botón de arriba despega o aterriza. Volando, el dedo la dirige y la palanca cambia la velocidad',
   );
   if (MOTOR.tiene('tactil')) {
     botonTactil(
@@ -14731,16 +14853,68 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
   MOTOR.cuando('pose', (j, T_) => {
     const N = NAVES.size && [...NAVES.values()].find(n => n.piloto === j),
       k = N ? 1 : clamp((EN_N.get(j) || 0) - 0.12, 0, 1);
+    if (k !== EN_N.get(j)) window.CUADROS?.subido?.(j, k > 0);
     EN_N.set(j, k);
     if (!k) return;
     const t = clamp((N?.dobla || 0) * 40, -22, 22);
-    // el cuerpo se inclina con la nave
-    const G = 180 / Math.PI,
-      a = (N?.cab || 0) * G,
-      b = -(N?.vuelco || 0) * G,
-      pose = { ...POSE_N, brazoI: [-50 + t, 0, -9], brazoD: [-50 - t, 0, 9] };
-    for (const h in pose) if (h !== 'baja') pose[h] = [pose[h][0] + a, 0, pose[h][2] + b];
+    const pose = { ...POSE_N, brazoI: [-50 + t, 0, -9], brazoD: [-50 - t, 0, 9] };
+    // la altura de la cadera es siempre la misma, y todo el cuerpo se inclina con la nave, cada hueso en su lugar
+    T_[44] *= 1 - k;
+    T_[46] *= 1 - k;
+    T_[45] += (PARADO - T_[45]) * k;
+    if (N) {
+      const I_ = qmul(gX(N.cab), gZ(N.vuelco));
+      for (const h in pose)
+        if (h !== 'baja') pose[h] = enYZX(qmul(I_, qmul(gZ((pose[h][2] * Math.PI) / 180), gX((pose[h][0] * Math.PI) / 180))));
+      pose.pieI = pose.pieD = enYZX(I_);
+    }
     MOTOR.posar(T_, pose, k);
+  });
+  // las skins son más anchas que un auto: arriba de la nave se dibuja más chico, desde la cadera, y no asoma por ningún lado
+  const CHICO = 0.8;
+  MOTOR.reemplazar('huesos', antes => j => {
+    antes(j);
+    const k = EN_N.get(j);
+    if (!k) return;
+    const e = 1 - (1 - CHICO) * k,
+      B = j.BN,
+      C0 = [j.P.x, j.P.y + j.P.g + PARADO - POSE_N.baja * k, j.P.z];
+    for (let q = 0; q < 13; q++)
+      for (let i = 0; i < 3; i++) {
+        const o = q * 12 + i * 4;
+        B[o] *= e;
+        B[o + 1] *= e;
+        B[o + 2] *= e;
+        B[o + 3] = C0[i] + (B[o + 3] - C0[i]) * e;
+      }
+  });
+  // el pasto que queda debajo de la carrocería no se dibuja: si no, crece adentro de la cabina
+  for (const n of ['pasto', 'pasto liviano'])
+    MOTOR.shader(n, ({ vs }) => {
+      const a = 'vec2 bq=mod(bp,4096.);',
+        b = 'vec2 bq = mod(bp, 4096.);',
+        m = vs.includes(a) ? a : b;
+      if (!vs.includes(m)) return {};
+      return {
+        vs: vs
+          .replace(/void main\(\) ?\{/, q => 'uniform highp vec4 uNv[3];\n' + q)
+          .replace(
+            m,
+            () =>
+              m +
+              'for(int i=0;i<3;i++){highp vec2 nd=bp-uNv[i].xy;if(abs(dot(nd,vec2(uNv[i].w,-uNv[i].z)))<1.02&&abs(dot(nd,uNv[i].zw))<2.3&&dot(uNv[i].zw,uNv[i].zw)>.5){gl_Position=vec4(2.,2.,2.,1.);return;}}',
+          ),
+      };
+    });
+  const TAPA = new Float32Array(12);
+  MOTOR.luz(u => {
+    if (!u.uNv) return;
+    TAPA.fill(0);
+    [...NAVES.values()]
+      .filter(N => alturaDeN(N) < 1 && Math.hypot(N.x - P.x - WR.x, N.z - P.z - WR.z) < 120)
+      .slice(0, 3)
+      .forEach((N, i) => TAPA.set([N.x - WR.x, N.z - WR.z, Math.sin(N.giro), Math.cos(N.giro)], i * 4));
+    gl.uniform4fv(u.uNv, TAPA);
   });
   let atrasN = 0,
     tiembla = 0;
@@ -14754,26 +14928,64 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     }
     if (!N) return;
     const rap = clamp((Math.hypot(N.vx, N.vy, N.vz) - 20) / 120, 0, 1) * N.vuela;
-    c.fov += 12 * N.empuje + 6 * rap;
+    c.fov += 12 * N.empuje + 6 * rap + 14 * N.pulso;
     tiembla += (N.empuje * 0.012 - tiembla) * 0.1;
     c.yaw += Math.sin(N.t * 47) * tiembla * 0.4;
     c.pitch += Math.sin(N.t * 53) * tiembla * 0.4;
+    const lado = CAM.fr ? -1 : 1;
+    if (N.vuela && mia(N)) {
+      // la cámara es la de la nave: gira entera con ella, y llega un poco tarde a cada vuelta
+      const cc = Math.cos(N.cab);
+      c.pitch = clamp((-N.cab + N.miraY) * lado + (N.pica * 0.2 * CAM.c * cc) / (1 + CAM.c) + N.p0 * (1 - N.alas), -1.54, 1.54);
+      c.yaw += N.miraX + (N.gira * 0.3 * CAM.c * cc) / (1 + CAM.c);
+      c.alabeo += (CAM.c < 0.5 ? N.vuelco : N.rollo) * lado * Math.cos(N.miraX);
+    }
+    // dónde van los ojos: en el asiento, o atrás de la nave. Se arma acá entero porque la nave puede estar de cualquier manera
+    const cp = Math.cos(c.pitch),
+      Fc = [Math.sin(c.yaw) * cp, Math.sin(c.pitch), -Math.cos(c.yaw) * cp],
+      R0 = [Math.cos(c.yaw), 0, Math.sin(c.yaw)],
+      U0 = [-R0[2] * Fc[1], R0[2] * Fc[0] - R0[0] * Fc[2], R0[0] * Fc[1]],
+      ca = Math.cos(c.alabeo),
+      sa = Math.sin(c.alabeo),
+      Uc = U0.map((v, i) => v * ca + R0[i] * sa);
+    const llevar = (q, w) => {
+      const l = c.lejos * (1 - w),
+        ojo = [P.x, P.y + P.g + 1.65 + (AC.eb + (AC.ey - AC.eb) * 0.45) * clamp(1 - l, 0, 1), P.z],
+        o = [q[0] - WR.x, q[1], q[2] - WR.z];
+      c.mover = o.map((v, i) => (c.mover?.[i] || 0) * (1 - w) + (v - ojo[i]) * w);
+      c.lejos = l;
+    };
+    const vu = N.vuela ? N.alas * Math.min(1, CAM.c) : 0;
+    if (vu > 0.01) {
+      const l = 4.6 + CAM.c + 2 * N.empuje + 2 * N.pulso,
+        m = alN(N, 0, 0.95, 0);
+      llevar(
+        m.map((v, i) => v - Fc[i] * l + Uc[i] * 1.25),
+        vu,
+      );
+    }
     if (CAM.c < 0.5) {
-      // los ojos van en el asiento, y la cabina se inclina con ellos
-      const [x, y, z] = alN(N, 0.48, 1.42, -0.1),
-        w = 1 - CAM.c * 2,
-        o = [x - WR.x, y, z - WR.z],
-        ojo = [P.x, P.y + P.g + 1.65 + (AC.eb + (AC.ey - AC.eb) * 0.45) * clamp(1 - c.lejos, 0, 1), P.z];
-      c.mover = o.map((v, i) => (v - ojo[i]) * w);
-      c.alabeo += -N.vuelco * Math.cos(wrap(Math.PI - c.yaw - N.giro)) * w;
-      if (!N.vuela) c.pitch -= N.cab * Math.cos(wrap(Math.PI - c.yaw - N.giro)) * 0.8 * w;
+      const w = 1 - CAM.c * 2;
+      llevar(alN(N, 0.48, 1.42, -0.1), w);
+      if (!N.vuela) {
+        const m = Math.cos(wrap(Math.PI - c.yaw - N.giro));
+        c.alabeo += N.vuelco * m * w;
+        c.pitch -= N.cab * m * 0.8 * w;
+      }
       c.cerca = 0.05;
-    } else c.alabeo += -N.vuelco * 0.25;
+    } else if (!N.vuela) c.alabeo += -N.vuelco * 0.25;
   });
 
   // ---------- dibujarla ----------
   // un giro cualquiera, en los tres que entiende el motor
-  const enTres = ([x, y, z, w]) => ({
+  const PARADO = 0.67,
+    enYZX = ([x, y, z, w]) =>
+      [
+        Math.atan2(2 * (w * x - y * z), 1 - 2 * (x * x + z * z)),
+        Math.atan2(2 * (w * y - x * z), 1 - 2 * (y * y + z * z)),
+        Math.asin(clamp(2 * (x * y + w * z), -1, 1)),
+      ].map(v => (v * 180) / Math.PI),
+    enTres = ([x, y, z, w]) => ({
       cabeceo: Math.asin(clamp(2 * (w * x - y * z), -1, 1)),
       giro: Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)),
       vuelco: Math.atan2(2 * (x * y + w * z), 1 - 2 * (x * x + z * z)),

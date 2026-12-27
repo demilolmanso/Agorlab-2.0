@@ -1,6 +1,6 @@
 // CUADROS: animación por pasos. Los personajes cambian de pose pocas veces por segundo, como dibujos animados a mano, mientras el mundo, la
 // cámara y los controles siguen fluidos. Es aparte de "Cuadros por segundo", que es de todo el juego.
-// Da: window.CUADROS = { porSegundo(j), numero(j), sugerir(fn), poner(j, n) }.
+// Da: window.CUADROS = { porSegundo(j), numero(j), sugerir(fn), poner(j, n), subido(j, si) }.
 // Se elige en Ajustes. En Automático van fluidos, salvo que un mod pida otra cosa con sugerir().
 MOTOR.pieza('cuadros', ['cuerpo', 'vrm-cuerpo', 'sostener', 'jugadores', 'pnj', 'ajustes']);
 
@@ -21,7 +21,9 @@ MOTOR.pieza('cuadros', ['cuerpo', 'vrm-cuerpo', 'sostener', 'jugadores', 'pnj', 
   MOTOR.cuando('cuadro', dt => (reloj += dt), 1);
   const limpio = n => (Number.isFinite(n) && n > 0 ? clamp(n, 1, 60) : 0);
   // cuántas poses por segundo le tocan a uno. 0: fluido. Manda lo que se eligió en Ajustes; después, lo de ese personaje, y después los mods
+  const FIJOS = new WeakSet(); // el que va arriba de algo que se mueve suave: a saltos, lo atravesaría
   function porSegundo(j) {
+    if (j && FIJOS.has(j)) return 0;
     const n = OPCIONES[AJ.cuadrosPJ];
     if (n !== null) return n;
     if (j && PROPIOS.has(j)) return PROPIOS.get(j);
@@ -37,6 +39,8 @@ MOTOR.pieza('cuadros', ['cuerpo', 'vrm-cuerpo', 'sostener', 'jugadores', 'pnj', 
     numero: j => (QUIETOS.has(j) ? QUIETOS.get(j).n : null),
     // un mod pide un ritmo para cuando está en Automático: fn(j) => cuántos por segundo, o 0 si le da igual
     sugerir: fn => void PEDIDOS.push({ fn, pieza: MOTOR.actual }),
+    // siempre fluido mientras va arriba de algo (un vehículo), diga lo que diga Ajustes
+    subido: (j, si) => void (si ? FIJOS.add(j) : FIJOS.delete(j)),
     // el ritmo de uno solo. 0: siempre fluido. null: como todos
     poner: (j, n) => void (n === null || n === undefined ? PROPIOS.delete(j) : PROPIOS.set(j, limpio(n))),
   };

@@ -26,7 +26,7 @@ const { PeerServer } = require('peer');
   // Beto la mira de cerca, de costado
   await C.evaluate(() => { const N = NAVE.todas()[0], j = JUG[0]; const x = N.x + 6 * Math.cos(N.giro), z = N.z - 6 * Math.sin(N.giro); j.P.x = x - j.WR.x; j.P.z = z - j.WR.z; j.P.yaw = Math.atan2(N.x - x, z - N.z); j.P.pitch = 0.2; CAM.fp = true; });
   await C.waitForTimeout(2500); await C.screenshot({ path: B.foto('dos-1.png') });
-  await A.evaluate(() => { JUG[0].P.pitch = 0.3; }); await T(A, 'KeyW', 1); await A.waitForTimeout(2500); await ver('vuela'); await C.screenshot({ path: B.foto('dos-2.png') });
+  await A.evaluate(() => { NAVE.pilotando() ? (NAVE.todas()[0].cab = -(0.3)) : (JUG[0].P.pitch = 0.3); }); await T(A, 'KeyW', 1); await A.waitForTimeout(2500); await ver('vuela'); await C.screenshot({ path: B.foto('dos-2.png') });
   await T(A, 'KeyW', 0); await A.evaluate(() => { const N = NAVE.todas()[0]; N.vx = N.vy = N.vz = 0; const m = CONSTRUIR.muebles().find(m => m.clave === 'm|baul'), [a, c] = AGUA.haciaElMar(m.x, m.z); N.x = m.x - a * 8 + c * 9; N.z = m.z - c * 8 - a * 9; N.y = AGUA.piso(N.x, N.z) + 3; });
   await A.waitForTimeout(1500); await A.evaluate(() => NAVE.cambiarModo()); await A.waitForTimeout(3500); await T(A, 'KeyE', 1); await T(A, 'KeyE', 0); await A.waitForTimeout(1500); await ver('baja Ana');
   await C.evaluate(() => { NAVE.subirse(NAVE.todas()[0]); }); await C.waitForTimeout(1500); await ver('sube Beto');

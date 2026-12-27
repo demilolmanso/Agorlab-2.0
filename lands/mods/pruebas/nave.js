@@ -44,14 +44,15 @@ const B = require('./base.js');
   await toca('KeyR');
   for (let i = 0; i < 3; i++) { await p.waitForTimeout(900); console.log('R', await est()); }
   await foto('5-flota');
-  await p.evaluate(() => { JUG[0].P.pitch = 0.5; });
+  await p.evaluate(() => { NAVE.pilotando() ? (NAVE.todas()[0].cab = -(0.5)) : (JUG[0].P.pitch = 0.5); });
   await tecla('KeyW', 1); await tecla('ShiftLeft', 1);
   await p.waitForTimeout(3500); console.log('sube', await est()); await foto('6-sube');
   await p.evaluate(() => { CAM.fp = true; }); await p.waitForTimeout(1500); await foto('7-cabina');
-  for (const y of [300, 2600, 7000]) { await p.evaluate(y => { NAVE.todas()[0].y = y; JUG[0].P.pitch = y > 5000 ? -0.6 : -0.15; }, y); await p.waitForTimeout(2500); console.log(y, await est()); await foto('8-' + y); }
+  for (const y of [300, 2600, 7000]) { await p.evaluate(y => { NAVE.todas()[0].y = y; NAVE.pilotando() ? (NAVE.todas()[0].cab = -(y > 5000 ? -0.6 : -0.15)) : (JUG[0].P.pitch = y > 5000 ? -0.6 : -0.15); }, y); await p.waitForTimeout(2500); console.log(y, await est()); await foto('8-' + y); }
   await p.evaluate(() => { CAM.fp = false; }); await p.waitForTimeout(2000); await foto('9-espacio-afuera');
+  await tecla('Space', 1); await p.waitForTimeout(3000); console.log('pulso', await est(), await p.evaluate(() => { const N = NAVE.todas()[0]; return Math.hypot(N.vx, N.vy, N.vz) | 0; })); await foto('9-pulso'); await tecla('Space', 0);
   await tecla('KeyW', 0); await tecla('ShiftLeft', 0);
-  await p.evaluate(() => { const N = NAVE.todas()[0]; [N.x, N.z] = T0N; N.y = AGUA.piso(...T0N) + 4; N.vx = N.vy = N.vz = 0; JUG[0].P.pitch = 0; });
+  await p.evaluate(() => { const N = NAVE.todas()[0]; [N.x, N.z] = T0N; N.y = AGUA.piso(...T0N) + 4; N.vx = N.vy = N.vz = 0; NAVE.pilotando() ? (NAVE.todas()[0].cab = -(0)) : (JUG[0].P.pitch = 0); });
   await p.waitForTimeout(1500); await toca('KeyR'); await p.waitForTimeout(3500); console.log('baja', await est());
   await toca('KeyE'); await p.waitForTimeout(1500);
   console.log('a pie', await p.evaluate(() => [NAVE.pilotando(), !!JUG[0].paso, JUG[0].P.y, JUG[0].P.g, AGUA.piso(JUG[0].P.x + JUG[0].WR.x, JUG[0].P.z + JUG[0].WR.z)]), await est());

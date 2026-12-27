@@ -55,7 +55,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `cucheta.js`, `cucheta-de-a-dos.js` | Dormir en el barco, recargar, y que uno maneje con el otro acostado |
 | `otra-base.js` | El muelle, vender en otra costa, los paquetes donde se durmió y el waypoint |
 | `espacio.js` | Subir volando y ver el planeta |
-| `nave.js`, `nave-campo.js [cel]`, `nave-de-a-dos.js`, `nave-tienda.js` | La camioneta voladora: manejar, derrapar, cambiar de modo, ir al espacio y volver, que el otro la vea, comprarla y que quede guardada |
+| `nave.js`, `nave-vuelo.js`, `nave-campo.js [cel]`, `nave-de-a-dos.js`, `nave-tienda.js` | La camioneta voladora: manejar, derrapar, cambiar de modo, ir al espacio y volver, que el otro la vea, comprarla y que quede guardada |
 | `bosque.js`, `bosque2.js` | El bosque: fotos y cuánto pesa; y que no crezca sobre lo construido y los troncos frenen |
 | `mapab.js` | Un mapa de dónde hay bosque y borde, y cuántos árboles grandes quedaron casi solos |
 | `ruta3.js` | El mundo con ruta sigue sin árboles |

@@ -31,6 +31,6 @@ const B = require('./base.js');
   // de costado
   await p.evaluate(() => { MOTOR.vista(c => { if (window.L) { c.yaw += L; c.pitch = window.PI_ ?? -0.15; c.lejos = 6; } }); window.L = 2.3; });
   await p.waitForTimeout(700); await foto('4-costado'); await p.evaluate(() => { window.PI_ = 0.12; window.L = 0.7; }); await p.waitForTimeout(700); await foto('5-abajo');
-  await p.evaluate(() => { JUG[0].P.pitch = 0.45; window.PI_ = 0; window.L = 1.5; }); await T('KeyW', 1); await T('ShiftLeft', 1); await p.waitForTimeout(3000); await foto('6-empuja'); console.log('vuela', await est());
+  await p.evaluate(() => { NAVE.pilotando() ? (NAVE.todas()[0].cab = -(0.45)) : (JUG[0].P.pitch = 0.45); window.PI_ = 0; window.L = 1.5; }); await T('KeyW', 1); await T('ShiftLeft', 1); await p.waitForTimeout(3000); await foto('6-empuja'); console.log('vuela', await est());
   console.log('ERRORES', p.E.slice(0, 5)); await b.close(); process.exit();
 })().catch(e => { console.log(e); process.exit(1); });
