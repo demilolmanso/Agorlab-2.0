@@ -68,6 +68,8 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `rayitos.js` | Fotos mirando al sol desde el bosque |
 | `postales.js` | Fotos de la playa, el campo, la ladera, la cima, el bosque y la noche |
 | `pesa.js` | Cuánto tarda un cuadro, sin placa. Con `RAIZ=` se compara contra otra versión |
+| `nieve.js` | Camina por la nieve y saca fotos de las huellas |
+| `tela.js` | El cielo desde la cima con el tiempo quieto, para comparar cambios en los rayos |
 | `casa.js` | Cuánto cuesta cada cosa adentro de una casa de vidrio en la playa |
 
 La última línea son los errores: tiene que ser `[]`. Avisos de que no se pudo llegar a Google o a Firebase son de la red, no del juego.

@@ -361,7 +361,7 @@ void main(){highp vec2 w=uGr.xy+aP*uGr.z;highp vec4 h;
       for (const q of [b, s, f, 'if(uEye.y>8.)c=mix', 'in vec3 vW;']) if (!fs.includes(q)) throw new Error('relieve: no encontré ' + q);
       return {
         fs: fs
-          .replace('in vec3 vW;', 'in vec3 vW;in highp vec3 vNr;in highp vec4 vRe;flat in float vAi;')
+          .replace('in vec3 vW;', 'in vec3 vW;in highp vec3 vNr;in highp vec4 vRe;flat in float vAi;uniform highp sampler2DArray uHu;uniform highp vec3 uHc;')
           // en lo parado, el dibujo de la piedra va de costado: visto desde arriba quedaba estirado y borroso
           .replace(/void main\(\) ?\{/, m => 'float triR(highp vec3 p,vec2 w,float k){float a=w.x<1.?vn(p.xz*k):0.;if(w.x<=0.)return a;return mix(a,mix(vn(p.xy*k),vn(p.zy*k),w.y),w.x);}\n' + m)
           // la roca de las laderas, la nieve de las puntas, y de lejos el color del bosque
@@ -386,8 +386,13 @@ void main(){highp vec2 w=uGr.xy+aP*uGr.z;highp vec4 h;
   // el viento la deja en ondas
   highp vec2 vi=vec2(dot(xR,vec2(.8,.6)),dot(xR,vec2(-.6,.8)));float o1=vn(vec2(vi.x*.9,vi.y*.22)),o2=vn(vec2((vi.x+.4)*.9,vi.y*.22)),k3=1.-smoothstep(25.,70.,dist);
   vec3 ni=mix(vec3(.70,.77,.88),vec3(.93,.95,.98),clamp(.25+f0*.4+(o1-.5)*.6*k3+hoR*.45,0.,1.))*(1.+(f3-.5)*.12*k2);
+  // las pisadas: el mismo mapa que usa la arena (playa.js). r: qué tan hundida, b: el bordecito que se levanta
+  highp vec2 hu=vec2(0.);
+  if(uHc.z>.5&&dist<30.&&niR>.01){highp vec2 kH=abs(xR-uHc.xy);float bH=(1.-smoothstep(14.,15.8,max(kH.x,kH.y)))*(1.-smoothstep(18.,30.,dist));
+   if(bH>0.){highp vec2 qH=xR/32.;const float tH=.0014;vec2 h0=textureLod(uHu,vec3(qH,0.),0.).rb*bH,a=textureLod(uHu,vec3(qH+vec2(tH,0.),0.),0.).rb-textureLod(uHu,vec3(qH-vec2(tH,0.),0.),0.).rb,e=textureLod(uHu,vec3(qH+vec2(0.,tH),0.),0.).rb-textureLod(uHu,vec3(qH-vec2(0.,tH),0.),0.).rb,pH=vec2(-.085,.035)*bH/(2.*tH*32.);
+    hu=vec2(dot(a,pH),dot(e,pH));ni*=mix(vec3(1.),vec3(.66,.72,.83),h0.x);}}
   reR=max(roR,niR);${c}=mix(mix(${c},pi,roR),ni,niR);
-  nR=normalize(nR-vec3(b1.x,0.,b1.y)*mix(1.5,.8,niR)*max(roR,niR)-vec3(b2.x,0.,b2.y)*1.5*roR*(1.-niR)-vec3(.8,0.,.6)*(o2-o1)*.9*niR*k3);}
+  nR=normalize(nR-vec3(b1.x,0.,b1.y)*mix(1.5,.8,niR)*max(roR,niR)-vec3(b2.x,0.,b2.y)*1.5*roR*(1.-niR)-vec3(.8,0.,.6)*(o2-o1)*.9*niR*k3-vec3(hu.x,0.,hu.y)*niR);}
  float luR=clamp(dot(nR,uSun)/max(uSun.y,.2),.16,1.7);luR=mix(1.,luR,smoothstep(1.,.985,nR.y)*.9);
  ${b}`)
           .replace(s, () => (n === 'suelo' ? 'uSunC*luR*chSh(vW)*' : 'uSunC*luR*(ch*'))
@@ -447,6 +452,8 @@ MUNDO.alto = (x, z) => (MUNDO_P ? relieve(x + WR.x, z + WR.z) : 0);
 {
   const { piso, natural } = AGUA,
     adentro = (x, z) => MUNDO_P && AGUA.costa(x, z) <= -AGUA.anchoEn(x, z);
+  // ¿hay nieve? Es la cuenta del dibujo sin el azar fino, tirando a que sí: lo que no es nieve no muestra la marca
+  AGUA.nieve = (x, z) => MUNDO_P && adentro(x, z) && (relieve(x, z) + (1 - relieve(x, z, 3)) * 80 - 190) / 95 > -0.9;
   AGUA.relieve = (x, z) => (adentro(x, z) ? relieve(x, z) : 0);
   AGUA.piso = (x, z) => (adentro(x, z) ? relieve(x, z) : piso(x, z));
   AGUA.natural = (x, z) => (adentro(x, z) ? relieve(x, z) : natural(x, z));

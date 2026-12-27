@@ -87,6 +87,13 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Todos los archivos de `src/` de un mod comparten nombres: dos funciones que se llaman igual se pisan sin avisar. `listar.mjs` ahora lo revisa y corta.
 - `archivar`, `respaldar` y `traer`, en `10-partidas.js`: copias en fila, 6 respaldos por partida, y nunca algo vacío encima de algo.
 
+### Progresión 43: la luz y las huellas en la nieve (27/12/2026)
+
+- **Rayos:** `P_EMP` empareja la imagen chica de los rayos (a lo ancho y a lo alto), sin mezclar cerca con lejos. Queda igual que con 180 pasos. Solo en los planetas y fuera de Liviano.
+- **Huellas:** el mapa de pisadas es el de `playa.js`. `AGUA.nieve(x, z)` le dice dónde hay nieve, y el suelo del relieve lo lee (`uHu`, `uHc`).
+- **Sombra de copas:** `FB` se apaga entre 130 y 200 m de altura, donde ya no hay árboles.
+- Pruebas: `nieve.js`, `tela.js` (el tiempo quieto y los shaders cambiados sobre la misma vista).
+
 ### Progresión 42: la montaña y los árboles de cerca y de lejos (26/12/2026)
 
 - **Forma:** `alturaNat` suma filos (`FILOS_R`), un pico con aristas y paredones cortados. `montesEn` dice cuánto de montaña tiene un lugar. `hondoR` queda con lo hondo que está el último punto calculado (0 barranco, 1 filo) y viaja en el cuarto dato de la foto del relieve.

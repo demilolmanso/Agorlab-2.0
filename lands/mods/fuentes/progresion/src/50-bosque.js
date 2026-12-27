@@ -58,6 +58,7 @@ function bosqueEn(x, z, borde) {
   // al pie de las montañas, el bosque sube por la ladera
   const mo = d > 60 ? montesEn(x, z, d, (l, n) => ruB(lon, lat, l, n)) : 0;
   if (mo > 0.04 && mo < 0.7) m = Math.max(m, 0.4 + 0.2 * suaveR(0.04, 0.3, mo) - 0.6 * suaveR(0.45, 0.7, mo) - 0.3 * ruB(lon, lat, 160, 9) * ruB(lon, lat, 40, 12));
+  if (mo > 0.5) m -= suaveR(0.5, 0.75, mo); // arriba ya no crece nada
   const k = clamp((d - 5) / 16, 0, 1),
     b = clamp((m - 0.47) / 0.13, 0, 1) * k;
   return borde ? [b, b > 0 ? 0 : clamp((m - 0.33) / 0.14, 0, 1) * k] : b;
@@ -272,7 +273,7 @@ MOTOR.pase('', 99, v => {
       const borde = i === 0 || i === n - 1 || FB.fila === 0 || FB.fila === n - 1,
         X = FB.sx + (i + 0.5 - n / 2) * FB.c,
         Z = FB.sz + (FB.fila + 0.5 - n / 2) * FB.c;
-      FB.b[(FB.fila * n + i) * 2] = borde || OCUPA.has(Math.floor(X / 2) + ',' + Math.floor(Z / 2)) ? 0 : bosqueEn(X, Z);
+      FB.b[(FB.fila * n + i) * 2] = borde || OCUPA.has(Math.floor(X / 2) + ',' + Math.floor(Z / 2)) ? 0 : bosqueEn(X, Z) * clamp((200 - AGUA.relieve(X, Z)) / 70, 0, 1); // donde no hay árboles tampoco hay sombra de copas
       FB.b[(FB.fila * n + i) * 2 + 1] = AGUA.relieve(X, Z);
     }
   if (FB.fila < n) return;
@@ -312,6 +313,59 @@ MOTOR.luz(u => {
     return { fs: fs.replace(/void main\(\) ?\{/, m => GLSL_BOS + m).replace(b, m => 'float bq=t<90.?boD(w)*(1.-smoothstep(9.,18.,w.y-boH))*(1.-smoothstep(50.,90.,t)):0.;v*=boSol(w,bq);' + m).replace(a, () => a + '+bq*46.*smoothstep(.02,.2,uSun.y)') };
   });
 }
+// ==================== emparejar los rayos ====================
+// Los rayos se calculan en una imagen de la mitad, con pocos pasos y un punteado de 4 x 4 que después se borra. Con los rayos largos (en la cima
+// son 2600 m) no alcanzaba: quedaban cuadraditos en el cielo. Acá se empareja esa imagen chica, primero a lo ancho y después a lo alto, sin
+// mezclar lo de cerca con lo de lejos. Los pesos (,5 1 1 1 ,5 dos veces) cuentan igual los 16 puntos del punteado
+const P_EMP = prog(
+    VQ,
+    `#version 300 es
+precision highp float;uniform sampler2D uV,uD;uniform ivec2 uPa;uniform vec2 uNF;uniform float uGr;out vec4 o;
+float lz(ivec2 c){float z=texelFetch(uD,min(c*2,textureSize(uD,0)-1),0).r;return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
+void main(){ivec2 c=ivec2(gl_FragCoord.xy),m=textureSize(uV,0)-1;float z0=lz(c),W=0.;vec4 A=vec4(0.);const float w[5]=float[5](4.,3.5,2.5,1.5,.5);
+ for(int i=-4;i<5;i++){ivec2 u=c+uPa*i;if(any(lessThan(u,ivec2(0)))||any(greaterThan(u,m)))continue;float k=w[abs(i)]*(abs(lz(u)-z0)<z0*.12?1.:.004);A+=texelFetch(uV,u,0)*k;W+=k;}
+ o=A/W+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*uGr;}`,
+    'emparejar rayos',
+  ),
+  EMP = { w: 0, h: 0, t: null, f: null };
+MOTOR.reemplazar('rayos', antes => v => {
+  antes(v);
+  if (!MUNDO_P || liviano() || !VO) return;
+  gl.activeTexture(gl.TEXTURE14);
+  if (EMP.w !== VO.w || EMP.h !== VO.h) {
+    if (EMP.t) (gl.deleteTexture(EMP.t), gl.deleteFramebuffer(EMP.f));
+    const fino = !!gl.getExtension('EXT_color_buffer_float');
+    Object.assign(EMP, { w: VO.w, h: VO.h, t: gl.createTexture(), f: gl.createFramebuffer() });
+    gl.bindTexture(gl.TEXTURE_2D, EMP.t);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, fino ? gl.RGBA16F : gl.RGBA8, VO.w, VO.h);
+    for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, EMP.f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, EMP.t, 0);
+  }
+  const { p, u } = P_EMP;
+  gl.useProgram(p);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.BLEND);
+  gl.bindVertexArray(VAO_PANTALLA);
+  gl.viewport(0, 0, VO.w, VO.h);
+  gl.uniform1i(u.uD, 6);
+  gl.uniform2f(u.uNF, v.n, v.f);
+  // a lo ancho, de la imagen de siempre a la otra; a lo alto, de vuelta
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, EMP.f);
+  gl.uniform1i(u.uV, 7);
+  gl.uniform2i(u.uPa, 1, 0);
+  gl.uniform1f(u.uGr, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, VO.f);
+  gl.bindTexture(gl.TEXTURE_2D, EMP.t);
+  gl.uniform1i(u.uV, 14);
+  gl.uniform2i(u.uPa, 0, 1);
+  gl.uniform1f(u.uGr, 1 / 255);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.activeTexture(gl.TEXTURE0);
+});
 // ==================== el dibujo ====================
 // La luz se calcula por punta y no por punto de la pantalla: con miles de hojas chicas no se nota, y pesa mucho menos
 const P_BOS = prog(

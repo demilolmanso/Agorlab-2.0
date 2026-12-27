@@ -1326,7 +1326,7 @@ void main(){ivec2 i=ivec2(gl_FragCoord.xy);vec2 m=gl_FragCoord.xy*L/float(N),d=m
   MOTOR.pase('pisadas', 104.7, v => {
     if (v.vi) return;
     if (MARCAS.length) huViva = 90;
-    if (huViva <= 0 || !hayMar) {
+    if (huViva <= 0 || (!hayMar && !window.AGUA.nieve)) {
       HU.lleno = false;
       return;
     }
@@ -1501,7 +1501,8 @@ vec3 plMoja(vec3 c,highp vec3 w,vec3 n0,vec2 t){for(int i=0;i<4;i++){float m=uMj
         }
       }
       // pisar: cada pie deja su marca cuando se apoya
-      if (!w || w.d > 1.5 || vu || q.nada || p.y > 0.08 || p.g > 0.05 || j.AC.k === 'roll') {
+      const nieve = !w && !!window.AGUA.nieve?.(p.x + j.WR.x, p.z + j.WR.z); // en la nieve de las montañas, igual que en la arena
+      if ((!nieve && (!w || w.d > 1.5 || p.g > 0.05)) || vu || q.nada || p.y > 0.08 || j.AC.k === 'roll') {
         q.pi = null;
         continue;
       }
@@ -1532,7 +1533,7 @@ vec3 plMoja(vec3 c,highp vec3 w,vec3 n0,vec2 t){for(int i=0;i<4;i++){float m=uMj
             l: j.vrm ? 0.17 : 2.1 * PXL,
             a: j.vrm ? -0.083 : 2.1 * PXL,
             r: 0.62 + 0.38 * Math.min(1, v / 5),
-            g: q.mt * 0.92,
+            g: nieve ? 0 : q.mt * 0.92,
           });
           u[0] = X;
           u[1] = Z;
@@ -2918,6 +2919,7 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
     config: () => ({ ...CFG }),
     // rectángulos [x0, z0, x1, z1, altura, modo] donde la arena se empareja a esa altura (0: la del pasto). modo 1: solo cava. Reemplaza a los de antes
     allanar,
+    nieve: null, // un mod puede poner (x, z) => true donde hay nieve: ahí también quedan las pisadas
     natural: (x, z) => terreno0(costa(x, z), z, anchoEn(x, z)),
     // la costa de una ciudad: ver MAPA, arriba de todo
     mapear: o => (MAPA = o),

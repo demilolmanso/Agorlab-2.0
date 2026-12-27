@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 42
+// @version 43
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -9306,7 +9306,10 @@ void main(){highp vec2 w=uGr.xy+aP*uGr.z;highp vec4 h;
         if (!fs.includes(q)) throw new Error('relieve: no encontré ' + q);
       return {
         fs: fs
-          .replace('in vec3 vW;', 'in vec3 vW;in highp vec3 vNr;in highp vec4 vRe;flat in float vAi;')
+          .replace(
+            'in vec3 vW;',
+            'in vec3 vW;in highp vec3 vNr;in highp vec4 vRe;flat in float vAi;uniform highp sampler2DArray uHu;uniform highp vec3 uHc;',
+          )
           // en lo parado, el dibujo de la piedra va de costado: visto desde arriba quedaba estirado y borroso
           .replace(
             /void main\(\) ?\{/,
@@ -9338,8 +9341,13 @@ void main(){highp vec2 w=uGr.xy+aP*uGr.z;highp vec4 h;
   // el viento la deja en ondas
   highp vec2 vi=vec2(dot(xR,vec2(.8,.6)),dot(xR,vec2(-.6,.8)));float o1=vn(vec2(vi.x*.9,vi.y*.22)),o2=vn(vec2((vi.x+.4)*.9,vi.y*.22)),k3=1.-smoothstep(25.,70.,dist);
   vec3 ni=mix(vec3(.70,.77,.88),vec3(.93,.95,.98),clamp(.25+f0*.4+(o1-.5)*.6*k3+hoR*.45,0.,1.))*(1.+(f3-.5)*.12*k2);
+  // las pisadas: el mismo mapa que usa la arena (playa.js). r: qué tan hundida, b: el bordecito que se levanta
+  highp vec2 hu=vec2(0.);
+  if(uHc.z>.5&&dist<30.&&niR>.01){highp vec2 kH=abs(xR-uHc.xy);float bH=(1.-smoothstep(14.,15.8,max(kH.x,kH.y)))*(1.-smoothstep(18.,30.,dist));
+   if(bH>0.){highp vec2 qH=xR/32.;const float tH=.0014;vec2 h0=textureLod(uHu,vec3(qH,0.),0.).rb*bH,a=textureLod(uHu,vec3(qH+vec2(tH,0.),0.),0.).rb-textureLod(uHu,vec3(qH-vec2(tH,0.),0.),0.).rb,e=textureLod(uHu,vec3(qH+vec2(0.,tH),0.),0.).rb-textureLod(uHu,vec3(qH-vec2(0.,tH),0.),0.).rb,pH=vec2(-.085,.035)*bH/(2.*tH*32.);
+    hu=vec2(dot(a,pH),dot(e,pH));ni*=mix(vec3(1.),vec3(.66,.72,.83),h0.x);}}
   reR=max(roR,niR);${c}=mix(mix(${c},pi,roR),ni,niR);
-  nR=normalize(nR-vec3(b1.x,0.,b1.y)*mix(1.5,.8,niR)*max(roR,niR)-vec3(b2.x,0.,b2.y)*1.5*roR*(1.-niR)-vec3(.8,0.,.6)*(o2-o1)*.9*niR*k3);}
+  nR=normalize(nR-vec3(b1.x,0.,b1.y)*mix(1.5,.8,niR)*max(roR,niR)-vec3(b2.x,0.,b2.y)*1.5*roR*(1.-niR)-vec3(.8,0.,.6)*(o2-o1)*.9*niR*k3-vec3(hu.x,0.,hu.y)*niR);}
  float luR=clamp(dot(nR,uSun)/max(uSun.y,.2),.16,1.7);luR=mix(1.,luR,smoothstep(1.,.985,nR.y)*.9);
  ${b}`,
           )
@@ -9422,6 +9430,8 @@ MUNDO.alto = (x, z) => (MUNDO_P ? relieve(x + WR.x, z + WR.z) : 0);
 {
   const { piso, natural } = AGUA,
     adentro = (x, z) => MUNDO_P && AGUA.costa(x, z) <= -AGUA.anchoEn(x, z);
+  // ¿hay nieve? Es la cuenta del dibujo sin el azar fino, tirando a que sí: lo que no es nieve no muestra la marca
+  AGUA.nieve = (x, z) => MUNDO_P && adentro(x, z) && (relieve(x, z) + (1 - relieve(x, z, 3)) * 80 - 190) / 95 > -0.9;
   AGUA.relieve = (x, z) => (adentro(x, z) ? relieve(x, z) : 0);
   AGUA.piso = (x, z) => (adentro(x, z) ? relieve(x, z) : piso(x, z));
   AGUA.natural = (x, z) => (adentro(x, z) ? relieve(x, z) : natural(x, z));
@@ -9596,6 +9606,7 @@ function bosqueEn(x, z, borde) {
       m,
       0.4 + 0.2 * suaveR(0.04, 0.3, mo) - 0.6 * suaveR(0.45, 0.7, mo) - 0.3 * ruB(lon, lat, 160, 9) * ruB(lon, lat, 40, 12),
     );
+  if (mo > 0.5) m -= suaveR(0.5, 0.75, mo); // arriba ya no crece nada
   const k = clamp((d - 5) / 16, 0, 1),
     b = clamp((m - 0.47) / 0.13, 0, 1) * k;
   return borde ? [b, b > 0 ? 0 : clamp((m - 0.33) / 0.14, 0, 1) * k] : b;
@@ -9899,7 +9910,10 @@ MOTOR.pase('', 99, v => {
       const borde = i === 0 || i === n - 1 || FB.fila === 0 || FB.fila === n - 1,
         X = FB.sx + (i + 0.5 - n / 2) * FB.c,
         Z = FB.sz + (FB.fila + 0.5 - n / 2) * FB.c;
-      FB.b[(FB.fila * n + i) * 2] = borde || OCUPA.has(Math.floor(X / 2) + ',' + Math.floor(Z / 2)) ? 0 : bosqueEn(X, Z);
+      FB.b[(FB.fila * n + i) * 2] =
+        borde || OCUPA.has(Math.floor(X / 2) + ',' + Math.floor(Z / 2))
+          ? 0
+          : bosqueEn(X, Z) * clamp((200 - AGUA.relieve(X, Z)) / 70, 0, 1); // donde no hay árboles tampoco hay sombra de copas
       FB.b[(FB.fila * n + i) * 2 + 1] = AGUA.relieve(X, Z);
     }
   if (FB.fila < n) return;
@@ -9954,6 +9968,59 @@ MOTOR.luz(u => {
     };
   });
 }
+// ==================== emparejar los rayos ====================
+// Los rayos se calculan en una imagen de la mitad, con pocos pasos y un punteado de 4 x 4 que después se borra. Con los rayos largos (en la cima
+// son 2600 m) no alcanzaba: quedaban cuadraditos en el cielo. Acá se empareja esa imagen chica, primero a lo ancho y después a lo alto, sin
+// mezclar lo de cerca con lo de lejos. Los pesos (,5 1 1 1 ,5 dos veces) cuentan igual los 16 puntos del punteado
+const P_EMP = prog(
+    VQ,
+    `#version 300 es
+precision highp float;uniform sampler2D uV,uD;uniform ivec2 uPa;uniform vec2 uNF;uniform float uGr;out vec4 o;
+float lz(ivec2 c){float z=texelFetch(uD,min(c*2,textureSize(uD,0)-1),0).r;return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
+void main(){ivec2 c=ivec2(gl_FragCoord.xy),m=textureSize(uV,0)-1;float z0=lz(c),W=0.;vec4 A=vec4(0.);const float w[5]=float[5](4.,3.5,2.5,1.5,.5);
+ for(int i=-4;i<5;i++){ivec2 u=c+uPa*i;if(any(lessThan(u,ivec2(0)))||any(greaterThan(u,m)))continue;float k=w[abs(i)]*(abs(lz(u)-z0)<z0*.12?1.:.004);A+=texelFetch(uV,u,0)*k;W+=k;}
+ o=A/W+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*uGr;}`,
+    'emparejar rayos',
+  ),
+  EMP = { w: 0, h: 0, t: null, f: null };
+MOTOR.reemplazar('rayos', antes => v => {
+  antes(v);
+  if (!MUNDO_P || liviano() || !VO) return;
+  gl.activeTexture(gl.TEXTURE14);
+  if (EMP.w !== VO.w || EMP.h !== VO.h) {
+    if (EMP.t) (gl.deleteTexture(EMP.t), gl.deleteFramebuffer(EMP.f));
+    const fino = !!gl.getExtension('EXT_color_buffer_float');
+    Object.assign(EMP, { w: VO.w, h: VO.h, t: gl.createTexture(), f: gl.createFramebuffer() });
+    gl.bindTexture(gl.TEXTURE_2D, EMP.t);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, fino ? gl.RGBA16F : gl.RGBA8, VO.w, VO.h);
+    for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, EMP.f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, EMP.t, 0);
+  }
+  const { p, u } = P_EMP;
+  gl.useProgram(p);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.BLEND);
+  gl.bindVertexArray(VAO_PANTALLA);
+  gl.viewport(0, 0, VO.w, VO.h);
+  gl.uniform1i(u.uD, 6);
+  gl.uniform2f(u.uNF, v.n, v.f);
+  // a lo ancho, de la imagen de siempre a la otra; a lo alto, de vuelta
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, EMP.f);
+  gl.uniform1i(u.uV, 7);
+  gl.uniform2i(u.uPa, 1, 0);
+  gl.uniform1f(u.uGr, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, VO.f);
+  gl.bindTexture(gl.TEXTURE_2D, EMP.t);
+  gl.uniform1i(u.uV, 14);
+  gl.uniform2i(u.uPa, 0, 1);
+  gl.uniform1f(u.uGr, 1 / 255);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.activeTexture(gl.TEXTURE0);
+});
 // ==================== el dibujo ====================
 // La luz se calcula por punta y no por punto de la pantalla: con miles de hojas chicas no se nota, y pesa mucho menos
 const P_BOS = prog(
