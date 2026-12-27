@@ -267,6 +267,8 @@ function guardarDia() {
   ACTUAL.jugada = Date.now();
   anotar();
   archivar(ACTUAL.id, juntar()).catch(() => {});
+  NUBE.tocada();
+  NUBE.sincronizar();
 }
 // ---------- el reloj ----------
 // un día son 24 minutos: la hora del motor corriendo sola hace una hora por minuto

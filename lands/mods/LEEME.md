@@ -115,6 +115,16 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Lo suelto (`SUELTO_B`) no cuenta como obra: alrededor de un tronco sigue creciendo el pasto.
 - Pruebas: `talar.js`, `talados.js`, `talag.js`.
 
+### Progresión 55: las partidas en la cuenta de Google (27/12/2026)
+
+- `41-nube.js`. Firestore, proyecto `lands-f3fb5`: `jugadores/{uid}/partidas/{id}` (nombre, modo, día, huella) y `.../partes/{huella}-{n}` (el contenido en gzip, en pedazos). Las reglas, en `lands/firestore.rules`: hay que publicarlas a mano en la consola.
+- El navegador sigue siendo lo primero. Se sube al dormir (progresión) o cada 3 minutos y al dejar la pestaña (libre). Se baja solo en la pantalla de inicio, nunca jugando.
+- En `ruta-nube` se anota cómo era cada partida la última vez que acá y allá había lo mismo. Si cambió de un solo lado, gana ese; si cambió en los dos, quedan las dos: la de este aparato pasa a llamarse "(copia)".
+- Borrar deja una marca (`borrada`), para que el otro aparato no la vuelva a subir. Que falte en la cuenta nunca borra nada de acá.
+- `sola`: el "Mi mundo" que aparece en un navegador nuevo. No se sube ni se muestra si hay otras, hasta que se juega.
+- Una partida lleva la cuenta con la que se guardó (`cuenta`): si en ese navegador entra otra persona, no se la lleva.
+- Prueba: `nube.js`.
+
 ### Progresión 52, Pesca 26 y Construir 44: cosas para encontrar, y el precio antes de vender (27/12/2026)
 
 - `53-hallazgos.js`: un solo mueble, `progresion:hallado`; qué hay va en `CUENTA.tro` como los troncos, con una letra **mayúscula** por cosa (`HALLAZGOS`: nombre, créditos, dónde, cada cuánto sale). Los modelos están hechos en código (`FORMA_H`), 1,75 veces más grandes que de verdad para que se vean desde parado.

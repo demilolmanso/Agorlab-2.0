@@ -1,0 +1,33 @@
+// las partidas en la cuenta de Google, con un Firebase de mentira: dos aparatos de la misma persona y uno de otra. node nube.js
+const B=require('./basev');
+// el Firestore de mentira: camino -> { fields, updateTime }
+const DB=new Map();let reloj=0,cae=false,niega=false,pedidos=0;const ut=()=>new Date(17e11+(++reloj)*1000).toISOString();
+const SDK=`window.firebase||(window.firebase={initializeApp:()=>({auth:()=>A})});const mk=u=>({uid:u,email:u+'@prueba',getIdToken:async()=>'ficha-'+u});let f=[];const A={onAuthStateChanged(fn){f.push(fn);const u=localStorage.getItem('fb');setTimeout(()=>fn(u?mk(u):null),30)},async signInWithPopup(){const u=window.QUIEN||'ana';localStorage.setItem('fb',u);return {user:mk(u)}},async signOut(){localStorage.removeItem('fb')}};firebase.auth=Object.assign(()=>A,{GoogleAuthProvider:class{setCustomParameters(){}}});`;
+const nube=async p=>{await p.context().route('https://www.gstatic.com/**',r=>r.fulfill({contentType:'text/javascript',body:r.request().url().includes('app')?SDK:''}));
+await p.context().route('https://firestore.googleapis.com/**',async r=>{const q=r.request(),u=new URL(q.url());if(!u.pathname.includes('/jugadores/'))return r.abort();pedidos++;if(cae)return r.abort();const c=u.pathname.split('/documents/')[1],m=q.method(),uid=c.split('/')[1];const H={'access-control-allow-origin':'*'};
+const mal=(s,t)=>r.fulfill({status:s,headers:H,body:t});if(niega||q.headers().authorization!=='Bearer ficha-'+uid)return mal(403,'PERMISSION_DENIED');
+const doc=k=>({name:'x/'+k,...DB.get(k)});if(m==='GET'){if(c.split('/').length%2){const l=[...DB.keys()].filter(k=>k.startsWith(c+'/')&&k.split('/').length===c.split('/').length+1);return r.fulfill({headers:H,json:l.length?{documents:l.map(doc)}:{}})}return DB.has(c)?r.fulfill({headers:H,json:doc(c)}):mal(404,'NOT_FOUND')}
+if(m==='DELETE'){DB.delete(c);return r.fulfill({headers:H,json:{}})}
+const e=u.searchParams.get('currentDocument.exists'),t=u.searchParams.get('currentDocument.updateTime');if((e==='false'&&DB.has(c))||(t&&DB.get(c)?.updateTime!==t))return mal(e?409:400,'FAILED_PRECONDITION');
+DB.set(c,{fields:JSON.parse(q.postData()).fields,updateTime:ut()});return r.fulfill({headers:H,json:doc(c)})})};
+const ver=()=>[...DB].filter(([k])=>k.split('/').length===4).map(([k,d])=>k.split('/')[1]+':'+d.fields.nombre.stringValue+' d'+d.fields.dia.integerValue+(d.fields.borrada.integerValue==='1'?' BORRADA':'')+' p'+[...DB.keys()].filter(q=>q.startsWith(k+'/')).length).join(' | ');
+(async()=>{const P=8250+Math.floor(Math.random()*400);await B.server(P);const b=await B.abrir();
+const nueva=async o=>{const p=await B.pagina(b,{port:P,...o});await nube(p);await p.ir();return p};
+const lista=p=>p.evaluate(()=>[...document.querySelectorAll('#prIni button')].map(b=>b.innerText.replace(/\n/g,' ')).filter(t=>t!=='•••').join(' / '));
+const quieta=async p=>{for(let i=0;i<60;i++){await p.waitForTimeout(500);if(await p.evaluate(()=>!document.getElementById('prIni').innerText.includes('Guardando en')).catch(()=>false))break}await p.waitForTimeout(600)};
+const entrar=async(p,q='ana')=>{await p.boton0('Guardar en tu cuenta');for(let i=0;i<20;i++){await p.waitForTimeout(400);if(await p.evaluate(()=>[...document.querySelectorAll('#prIni button')].some(b=>b.textContent==='Entrar con Google'&&!b.disabled)))break}if(q==='ana'&&!p.fot){p.fot=1;await p.screenshot({path:'/tmp/nu-'+(p.viewportSize().width)+'.png'})}await p.evaluate(q=>{window.QUIEN=q},q);await p.boton0('Entrar con Google');await p.waitForTimeout(800);await quieta(p)};
+const siesta=async(p,x)=>{await p.evaluate(x=>{setHour(10);CONSTRUIR.cambiar([['m|hh'+x,['progresion:atado',0,45+x%7,0,-640,1,0,0,0]]]);const c=CONSTRUIR.muebles().find(m=>/carpa/.test(m.mueble)),j=JUG[0];j.P.x=c.x+2.2-j.WR.x;j.P.z=c.z-j.WR.z;j.P.yaw=-Math.PI/2;j.P.pitch=-.3;j.CAM.fp=true;j.CAM.c=0},x);await p.waitForTimeout(1500);const t=await p.E1();await p.waitForTimeout(6000);return t};
+const tiene=(p,x)=>p.evaluate(x=>CONSTRUIR.muebles().some(m=>m.clave==='m|hh'+x),x);
+const jug=async(p,n)=>{await p.boton0(n);await p.waitForFunction(()=>document.getElementById('prIni')?.hidden&&!document.getElementById('carga'),null,{timeout:60000});await p.waitForTimeout(4000)};
+const volver=async p=>{await p.reload();await p.listo();await quieta(p)};
+const A=await nueva();console.log('sin entrar, pedidos',pedidos);await A.boton('Nueva partida');await A.waitForTimeout(400);await A.evaluate(()=>{const n=document.querySelector('#prIni input');n.value='Calma'});await A.boton('Empezar');await A.waitForTimeout(7000);
+console.log('1',await siesta(A,1001),ver());await volver(A);await entrar(A);console.log('1 entró:',await lista(A),'||',ver());
+const C=await nueva({cel:{width:844,height:390}});await entrar(C);console.log('2 celular:',await lista(C));await jug(C,'Calma');console.log('2 tiene lo de A',await tiene(C,1001));console.log(await siesta(C,2002));await C.waitForTimeout(3000);console.log('2 durmió',ver());
+await volver(A);await A.waitForTimeout(3000);await quieta(A);console.log('3 A recibe:',await lista(A));await jug(A,'Calma');console.log('3 A tiene lo de C',await tiene(A,2002),await tiene(A,1001));
+// los dos sin verse
+cae=true;await siesta(A,3003);await volver(A);console.log('4 A sin internet:',await lista(A));await volver(C);await jug(C,'Calma');await siesta(C,4004);cae=false;await volver(C);console.log('4 C sube',ver());await volver(A);await A.waitForTimeout(4000);await quieta(A);console.log('4 A:',await lista(A),'||',ver());
+await jug(A,'(copia)');console.log('4 copia tiene lo de A',await tiene(A,3003),'y no lo de C',await tiene(A,4004));await volver(A);await jug(A,'Calma ');await volver(A);
+await A.evaluate(()=>{const f=[...document.querySelectorAll('#prIni .prP')].find(f=>f.innerText.includes('(copia)'));f.querySelector('.prM').click()});await A.waitForTimeout(300);await A.boton0('Borrarla');await A.waitForTimeout(300);await A.boton0('Sí');await A.waitForTimeout(2500);if(await A.evaluate(()=>typeof MODS==='undefined'))await A.listo();await A.waitForTimeout(3000);await quieta(A);console.log('5 borrada:',await lista(A),'||',ver());await volver(C);console.log('5 C:',await lista(C));
+const D=await nueva();await entrar(D,'beto');console.log('6 otra persona:',await lista(D),'||',ver());
+niega=true;await volver(C);console.log('7 sin permiso:',await lista(C));niega=false;await volver(C);await C.boton0('Guardado en tu cuenta');await C.waitForTimeout(400);await C.screenshot({path:'/tmp/nu-cta.png'});await C.boton0('Salir de la cuenta');await C.waitForTimeout(500);console.log('8 salió:',await lista(C));
+console.log('pedidos',pedidos,A.E.slice(0,3),C.E.slice(0,3),D.E.slice(0,3));process.exit()})().catch(e=>{console.log(String(e).slice(0,900));process.exit()})

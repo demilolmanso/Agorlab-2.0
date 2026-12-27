@@ -65,6 +65,7 @@ const INICIO = {
     INI.hidden = false;
     if (!NET.on) sonidoMundo(false);
     fondoInicio();
+    NUBE.sincronizar();
     C.ocupado = true;
     if (document.exitPointerLock) document.exitPointerLock();
     for (const k in K) K[k] = false;
@@ -76,6 +77,9 @@ const INICIO = {
     sonidoMundo(true);
     if (!DUERMEN.has(casa)) C.ocupado = false;
     JUGANDO = true;
+    NUBE.espera = null;
+    if (ACTUAL?.sola && !visita()) (delete ACTUAL.sola, anotar());
+    if (ACTUAL?.modo === 'libre' && !visita()) NUBE.tocada();
   },
   ir(ver, de) {
     INICIO.ver = ver;
@@ -110,6 +114,19 @@ const INICIO = {
 };
 const directoDeOtro = () => PRESTADO || /^#\d{4}$/.test(location.hash) || !!vuelta.sala || visita();
 const jugar = p => {
+  // si justo se está trayendo lo último de la cuenta, se espera un poco: si no, se jugaría lo viejo
+  if (NUBE.corriendo && !ocupada && !NET.on) {
+    NUBE.espera = p.id;
+    return void INICIO.hacer('Buscando lo último de tu cuenta…', async () => {
+      await Promise.race([NUBE.corriendo, new Promise(ok => setTimeout(ok, 12000))]);
+      if (trabado) return new Promise(() => {}); // se está abriendo de nuevo con lo último
+      NUBE.cortar();
+      NUBE.corriendo = null;
+      ocupada = false;
+      jugar(leerLista().find(q => q.id === p.id) || p);
+      await new Promise(() => {});
+    });
+  }
   if (p.id === ACTUAL?.id) {
     if (ocupada) return;
     ocupada = true;
@@ -123,7 +140,9 @@ const jugar = p => {
 };
 const VISTAS = {
   lista() {
-    const l = leerLista().sort((a, b) => (b.jugada || 0) - (a.jugada || 0)),
+    const l = leerLista()
+        .filter((p, _, t) => !p.sola || t.every(q => q.sola))
+        .sort((a, b) => (b.jugada || 0) - (a.jugada || 0)),
       r = [nodo('h1', '', JUEGO.titulo)];
     for (const p of l) {
       const f = nodo('div', 'prP'),
@@ -146,6 +165,7 @@ const VISTAS = {
       nodo('button', '', 'Entrar con un código', () => INICIO.ir('codigo')),
     );
     r.push(f);
+    if (NUBE.puede) r.push(nodo('button', 'prL', NUBE.on() ? NUBE.dicho || 'Tu cuenta de Google' : NUBE.mal ? NUBE.dicho : 'Guardar en tu cuenta de Google', () => INICIO.ir('nube')));
     return r;
   },
   nueva() {
@@ -212,6 +232,7 @@ const VISTAS = {
         if (t) {
           guardarLista(leerLista().map(q => (q.id === p.id ? { ...q, nombre: t } : q)));
           if (ACTUAL?.id === p.id) ACTUAL.nombre = t;
+          NUBE.sincronizar();
         }
         INICIO.ir('lista');
       };
@@ -230,6 +251,7 @@ const VISTAS = {
       nodo('button', 'prX', 'Sí, pasarla a libre', () =>
         INICIO.hacer('Pasando a libre…', async () => {
           await pasarALibre(p.id);
+          NUBE.sincronizar();
           ocupada = false;
           INICIO.ir('lista');
         }),
@@ -244,12 +266,13 @@ const VISTAS = {
       nodo('button', 'prX', 'Sí, borrarla', () =>
         INICIO.hacer('Borrando…', async () => {
           await borrarPartida(p.id);
+          NUBE.sincronizar();
           ocupada = false;
           INICIO.ir('lista');
         }),
       ),
     );
-    return [nodo('h2', '', '¿Borrar ' + p.nombre + '?'), nodo('p', '', 'Se pierde todo lo que hay adentro y no se puede recuperar.'), f];
+    return [nodo('h2', '', '¿Borrar ' + p.nombre + '?'), nodo('p', '', 'Se pierde todo lo que hay adentro y no se puede recuperar.' + (NUBE.on() ? ' También se borra de tu cuenta.' : '')), f];
   },
 };
 // con la pantalla abierta, el teclado es de ella
@@ -286,6 +309,7 @@ MOTOR.seccion('partidas', 10, '<p id="prQue"></p><button id="prVolver" class="b 
       : ACTUAL.modo === 'progresion'
         ? ACTUAL.nombre + ', día ' + DIA.n + '. Se guarda cuando dormís, aunque sea una siesta: si salís antes, volvés a la última vez que dormiste.'
         : ACTUAL.nombre + ', en modo libre. Se guarda sola.';
+  if (!v && ACTUAL && NUBE.on() && NUBE.dicho) $('prQue').textContent += ' ' + NUBE.dicho;
   $('prVolver').hidden = v || PRESTADO;
 });
 $('prVolver').addEventListener('click', () => {

@@ -142,6 +142,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **27/12/2026** — Progresión 55, pedido por él con prioridad: **las partidas en la cuenta de Google** de cada uno, opcional, desde la pantalla de inicio. **Falta publicar las reglas nuevas de `firestore.rules` en la consola de Firebase** (con su permiso): hasta entonces dice que la cuenta no tiene permiso, y todo sigue guardándose en el navegador. Probado solo con un Firebase de mentira.
 - **27/12/2026** — Progresión 54, pedido por él: lo que se deja para vender queda **al costado** del baúl o contenedor, a la vista (antes atrás, tapado). Cualquiera de los dos lados, y si hay una carpa, una pared u otra cosa busca otro lugar.
 - **27/12/2026** — Progresión 53, pedido por él: las partidas nuevas arrancan con **un hacha en el campamento**, la misma de la Tienda ("la misma default"), donde se pueden comprar más. Cada uno que entra trae la suya, como la caña. Las partidas de antes no cambian.
 - **27/12/2026** — Progresión 52, Pesca 26, Construir 44, pedido por él: **cosas para encontrar** en la orilla, el bosque y la montaña, cada una con su precio (solo de la naturaleza); los atados de ramas se venden a 10; la E dice **"Vender por N"** antes de vender; y **la madera vale la mitad** ("tampoco que sea tan barato"). Se charló acortar los días y dijo que no: "perdería el chiste de la siesta".

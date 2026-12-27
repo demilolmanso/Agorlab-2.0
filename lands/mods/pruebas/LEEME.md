@@ -78,6 +78,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `talar.js f` | Talar cuadro por cuadro, llevar los troncos, la carretilla y la venta |
 | `hachacamp.js` | La partida nueva arranca con un hacha en el campamento, y cada uno que entra trae la suya |
 | `costado.js`, `costadopared.js` | Lo que se vende queda al costado del baúl o del contenedor, sin meterse en una carpa, otro contenedor ni una pared |
+| `nube.js` | Las partidas en la cuenta de Google, con un Firebase de mentira: dos aparatos, sin internet, la misma partida cambiada en los dos, borrar, otra persona, sin permiso |
 | `hallar.js` | Dónde aparecen las cosas para encontrar, juntarlas y venderlas; el cartel con precio para un pescado y un balde |
 | `hallados.js` | Lo mismo de a dos: junta y vende un invitado desde el celular |
 | `ramas.js` | Los atados de la orilla se venden a 10 |

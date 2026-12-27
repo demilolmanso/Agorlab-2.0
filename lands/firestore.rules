@@ -19,5 +19,28 @@ service cloud.firestore {
         allow write: if esAdmin();
       }
     }
+
+    // Las partidas de cada uno, en su cuenta de Google: solo esa persona las ve, las guarda y las borra. Ni el administrador.
+    function esDe(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    match /jugadores/{uid}/partidas/{partida} {
+      allow read, delete: if esDe(uid);
+      allow create, update: if esDe(uid) &&
+        partida.matches('^[a-z0-9]{4,40}$') &&
+        request.resource.data.keys().hasOnly(['nombre', 'modo', 'dia', 'jugada', 'mini', 'h', 'partes', 'mundo', 'borrada']) &&
+        request.resource.data.nombre is string && request.resource.data.nombre.size() <= 60 &&
+        request.resource.data.mini is string && request.resource.data.mini.size() <= 60000 &&
+        request.resource.data.partes is int && request.resource.data.partes >= 0 && request.resource.data.partes <= 40;
+
+      // El contenido, comprimido, en pedazos de menos de 1 MB.
+      match /partes/{parte} {
+        allow read, delete: if esDe(uid);
+        allow create, update: if esDe(uid) &&
+          parte.matches('^[0-9a-f]{64}-[0-9]{1,2}$') &&
+          request.resource.data.keys().hasOnly(['t']) &&
+          request.resource.data.t is bytes;
+      }
+    }
   }
 }

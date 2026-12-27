@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 54
+// @version 55
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -184,6 +184,7 @@ const olvidar = id =>
     for (let i = 0; i < RESPALDOS; i++) p.delete(id + '~' + i);
   }).catch(() => {});
 async function borrarPartida(id) {
+  NUBE.borrada(id);
   const quedan = leerLista()
     .filter(p => p.id !== id)
     .sort((a, b) => (b.jugada || 0) - (a.jugada || 0));
@@ -228,7 +229,8 @@ if (!PRESTADO) {
   // si las borró todas, no hay ninguna puesta: la pantalla de inicio ofrece crear una
   if (!ACTUAL && (l.length || leer('partidas') === null)) {
     // la primera vez: lo que ya había es la primera partida, y además queda una copia que no se toca más
-    ACTUAL = { id: idNuevo(), nombre: 'Mi mundo', modo: 'libre', dia: 1, jugada: Date.now() };
+    // sola: apareció sin que nadie la pidiera. Hasta que se juega no va a la cuenta, y si hay otras no se muestra
+    ACTUAL = { id: idNuevo(), nombre: 'Mi mundo', modo: 'libre', dia: 1, jugada: Date.now(), ...(conMundo(juntar()) ? {} : { sola: 1 }) };
     guardarLista((l = [...l, ACTUAL]));
     poner('partida', ACTUAL.id);
     const d = juntar();
