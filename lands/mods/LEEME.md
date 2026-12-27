@@ -95,7 +95,7 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Cada piso mide 3 m (`CONSTRUIR.altura`). El relieve usaba 2,7: en las lomas, lo que estaba en pisos altos quedaba con la tierra unos centímetros más abajo.
 - **Escalada:** `poseEscalar` arma el cuerpo en tres ejes con `codoDe` (codos y rodillas) y `giroDe`. Una mano y el pie contrario por vez; lo agarrado queda quieto en la piedra. `CICLO` es lo que se sube por vuelta. La cámara se despega de la pared (orden 94).
 - **Cuerpo flojo:** `noAtravesar` devuelve cada punto al último lugar libre. `lugarLibre` busca dónde pararse.
-- **Barco:** la red saca hasta 50 (`RED`), y mar adentro elige los más valiosos (`loQueCae(h, true)`). Por tirada: 2.600 créditos con 2,5 m de agua, 5.200 con 4, unos 10.000 de 6 m para arriba. Cada pez de adentro vale unos 200, contra 40 a 50 de uno de la costa. Bodega llena: unos 50.000. Lo automático, con 60 trampas y 10 drones, anda por los 30 a 40.000 por día.
+- **Barco:** la red saca hasta 50 (`RED`), y mar adentro elige los más valiosos (`loQueCae(h, true)`). Por tirada: 2.600 créditos con 2,5 m de agua, 5.200 con 4, unos 10.000 de 6 m para arriba. Cada pez de adentro vale unos 200, contra 40 a 50 de uno de la costa. Bodega llena: unos 50.000. La red se llena en 450 m navegados. Lo automático, en la simulación con muchas trampas y drones, anda por los 28.000 por día.
 - **Cuartos submarinos:** al dibujo de bucear no le llegaban los cuartos secos (`uSn`).
 - Pruebas: `refugio.js`, `trepar.js`, `trabado.js`, `cristalera.js`.
 
