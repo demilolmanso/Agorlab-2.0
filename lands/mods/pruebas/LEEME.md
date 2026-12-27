@@ -72,6 +72,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `tela.js` | El cielo desde la cima con el tiempo quieto, para comparar cambios en los rayos |
 | `escalar.js` | Escala una pared, se suelta y se tira por la nieve |
 | `escalados.js` | De a dos: uno escala y se tira, el otro lo mira. Llegar arriba, y el doble Espacio |
+| `cargar.js` | Cuatro troncos por mano, dieciséis en la carretilla, y dejarlos para vender |
 | `tajo.js f abedul` | El golpe y el tronco afinándose, de costado y en primera persona |
 | `talar.js f` | Talar cuadro por cuadro, llevar los troncos, la carretilla y la venta |
 | `talados.js` | Tala un invitado desde el celular: los dos ven lo mismo, y el que entra después también |

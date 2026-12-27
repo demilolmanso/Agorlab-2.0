@@ -87,6 +87,13 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Todos los archivos de `src/` de un mod comparten nombres: dos funciones que se llaman igual se pisan sin avisar. `listar.mjs` ahora lo revisa y corta.
 - `archivar`, `respaldar` y `traer`, en `10-partidas.js`: copias en fila, 6 respaldos por partida, y nunca algo vacío encima de algo.
 
+### Progresión 49: el tocón y la carga (27/12/2026)
+
+- `PEDIDOS.tocon`: el tocón se afina por la base (`uT2`) y deja un tronco. `SIN_TOC`: ahí no vuelve a crecer; se guarda con lo talado.
+- `EN_MANO` (4) y `EN_CARRO` (16). `manoTronco` elige la mano: la libre o la que lleve menos. En primera persona el montón cuelga más abajo, para ver.
+- `AC.fin` es para el final de la rodada y le da velocidad: usado para girar a alguien, lo hace caminar. Para girar, `AC.L.body.state.heading`.
+- Prueba: `cargar.js`.
+
 ### Progresión 48: el tronco que se come (27/12/2026)
 
 - `tajoDe` arma, para un árbol a medio cortar, su misma malla con el tronco en rodajas alrededor del corte. `P_TAJO` es el shader del bosque con un agregado que lo afina ahí (`uTj`) y pinta de madera lo comido. A los demás árboles no les cuesta nada: solo pasan por ahí los heridos, los que caen y los tocones.
@@ -104,7 +111,7 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - **La caída:** `moverCaidas` es un palo que se va de costado. Se dibuja con el shader del bosque (`uCa`, `uCh`), una llamada por árbol que cae: a los demás no les cuesta nada.
 - **El golpe:** `HACHA_P` son los momentos (mano, mango, filo, torso) y los brazos salen de ahí (`BOS.ik`, de `51-escalar.js`). En primera persona se usa lo mismo, delante de la cámara.
 - **La venta:** `maderaDeLosDe(b)`, los montones a menos de 6 m de cada baúl o contenedor.
-- Cuentas: pino 40 por tronco, abedul 45, pino de montaña 60, roble 80, arce rojo 200, seca 20. Un pino grande son 240 créditos en unos 10 segundos de hacha, más el acarreo: 2 por viaje a mano, 8 en la carretilla.
+- Cuentas: pino 40 por tronco, abedul 45, pino de montaña 60, roble 80, arce rojo 200, seca 20. Un pino grande son 240 créditos en unos 10 segundos de hacha, más el acarreo: 8 por viaje a mano, 16 en la carretilla.
 - Lo suelto (`SUELTO_B`) no cuenta como obra: alrededor de un tronco sigue creciendo el pasto.
 - Pruebas: `talar.js`, `talados.js`, `talag.js`.
 

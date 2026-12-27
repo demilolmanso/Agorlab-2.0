@@ -18,5 +18,9 @@ await vista(false,2.4,-.08);await av(1);for(let i=0;i<10;i++){await av(3);await 
 await vista(true,0,-.45);await av(20);for(let i=0;i<10;i++){await av(3);await foto('U'+String(i).padStart(2,'0'))}
 await vista(false,-1.7,-.08);for(let g=0;g<90;g++){await av(3);if(await p.evaluate(()=>TALAR.caen.length))break;if(g%8==0)await foto('V'+String(g).padStart(2,'0'))}
 for(let i=0;i<5;i++){await foto('W'+i);await av(12)}
-await av(170);await foto('X0');console.log('tocón:',await p.us());
+await av(170);await foto('X0');console.log('parado',await p.evaluate(()=>{const g=TALAR.hacha.get(JUG[0]);return [g.parado,JUG[0].P.y,JUG[0].P.vx]}));
+console.log('tocón:',await p.us());await p.evaluate(()=>{const j=JUG[0];GIRA_=0;j.P.yaw=Math.atan2(Q[1]-j.P.x-j.WR.x,-(Q[2]-j.P.z-j.WR.z))});await av(6);console.log(await p.us(),await p.evaluate(()=>JSON.stringify(TALAR.arbol()&&TALAR.arbol().d)));
+await p.E1();await vista(false,-1.7,-.08);for(let i=0;i<14;i++){await av(3);if(i%4==1&&i<9)console.log(await p.evaluate(()=>{const g=TALAR.hacha.get(JUG[0]),j=JUG[0];return JSON.stringify([g.parado,g.t,g.quieta,j.P.y,j.P.vx,j.P.vz,j.AC.k])}));await foto('Y'+String(i).padStart(2,'0'))}
+await vista(true,0,-.7);await av(12);for(let i=0;i<9;i++){await av(5);await foto('Z'+i)}await av(60);await foto('Z9');
+console.log(await p.evaluate(()=>JSON.stringify([TALAR.tocones.size,CONSTRUIR.muebles().filter(m=>/troncos/.test(m.mueble)).length,TALAR.da(Q)])),await p.us());
 console.log(p.E.slice(0,5));process.exit()})().catch(e=>{console.log(String(e).slice(0,700));process.exit()})

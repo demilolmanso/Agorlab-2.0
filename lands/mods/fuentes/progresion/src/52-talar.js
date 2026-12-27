@@ -14,7 +14,8 @@ const MADERAS = {
   ESPECIES = Object.keys(MADERAS),
   LARGO_T = 1,
   RADIO_T = 0.125,
-  EN_CARRO = 8,
+  EN_MANO = 4, // por mano, uno arriba del otro
+  EN_CARRO = 16,
   EN_PILA = 30,
   MADERA_CERCA = 6, // a cuánto de un baúl o contenedor se lo lleva la camioneta
   HA = new Map(), // jugador -> cómo va su golpe
@@ -35,6 +36,12 @@ const especieDe = (f, x, z) => (/^pin/.test(f) ? (AGUA.relieve(x, z) > 28 ? 'a' 
   golpesTocon = q => 3 + (troncosDe(q) >> 1),
   tieneHacha = j => [1, 0].find(i => (MANOS.get(j) || [])[i] && MANOS.get(j)[i][0] === 'hacha'),
   maderaDe = k => CUENTA.tro[k] || '',
+  // en qué mano entra uno más: la libre, o la que lleve menos
+  manoTronco = () => {
+    const h = manos(),
+      l = [1, 0].filter(i => (h[i] ? h[i][0] === 'troncos' && maderaDe(h[i][1]).length < EN_MANO : T.manoLibre()));
+    return conCarro() ? undefined : l.sort((a, b) => (h[a] ? maderaDe(h[a][1]).length : 0) - (h[b] ? maderaDe(h[b][1]).length : 0))[0];
+  },
   enManoT = () => [1, 0].find(i => manos()[i] && manos()[i][0] === 'troncos'),
   conCarro = () => manos()[0] && manos()[0][0] === 'carretilla',
   valeMadera = s => [...s].reduce((n, c) => n + MADERAS[c][1], 0),
@@ -406,6 +413,8 @@ PARTES['progresion:troncos'] = m => {
   return [[mallaTroncos(s), 0, -0.02, 0, 0, c]];
 };
 window.PESCA.llevar('hacha', { mueble: 'progresion:hacha', nombre: 'Hacha', radio: 0.3, enMano: () => ({ mover() {}, quitar() {} }) }); // la dibuja moverHachas
+// si el montón va en la batea de alguien, y no en la mano
+const conC = k => JUG.some(j => (MANOS.get(j) || [])[0]?.[0] === 'carretilla' && MANOS.get(j)[1]?.[1] === k);
 window.PESCA.llevar('troncos', {
   mueble: 'progresion:troncos',
   nombre: 'Troncos',
@@ -417,8 +426,9 @@ window.PESCA.llevar('troncos', {
       mover(x, y, z, giro) {
         const s = maderaDe(k);
         if (!maderaLista || !s) return;
-        if (de !== s) (c?.quitar(), (c = MOTOR.cosa({ malla: mallaTroncos(s, s.length > 1 ? 3 : 0), sombra: false })), (de = s));
-        Object.assign(c, { x, y: y - (s.length > 1 ? 0.06 : 0.02), z, giro });
+        if (de !== s) (c?.quitar(), (c = MOTOR.cosa({ malla: mallaTroncos(s, !conC(k) ? 1 : s.length > 8 ? 4 : 3), sombra: false })), (de = s));
+        // en primera persona cuelgan más abajo, para que dejen ver
+        Object.assign(c, { x, y: y - (conC(k) ? 0.06 : 0.02 + (s.length - 1) * (manos().some(q => q && q[1] === k) && CAM.c < 0.75 ? 0.235 : 0.1)), z, giro });
       },
       quitar: () => c?.quitar(),
     };
@@ -439,8 +449,8 @@ function textoTroncos(m) {
     if (l && l[0] !== 'troncos') return 'Bajá primero lo que llevás en la carretilla';
     return l && maderaDe(l[1]).length >= EN_CARRO ? 'La carretilla está llena' : 'Cargar en la carretilla';
   }
-  if (i !== undefined && (!T.manoLibre() || agachado())) return s.length + 1 > EN_PILA ? 'No entra más' : 'Apilar';
-  return T.manoLibre() ? 'Agarrar uno de ' + MADERAS[s.at(-1)][0] : 'Tenés las manos ocupadas';
+  if (i !== undefined && (manoTronco() === undefined || agachado())) return s.length + maderaDe(manos()[i][1]).length > EN_PILA ? 'No entran más' : 'Apilar';
+  return manoTronco() !== undefined ? 'Agarrar uno de ' + MADERAS[s.at(-1)][0] : 'Tenés las manos ocupadas';
 }
 // pasa n troncos de un montón a otro. Quien lo hace saca el mueble si quedó vacío
 PEDIDOS.pasaT = (de, a, n) => {
@@ -474,20 +484,23 @@ function usarTroncos(m) {
     for (let i = 0; i < Math.min(n, 5); i++) suena('madera', 0.9, i * 0.11);
     return;
   }
-  const i = enManoT();
-  if (i !== undefined && (!T.manoLibre() || agachado())) {
-    if (s.length + 1 > EN_PILA) return suena('sordo', 0.5);
+  const i = enManoT(),
+    d = manoTronco();
+  if (i !== undefined && (d === undefined || agachado())) {
+    const n = maderaDe(h[i][1]).length;
+    if (s.length + n > EN_PILA) return suena('sordo', 0.5);
     pedir('pasaT', h[i][1], m.clave, 60);
     h[i] = 0;
     T.cambiarManos(casa, h);
     miraT = 0;
-    return void (suena('madera', 0.9), suena('sordo', 0.5));
+    for (let k = 0; k < n; k++) (suena('madera', 0.9, k * 0.11), suena('sordo', 0.5, k * 0.11));
+    return;
   }
-  if (!T.manoLibre()) return suena('sordo', 0.5);
-  const k = claveNueva();
+  if (d === undefined) return suena('sordo', 0.5);
+  const k = h[d] ? h[d][1] : claveNueva();
   pedir('pasaT', m.clave, k, 1);
   sacar(1);
-  T.cambiarManos(casa, h[1] ? [['troncos', k], h[1]] : [h[0] || 0, ['troncos', k]]);
+  if (!h[d]) ((h[d] = ['troncos', k]), T.cambiarManos(casa, [h[0] || 0, h[1] || 0]));
   suena('mano', 0.5);
   suena('madera', 0.6);
 }
@@ -538,7 +551,7 @@ C.blancos.push(r => {
 // al soltar la carretilla, la carga no se puede tener en una mano: queda en el piso
 MOTOR.cuando('cuadro', () => {
   const i = enManoT();
-  if (i !== undefined && !conCarro() && maderaDe(manos()[i][1]).length > 1 && !casa.paso && !AGUA.nada(casa)) {
+  if (i !== undefined && !conCarro() && maderaDe(manos()[i][1]).length > EN_MANO && !casa.paso && !AGUA.nada(casa)) {
     const h = manos().slice(),
       [, k] = h[i],
       x = casa.P.x + casa.WR.x + Math.cos(casa.P.yaw) * 1.15,
@@ -644,7 +657,7 @@ function arbolAdelante(j, lejos = 1.7) {
   for (let i = Math.floor((x - 4) / L); i <= Math.floor((x + 4) / L); i++)
     for (let k = Math.floor((z - 4) / L); k <= Math.floor((z + 4) / L); k++)
       for (const q of (PARCELAS_B.get(i + ',' + k) || []).concat(PARCELAS_B.get(i + ',' + k)?.tocones || [])) {
-        if (q[9] === undefined || (!TALA_TOCON && TALADOS.has(q[9]) && creceA(q[9]) < 0.35) || (TALADOS.has(q[9]) && creceA(q[9]) < 0.35 && !(TOCONES.get(q[9])?.k >= 1)) || !FORMAS_B[q[0]].tronco || Math.abs(q[1] - x) > 4 || Math.abs(q[2] - z) > 4) continue;
+        if (q[9] === undefined || (TALADOS.has(q[9]) && creceA(q[9]) < 0.35 && !(TOCONES.get(q[9])?.k >= 1)) || !FORMAS_B[q[0]].tronco || Math.abs(q[1] - x) > 4 || Math.abs(q[2] - z) > 4) continue;
         const r = radioArbol(q),
           dx = q[1] - x,
           dz = q[2] - z,
@@ -707,6 +720,14 @@ MOTOR.cuando(
       n.dist = a ? clamp(a.d, 0.6, 1.25) : 1.1;
       enviar(['progresion-hacha', a ? a.q[9] : 0, num(n.dist)]);
     }
+  },
+  26.6,
+);
+// va antes de que Construir acomode los pies (25): lo que se mueve después, se deshace
+MOTOR.cuando(
+  'paso',
+  dt => {
+    const g = HA.get(casa);
     // se acomoda a la distancia justa: ni encima del tronco ni estirado
     if (g && g.a && g.t < 1) {
       const { q, r } = g.a,
@@ -714,15 +735,18 @@ MOTOR.cuando(
         dz = q[2] - P.z - WR.z,
         d = Math.hypot(dx, dz) || 1,
         // a medida que se come el tronco, un pasito más cerca
-        ideal = r + Math.max(0.42, 0.76 - comido(g.a)),
+        ideal = r + (g.a.toc ? 0.95 : Math.max(0.42, 0.76 - comido(g.a))),
         va = clamp(d - ideal, -1.3 * dt, 1.3 * dt);
       if (Math.abs(d - ideal) > 0.02) ((P.x += (dx / d) * va), (P.z += (dz / d) * va));
       g.dist = clamp(d - r, 0.6, 1.25);
       // y se pone de frente
-      if (SOLO_H || CAM.c > 0.75) ((AC.rd = Math.atan2(dx, -dz)), (AC.fin = true));
+      if (AC.L && Math.hypot(P.vx, P.vz) < 0.5) {
+        const st = AC.L.body.state;
+        st.heading += wrap(Math.PI - Math.atan2(dx, -dz) - st.facingOffset - st.heading) * (1 - Math.exp(-dt * 10));
+      }
     }
   },
-  26.6,
+  24.2,
 );
 MOTOR.mensaje('progresion-hacha', (m, id) => {
   const j = porId(id);
@@ -900,8 +924,7 @@ function dejarTroncos(c) {
   miraT = 0;
 }
 // ---------- los tocones ----------
-const TOCONES = new Map(),
-  TALA_TOCON = false; // sacar el tocón: escrito, falta terminar de probarlo ("lo del tocón después")
+const TOCONES = new Map();
 let tocT = 0;
 function verTocones(dt) {
   for (const t of TOCONES.values()) {
@@ -972,7 +995,8 @@ function puntoH(j, g) {
 }
 // cómo queda el cuerpo en el momento del golpe, para que el filo caiga justo ahí
 function pegaEn(E) {
-  const F = norm([0.66, -0.3, 0.69]);
+  // al tocón, de arriba para abajo; a un árbol, de costado
+  const F = E[1] < 0.6 ? norm([0.3, -0.62, 0.72]) : norm([0.66, -0.3, 0.69]);
   let D = norm([-0.6, 0.02, 0.62]),
     m = null;
   for (let i = 0; i < 3; i++) {
@@ -1057,6 +1081,7 @@ MOTOR.cuando('pose', (j, Q) => {
       [k, f] = codoDe(S, i ? derecha : izquierda, 4 * PXL, 6 * PXL, [0.6 * l, -0.8, -0.3]);
     poner(3 + i * 2, giroDe(xh, menosV(S, k)));
     poner(4 + i * 2, giroDe(xh, menosV(k, f)));
+    if (i) g.parado = parado;
     if (i) g.mano = sumaV([f, 1], [dir, -sube]);
   }
 });
