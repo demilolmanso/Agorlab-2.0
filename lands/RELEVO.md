@@ -84,7 +84,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-Nadie está trabajando. Todo lo hecho está subido y no quedó nada por la mitad.
+27/12/2026, 20:25, Claude: Progresión 58 y motor. El espacio de verdad (planeta, luna y sol con lugar propio), el sol según dónde se esté parado, y dormir en la nave. Toco `icaro.js`, `hora.js`, `cielo.js`, `26-mapa.js`, `30-dias.js`, `34-camioneta.js` y `54-nave.js`.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
