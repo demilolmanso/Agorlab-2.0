@@ -112,6 +112,7 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
    - Un trabajo es ir a buscar un **satélite caído** (idea suya), que resulta que apuntaba a tu campamento. Después aparecen señales de gente que vive ahí, y el Gremio lo niega. "Me copa."
    - Lo cursi no va ("lo único tuyo es lo que construiste con tus amigos": "muy boludo"). El final no está decidido.
    - Una **moto**: preguntó a cuánto y para qué. Los **dinosaurios** (y montarlos) lo entusiasman, pero primero el mundo se tiene que sentir vivo sin animales, y que ellos sumen.
+3f. **Escaleras de mano en cualquier lado** (idea suya, 27/12/2026; dijo "mejor después lo vemos", no arrancar): hoy solo cuelgan del borde de un piso, muelle o pileta. Propuesto: contra una pared, abriendo un agujero de un metro al piso de arriba, y contra la roca de la montaña. Falta probar también las escaleras comunes afuera, sobre la ladera.
 4. **Pasarse cosas de mano en mano** entre jugadores.
 5. **Rutas y calles** en el mod Construir.
 6. **Espacio:** la primera nave habilita jugar en línea en progresión, se viaja a los planetas de otros, y portales.
