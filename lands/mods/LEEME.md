@@ -87,6 +87,18 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Todos los archivos de `src/` de un mod comparten nombres: dos funciones que se llaman igual se pisan sin avisar. `listar.mjs` ahora lo revisa y corta.
 - `archivar`, `respaldar` y `traer`, en `10-partidas.js`: copias en fila, 6 respaldos por partida, y nunca algo vacío encima de algo.
 
+### Progresión 45 y Construir 42 (27/12/2026)
+
+- **Construir alto:** `NIVELES` pasó de 5 a 150 (450 m). `TOPN` es el piso más alto con algo: los recorridos llegan hasta ahí. El mapa de techos (`TAPA`) pasó a `RGBA32F`, porque en 8 bits las alturas se cortaban a los 25 m.
+- **Metida en la roca:** arriba de 13 m de terreno no se aplana alrededor. Adentro de un cuarto la montaña no se dibuja (`coCuarto`), no se pisa (`metido`, en `sueloFijo`) y no estorba a la cámara (`enCueva`). Un piso al aire libre excava justo lo suyo (`OBRA_M`).
+- **La obra:** construyendo de un piso para arriba, el terreno se rebaja a esa altura en 46 m a la redonda (`uReC`, `RE.corte`). Es solo para ver.
+- Cada piso mide 3 m (`CONSTRUIR.altura`). El relieve usaba 2,7: en las lomas, lo que estaba en pisos altos quedaba con la tierra unos centímetros más abajo.
+- **Escalada:** `poseEscalar` arma el cuerpo en tres ejes con `codoDe` (codos y rodillas) y `giroDe`. Una mano y el pie contrario por vez; lo agarrado queda quieto en la piedra. `CICLO` es lo que se sube por vuelta. La cámara se despega de la pared (orden 94).
+- **Cuerpo flojo:** `noAtravesar` devuelve cada punto al último lugar libre. `lugarLibre` busca dónde pararse.
+- **Barco:** la red saca hasta 50 (`RED`), y mar adentro elige los más valiosos (`loQueCae(h, true)`). Por tirada: 2.600 créditos con 2,5 m de agua, 5.200 con 4, unos 10.000 de 6 m para arriba. Cada pez de adentro vale unos 200, contra 40 a 50 de uno de la costa. Bodega llena: unos 50.000. Lo automático, con 60 trampas y 10 drones, anda por los 30 a 40.000 por día.
+- **Cuartos submarinos:** al dibujo de bucear no le llegaban los cuartos secos (`uSn`).
+- Pruebas: `refugio.js`, `trepar.js`, `trabado.js`, `cristalera.js`.
+
 ### Progresión 44: escalar y soltar el cuerpo (27/12/2026)
 
 `51-escalar.js`, todo adentro de una llave para no chocar nombres.

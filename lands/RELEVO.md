@@ -104,6 +104,7 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
    - **Base subterránea del Gremio** (idea suya): se le encuentra una entrada secreta, y resulta que lo vienen vigilando.
    - **Estructuras como en Minecraft** (idea suya): las construye él en una partida libre, y el juego las planta solas en el mundo. Es una herramienta para hacer el juego, no para los jugadores.
    - **Vida, sin barra:** le copa que se note en cómo se ve y en cómo camina el personaje, porque las skins son todas distintas. **La comida cocinada cura; la cruda no.** Sin hambre ni energía.
+   - Le gusta la idea de un viaje de pesca con amigos. Peces propios de mar abierto (atún, pez espada) harían falta modelos con licencia.
 4. **Pasarse cosas de mano en mano** entre jugadores.
 5. **Rutas y calles** en el mod Construir.
 6. **Espacio:** la primera nave habilita jugar en línea en progresión, se viaja a los planetas de otros, y portales.
@@ -132,6 +133,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **27/12/2026** — Progresión 45, Construir 42 y motor (`playa.js`), pedido por él: **construir en toda la montaña**, con casas metidas en la roca; la **escalada rehecha** (la primera era "ridículamente antinatural"); el cuerpo flojo ya no atraviesa paredes ni deja trabado (se trabó en la esquina de su pileta); los cuartos submarinos muestran el cielo arriba del agua; **el barco rinde mucho más** ("incluso teniendo muchísimos automáticos, que valga mucho más la pena").
 - **27/12/2026** — Progresión 44: **escalar** las paredes de la montaña y **soltar el cuerpo** con doble Espacio cuando no se puede volar (`51-escalar.js`). El murallón: una pared que da la vuelta, así a la cima se llega escalando. En el cuaderno, la hoja "La montaña".
 - **27/12/2026** — Progresión 43 y motor (`playa.js`): la luz del cielo sin cuadraditos, **huellas en la nieve** iguales a las de la arena, y sin sombras de árboles donde no hay árboles.
 - **26/12/2026** — Progresión 42: la montaña con filos, barrancos, paredones, piedras sueltas y nieve de a manchones (antes "un montículo raro"); la cámara no se mete adentro de las lomas; los rayos del bosque sin cuadraditos; los árboles pasan de una versión a la otra de a poco; sin el corte entre los árboles y el bosque lejano visto desde el aire.

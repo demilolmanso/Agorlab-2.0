@@ -15,7 +15,7 @@ MOTOR.pieza('construir', ['jugadores', 'interfaz', 'cosas', 'focos', 'red', 'pas
 const DATOS = new Map(),
   H = 3, // de piso a piso
   GRUESO = 0.14,
-  NIVELES = 5, // pisos para arriba. Para abajo no hay límite: -1 es el primer sótano, -2 el que está debajo...
+  NIVELES = 150, // más de 400 m, para llegar a la punta de las montañas (hasta la versión 41 eran 5): pisos para arriba. Para abajo no hay límite: -1 es el primer sótano, -2 el que está debajo...
   FONDO_MIN = -999,
   LOSA = 0.2,
   MAX_DATOS = 60000,

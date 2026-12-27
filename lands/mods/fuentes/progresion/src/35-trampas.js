@@ -75,15 +75,17 @@ const colgada = m => {
     return { x, z, fondo: AGUA.piso(x, z) };
   },
   hondura = (x, z) => (AGUA.costa(x, z) > 0 ? AGUA.nivel - AGUA.piso(x, z) : 0);
-function loQueCae(h) {
+// red: la del barco. Mar adentro saca los más grandes: salir a pescar tiene que rendir más que lo que trabaja solo
+function loQueCae(h, red) {
   const feo = window.CLIMA ? CLIMA.tormenta || 0 : 0,
+    adentro = red ? clamp((h - 2.5) / 4, 0, 1) : 0, // cuán mar adentro
     // en lo hondo, los que nunca crecen casi no aparecen
-    chico = clamp(1.15 - 0.17 * h, 0.15, 1),
-    l = [...T.PEZ.values()].filter(p => h >= p.hondo).map(p => [p, p.hay * (1 + (p.noche - 1) * NIGHT) * (1 + (p.feo - 1) * feo) * (p.vale * p.kg[1] < 1600 ? chico : 1)]);
+    chico = clamp(1.15 - 0.17 * h, red ? 0.02 : 0.15, 1),
+    l = [...T.PEZ.values()].filter(p => h >= p.hondo).map(p => [p, p.hay * (1 + (p.noche - 1) * NIGHT) * (1 + (p.feo - 1) * feo) * (p.vale * p.kg[1] < 1600 ? chico : 1) * ((p.vale * p.kg[1]) / 3000) ** adentro]);
   if (!l.length) return null;
   let r = Math.random() * l.reduce((s, q) => s + q[1], 0);
   const p = (l.find(q => (r -= q[1]) <= 0) || l[0])[0],
-    k = Math.random() ** clamp(2.4 - 0.3 * h, 0.6, 2.1);
+    k = Math.random() ** (red ? clamp(2.1 - 0.34 * h, 0.3, 2.1) : clamp(2.4 - 0.3 * h, 0.6, 2.1));
   return [p.id, num(p.kg[0] + (p.kg[1] - p.kg[0]) * k)];
 }
 // lo lleva quien creó la partida: a los demás les llega lo que hay adentro

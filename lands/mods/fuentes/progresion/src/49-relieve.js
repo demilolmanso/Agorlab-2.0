@@ -112,13 +112,30 @@ function montesEn(x, z, D, n) {
 }
 // ---- lo construido manda: alrededor, el suelo queda a su altura, y de ahí sale una pendiente ----
 let OBRA_R = new Map(), // casillero de 4 m -> [distancia, altura]
+  OBRA_M = new Map(), // punto de la grilla de 4 m -> altura: los pisos al aire libre arriba de la montaña
   obrasDe = '';
 const RADIO_O = 13;
 function obrasRelieve(lista) {
   const S = new Map(),
-    H = 2.7,
-    sumar = (x, z, y) => {
+    M = new Map(),
+    H = CONSTRUIR.altura, // de piso a piso
+    sumar = (x, z, y, piso) => {
       if (AGUA.costa(x, z) > -40) return;
+      // En la montaña no se aplana alrededor: la casa queda metida en la roca. Adentro de los cuartos la roca no se dibuja ni se pisa, y para
+      // un piso al aire libre se excava justo lo que ocupa
+      const nat = alturaNat(x + 0.5, z + 0.5);
+      if (nat > 13) {
+        if (!piso || CONSTRUIR.cuarto(x + 0.5, z + 0.5, y)) return;
+        for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+          const i = Math.floor(x / 4) + a,
+            k = Math.floor(z / 4) + b,
+            c = i + ',' + k,
+            t = alturaNat(i * 4, k * 4);
+          // si el piso queda en el aire, la tierra sube nada más que un poco
+          if (t > y - 0.25 || y - t < 1.8) M.set(c, Math.min(M.get(c) ?? 1e9, y - 0.25));
+        }
+        return;
+      }
       const k = Math.floor(x / 4) + ',' + Math.floor(z / 4);
       if (!S.has(k) || S.get(k) > y) S.set(k, y);
     };
@@ -129,9 +146,9 @@ function obrasRelieve(lista) {
       if (+v[1] === 0 && Math.abs(+v[3]) < 0.25) sumar(+v[2], +v[4], 0);
     } else if (q[0] === 't') {
       for (let x = +q[2]; x <= +q[4]; x += 3) for (let z = +q[3]; z <= +q[5]; z += 3) sumar(x, z, Math.max(0, +q[1]) * H);
-    } else if (q.length >= 4 && isFinite(+q[1]) && isFinite(+q[2]) && isFinite(+q[3]) && +q[1] >= 0) sumar(+q[2], +q[3], +q[1] * H);
+    } else if (q.length >= 4 && isFinite(+q[1]) && isFinite(+q[2]) && isFinite(+q[3]) && +q[1] >= 0) sumar(+q[2], +q[3], +q[1] * H, q[0] === 's' || q[0] === 'e' || q[0] === 'q');
   }
-  const de = [...S].map(q => q.join()).sort().join(';');
+  const de = [...S].map(q => q.join()).sort().join(';') + '#' + [...M].map(q => q.join()).sort().join(';');
   if (de === obrasDe) return;
   obrasDe = de;
   const O = new Map();
@@ -149,8 +166,10 @@ function obrasRelieve(lista) {
         if (!o || o[0] > d) O.set(c, [d, y]);
       }
   }
-  const antes = OBRA_R;
+  const antes = OBRA_R,
+    antesM = OBRA_M;
   OBRA_R = O;
+  OBRA_M = M;
   // solo se rehacen los pedazos donde cambió algo
   const L = RE.P[0] * RE.L,
     toca = new Set();
@@ -160,6 +179,12 @@ function obrasRelieve(lista) {
       if (p && p[0] === q[0] && p[1] === q[1]) continue;
       const [i, j] = k.split(',').map(Number);
       for (const a of [-1, 1]) for (const b of [-1, 1]) toca.add(Math.floor((i * 4 + 2 + a * 4) / L) + ',' + Math.floor((j * 4 + 2 + b * 4) / L));
+    }
+  for (const [A, B] of [[antesM, M], [M, antesM]])
+    for (const [k, y] of A) {
+      if (B.get(k) === y) continue;
+      const [i, j] = k.split(',').map(Number);
+      for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) toca.add(Math.floor((i + a) / RE.L) + ',' + Math.floor((j + b) / RE.L));
     }
   for (const k of toca) {
     RE_T[0].delete(k);
@@ -173,6 +198,10 @@ function obrasRelieve(lista) {
 }
 function alturaEn(x, z) {
   const h = alturaNat(x, z);
+  if (OBRA_M.size) {
+    const y = OBRA_M.get(Math.round(x / 4) + ',' + Math.round(z / 4));
+    if (y !== undefined) return y;
+  }
   if (!OBRA_R.size) return h;
   const o = OBRA_R.get(Math.floor(x / 4) + ',' + Math.floor(z / 4));
   if (!o) return h;
@@ -242,9 +271,11 @@ function relieve(x, z, e = 0) {
   return (puntoRe(i, k, e) * (1 - a) + puntoRe(i + 1, k, e) * a) * (1 - b) + (puntoRe(i, k + 1, e) * (1 - a) + puntoRe(i + 1, k + 1, e) * a) * b;
 }
 // ---- para la placa ----
-const GLSL_RE = `uniform highp sampler2D uRe,uRf;uniform highp vec4 uReO;
-highp vec4 reN(highp vec2 w){highp vec2 q=(w+uReO.xy)*.25,i=floor(q),f=q-i;ivec2 c=ivec2(i);return mix(mix(texelFetch(uRe,c&255,0),texelFetch(uRe,(c+ivec2(1,0))&255,0),f.x),mix(texelFetch(uRe,(c+ivec2(0,1))&255,0),texelFetch(uRe,(c+1)&255,0),f.x),f.y);}
+// uReC: construyendo en la montaña, lo que está más alto que el piso elegido se rebaja, así se ve la obra. [x, z, hasta dónde, altura]
+const GLSL_RE = `uniform highp sampler2D uRe,uRf;uniform highp vec4 uReO,uReC;
+highp vec4 reN0(highp vec2 w){highp vec2 q=(w+uReO.xy)*.25,i=floor(q),f=q-i;ivec2 c=ivec2(i);return mix(mix(texelFetch(uRe,c&255,0),texelFetch(uRe,(c+ivec2(1,0))&255,0),f.x),mix(texelFetch(uRe,(c+ivec2(0,1))&255,0),texelFetch(uRe,(c+1)&255,0),f.x),f.y);}
 highp vec4 reL(highp vec2 w){highp vec2 q=(w+uReO.xy)*.03125,i=floor(q),f=q-i;ivec2 c=ivec2(i);return mix(mix(texelFetch(uRf,c&255,0),texelFetch(uRf,(c+ivec2(1,0))&255,0),f.x),mix(texelFetch(uRf,(c+ivec2(0,1))&255,0),texelFetch(uRf,(c+1)&255,0),f.x),f.y);}
+highp vec4 reN(highp vec2 w){highp vec4 v=reN0(w);if(uReC.z>0.&&max(abs(w.x-uReC.x),abs(w.y-uReC.y))<uReC.z&&v.x>uReC.w){v.x=uReC.w;v.z=1.;}return v;}
 highp float reH(highp vec2 w){return uReO.w<.5?0.:reN(w).x;}
 `;
 for (const n of [0, 1]) {
@@ -266,6 +297,8 @@ function subirPedazo(n, i, k, t) {
 }
 // los pedazos que faltan alrededor de quien mira, los más cercanos primero, un rato por cuadro
 MOTOR.pase('', 97, v => {
+  const O = MUNDO_P && CONSTRUIR.obra();
+  RE.corte = O && O.n > 0 ? [Math.round(O.x / 8) * 8, Math.round(O.z / 8) * 8, O.y - 0.06] : null;
   if (!MUNDO_P || v.vi || v.eye[1] > 1950) return;
   ponerRelieve();
   const x = v.eye[0] + WR.x,
@@ -307,6 +340,7 @@ MOTOR.pase('', 97, v => {
 });
 MOTOR.luz(u => {
   if (!u.uReO) return;
+  if (u.uReC) gl.uniform4f(u.uReC, ...(RE.corte ? [RE.corte[0] - WR.x, RE.corte[1] - WR.z, 46, RE.corte[2]] : [0, 0, 0, 0]));
   if (u.uRe) gl.uniform1i(u.uRe, RE.u[0]);
   if (u.uRf) gl.uniform1i(u.uRf, RE.u[1]);
   const m = q => ((q % 8192) + 8192) % 8192;
@@ -381,6 +415,7 @@ void main(){highp vec2 w=uGr.xy+aP*uGr.z;highp vec4 h;
   // las capas de la piedra: franjas a lo largo de la ladera, grietas, y vetas que bajan
   float sy=alR+(vn(xR*.03)-.5)*26.+(f1-.5)*2.6,k4=1.-smoothstep(150.,450.,dist),c1=mix(vn(vec2(sy*.045,3.5)),smoothstep(.25,.75,vn(vec2(sy*.17,3.5))),k4*.75),c2=mix(.5,vn(vec2(sy*.75,9.5)),k4),ve=vn(vec2((xR.x+xR.y)*.45,alR*.06)),gr=smoothstep(.0,.06,abs(vn(vec2(xR.x*.7+xR.y*.4,sy*.55))-.5)+max(0.,f2-.42)*.5);
   vec3 pi=mix(vec3(.34,.325,.315),vec3(.68,.645,.59),c1*.42+c2*.12+ve*.14+f1*.32);pi=mix(pi,vec3(.46,.37,.28),smoothstep(.55,.85,vn(vec2(sy*.09,21.5)))*.4);
+  float k5=1.-smoothstep(3.,10.,dist);if(k5>0.){float q1=triR(vW,wR,27.),q2=triR(vW+vec3(9.),wR,3.1),q3=triR(vW+vec3(3.),wR,8.);pi*=1.+k5*((q1-.5)*.55+(smoothstep(.35,.6,q3)-.6)*.28)*(1.)-k5*.42*(1.-smoothstep(.0,.045,abs(q2-.5)))*smoothstep(.4,.6,q3);}
   pi*=mix(1.,mix(.55,1.,gr),k4*(.35+.65*k1))*(1.+(f2-.5)*.7*k1+(f3-.5)*.9*k2)*mix(.55,1.25,hoR);
   // antes de la nieve, pasto de altura: seco y ralo, así no pasa de golpe del verde al blanco
   ${c}=mix(${c},vec3(.36,.335,.235)*(.72+.35*f1+.3*(f2-.5)*k1),smoothstep(85.,165.,alR+(f0-.5)*50.)*.85);
@@ -458,13 +493,16 @@ MUNDO.alto = (x, z) => (MUNDO_P ? relieve(x + WR.x, z + WR.z) : 0);
     adentro = (x, z) => MUNDO_P && AGUA.costa(x, z) <= -AGUA.anchoEn(x, z);
   // ¿hay nieve? Es la cuenta del dibujo sin el azar fino, tirando a que sí: lo que no es nieve no muestra la marca
   AGUA.nieve = (x, z) => MUNDO_P && adentro(x, z) && (relieve(x, z) + (1 - relieve(x, z, 3)) * 80 - 190) / 95 > -0.9;
+  // ¿está más abajo que la montaña? (en un cuarto metido en la roca)
+  const enCueva = () => casa.P.g > 1 && CONSTRUIR.algo() && casa.P.g < relieve(casa.P.x + casa.WR.x, casa.P.z + casa.WR.z) - 0.5;
+  MOTOR.cuando('paso', () => (RE.pisaba = casa.P.g), 19.6);
   AGUA.relieve = (x, z) => (adentro(x, z) ? relieve(x, z) : 0);
   AGUA.piso = (x, z) => (adentro(x, z) ? relieve(x, z) : piso(x, z));
   AGUA.natural = (x, z) => (adentro(x, z) ? relieve(x, z) : natural(x, z));
   const antes = MUNDO.camaraMin;
   MUNDO.camaraMin = (x, z) => {
     const h = MUNDO_P ? AGUA.relieve(x + WR.x, z + WR.z) : 0;
-    return h > 0.05 ? Math.max(antes(x, z), h + 0.35) : antes(x, z);
+    return h > 0.05 && !enCueva() ? Math.max(antes(x, z), h + 0.35) : antes(x, z);
   };
   MOTOR.vista(c => {
     if (!MUNDO_P) return;
@@ -474,7 +512,7 @@ MUNDO.alto = (x, z) => (MUNDO_P ? relieve(x + WR.x, z + WR.z) : 0);
   const LEJOS_R = new WeakMap(),
     SUBE_R = new WeakMap();
   MOTOR._sumar(MOTOR.vistas, { orden: 95, fn: c => {
-    if (!MUNDO_P || c.lejos < 0.1) return;
+    if (!MUNDO_P || c.lejos < 0.1 || enCueva() || (RE.camara && c.j === casa)) return; // escalando, de eso se ocupa 51-escalar
     const j = c.j,
       cp = Math.cos(c.pitch),
       F = [Math.sin(c.yaw) * cp, Math.sin(c.pitch), -Math.cos(c.yaw) * cp],
@@ -534,7 +572,7 @@ MUNDO.alto = (x, z) => (MUNDO_P ? relieve(x + WR.x, z + WR.z) : 0);
       const x = P.x + WR.x,
         z = P.z + WR.z,
         l = ax === null ? 99 : Math.hypot(x - ax, z - az);
-      if (MUNDO_P && l > 1e-4 && l < 1.5 && P.y < 0.4 && !window.ICARO?.volando && adentro(x, z)) {
+      if (MUNDO_P && l > 1e-4 && l < 1.5 && P.y < 0.4 && Math.abs((RE.pisaba ?? 0) - AGUA.relieve(ax, az)) < 0.7 && !window.ICARO?.volando && adentro(x, z)) {
         const h = AGUA.relieve(x, z);
         // lo muy parado no se sube caminando, tampoco en zigzag: para eso está escalar
         if (!casa.paso && h > AGUA.relieve(ax, az)) {

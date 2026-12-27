@@ -29,7 +29,10 @@ function sueloFijo(x, z, pie) {
   const pil = NIV[0].pil.get(c),
     base = pil ? -pil[0] / 100 : MAR ? mundoY(x, z) : 0;
   // si está más abajo pero ahí no hay nada cavado (viene de la arena, por ejemplo), también es el suelo del mundo
-  let y = !NIV[0].agujero.has(c) && (tope >= base || !cavada(Math.min(-1, Math.floor((pie + 0.1) / H)), c)) ? base : -1e9;
+  // adentro de un cuarto metido en la montaña, la roca de alrededor no cuenta
+  const nP = Math.floor((pie + 0.3) / H),
+    metido = nP > 0 && base > nP * H - 0.4 && NIV[nP]?.cuarto.has(c);
+  let y = !metido && !NIV[0].agujero.has(c) && (tope >= base || !cavada(Math.min(-1, Math.floor((pie + 0.1) / H)), c)) ? base : -1e9;
   const arriba = Math.min(NIVELES, Math.floor((tope + 0.1) / H));
   for (let n = arriba; n >= Math.max(MINN, Math.min(0, arriba) - 2); n--) {
     const N = NIV[n],

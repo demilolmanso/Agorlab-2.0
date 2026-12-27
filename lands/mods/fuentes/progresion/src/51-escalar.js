@@ -5,8 +5,6 @@
 // por lo que haya abajo, y en la nieve muchísimo, hasta volver a tocar Espacio
 {
 const NUDO = { P: null }, // el escalador de este aparato
-  gxQ = a => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)],
-  gzQ = a => [0, 0, Math.sin(a / 2), Math.cos(a / 2)],
   suaveT = (dt, v) => 1 - Math.exp(-dt * v);
 // el mismo azar que usa el dibujo del suelo (vn en los shaders), para saber si justo ahí hay nieve o piedra
 function vnJS(x, y) {
@@ -40,15 +38,8 @@ function nieveEn(x, z) {
     az = (vnJS(X * 0.05, Z * 0.05) - 0.5) * 0.75 + (f0 - 0.5) * 0.75 + (f1 - 0.5) * 0.6;
   return suaveR(-0.1, 0.3, (h + (1 - relieve(x, z, 3)) * 80 - 190) / 95 + az) * suaveR(-0.35, 0.35, (ny - 0.6) / 0.13 + az * 0.9);
 }
-// de una articulación a donde tiene que llegar la punta: los dos ángulos. dobla: 1 rodilla, -1 codo (como en playa.js)
-function doblarQ(f, u, a, b, dobla) {
-  const l = Math.hypot(f, u) || 1,
-    d = clamp(l, Math.abs(a - b) + 0.02, a + b - 0.002),
-    r = Math.atan2(-f, -u) - dobla * Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1));
-  return [r, Math.atan2(-((f * d) / l + a * Math.sin(r)), -((u * d) / l + a * Math.cos(r)))];
-}
 // una pose nueva, mezclada con la de antes: w va de 0 a 1
-function ponerPose(E, w, L, pies, alto) {
+function ponerPose(E, w, L, pies, lugar) {
   const mezcla = (A, i, D, Q) => {
     const g = D[i] * Q[0] + D[i + 1] * Q[1] + D[i + 2] * Q[2] + D[i + 3] * Q[3] < 0 ? -1 : 1;
     let l = 0;
@@ -58,7 +49,7 @@ function ponerPose(E, w, L, pies, alto) {
   };
   L.forEach((Q, i) => mezcla(AC.pose, i * 4, E.de, Q));
   pies.forEach((Q, i) => mezcla(AC.ft, i * 4, E.pies, Q));
-  [0, alto, 0].forEach((v, i) => (AC.pose[44 + i] = E.de[44 + i] * (1 - w) + v * w));
+  lugar.forEach((v, i) => (AC.pose[44 + i] = E.de[44 + i] * (1 - w) + v * w));
 }
 const quietarCabeza = (k, cab = 0) => {
   AC.hy += -AC.hy * k;
@@ -70,52 +61,153 @@ const quietarCabeza = (k, cab = 0) => {
 };
 const estabaAsi = () => ({ de: Float32Array.from(AC.pose), pies: Float32Array.from(AC.ft) });
 
+const menosV = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+// el giro que lleva los ejes del cuerpo a estos: x para la izquierda, y para arriba, z para adelante
+function giroDe(x, y) {
+  y = norm(y);
+  const z = norm(cruz(x, y));
+  x = cruz(y, z);
+  const t = x[0] + y[1] + z[2];
+  let q;
+  if (t > 0) {
+    const s = Math.sqrt(t + 1) * 2;
+    q = [(y[2] - z[1]) / s, (z[0] - x[2]) / s, (x[1] - y[0]) / s, s / 4];
+  } else if (x[0] > y[1] && x[0] > z[2]) {
+    const s = Math.sqrt(1 + x[0] - y[1] - z[2]) * 2;
+    q = [s / 4, (y[0] + x[1]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s];
+  } else if (y[1] > z[2]) {
+    const s = Math.sqrt(1 + y[1] - x[0] - z[2]) * 2;
+    q = [(y[0] + x[1]) / s, s / 4, (z[1] + y[2]) / s, (z[0] - x[2]) / s];
+  } else {
+    const s = Math.sqrt(1 + z[2] - x[0] - y[1]) * 2;
+    q = [(z[0] + x[2]) / s, (z[1] + y[2]) / s, s / 4, (x[1] - y[0]) / s];
+  }
+  return q;
+}
 // ---------- escalar ----------
-const PZ = [0, 0.5, 0.5, 0]; // mano izquierda y pie derecho juntos, después los otros dos
-const nuevoEscalar = () => ({ ...estabaAsi(), t: 0, fase: 0.1, ido: 0, lado: 0, salto: 0, ru: 0 });
-// el cuerpo pegado a la pared. th: cuán parada es, de 0 (piso) a 90 grados
-function poseEscalar(E, th, yaw, dt) {
-  const w = suaveR(0, 0.28, E.t),
-    ct = Math.cos(th),
-    st = Math.sin(th),
-    alto = Math.min(0.95, 0.25 / ct), // la cadera, medida derecho para arriba desde el suelo que tiene abajo
-    lomo = (Math.PI / 2 - th) * 0.92,
-    hf = 10 * PXL * Math.sin(lomo),
-    hu = 10 * PXL * Math.cos(lomo),
-    // un lugar de la piedra: a metros ladera arriba, y s separado de ella
-    en = (a, s) => [a * ct - s * st, a * st - alto + s * ct],
-    // cada mano y cada pie: apoyado mientras el cuerpo pasa, y después va a buscar otro lugar
-    paso = i => {
-      const p = (((E.fase + PZ[i]) % 1) + 1) % 1;
-      if (p < 0.62) return [0.5 - p / 0.62, 0];
-      const k = suaveR(0.62, 1, p);
-      return [-0.5 + k, Math.sin(k * Math.PI)];
+// Se trepa por agarres: una mano se estira bien arriba mientras sube el pie contrario, se afirman, y el cuerpo sube tirando de ellos.
+// Lo que está agarrado queda quieto en la piedra. Todo se calcula en tres ejes: x a la izquierda, y arriba, z contra la pared, desde P
+const CICLO = 0.82, // metros que se suben con una vuelta entera: una mano y después la otra
+  SUELTO = 0.4, // qué parte de la vuelta pasa cada mano buscando el agarre que sigue
+  // dónde descansa cada uno, medido desde la cadera: [ladera arriba, al costado, en qué momento se mueve]
+  AGARRES = [[0.84, 0.3, 0], [0.84, -0.3, 0.5], [-0.4, 0.19, 0.56], [-0.4, -0.19, 0.06]];
+const nuevoEscalar = () => ({ ...estabaAsi(), t: 0, fase: 0.02, va: [1, 0], v: [0, 0], salto: 0, ru: 0, n: null, mira: 0, quieto: 0 });
+const sumaV = (...l) => l.reduce((a, [v, k]) => [a[0] + v[0] * k, a[1] + v[1] * k, a[2] + v[2] * k], [0, 0, 0]);
+// el codo o la rodilla: a mitad de camino, y doblado para el lado que se le dice
+function codoDe(A, B, a, b, polo) {
+  let d = menosV(B, A);
+  const l = clamp(Math.hypot(...d), Math.abs(a - b) + 0.03, a + b - 0.004);
+  d = norm(d);
+  const q = polo[0] * d[0] + polo[1] * d[1] + polo[2] * d[2],
+    lado = norm([polo[0] - d[0] * q, polo[1] - d[1] * q, polo[2] - d[2] * q]),
+    f = (a * a - b * b + l * l) / (2 * l),
+    h = Math.sqrt(Math.max(0, a * a - f * f));
+  return [sumaV([A, 1], [d, f], [lado, h]), sumaV([A, 1], [d, l])];
+}
+// la pared donde está, suavizada: para dónde sube y cuán parada es
+function pared(E, x, z, dt) {
+  const [gx, gz] = cuesta(x, z, 1.1),
+    k = E.n ? suaveT(dt, 7) : 1;
+  E.n ||= [gx, gz];
+  E.n[0] += (gx - E.n[0]) * k;
+  E.n[1] += (gz - E.n[1]) * k;
+  const g = Math.hypot(...E.n) || 1e-3;
+  return { ux: E.n[0] / g, uz: E.n[1] / g, g, th: clamp(Math.atan(g), 0.45, 1.36) };
+}
+function poseEscalar(E, Q, dt) {
+  const w = suaveR(0, 0.32, E.t),
+    st = Math.sin(Q.th),
+    ct = Math.cos(Q.th),
+    X = [1, 0, 0],
+    A = [0, st, ct], // ladera arriba
+    N = [0, ct, -st], // para afuera de la piedra
+    s = E.salto > 0 ? Math.sin(Math.min(1, E.salto) * Math.PI) : 0,
+    o = Math.cos(E.fase * 2 * Math.PI), // 1 cuando está de un lado, -1 del otro
+    mueve = Math.min(1, Math.hypot(...E.v) / 0.5),
+    // un lugar pegado a la piedra de verdad, con sus vueltas: a ladera arriba, b al costado, e separado
+    en = (a, b, e) => {
+      const q = sumaV([A, a], [X, b], [N, e]),
+        h = AGUA.relieve(P.x + WR.x + Q.uz * q[0] + Q.ux * q[2], P.z + WR.z - Q.ux * q[0] + Q.uz * q[2]) - P.g;
+      return sumaV([q, 1], [N, clamp(e - (q[1] - h) / Math.sqrt(1 + Q.g * Q.g), -0.3, 0.3)]);
     },
-    L = [gxQ(lomo), gxQ(lomo * 1.04), gxQ(lomo - 0.35)],
-    largo = 0.17 + 0.16 * E.salto;
+    base = 0.72 / st, // cuánto más arriba de los pies va la cadera
+    // la cadera se va para el lado del pie que empuja, y se despega un poco cuando tira
+    cad = en(base, -0.055 * o * mueve, 0.24 + 0.03 * Math.cos(E.fase * 4 * Math.PI) * mueve + 0.16 * s),
+    rol = 0.13 * o * mueve + 0.1 * E.va[1] * mueve,
+    ejes = (r, atras, gira) => {
+      const y = norm(sumaV([A, Math.cos(r)], [X, -Math.sin(r)], [N, atras]));
+      return [norm(sumaV([X, Math.cos(r)], [A, Math.sin(r)], [N, gira])), y];
+    },
+    [xc, yc] = ejes(-rol * 0.7, 0.05, 0.1 * o * mueve),
+    [xh, yh] = ejes(rol, 0.2 - 0.12 * mueve, -0.16 * o * mueve),
+    cin = sumaV([cad, 1], [yc, 6 * PXL]),
+    cuello = sumaV([cin, 1], [yh, 6 * PXL]);
+  const punta = i => {
+    const [a, b, f] = AGARRES[i],
+      p = (((E.fase + f) % 1) + 1) % 1,
+      largo = CICLO * (1 - SUELTO);
+    let t, sale;
+    if (p < SUELTO) {
+      const k = suaveR(0, 1, p / SUELTO);
+      t = -0.5 + k;
+      sale = Math.sin((p / SUELTO) * Math.PI);
+    } else ((t = 0.5 - (p - SUELTO) / (1 - SUELTO)), (sale = 0));
+    const mano = i < 2,
+      // al impulsarse, las dos manos arriba y los pies colgando
+      a1 = (a + E.va[0] * t * largo) * (1 - s) + (mano ? 1.08 : -0.62) * s,
+      b1 = b + E.va[1] * t * largo * (mano ? 0.75 : 0.5) * (1 - s) + (mano ? Math.sign(b) * 0.06 * sale : 0);
+    return en(base + a1, b1, (mano ? 0.045 : 0.07) + (mano ? 0.15 : 0.13) * sale + (mano ? 0.02 : 0.1) * s);
+  };
+  const L = [giroDe(xc, yc), giroDe(xh, yh), giroDe(sumaV([X, 1], [N, -0.35 * E.va[1] * mueve]), norm(sumaV([A, 1], [N, 0.12 + 0.34 * E.mira], [X, -0.12 * E.va[1] * mueve])))],
+    pies = [];
   for (const i of [0, 1]) {
-    const [a, s] = paso(i),
-      [f, u] = en(1.06 + a * largo * 1.5 + (i ? 0.04 : 0), 0.05 + s * 0.13),
-      z = (i ? 1 : -1) * (0.2 + E.lado * (i ? 0.12 : -0.12));
-    L.push(...doblarQ(f - hf, u - hu, 4 * PXL, 6 * PXL, -1).map(q => qmul(gzQ(z), gxQ(q))));
+    const l = i ? -1 : 1,
+      S = sumaV([cin, 1], [xh, 5.5 * PXL * l], [yh, 4 * PXL]),
+      [c, m] = codoDe(S, punta(i), 4 * PXL, 6 * PXL, sumaV([X, 0.7 * l], [A, -0.85], [N, 0.3]));
+    L.push(giroDe(xh, menosV(S, c)), giroDe(xh, menosV(c, m)));
   }
   for (const i of [0, 1]) {
-    const [a, s] = paso(i + 2),
-      [f, u] = en(-0.36 + a * largo * 1.7 + (i ? -0.04 : 0.04), 0.06 + s * 0.12),
-      z = (i ? -1 : 1) * 0.36;
-    L.push(...doblarQ(f, u, 6 * PXL, 6 * PXL, 1).map((q, n) => qmul(gzQ(n ? z * 0.25 : z), gxQ(q))));
+    const l = i ? -1 : 1,
+      S = sumaV([cad, 1], [xc, 2 * PXL * l]),
+      [r, f] = codoDe(S, punta(i + 2), 6 * PXL, 6 * PXL, sumaV([X, 0.95 * l], [A, 0.35], [N, 0.75]));
+    L.push(giroDe(xc, menosV(S, r)), giroDe(xc, menosV(r, f)));
+    pies.push(giroDe(sumaV([X, 1], [N, 0.25 * l]), norm(sumaV([A, 0.6], [[0, 1, 0], 0.5]))));
   }
-  ponerPose(E, w, L, [gxQ(-0.35 * th), gxQ(-0.35 * th)], alto);
-  AC.by = wrap(AC.by + wrap(yaw - AC.by) * suaveT(dt, 12));
+  ponerPose(E, w, L, pies, cad);
+  AC.by = wrap(AC.by + wrap(Math.atan2(Q.ux, -Q.uz) - AC.by) * suaveT(dt, 10));
   AC.k = 'escala';
-  AC.hr += (0.6 - AC.hr) * suaveT(dt, 12);
-  quietarCabeza(suaveT(dt, 12), 0.15);
+  AC.hr = 1;
+  quietarCabeza(1);
   AC.cro = false;
   AC.emo = null;
 }
+// cuánto avanza por la pared en este paso, y de ahí por dónde van las manos y los pies
+function trepada(E, up, lado, dt) {
+  const v = Math.hypot(up, lado);
+  if (v > 0.06) {
+    const k = suaveT(dt, 9);
+    E.va[0] += (up / v - E.va[0]) * k;
+    E.va[1] += (lado / v - E.va[1]) * k;
+    E.quieto = 0;
+  } else {
+    // quieto: termina de agarrarse con lo que tenía en el aire
+    E.quieto += dt;
+    // y descansa con una mano arriba y la otra más abajo
+    const k = suaveT(dt, 3);
+    E.va[0] += (0.75 - E.va[0]) * k;
+    E.va[1] += -E.va[1] * k;
+    const p = (((E.fase + 0) % 0.5) + 0.5) % 0.5;
+    if (p > 0.01 && p < SUELTO) E.fase += Math.min(dt * 0.7, SUELTO - p);
+  }
+  E.fase += (v * dt) / CICLO;
+  E.v = [up, lado];
+  E.mira += ((up < -0.1 ? -1 : up > 0.1 ? 1 : 0.45) - E.mira) * suaveT(dt, 4);
+}
 // los golpecitos de las manos en la piedra, y lo que se desprende
 function apoyo(E, x, y, z, nieve, cerca = 1) {
-  const n = Math.floor(E.fase * 2);
+  // suena cuando la mano se afirma
+  const n = Math.floor((E.fase - SUELTO) * 2);
   if (n === E.ru) return;
   E.ru = n;
   T.ruido(nieve ? 0.09 : 0.035 + Math.random() * 0.03, nieve ? 1500 : 420 + Math.random() * 500, (nieve ? 0.05 : 0.09) * cerca, 0.002);
@@ -159,29 +251,35 @@ function escalando(j, dt) {
   E.t += dt;
   let x = P.x + WR.x,
     z = P.z + WR.z;
-  const [gx, gz, g] = cuesta(x, z),
-    ux = gx / (g || 1),
-    uz = gz / (g || 1),
-    th = clamp(Math.atan(g), 0.5, 1.28),
+  const Q = pared(E, x, z, dt),
+    { ux, uz, th } = Q,
     nieve = nieveEn(x + ux * 0.4, z + uz * 0.4),
     firme = 1 - nieve,
     lluvia = 1 - 0.35 * (window.CLIMA?.lluvia || 0),
-    rapido = o.run || o.vel >= VEL.correr ? 1.6 : 1;
-  if (P.jq && E.salto < 0.05 && firme > 0.5 && E.t > 0.25) {
+    rapido = o.run || o.vel >= VEL.correr ? 1.55 : 1;
+  if (P.jq && E.salto <= 0 && firme > 0.5 && E.t > 0.35) {
     E.salto = 1;
     T.ruido(0.12, 300, 0.12, 0.01);
   }
   P.jq = false;
-  E.salto = Math.max(0, E.salto - dt * 2.2);
-  // en la nieve se sube apenas, y quieto uno se va para abajo
-  const v = f * (f > 0 ? 0.45 + 1.05 * firme : 1.5) * rapido * lluvia + 4.6 * E.salto ** 2 - 0.75 * nieve * (f > 0 ? 0 : 1),
-    c = s * (0.6 + 0.7 * firme) * rapido * lluvia,
-    dh = v * Math.cos(th) * dt;
-  x += ux * dh - uz * c * dt;
-  z += uz * dh + ux * c * dt;
+  // el impulso: junta fuerza, salta y se vuelve a agarrar
+  const salta = E.salto > 0 ? 3.6 * Math.sin(Math.min(1, E.salto) * Math.PI) ** 2 : 0;
+  E.salto = Math.max(0, E.salto - dt * 1.9);
+  // en la nieve se sube apenas, y quieto uno se va para abajo. Arranca y frena de a poco
+  const k = suaveT(dt, 7),
+    quiere = [f * (f > 0 ? 0.32 + 0.68 * firme : 1.1) * rapido * lluvia, s * (0.35 + 0.5 * firme) * rapido * lluvia];
+  E.vu = (E.vu || 0) + (quiere[0] - (E.vu || 0)) * k;
+  E.vs = (E.vs || 0) + (quiere[1] - (E.vs || 0)) * k;
+  // se sube a tirones: rápido cuando tira de los brazos, casi quieto mientras busca de dónde agarrarse
+  const tiron = 1 + 0.6 * Math.cos((E.fase - 0.38) * 4 * Math.PI),
+    entra = suaveR(0.1, 0.4, E.t),
+    up = E.vu * tiron * entra * (1 - Math.min(1, E.salto * 3)) + salta - 0.7 * nieve * (f > 0 ? 0 : 1),
+    lado = E.vs * tiron * entra,
+    dh = up * Math.cos(th) * dt;
+  x += ux * dh - uz * lado * dt;
+  z += uz * dh + ux * lado * dt;
   P.vx = P.vz = 0;
-  E.fase += ((v + Math.abs(c) * (v < -0.1 ? -1 : 1)) * dt) / 0.62;
-  E.lado += (s - E.lado) * suaveT(dt, 8);
+  trepada(E, E.salto > 0 ? 0 : up, -lado, dt);
   P.x = x - WR.x;
   P.z = z - WR.z;
   envolver();
@@ -189,22 +287,22 @@ function escalando(j, dt) {
   apoyarEn(y);
   P.y = 0;
   apoyo(E, x - WR.x + ux * 0.4, y, z - WR.z + uz * 0.4, nieve > 0.5);
-  poseEscalar(E, th, Math.atan2(ux, -uz), dt);
+  poseEscalar(E, Q, dt);
   CAM.c += ((CAM.fp ? 0 : CAM.d) - CAM.c) * suaveT(dt, 9);
-  // llegó arriba, o abajo, donde ya se puede estar parado
-  const arriba = (AGUA.relieve(x + ux * 0.9, z + uz * 0.9) - y) / 0.9;
-  if (g < 0.8 || (v > 0 && arriba < 0.7)) {
-    if (v > 0) {
-      P.x += ux * 0.35;
-      P.z += uz * 0.35;
-      apoyarEn(AGUA.relieve(P.x + WR.x, P.z + WR.z));
-    }
+  // llegó arriba, o abajo, donde ya se puede estar parado. Arriba sale agachado y se endereza
+  const g = cuesta(x, z)[2],
+    arriba = (AGUA.relieve(x + ux * 0.9, z + uz * 0.9) - y) / 0.9;
+  if (E.t > 0.5 && (g < 0.75 || (up > 0 && arriba < 0.6))) {
+    const sube = up > 0;
     dejarPared();
     AC.rd = Math.atan2(ux, -uz);
     AC.fin = true;
     AC.hr = 0.22;
+    if (sube) ((AC.cro = true), (AGACHA = 0.45));
   }
 }
+let AGACHA = 0;
+MOTOR.cuando('paso', dt => AGACHA > 0 && (AGACHA -= dt) <= 0 && !casa.paso && (casa.AC.cro = false), 19);
 // ir contra la pared es agarrarse
 let empuja = 0;
 MOTOR.cuando(
@@ -235,30 +333,6 @@ const PTS = [[0, 2, 12], [0, -2, 12], [1, 5.5, 22], [1, -5.5, 22], [2, 0, 30], [
   UNIONES = [...PALOS, ...TOPES],
   GORDO = [0.12, 0.12, 0.11, 0.11, 0.2, 0.09, 0.09, 0.08, 0.08, 0.1, 0.1, 0.08, 0.08];
 let FLOJO = null;
-const menosV = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
-  cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-// el giro que lleva los ejes del cuerpo a estos: x para la izquierda, y para arriba, z para adelante
-function giroDe(x, y) {
-  y = norm(y);
-  const z = norm(cruz(x, y));
-  x = cruz(y, z);
-  const t = x[0] + y[1] + z[2];
-  let q;
-  if (t > 0) {
-    const s = Math.sqrt(t + 1) * 2;
-    q = [(y[2] - z[1]) / s, (z[0] - x[2]) / s, (x[1] - y[0]) / s, s / 4];
-  } else if (x[0] > y[1] && x[0] > z[2]) {
-    const s = Math.sqrt(1 + x[0] - y[1] - z[2]) * 2;
-    q = [s / 4, (y[0] + x[1]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s];
-  } else if (y[1] > z[2]) {
-    const s = Math.sqrt(1 + y[1] - x[0] - z[2]) * 2;
-    q = [(y[0] + x[1]) / s, s / 4, (z[1] + y[2]) / s, (z[0] - x[2]) / s];
-  } else {
-    const s = Math.sqrt(1 + z[2] - x[0] - y[1]) * 2;
-    q = [(z[0] + x[2]) / s, (z[1] + y[2]) / s, s / 4, (x[1] - y[0]) / s];
-  }
-  return q;
-}
 // de los puntos a los huesos
 function poseFloja(E, dt) {
   const p = E.p,
@@ -295,7 +369,7 @@ function poseFloja(E, dt) {
     ...pd,
   ].map(aca);
   E.t += dt;
-  ponerPose(E, suaveR(0, 0.12, E.t), L, [L[8], L[10]], cad[1] - P.g - P.y);
+  ponerPose(E, suaveR(0, 0.12, E.t), L, [L[8], L[10]], [0, cad[1] - P.g - P.y, 0]);
   AC.k = 'trapo';
   AC.hr = 1;
   quietarCabeza(1);
@@ -396,6 +470,8 @@ function simular(E, o) {
       s = pisoEn(q[0], q[2], q[1]),
       hondo = (s - q[1]) * n[1] + GORDO[i];
     if (hondo <= 0) continue;
+    // un escalón alto no es piso: es una pared (el borde de una pileta, un muro). Empujar para arriba lo pasaba para el otro lado
+    if (E.obra && s - q[1] > 0.5 && !(MUNDO_P && AGUA.relieve(q[0], q[2]) - q[1] > 0.5 && !CONSTRUIR.cuarto(q[0], q[2], q[1]))) continue;
     E.toca++;
     const v = menosV(q, b),
       vn = v[0] * n[0] + v[1] * n[1] + v[2] * n[2],
@@ -412,17 +488,26 @@ function simular(E, o) {
     }
   }
 }
+// nada pasa del otro lado de lo construido: el que entra en una pared vuelve al último lugar libre donde estuvo
+function noAtravesar(E) {
+  if (!E.obra) return;
+  E.p.forEach((q, i) => {
+    const y = q[1] + 0.09,
+      ok = (E.ok[i] ||= q.slice());
+    if (!CONSTRUIR.solido(q[0], y, q[2])) return void ([ok[0], ok[1], ok[2]] = q);
+    const a = E.a[i];
+    // primero prueba deslizarse por la pared
+    if (!CONSTRUIR.solido(q[0], y, ok[2])) ((q[2] = ok[2]), (a[2] = q[2]));
+    else if (!CONSTRUIR.solido(ok[0], y, q[2])) ((q[0] = ok[0]), (a[0] = q[0]));
+    else if (!CONSTRUIR.solido(ok[0], y, ok[2])) ((q[0] = ok[0]), (q[2] = ok[2]), (a[0] = q[0]), (a[2] = q[2]));
+    else for (let k = 0; k < 3; k++) q[k] = a[k] = ok[k];
+    [ok[0], ok[1], ok[2]] = q;
+  });
+}
 function trapo(j, dt) {
   const E = FLOJO,
     m = mandos(0, dt);
   if (!E) return void (j.paso = undefined);
-  // Construir lo corrió (una pared): se corre entero
-  if (E.ant) {
-    const dx = P.x + WR.x - E.ant[0],
-      dz = P.z + WR.z - E.ant[1];
-    if (Math.hypot(dx, dz) > 0.005)
-      for (let i = 0; i < E.p.length; i++) ((E.p[i][0] += dx), (E.p[i][2] += dz), (E.a[i][0] += dx * 1.15), (E.a[i][2] += dz * 1.15));
-  }
   const x = (E.p[0][0] + E.p[1][0]) / 2,
     z = (E.p[0][2] + E.p[1][2]) / 2,
     y = (E.p[0][1] + E.p[1][1]) / 2;
@@ -438,7 +523,14 @@ function trapo(j, dt) {
     s = clamp(m.s, -1, 1) * l,
     o = { x: Math.cos(P.yaw) * s, z: Math.sin(P.yaw) * s };
   E.resto = Math.min(0.12, (E.resto || 0) + dt);
-  while (E.resto >= PASO_F) ((E.resto -= PASO_F), simular(E, o));
+  E.obra = CONSTRUIR.algo();
+  E.ok ||= [];
+  while (E.resto >= PASO_F) ((E.resto -= PASO_F), simular(E, o), noAtravesar(E));
+  // el último lugar donde uno se puede parar
+  if ((E.cada = (E.cada || 0) - dt) <= 0) {
+    E.cada = 0.12;
+    if (CONSTRUIR.cabe(x, z, E.piso)) E.bien = [x, z, E.piso];
+  }
   sonarTrapo(E, dt, x, y, z);
   const X = (E.p[0][0] + E.p[1][0]) / 2,
     Z = (E.p[0][2] + E.p[1][2]) / 2;
@@ -451,18 +543,40 @@ function trapo(j, dt) {
   P.y = 0;
   CAM.c += ((CAM.fp ? 0 : CAM.d) - CAM.c) * suaveT(dt, 9);
   // al agua: que nade
-  const agua = AGUA.altura(X, Z);
-  if (agua !== null && agua - AGUA.piso(X, Z) > 1.5 && y < agua - 0.1 && E.piso < agua) {
+  const agua = AGUA.aguaEn(X, Z, y);
+  if (agua !== null && agua - E.piso > 1.3 && y < agua - 0.1) {
     AGUA.chapuzon?.(X, Z, clamp(E.v / 14, 0.1, 1));
-    return pararseYa();
+    return pararseYa(false, y - 0.6);
   }
-  if (P.jq && E.t > 0.35 && y - E.piso < 0.9) {
+  E.quieto = E.v < 1.2 ? (E.quieto || 0) + dt : 0;
+  if (P.jq && E.t > 0.35 && (y - E.piso < 0.9 || E.quieto > 0.4)) {
     P.jq = true;
     return pararseYa(true);
   }
   P.jq = false;
 }
-function pararseYa(salta) {
+// dónde pararse: ahí mismo si entra; si no, lo más cerca que se pueda sin cruzar nada
+function lugarLibre(E) {
+  const x = P.x + WR.x,
+    z = P.z + WR.z,
+    y = (E.p[0][1] + E.p[1][1]) / 2,
+    sirve = (X, Z) => {
+      const s = pisoEn(X, Z, y);
+      if (Math.abs(s - E.piso) > 1.1 || !CONSTRUIR.cabe(X, Z, s)) return null;
+      for (let k = 1; k <= 8; k++) if (CONSTRUIR.solido(x + ((X - x) * k) / 8, Math.max(y, s) + 0.45, z + ((Z - z) * k) / 8)) return null;
+      return [X, Z, s];
+    };
+  if (!E.obra) return [x, z, E.piso];
+  const aca = sirve(x, z);
+  if (aca) return aca;
+  for (let r = 0.15; r < 2.2; r += 0.15)
+    for (let a = 0; a < 12; a++) {
+      const q = sirve(x + Math.cos(a * 0.5236) * r, z + Math.sin(a * 0.5236) * r);
+      if (q) return q;
+    }
+  return E.bien || [x, z, E.piso];
+}
+function pararseYa(salta, alto) {
   const E = FLOJO,
     v = Math.hypot(P.vx, P.vz);
   FLOJO = null;
@@ -470,7 +584,12 @@ function pararseYa(salta) {
   P.y = P.vy = 0;
   P.jq = !!salta;
   if (E) {
-    apoyarEn(E.piso);
+    const q = lugarLibre(E);
+    P.x = q[0] - WR.x;
+    P.z = q[1] - WR.z;
+    envolver();
+    if (alto !== undefined) P.y = Math.max(0, alto - q[2]);
+    apoyarEn(q[2]);
     // queda mirando para donde venía
     AC.rd = v > 1.5 ? Math.atan2(P.vx, -P.vz) : AC.by;
   }
@@ -502,8 +621,6 @@ MOTOR.cuando(
     if (FLOJO && casa.paso !== trapo) FLOJO = null;
     if (!FLOJO) return;
     const E = FLOJO;
-    // si una pared lo corrió, los puntos van con él en el próximo paso
-    E.ant = [(E.p[0][0] + E.p[1][0]) / 2, (E.p[0][2] + E.p[1][2]) / 2];
     apoyarEn(E.piso);
     poseFloja(E, dt);
     MOTOR.aplastar?.(P.x, P.z, 0.75, 1);
@@ -547,6 +664,41 @@ MOTOR.vista(c => {
   if (Math.abs(bajaV) > 0.01) c.mover = (c.mover || [0, 0, 0]).map((v, i) => (i === 1 ? v + bajaV : v));
 });
 
+// Escalando, la cámara se despega de la pared: pegada, la piedra tapaba todo apenas uno giraba la vista
+let lejosP = 0;
+MOTOR._sumar(MOTOR.vistas, { orden: 94, fn: c => {
+  if (c.j !== casa) return;
+  const E = NUDO.P;
+  lejosP += ((E ? 1 : 0) - lejosP) * 0.09;
+  RE.camara = lejosP > 0.02 && c.lejos > 0.1;
+  if (!RE.camara) return;
+  const n = (E && E.n) || RE.ult || [0, 0],
+    g = Math.hypot(...n) || 1;
+  RE.ult = n;
+  const q = casa.P,
+    cp = Math.cos(c.pitch),
+    F = [Math.sin(c.yaw) * cp, Math.sin(c.pitch), -Math.cos(c.yaw) * cp],
+    fuera = (0.6 - 0.42 * ((-n[0] / g) * Math.cos(c.yaw) - (n[1] / g) * Math.sin(c.yaw))) * lejosP, // con el corrimiento al hombro, que nunca quede más lejos que eso
+    s = Math.min(1, c.lejos / 2) * 0.42,
+    m = [(-n[0] / g) * fuera, -0.25 * lejosP, (-n[1] / g) * fuera],
+    // cuánto aire hay ahí, medido derecho desde la piedra
+    aire = d => {
+      const X = q.x + casa.WR.x + m[0] + Math.cos(c.yaw) * s - F[0] * d,
+        Z = q.z + casa.WR.z + m[2] + Math.sin(c.yaw) * s - F[2] * d,
+        [, , gg] = cuesta(X, Z, 0.5);
+      return (q.g + q.y + 1.52 + m[1] - F[1] * d - AGUA.piso(X, Z)) / Math.sqrt(1 + gg * gg);
+    };
+  let l = c.lejos;
+  for (let d = 0.3; d <= c.lejos; d += 0.3)
+    if (aire(d) < 0.28) {
+      l = Math.max(0.5, d - 0.3);
+      break;
+    }
+  RE.corta = Math.min(l, (RE.corta ?? l) + (l - (RE.corta ?? l)) * 0.12);
+  c.lejos = Math.min(c.lejos, RE.corta);
+  c.mover = (c.mover || [0, 0, 0]).map((v, i) => v + m[i]);
+} });
+
 // ---------- los demás ----------
 const OTROS_E = new Map(); // jugador -> { antes, E }
 function volverOtro(j) {
@@ -585,15 +737,16 @@ function escalarOtro(j, dt) {
   envolver();
   const x = P.x + WR.x,
     z = P.z + WR.z,
-    y0 = P.g,
-    [gx, gz, g] = cuesta(x, z);
+    Q = pared(E, x, z, dt),
+    dx = (x - x0) / Math.max(dt, 1e-3),
+    dz = (z - z0) / Math.max(dt, 1e-3);
   P.y = P.vx = P.vy = P.vz = 0;
   P.yaw += wrap(v[6] - P.yaw) * suaveT(dt, 12);
   P.g = q.y = AGUA.relieve(x, z);
-  const ido = Math.hypot(x - x0, P.g - y0, z - z0);
-  E.fase += (ido * (P.g < y0 - 1e-3 ? -1 : 1)) / 0.62;
+  // de cuánto se corrió sale para dónde va
+  trepada(E, clamp((dx * Q.ux + dz * Q.uz) / Math.cos(Q.th), -4, 4), clamp(dx * Q.uz - dz * Q.ux, -3, 3), dt);
   apoyo(E, P.x, P.g, P.z, nieveEn(x, z) > 0.5, clamp(1 - Math.hypot(P.x - casa.P.x, P.z - casa.P.z) / 25, 0, 1));
-  poseEscalar(E, clamp(Math.atan(g), 0.5, 1.28), g > 0.2 ? Math.atan2(gx, -gz) : P.yaw, dt);
+  poseEscalar(E, Q, dt);
 }
 function trapoOtro(j, dt) {
   const q = OTROS_E.get(j);

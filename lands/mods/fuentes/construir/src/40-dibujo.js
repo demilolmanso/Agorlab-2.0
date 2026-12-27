@@ -8,6 +8,8 @@ const GLSL_AIRE = MAR
   : 'bool coPl(highp vec3 w){return false;}';
 const GLSL_CASA = `${GLSL_AIRE}uniform highp sampler2DShadow uCoS;uniform highp sampler2D uCoT;uniform sampler2D uCoZ;uniform highp mat4 uCoL;uniform highp vec4 uCoC;
 highp vec2 coTapa(highp vec3 w){if(uCoC.w<.5||max(abs(w.x-uCoC.x),abs(w.z-uCoC.y))>63.)return vec2(0.);return texelFetch(uCoT,ivec2(floor(w.xz*2.))&255,0).rg*vec2(25.5,1.);}
+// adentro de un cuarto, contando el piso y el techo: ahí no entran ni la montaña ni el pasto
+bool coCuarto(highp vec3 w){if(uCoC.w<.5||max(abs(w.x-uCoC.x),abs(w.z-uCoC.y))>63.)return false;highp vec2 t=texelFetch(uCoT,ivec2(floor(w.xz*2.))&255,0).ba*25.5;return t.x>.1&&w.y<t.x+.1&&w.y>t.y+.02;}
 bool coAb(highp vec3 w){return abs(coTapa(w).g-.784)<.1||coPl(w);}
 // adentro es adentro de un cuarto: abajo de un alero o de un balcón se sigue estando afuera
 float coAdentro(highp vec3 w){if(w.y<-.02&&coAb(w)){${MAR ? 'float s=uSn>.5?plSeco(w):0.;if(s>0.)return mix(1.,.3,s-1.);' : ''}return 0.;}if(w.y<-.25)return 1.;if(uCoC.w<.5||max(abs(w.x-uCoC.x),abs(w.z-uCoC.y))>63.)return 0.;vec2 t=texelFetch(uCoT,ivec2(floor(w.xz*2.))&255,0).ba*25.5;return smoothstep(.04,.10,t.x-w.y)*step(t.y-.3,w.y);}
@@ -71,7 +73,8 @@ function engancharShaders() {
     // el pasto no crece adentro de las casas
     if (nombre === 'pasto' || nombre === 'pasto liviano') {
       if (!v.includes('coTapa')) v = una(v.replace(/void main\(\)/, conTomas(true).replace(/float coSombra[\s\S]*$/, '') + 'void main()'));
-      v = v.replace(/(vec2 bp ?= ?uO ?\+[^;]*;)/, '$1if(coTapa(vec3(bp.x,0.,bp.y)).g>.4){gl_Position=vec4(2.,2.,2.,1.);return;}');
+      v = v.replace(/(vec2 bp ?= ?uO ?\+[^;]*;)/, '$1if(coTapa(vec3(bp.x,0.,bp.y)).g>.4){gl_Position=vec4(2.,2.,2.,1.);return;}')
+        .replace(/highp vec4 reG=[^;]+;/, '$&if(uCoC.w>.5&&coCuarto(vec3(bp.x,reN(bp).x+.05,bp.y))){gl_Position=vec4(2.,2.,2.,1.);return;}');
     }
     // adentro, el polvo que flota se ilumina donde entra el sol: rayos por las ventanas
     if (nombre === 'rayos') {
@@ -82,7 +85,7 @@ function engancharShaders() {
         .replace('float ad=t<45.?coAdentro(w):0.;', 'if(w.y<-.25&&!coAb(w))continue;float ad=t<45.?coAdentro(w):0.;');
     }
     // por el hueco de una escalera se baja: ahí no hay suelo
-    if (/^(suelo|ruta|carretera|playa arena)/.test(nombre) && f.includes('coTapa')) f = f.replace(/void main\(\)\s*\{/, '$&if(coTapa(vec3(vW.x,0.,vW.z)).g>.75)discard;');
+    if (/^(suelo|ruta|carretera|playa arena)/.test(nombre) && f.includes('coTapa')) f = f.replace(/void main\(\)\s*\{/, '$&if(coTapa(vec3(vW.x,0.,vW.z)).g>.75||coCuarto(vW))discard;');
     // una ola grande no se mete por arriba de un muelle ni adentro de una casa
     if (/^playa mar/.test(nombre) && f.includes('coTapa')) f = f.replace(/void main\(\)\s*\{/, '$&if(vW.y>-.22&&coTapa(vec3(vW.x,0.,vW.z)).g>.4)discard;');
     // adentro no llueve
@@ -583,11 +586,11 @@ const seVe = (n, cual) => {
 // El segundo, la luz que sale por las ventanas y la de los faroles (25 cm por punto)
 const U_AFUERA = 25,
   LA = 512,
-  TAPA_C = new Uint8Array(32 * 32 * 4),
+  TAPA_C = new Float32Array(32 * 32 * 4), // las alturas van en décimas de metro sobre 255, y pueden pasar de 1
   AF_C = new Float32Array(64 * 64 * 3),
   AF8 = new Uint8Array(64 * 64 * 4),
   CASILLAS = Array.from({ length: 64 }, () => ({ bx: 1e9, bz: 1e9, tapa: true, luz: true, conTapa: true, conLuz: true }));
-tex(U_TAPA, gl.RGBA8, 256, 256, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(256 * 256 * 4), gl.NEAREST);
+tex(U_TAPA, gl.RGBA32F, 256, 256, gl.RGBA, gl.FLOAT, new Float32Array(256 * 256 * 4), gl.NEAREST);
 tex(U_AFUERA, gl.RGBA8, LA, LA, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(LA * LA * 4), gl.LINEAR);
 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
@@ -650,7 +653,7 @@ function hacerTapa(C) {
     if (x < 0 || z < 0 || x > 31 || z > 31) return;
     const i = (z * 32 + x) * 4;
     algo = true;
-    if (y) D[i] = Math.max(D[i], Math.min(255, y * 10));
+    if (y) D[i] = Math.max(D[i], y * 10);
     if (que) D[i + 1] = Math.max(D[i + 1], que);
   };
   if (bajo) {
@@ -661,7 +664,7 @@ function hacerTapa(C) {
   const celda4 = (x, z, y, que) => {
     for (let i = 0; i < 4; i++) marca(x * 2 + (i & 1), z * 2 + (i >> 1), y, que);
   };
-  for (let n = 0; n <= NIVELES; n++) {
+  for (let n = 0; n <= TOPN; n++) {
     const T = trozo(n, bx, bz);
     if (!T) continue;
     // el agujero de la pileta
@@ -680,7 +683,7 @@ function hacerTapa(C) {
           const q = ((z * 2 + (k >> 1)) * 32 + x * 2 + (k & 1)) * 4,
             y = te ? te.forma.alto(bx * TR + x + (k & 1) / 2 + 0.25, bz * TR + z + (k >> 1) / 2 + 0.25) + 0.4 : 0;
           if (!D[q + 2]) D[q + 3] = n * H * 10;
-          D[q + 2] = Math.min(255, Math.max(D[q + 2], te && esCasaT(te) ? y * 10 : Math.max((n + 1) * H * 10 - 1, y * 10)));
+          D[q + 2] = Math.max(D[q + 2], te && esCasaT(te) ? y * 10 : Math.max((n + 1) * H * 10 - 1, y * 10));
         }
         algo = true;
       }
@@ -733,7 +736,8 @@ function hacerTapa(C) {
   if (!algo && !C.conTapa) return;
   C.conTapa = algo;
   gl.activeTexture(gl.TEXTURE0 + U_TAPA);
-  gl.texSubImage2D(gl.TEXTURE_2D, 0, (bx & 7) * 32, (bz & 7) * 32, 32, 32, gl.RGBA, gl.UNSIGNED_BYTE, D);
+  for (let i = 0; i < D.length; i++) D[i] /= 255;
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, (bx & 7) * 32, (bz & 7) * 32, 32, 32, gl.RGBA, gl.FLOAT, D);
 }
 // cuánta luz deja pasar cerrada: nada si es maciza, casi toda si es de vidrio, toda si no tiene hoja
 const PASO_LUZ = new WeakMap();
@@ -878,7 +882,7 @@ function olvidarAfuera(n, x0, z0, x1, z1) {
   for (let cx = tc(x0 - TR); cx <= tc(x1 + TR); cx++)
     for (let cz = tc(z0 - TR); cz <= tc(z1 + TR); cz++) {
       AIRE.delete(cx + '|' + cz);
-      for (let i = 0; i <= NIVELES; i++) {
+      for (let i = 0; i <= TOPN; i++) {
         const T = trozo(i, cx, cz);
         if (!T) continue;
         for (const o of T.aberturas) o.fu = o.sale = undefined;
@@ -907,7 +911,7 @@ function hacerAfuera(C) {
     for (let i = -1; i < 2; i++)
       for (let j = -1; j < 2; j++) {
         if (!COLUMNAS.has(bx + i + '|' + (bz + j))) continue;
-        for (let n = 0; n <= NIVELES; n++) {
+        for (let n = 0; n <= TOPN; n++) {
           const T = trozo(n, bx + i, bz + j);
           if (!T) continue;
           for (const o of T.aberturas) {

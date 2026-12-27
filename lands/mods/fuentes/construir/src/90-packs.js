@@ -11,6 +11,21 @@ window.CONSTRUIR = {
   mueble: sumarMueble,
   uso: sumarUso,
   algo: () => HAY, // ¿hay algo construido? Si no, de a qué altura se pisa se ocupa el motor
+  // construyendo: dónde mira y a qué altura está el piso elegido. Si no, null
+  obra: () => (ED.on ? { x: ED.fx, z: ED.fz, n: ED.nivel, y: altoDe(ED.nivel) } : null),
+  // ¿ese lugar, a esa altura, es adentro de un cuarto? Y cuántos cuartos hay
+  cuarto: (x, z, y) => !!NIV[Math.floor((y + 0.3) / H)]?.cuarto.has(claveC(Math.floor(x), Math.floor(z))),
+  cuartos: () => CUARTOS.size,
+  altura: H, // de piso a piso
+  // ¿ese punto cae adentro de una pared, un piso, la tierra sin cavar o el borde de una pileta?
+  solido: (x, y, z) => HAY && hayAlgo(x, y, z),
+  // ¿entra alguien parado ahí, con los pies en y?
+  cabe(x, z, y) {
+    if (!HAY) return true;
+    const q = { x, z, ax: x, az: z };
+    chocar(q, y, false);
+    return Math.hypot(q.x - x, q.z - z) < 0.04 && tope(x, z, y) - 1.7 >= sueloFijo(x, z, y) - 0.03;
+  },
   sentado: () => estaSentado(),
   pararse: () => pararse(),
   ocupado: false, // un mod con una ventana abierta: no se apunta a nada

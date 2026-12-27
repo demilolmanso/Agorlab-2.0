@@ -6,8 +6,8 @@
 /*BARCO*/
 const BA = 'progresion:barco',
   CUB = 0.6, // la cubierta, sobre el agua
-  RED = { max: 18, kg: 90, cada: 22, hondo: 2 }, // cuántos y cuántos kilos entran, cada cuántos metros cae uno, y cuánta agua necesita
-  BODEGA = { n: 120, kg: 450 }, // cinco tiradas llenas
+  RED = { max: 50, kg: 420, cada: 9, hondo: 2 }, // cuántos y cuántos kilos entran, cada cuántos metros cae uno, y cuánta agua necesita
+  BODEGA = { n: 250, kg: 2000 }, // cinco tiradas llenas. Pedido el 27/12/2026: que rinda más que lo automático, y cada pez de mar adentro al menos el triple. Cuenta en LEEME
   CORRE = 18, // metros por segundo; con la red en el agua, mucho menos
   TIRARLA = 3.4, // segundos en salir entera
   BARCOS = new Map(), // clave -> dónde está, para dónde va y qué hace
@@ -578,7 +578,7 @@ function elegirPesca(B) {
   B.pesca = [];
   let kg = 0;
   for (let i = enRed(B); i > 0; i--) {
-    const q = loQueCae(B.agua);
+    const q = loQueCae(B.agua, true);
     if (!q || kg + q[1] > RED.kg) continue;
     kg += q[1];
     B.pesca.push(q);

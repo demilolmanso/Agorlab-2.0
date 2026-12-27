@@ -77,7 +77,7 @@ const sacarObras = l => {
 };
 function mirarObras(ya) {
   const t = CONSTRUIR.exportar(),
-    h = t.length + t.slice(-60);
+    h = t.length + t.slice(-60) + CONSTRUIR.cuartos();
   if (h === ocupaDe && !ya) return;
   ocupaDe = h;
   obrasRelieve(JSON.parse(t));
@@ -451,7 +451,7 @@ MOTOR.pase('bosque', 218, v => {
         X = x - ex,
         Z = z - ez,
         d = Math.hypot(X, Z);
-      if (d > hasta) continue;
+      if (d > hasta || (RE.corte && al > RE.corte[2] + 0.4 && Math.max(Math.abs(x - RE.corte[0]), Math.abs(z - RE.corte[1])) < 46)) continue;
       // un tronco justo donde está la cámara de atrás no se dibuja: si no, se lo ve cortado al medio
       if (F.tronco && f[0] !== 'r' && CAM.c > 0.75 && d < 0.9 + F.tronco * e) continue;
       const r = F.tronco ? (f === 'rojo' ? 8 : 4.5) * e : f === 'caido' ? 5 : 1.3,

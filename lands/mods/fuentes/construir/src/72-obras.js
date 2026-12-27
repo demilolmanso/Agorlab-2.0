@@ -400,7 +400,7 @@ const CLASES = [
 ];
 const ocupada = (x, z) => {
   const c = claveC(x, z);
-  for (let n = MINN; n <= NIVELES; n++) {
+  for (let n = MINN; n <= TOPN; n++) {
     const N = NIV[n];
     if (N.piso.has(c) || N.escC.has(c) || N.agujero.has(c) || N.cuarto.has(c) || N.pil.has(c)) return true;
   }
@@ -408,7 +408,7 @@ const ocupada = (x, z) => {
   return false;
 };
 const conMuro = c => {
-  for (let n = MINN; n <= NIVELES; n++) if (NIV[n].pared.has(c)) return true;
+  for (let n = MINN; n <= TOPN; n++) if (NIV[n].pared.has(c)) return true;
   return false;
 };
 // todo lo que está pegado, en cualquier piso: { celdas, muros }

@@ -18,6 +18,7 @@ const nuevoNivel = () => ({
 });
 let NIV = {},
   MINN = 0, // el nivel más bajo que hay en el índice
+  TOPN = 0, // el nivel más alto con algo: así nadie recorre los 150
   ORIGEN = [0, 0],
   HAY = false;
 const TROZOS = new Map(), // "nivel|cx|cz"
@@ -47,8 +48,8 @@ function vaciarIndice() {
   HAYB = 0;
   for (const M of [LLANAS, BAJ_C, TROZOS, COLUMNAS, SUCIOS, TECHOS_C, MUE, ELEM, CUARTOS, SUELTAS, SUEL, AIRE, VIEJAS, PUERTAS]) M.clear();
   NIV = {};
-  for (let n = 0; n <= NIVELES; n++) NIV[n] = nuevoNivel();
-  MINN = 0;
+  for (let n = 0; n <= NIVELES + 2; n++) NIV[n] = nuevoNivel();
+  MINN = TOPN = 0;
   asegurar(-2);
   HAY = false;
   HAYD = 0;
@@ -86,6 +87,7 @@ function trozo(n, cx, cz, crear) {
       malla: null,
     };
     TROZOS.set(k, T);
+    TOPN = Math.max(TOPN, n);
     const c = cx + '|' + cz;
     COLUMNAS.set(c, (COLUMNAS.get(c) || 0) + 1);
     ensuciar(T);
@@ -645,7 +647,7 @@ function alrededor(x, z, r) {
     for (let cz = tc(z - r); cz <= tc(z + r); cz++) {
       AIRE.delete(cx + '|' + cz);
       if (COLUMNAS.has(cx + '|' + cz))
-        for (let n = MINN; n <= NIVELES; n++) {
+        for (let n = MINN; n <= TOPN; n++) {
           const T = trozo(n, cx, cz);
           if (T) {
             ensuciar(T);
@@ -776,7 +778,7 @@ function aireDe(cx, cz) {
   for (let i = -1; i < 2; i++)
     for (let j = -1; j < 2; j++) {
       if (!COLUMNAS.has(cx + i + '|' + (cz + j))) continue;
-      for (let n = 0; n <= NIVELES; n++) {
+      for (let n = 0; n <= TOPN; n++) {
         const T = trozo(n, cx + i, cz + j);
         if (T) for (const o of T.aberturas) {
           const l = resplandorDe(o);

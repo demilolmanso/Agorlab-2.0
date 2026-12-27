@@ -72,6 +72,10 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `tela.js` | El cielo desde la cima con el tiempo quieto, para comparar cambios en los rayos |
 | `escalar.js` | Escala una pared, se suelta y se tira por la nieve |
 | `escalados.js` | De a dos: uno escala y se tira, el otro lo mira. Llegar arriba, y el doble Espacio |
+| `refugio.js` | Una casa metida en la montaña: entrar, salir, caminar por arriba, y la vista de obra |
+| `trepar.js` | La escalada cuadro por cuadro, de atrás y de costado |
+| `trabado.js` | Tirarse 48 veces contra paredes y bordes de pileta: nunca del otro lado ni trabado |
+| `cristalera.js` | Un cuarto de vidrio medio hundido, con la cámara arriba y abajo del agua |
 | `casa.js` | Cuánto cuesta cada cosa adentro de una casa de vidrio en la playa |
 
 La última línea son los errores: tiene que ser `[]`. Avisos de que no se pudo llegar a Google o a Firebase son de la red, no del juego.

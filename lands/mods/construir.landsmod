@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 41
+// @version 42
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -59,7 +59,7 @@ MOTOR.pieza('construir', [
 const DATOS = new Map(),
   H = 3, // de piso a piso
   GRUESO = 0.14,
-  NIVELES = 5, // pisos para arriba. Para abajo no hay límite: -1 es el primer sótano, -2 el que está debajo...
+  NIVELES = 150, // más de 400 m, para llegar a la punta de las montañas (hasta la versión 41 eran 5): pisos para arriba. Para abajo no hay límite: -1 es el primer sótano, -2 el que está debajo...
   FONDO_MIN = -999,
   LOSA = 0.2,
   MAX_DATOS = 60000,
@@ -1539,6 +1539,7 @@ const nuevoNivel = () => ({
 });
 let NIV = {},
   MINN = 0, // el nivel más bajo que hay en el índice
+  TOPN = 0, // el nivel más alto con algo: así nadie recorre los 150
   ORIGEN = [0, 0],
   HAY = false;
 const TROZOS = new Map(), // "nivel|cx|cz"
@@ -1569,8 +1570,8 @@ function vaciarIndice() {
   for (const M of [LLANAS, BAJ_C, TROZOS, COLUMNAS, SUCIOS, TECHOS_C, MUE, ELEM, CUARTOS, SUELTAS, SUEL, AIRE, VIEJAS, PUERTAS])
     M.clear();
   NIV = {};
-  for (let n = 0; n <= NIVELES; n++) NIV[n] = nuevoNivel();
-  MINN = 0;
+  for (let n = 0; n <= NIVELES + 2; n++) NIV[n] = nuevoNivel();
+  MINN = TOPN = 0;
   asegurar(-2);
   HAY = false;
   HAYD = 0;
@@ -1608,6 +1609,7 @@ function trozo(n, cx, cz, crear) {
       malla: null,
     };
     TROZOS.set(k, T);
+    TOPN = Math.max(TOPN, n);
     const c = cx + '|' + cz;
     COLUMNAS.set(c, (COLUMNAS.get(c) || 0) + 1);
     ensuciar(T);
@@ -2192,7 +2194,7 @@ function alrededor(x, z, r) {
     for (let cz = tc(z - r); cz <= tc(z + r); cz++) {
       AIRE.delete(cx + '|' + cz);
       if (COLUMNAS.has(cx + '|' + cz))
-        for (let n = MINN; n <= NIVELES; n++) {
+        for (let n = MINN; n <= TOPN; n++) {
           const T = trozo(n, cx, cz);
           if (T) {
             ensuciar(T);
@@ -2333,7 +2335,7 @@ function aireDe(cx, cz) {
   for (let i = -1; i < 2; i++)
     for (let j = -1; j < 2; j++) {
       if (!COLUMNAS.has(cx + i + '|' + (cz + j))) continue;
-      for (let n = 0; n <= NIVELES; n++) {
+      for (let n = 0; n <= TOPN; n++) {
         const T = trozo(n, cx + i, cz + j);
         if (T)
           for (const o of T.aberturas) {
@@ -4600,6 +4602,8 @@ const GLSL_AIRE = MAR
   : 'bool coPl(highp vec3 w){return false;}';
 const GLSL_CASA = `${GLSL_AIRE}uniform highp sampler2DShadow uCoS;uniform highp sampler2D uCoT;uniform sampler2D uCoZ;uniform highp mat4 uCoL;uniform highp vec4 uCoC;
 highp vec2 coTapa(highp vec3 w){if(uCoC.w<.5||max(abs(w.x-uCoC.x),abs(w.z-uCoC.y))>63.)return vec2(0.);return texelFetch(uCoT,ivec2(floor(w.xz*2.))&255,0).rg*vec2(25.5,1.);}
+// adentro de un cuarto, contando el piso y el techo: ahí no entran ni la montaña ni el pasto
+bool coCuarto(highp vec3 w){if(uCoC.w<.5||max(abs(w.x-uCoC.x),abs(w.z-uCoC.y))>63.)return false;highp vec2 t=texelFetch(uCoT,ivec2(floor(w.xz*2.))&255,0).ba*25.5;return t.x>.1&&w.y<t.x+.1&&w.y>t.y+.02;}
 bool coAb(highp vec3 w){return abs(coTapa(w).g-.784)<.1||coPl(w);}
 // adentro es adentro de un cuarto: abajo de un alero o de un balcón se sigue estando afuera
 float coAdentro(highp vec3 w){if(w.y<-.02&&coAb(w)){${MAR ? 'float s=uSn>.5?plSeco(w):0.;if(s>0.)return mix(1.,.3,s-1.);' : ''}return 0.;}if(w.y<-.25)return 1.;if(uCoC.w<.5||max(abs(w.x-uCoC.x),abs(w.z-uCoC.y))>63.)return 0.;vec2 t=texelFetch(uCoT,ivec2(floor(w.xz*2.))&255,0).ba*25.5;return smoothstep(.04,.10,t.x-w.y)*step(t.y-.3,w.y);}
@@ -4682,10 +4686,12 @@ function engancharShaders() {
     if (nombre === 'pasto' || nombre === 'pasto liviano') {
       if (!v.includes('coTapa'))
         v = una(v.replace(/void main\(\)/, conTomas(true).replace(/float coSombra[\s\S]*$/, '') + 'void main()'));
-      v = v.replace(
-        /(vec2 bp ?= ?uO ?\+[^;]*;)/,
-        '$1if(coTapa(vec3(bp.x,0.,bp.y)).g>.4){gl_Position=vec4(2.,2.,2.,1.);return;}',
-      );
+      v = v
+        .replace(/(vec2 bp ?= ?uO ?\+[^;]*;)/, '$1if(coTapa(vec3(bp.x,0.,bp.y)).g>.4){gl_Position=vec4(2.,2.,2.,1.);return;}')
+        .replace(
+          /highp vec4 reG=[^;]+;/,
+          '$&if(uCoC.w>.5&&coCuarto(vec3(bp.x,reN(bp).x+.05,bp.y))){gl_Position=vec4(2.,2.,2.,1.);return;}',
+        );
     }
     // adentro, el polvo que flota se ilumina donde entra el sol: rayos por las ventanas
     if (nombre === 'rayos') {
@@ -4700,7 +4706,7 @@ function engancharShaders() {
     }
     // por el hueco de una escalera se baja: ahí no hay suelo
     if (/^(suelo|ruta|carretera|playa arena)/.test(nombre) && f.includes('coTapa'))
-      f = f.replace(/void main\(\)\s*\{/, '$&if(coTapa(vec3(vW.x,0.,vW.z)).g>.75)discard;');
+      f = f.replace(/void main\(\)\s*\{/, '$&if(coTapa(vec3(vW.x,0.,vW.z)).g>.75||coCuarto(vW))discard;');
     // una ola grande no se mete por arriba de un muelle ni adentro de una casa
     if (/^playa mar/.test(nombre) && f.includes('coTapa'))
       f = f.replace(/void main\(\)\s*\{/, '$&if(vW.y>-.22&&coTapa(vec3(vW.x,0.,vW.z)).g>.4)discard;');
@@ -5269,11 +5275,11 @@ const seVe = (n, cual) => {
 // El segundo, la luz que sale por las ventanas y la de los faroles (25 cm por punto)
 const U_AFUERA = 25,
   LA = 512,
-  TAPA_C = new Uint8Array(32 * 32 * 4),
+  TAPA_C = new Float32Array(32 * 32 * 4), // las alturas van en décimas de metro sobre 255, y pueden pasar de 1
   AF_C = new Float32Array(64 * 64 * 3),
   AF8 = new Uint8Array(64 * 64 * 4),
   CASILLAS = Array.from({ length: 64 }, () => ({ bx: 1e9, bz: 1e9, tapa: true, luz: true, conTapa: true, conLuz: true }));
-tex(U_TAPA, gl.RGBA8, 256, 256, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(256 * 256 * 4), gl.NEAREST);
+tex(U_TAPA, gl.RGBA32F, 256, 256, gl.RGBA, gl.FLOAT, new Float32Array(256 * 256 * 4), gl.NEAREST);
 tex(U_AFUERA, gl.RGBA8, LA, LA, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(LA * LA * 4), gl.LINEAR);
 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
@@ -5336,7 +5342,7 @@ function hacerTapa(C) {
     if (x < 0 || z < 0 || x > 31 || z > 31) return;
     const i = (z * 32 + x) * 4;
     algo = true;
-    if (y) D[i] = Math.max(D[i], Math.min(255, y * 10));
+    if (y) D[i] = Math.max(D[i], y * 10);
     if (que) D[i + 1] = Math.max(D[i + 1], que);
   };
   if (bajo) {
@@ -5347,7 +5353,7 @@ function hacerTapa(C) {
   const celda4 = (x, z, y, que) => {
     for (let i = 0; i < 4; i++) marca(x * 2 + (i & 1), z * 2 + (i >> 1), y, que);
   };
-  for (let n = 0; n <= NIVELES; n++) {
+  for (let n = 0; n <= TOPN; n++) {
     const T = trozo(n, bx, bz);
     if (!T) continue;
     // el agujero de la pileta
@@ -5366,7 +5372,7 @@ function hacerTapa(C) {
           const q = ((z * 2 + (k >> 1)) * 32 + x * 2 + (k & 1)) * 4,
             y = te ? te.forma.alto(bx * TR + x + (k & 1) / 2 + 0.25, bz * TR + z + (k >> 1) / 2 + 0.25) + 0.4 : 0;
           if (!D[q + 2]) D[q + 3] = n * H * 10;
-          D[q + 2] = Math.min(255, Math.max(D[q + 2], te && esCasaT(te) ? y * 10 : Math.max((n + 1) * H * 10 - 1, y * 10)));
+          D[q + 2] = Math.max(D[q + 2], te && esCasaT(te) ? y * 10 : Math.max((n + 1) * H * 10 - 1, y * 10));
         }
         algo = true;
       }
@@ -5427,7 +5433,8 @@ function hacerTapa(C) {
   if (!algo && !C.conTapa) return;
   C.conTapa = algo;
   gl.activeTexture(gl.TEXTURE0 + U_TAPA);
-  gl.texSubImage2D(gl.TEXTURE_2D, 0, (bx & 7) * 32, (bz & 7) * 32, 32, 32, gl.RGBA, gl.UNSIGNED_BYTE, D);
+  for (let i = 0; i < D.length; i++) D[i] /= 255;
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, (bx & 7) * 32, (bz & 7) * 32, 32, 32, gl.RGBA, gl.FLOAT, D);
 }
 // cuánta luz deja pasar cerrada: nada si es maciza, casi toda si es de vidrio, toda si no tiene hoja
 const PASO_LUZ = new WeakMap();
@@ -5589,7 +5596,7 @@ function olvidarAfuera(n, x0, z0, x1, z1) {
   for (let cx = tc(x0 - TR); cx <= tc(x1 + TR); cx++)
     for (let cz = tc(z0 - TR); cz <= tc(z1 + TR); cz++) {
       AIRE.delete(cx + '|' + cz);
-      for (let i = 0; i <= NIVELES; i++) {
+      for (let i = 0; i <= TOPN; i++) {
         const T = trozo(i, cx, cz);
         if (!T) continue;
         for (const o of T.aberturas) o.fu = o.sale = undefined;
@@ -5618,7 +5625,7 @@ function hacerAfuera(C) {
     for (let i = -1; i < 2; i++)
       for (let j = -1; j < 2; j++) {
         if (!COLUMNAS.has(bx + i + '|' + (bz + j))) continue;
-        for (let n = 0; n <= NIVELES; n++) {
+        for (let n = 0; n <= TOPN; n++) {
           const T = trozo(n, bx + i, bz + j);
           if (!T) continue;
           for (const o of T.aberturas) {
@@ -7012,7 +7019,11 @@ function sueloFijo(x, z, pie) {
   const pil = NIV[0].pil.get(c),
     base = pil ? -pil[0] / 100 : MAR ? mundoY(x, z) : 0;
   // si está más abajo pero ahí no hay nada cavado (viene de la arena, por ejemplo), también es el suelo del mundo
-  let y = !NIV[0].agujero.has(c) && (tope >= base || !cavada(Math.min(-1, Math.floor((pie + 0.1) / H)), c)) ? base : -1e9;
+  // adentro de un cuarto metido en la montaña, la roca de alrededor no cuenta
+  const nP = Math.floor((pie + 0.3) / H),
+    metido = nP > 0 && base > nP * H - 0.4 && NIV[nP]?.cuarto.has(c);
+  let y =
+    !metido && !NIV[0].agujero.has(c) && (tope >= base || !cavada(Math.min(-1, Math.floor((pie + 0.1) / H)), c)) ? base : -1e9;
   const arriba = Math.min(NIVELES, Math.floor((tope + 0.1) / H));
   for (let n = arriba; n >= Math.max(MINN, Math.min(0, arriba) - 2); n--) {
     const N = NIV[n],
@@ -13446,7 +13457,7 @@ const CLASES = [
 ];
 const ocupada = (x, z) => {
   const c = claveC(x, z);
-  for (let n = MINN; n <= NIVELES; n++) {
+  for (let n = MINN; n <= TOPN; n++) {
     const N = NIV[n];
     if (N.piso.has(c) || N.escC.has(c) || N.agujero.has(c) || N.cuarto.has(c) || N.pil.has(c)) return true;
   }
@@ -13454,7 +13465,7 @@ const ocupada = (x, z) => {
   return false;
 };
 const conMuro = c => {
-  for (let n = MINN; n <= NIVELES; n++) if (NIV[n].pared.has(c)) return true;
+  for (let n = MINN; n <= TOPN; n++) if (NIV[n].pared.has(c)) return true;
   return false;
 };
 // todo lo que está pegado, en cualquier piso: { celdas, muros }
@@ -14720,6 +14731,21 @@ window.CONSTRUIR = {
   mueble: sumarMueble,
   uso: sumarUso,
   algo: () => HAY, // ¿hay algo construido? Si no, de a qué altura se pisa se ocupa el motor
+  // construyendo: dónde mira y a qué altura está el piso elegido. Si no, null
+  obra: () => (ED.on ? { x: ED.fx, z: ED.fz, n: ED.nivel, y: altoDe(ED.nivel) } : null),
+  // ¿ese lugar, a esa altura, es adentro de un cuarto? Y cuántos cuartos hay
+  cuarto: (x, z, y) => !!NIV[Math.floor((y + 0.3) / H)]?.cuarto.has(claveC(Math.floor(x), Math.floor(z))),
+  cuartos: () => CUARTOS.size,
+  altura: H, // de piso a piso
+  // ¿ese punto cae adentro de una pared, un piso, la tierra sin cavar o el borde de una pileta?
+  solido: (x, y, z) => HAY && hayAlgo(x, y, z),
+  // ¿entra alguien parado ahí, con los pies en y?
+  cabe(x, z, y) {
+    if (!HAY) return true;
+    const q = { x, z, ax: x, az: z };
+    chocar(q, y, false);
+    return Math.hypot(q.x - x, q.z - z) < 0.04 && tope(x, z, y) - 1.7 >= sueloFijo(x, z, y) - 0.03;
+  },
   sentado: () => estaSentado(),
   pararse: () => pararse(),
   ocupado: false, // un mod con una ventana abierta: no se apunta a nada

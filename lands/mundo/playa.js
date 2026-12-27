@@ -322,6 +322,12 @@ void main(){vec2 u=vU+vec2(sin(vU.y*12.566+1.),cos(vU.x*12.566))*.018+vec2(sin(v
     if (u.uOl) gl.uniform1i(u.uOl, U_OL);
     if (u.uMc) gl.uniform3fv(u.uMc, AG.come);
     if (u.uMd) gl.uniform3fv(u.uMd, AG.color);
+    // los cuartos secos van siempre: el dibujo del agua (bucear) los usa y no pide lo demás
+    if (u.uSn) gl.uniform1f(u.uSn, nSecos);
+    if (u.uSl && nSecos) {
+      gl.uniform4fv(u.uSl, U_SL);
+      gl.uniform4fv(u.uSm, U_SM);
+    }
     if (!u.uMr) return;
     const m = enMapa && MAPA.vista ? MAPA.vista() : null;
     if (u.uCiT) gl.uniform1i(u.uCiT, U_CI);
@@ -337,11 +343,6 @@ void main(){vec2 u=vU+vec2(sin(vU.y*12.566+1.),cos(vU.x*12.566))*.018+vec2(sin(v
     if (u.uPlN) gl.uniform1f(u.uPlN, nLlanos);
     if (u.uPlA && nLlanos) gl.uniform4fv(u.uPlA, U_PA);
     if (u.uPlH && nLlanos) gl.uniform2fv(u.uPlH, U_PH);
-    if (u.uSn) gl.uniform1f(u.uSn, nSecos);
-    if (u.uSl && nSecos) {
-      gl.uniform4fv(u.uSl, U_SL);
-      gl.uniform4fv(u.uSm, U_SM);
-    }
   });
   // visto desde el espacio, el planeta también tiene este mar: la misma orilla abajo tuyo, y costas más grandes a lo lejos
   MOTOR.luz(u => {
@@ -906,7 +907,7 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
     VQ,
     `#version 300 es
 precision highp float;precision highp sampler2DArray;in vec2 vU;uniform sampler2D uD;uniform sampler2DArray uOl;uniform vec3 uR,uU,uF,uEye,uSun,uSunC;uniform vec2 uTan,uNF;uniform highp vec3 uMc,uMd;uniform highp float uNiv;uniform int uCh;out vec4 o;
-${GLSL.nubes}${FORMA}void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*uTan.y;float rl=length(r);vec3 d=r/rl;ivec2 zS=textureSize(uD,0);int zK=uCh;float z=texelFetch(uD,min(ivec2(gl_FragCoord.xy)*zK+(zK>2?2:0),zS-1),0).r,L=z>=1.?200.:min(uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x))*rl,200.);highp vec3 O=uEye;if(uSn>.5){highp float se=plSale(uEye,d);if(L<=se){o=vec4(0.,0.,0.,1.);return;}L-=se;O+=d*se;}
+${GLSL.nubes}${FORMA}void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*uTan.y;float rl=length(r);vec3 d=r/rl;ivec2 zS=textureSize(uD,0);int zK=uCh;float z=texelFetch(uD,min(ivec2(gl_FragCoord.xy)*zK+(zK>2?2:0),zS-1),0).r,L=z>=1.?200.:min(uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x))*rl,200.);highp vec3 O=uEye;if(uSn>.5){highp float se=plSale(uEye,d);if(L<=se){o=vec4(0.,0.,0.,1.);return;}L-=se;O+=d*se;if(O.y>uNiv-.01){o=vec4(0.,0.,0.,1.);return;}}
  float k=(uMc.g+uMc.b)*.62+.012,T=exp(-L*k),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),S=0.,M=min(L,22.);
  for(int i=0;i<9;i++){float t=M*(float(i)+j)/9.;vec3 w=O+d*t;float h=max(uNiv-w.y,0.);vec2 p=w.xz+uSunK.xz*h;S+=pow(textureLod(uOl,vec3(p/9.,0.),2.5).a*2.1,3.)*exp(-t*k-h*.10)*M/9.;}
  float h=max(uNiv-O.y,0.),ha=1./(1.+.10*h),fo=.75+.55*d.y;vec3 c=uMd*(1.-T)*ha*max(fo,.2)*1.25+uSunC*S*.020*(.35+2.2*pow(max(dot(d,uSun),0.),5.))*mix(.3,1.,cloudSun(uEye))*uMd*4.;o=vec4(c*.5,T);}`,
@@ -2919,6 +2920,12 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
     config: () => ({ ...CFG }),
     // rectángulos [x0, z0, x1, z1, altura, modo] donde la arena se empareja a esa altura (0: la del pasto). modo 1: solo cava. Reemplaza a los de antes
     allanar,
+    // a qué altura está el agua ahí, viniendo desde y: la del mar o la de una pileta. null si no hay
+    aguaEn: (x, z, y) => {
+      const r = SOBRE.length ? encima(x, z, y) : null,
+        d = costa(x, z);
+      return r && r.seco ? null : r && r.s !== undefined ? r.s : d > -12 ? alturaAgua(d, x, z, ahora()) : null;
+    },
     nieve: null, // un mod puede poner (x, z) => true donde hay nieve: ahí también quedan las pisadas
     natural: (x, z) => terreno0(costa(x, z), z, anchoEn(x, z)),
     // la costa de una ciudad: ver MAPA, arriba de todo
