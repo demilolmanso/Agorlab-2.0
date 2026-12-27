@@ -315,7 +315,7 @@ function mundoNuevo() {
   const m = [
     ['m|carpa', ['progresion:carpa', 0, X0, 0, Z0, 2, 0, 0, 0]],
     ['m|fogon', ['progresion:fogon', 0, X0 + 4.4, 0, Z0 + 0.7, 2, 0, 0, 0]],
-    ['m|lena', ['progresion:lena', 0, X0 + 2.6, 0, Z0 - 3.1, 2, 0, TRONCOS, 0]],
+    // sin leñera desde el 27/12/2026: la primera leña es la que trae el mar, y después, los árboles. En las partidas de antes sigue estando
     ['m|cana1', ['pesca:cana', 0, X0 + 2.5, 0, Z0 + 2.6, 3, 0, 0, 0]],
     ['m|balde', ['pesca:balde', 0, X0 + 3.6, 0, Z0 + 3.4, 1, 0, 0, 0]],
     ['m|baul', ['progresion:baul', 0, ...BAUL, 2, 0, 0, 0]],

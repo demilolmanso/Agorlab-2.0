@@ -199,7 +199,7 @@ const abrirFoto = src =>
 const HECHOS = {
     carpa: () => ({ im: MODELOS.im.carpa, l: [[simple('carpa', 'carpa')], [simple('palos', 'palos')]], mira: [0.75, 0.42, 0.72] }),
     fogon: () => ({ im: MODELOS.im.madera, l: [[simple('piedras', 'madera')], [simple('lenos', 'madera')], [mallaReja(), 0, 0.236, 0, 0.07, 0.02]] }),
-    lena: () => ({ im: MODELOS.im.madera, l: [[mallaPila(TRONCOS)]] }),
+    atado: () => ({ im: MODELOS.im.madera, l: [[mallaAtado()]] }),
     baul: () => ({ im: CONTENEDOR.im, l: [[mallaCont('baul')], [mallaCont('baultapa'), 0, 0.46, -0.3]] }),
     contenedor: () => ({ im: CONTENEDOR.im, l: [[mallaCont('cuerpo')], [mallaCont('tapa'), 0, 0.7965, -0.4635], [mallaCont('luz', true)]] }),
     dron: () => ({ im: DRON.im, l: [[mallaD('dron')], ...DRON.he.map(([x, z], i) => [mallaD('helice'), x, DRON.hy, z, i * 0.7])] }),
@@ -335,7 +335,7 @@ const CAPITULOS = [
     c: '#d0782d',
     d: 'M5 0h1v2h1v2h1V3h1v3h1v3H9v1H8v1H3v-1H2V9H1V6h1V4h1v1h1V2h1zM5 6v2H4v2h3V8H6V6z',
     p: [
-      ['Prender el fuego', () => `${dibs(['lena', '', 130, 110], ['fogon', '', 170, 110])}${pasos(`En la leñera, ${USAR()} y agarrás <b>un leño</b>.`, 'Con el leño en la mano, apuntale al fogón y ponelo.', 'Con las manos libres, <b>prendelo</b>.')}${puntos_('Cada leño arde 3 horas del juego: 3 minutos. Entran cuatro.', 'El mar trae <b>ramas</b> a la orilla cada mañana. Un atado vale por tres leños.')}${nota('mirando al fogón prendido también se apaga, para no gastar leña.', 'dato')}`],
+      ['Prender el fuego', () => `${dibs(['atado', '', 130, 110], ['fogon', '', 170, 110])}${pasos('El mar deja <b>atados de ramas</b> en la orilla, cada mañana. Agarrá uno.', 'Con las ramas en la mano, apuntale al fogón y ponelas.', 'Con las manos libres, <b>prendelo</b>.')}${puntos_('Un atado arde <b>9 horas</b> del juego: 9 minutos.', 'Un <b>tronco</b> de los que talás, 12 horas, y ya no entra más.')}${nota('mirando al fogón prendido también se apaga, para no gastar leña.', 'dato')}`],
       ['El punto justo', () => `${pasos('Con el pescado en la mano, apuntá a la reja y <b>ponelo</b>.', 'Mirá el color y el <b>vapor</b>. Poquito y blanco: le falta. Más vapor y dorado: está.', `Apuntale y ${USAR()} para <b>darlo vuelta</b>. Los dos lados se hacen aparte.`, 'Cuando están los dos dorados, sacalo.')}${tabla(['Cómo salió', 'Se vende'], [['Crudo y fresco', 'Precio normal'], ['Dorado de los dos lados', '<b>Hasta la mitad más caro</b>'], ['A medio hacer', 'No'], ['Quemado', 'No']])}${nota('humo negro es que se está quemando.')}`],
       ['Tabla, cuchillo y sartén', () => `${dibs(['pesca:tabla', '', 105, 80], ['pesca:cuchillo', '', 95, 80], ['cocina:sarten', '', 110, 80])}${pasos('Apoyá el pescado arriba de la <b>tabla</b>.', `Con el <b>cuchillo</b> en la mano, ${USAR()} en la tabla.`, `${MOBILE ? 'Deslizá el dedo' : 'Movés el cuchillo con el mouse, y con el clic apretado <b>cortás</b>. <kbd>E</kbd> para terminar'}.`, 'Cada pedazo se agarra con la mano.')}<p>La <b>sartén</b> va arriba de una cocina: entran hasta cuatro pedazos. En una <b>parrilla</b>, doce. En el <b>plato</b> servís lo que ya está.</p>`],
     ],
