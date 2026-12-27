@@ -505,29 +505,67 @@ function usarTroncos(m) {
   suena('mano', 0.5);
   suena('madera', 0.6);
 }
-// al lado de un baúl o contenedor: ahí los junta la camioneta
+// al costado de un baúl o contenedor, a la vista (pedido el 27/12/2026: atrás el baúl los tapaba): ahí los junta la camioneta.
+// Cualquiera de los dos lados. Si hay una carpa, una pared o lo que sea, se busca más allá, y recién al final atrás o adelante. [x, z] desde el medio del mueble
+const COSTADOS = (b, que) => {
+  const w = b.caja[1] + 0.5,
+    f = que === 'troncos' ? [-w - 0.1, w + 0.1] : que === 'hallado' ? [w, -w] : [w + 0.9, -w - 1.15, w + 0.2, -w - 0.2],
+    l = f.map(x => [x, 0]);
+  for (const e of [0.9, 1.8]) for (const x of f) l.push([x + Math.sign(x) * e, 0]);
+  for (const z of [-1.3, 1.3, -2.4]) for (const x of [...f, 0]) if (x || z < 0) l.push([x, z]);
+  return l;
+};
+// ¿entra algo de ese radio ahí, sin meterse en un mueble ni en una pared? Devuelve la altura del piso, o null. salvo: los muebles que no molestan
+function huecoAl(b, x, z, r, salvo) {
+  const y = b.nivel ? C.suelo(x, z, b.y + 0.3) : AGUA.piso(x, z);
+  if (!(Math.abs(y - b.y) < 0.6) || (!b.nivel && y < AGUA.nivel + 0.05)) return null;
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 8) * 6.2832,
+      R = i < 8 ? r : 0;
+    for (const h of [0.25, 1]) if (CONSTRUIR.solido(x + Math.cos(a) * R, y + h, z + Math.sin(a) * R)) return null;
+  }
+  // del otro lado de una pared tampoco
+  const L = Math.hypot(x - b.x, z - b.z);
+  if (CONSTRUIR.hayPared([b.x, b.y + 0.4, b.z], [(x - b.x) / L, 0, (z - b.z) / L], L + r) !== null) return null;
+  for (const m of C.muebles()) {
+    if (m.clave === b.clave || salvo?.(m) || Math.abs(m.y - y) > 2.5) continue;
+    const dx = x - m.x,
+      dz = z - m.z;
+    if (Math.hypot(dx, dz) > 8) continue;
+    // la distancia a su caja, girada como está
+    const S = Math.sin(m.giro),
+      K = Math.cos(m.giro),
+      u = dx * K - dz * S,
+      w = dx * S + dz * K,
+      q = m.caja || [-0.3, 0.3, 0, 1, -0.3, 0.3];
+    if (m.y + q[3] < y + 0.02 || m.y + q[2] > y + 1) continue;
+    if (Math.hypot(Math.max(q[0] - u, 0, u - q[1]), Math.max(q[4] - w, 0, w - q[5])) < r) return null;
+  }
+  return y;
+}
 function lugarMadera(b, n, que = 'progresion:troncos') {
-  const M = C.muebles(),
-    cerca = M.filter(m => m.mueble === que && Math.hypot(m.x - b.x, m.z - b.z) < MADERA_CERCA - 1.5 && maderaDe(m.clave).length + n <= EN_PILA);
+  const cerca = C.muebles().filter(m => m.mueble === que && Math.hypot(m.x - b.x, m.z - b.z) < MADERA_CERCA - 1.5 && maderaDe(m.clave).length + n <= EN_PILA);
   if (cerca.length) return { m: cerca[0] };
-  for (const [x, z] of [[0, -1.25], [0, -2.4], [1.1, -1.25], [-1.1, -1.25], [-1.7, 0], [1.7, 0], [0, -3.5]]) {
-    const [X, , Z] = alMundo(b, x, 0, b.caja[4] + 0.31 + z);
-    if (M.some(m => m.clave !== b.clave && Math.hypot(m.x - X, m.z - Z) < 0.85) || CONSTRUIR.solido(X, b.y + 0.3, Z)) continue;
-    return { x: X, z: Z, y: b.nivel ? b.y : AGUA.piso(X, Z) };
+  for (const [u, w] of COSTADOS(b, que.slice(11))) {
+    const [x, , z] = alMundo(b, u, 0, w),
+      y = huecoAl(b, x, z, 0.4);
+    if (y !== null) return { x, y, z };
   }
   return null;
 }
 // los atados de ramas de la orilla: de a uno, en filas de tres, una arriba de la otra. Devuelve el primer lugar libre
 const VALE_RAMAS = 10; // pedido el 27/12/2026
 function lugarRamas(b) {
-  const M = C.muebles();
-  for (const [X, Z] of [[-1.7, 0], [1.7, 0], [0, -1.25], [0, -2.4], [-1.7, -1.6]]) {
-    const [x0, , z0] = alMundo(b, X, 0, b.caja[4] + 0.31 + Z);
-    if (M.some(m => m.clave !== b.clave && m.mueble !== 'progresion:atado' && Math.hypot(m.x - x0, m.z - z0) < 1) || CONSTRUIR.solido(x0, b.y + 0.3, z0)) continue;
+  const M = C.muebles(),
+    atado = m => m.mueble === 'progresion:atado';
+  for (const [u, w] of COSTADOS(b, 'atado')) {
+    const [x0, , z0] = alMundo(b, u, 0, w),
+      y0 = huecoAl(b, x0, z0, 0.38, atado);
+    if (y0 === null) continue;
     for (let i = 0; i < 24; i++) {
-      const [x, , z] = alMundo(b, X, 0, b.caja[4] + 0.31 + Z + ((i % 3) - 1) * 0.26),
-        y = (b.nivel ? b.y : AGUA.piso(x, z)) + Math.floor(i / 3) * 0.13;
-      if (!M.some(m => m.mueble === 'progresion:atado' && Math.hypot(m.x - x, m.z - z) < 0.13 && Math.abs(m.y - y) < 0.06)) return { x, y, z };
+      const [x, , z] = alMundo(b, u, 0, w + ((i % 3) - 1) * 0.26),
+        y = (b.nivel ? y0 : AGUA.piso(x, z)) + Math.floor(i / 3) * 0.13;
+      if (!M.some(m => atado(m) && Math.hypot(m.x - x, m.z - z) < 0.13 && Math.abs(m.y - y) < 0.06)) return { x, y, z };
     }
   }
   return null;

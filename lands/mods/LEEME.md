@@ -120,6 +120,7 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - `53-hallazgos.js`: un solo mueble, `progresion:hallado`; qué hay va en `CUENTA.tro` como los troncos, con una letra **mayúscula** por cosa (`HALLAZGOS`: nombre, créditos, dónde, cada cuánto sale). Los modelos están hechos en código (`FORMA_H`), 1,75 veces más grandes que de verdad para que se vean desde parado.
 - Aparecen con `traerHallazgos()`, desde `traerRamas()`: 9 en la orilla, 9 en el bosque y 7 en la montaña. Buscar en la montaña cuesta medio segundo, por eso es un generador que avanza 5 ms por cuadro. La montaña queda a distinta distancia en cada partida: se busca cada vez más lejos.
 - **Vender:** el cartel frente al baúl dice "Vender por N" (`C.blancos.push` en `52-talar.js`, `valeMano` en `34-camioneta.js`) con troncos, ramas, hallazgos, un pescado, o un balde o carretilla con pescados. Agachado, se abre el baúl. Adentro, cada pescado dice cuánto vale y arriba está el total (`PESCA.precio`, `PESCA.total`).
+- Dónde queda lo que se deja: `COSTADOS` (los lugares, en orden) y `huecoAl` (si entra ahí: muebles por su caja, paredes, agua y desniveles), en `52-talar.js`.
 - Un texto de la E que termina en `\u200b` no lleva el nombre del mueble atrás (Construir).
 - Pruebas: `hallar.js`, `hallados.js`, `ramas.js`.
 
