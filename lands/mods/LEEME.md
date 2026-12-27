@@ -87,6 +87,16 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Todos los archivos de `src/` de un mod comparten nombres: dos funciones que se llaman igual se pisan sin avisar. `listar.mjs` ahora lo revisa y corta.
 - `archivar`, `respaldar` y `traer`, en `10-partidas.js`: copias en fila, 6 respaldos por partida, y nunca algo vacío encima de algo.
 
+### Progresión 42: la montaña y los árboles de cerca y de lejos (26/12/2026)
+
+- **Forma:** `alturaNat` suma filos (`FILOS_R`), un pico con aristas y paredones cortados. `montesEn` dice cuánto de montaña tiene un lugar. `hondoR` queda con lo hondo que está el último punto calculado (0 barranco, 1 filo) y viaja en el cuarto dato de la foto del relieve.
+- **Piedra y nieve:** en el shader del suelo. `triR` dibuja lo parado de costado: desde arriba quedaba estirado. Lo fino se apaga con la distancia. La hojarasca del bosque va abajo de la piedra.
+- **Bosque lejano:** solo está en la foto grande. Sacarlo de la chica dejaba una franja vacía entre los 265 y los 300 m.
+- **Cámara:** corre última (orden 95) y repite la cuenta del motor con el corrimiento al hombro. Primero sube un poco, después se acerca.
+- **Árboles:** las tres versiones salen del mismo azar, y en la franja de cambio van las dos: las hojas de una se achican (el corte de transparencia viaja en `aG.z`, de a 4) mientras crecen las de la otra.
+- **Rayos:** adentro del bosque, más pasos cerca (`pB`).
+- Pruebas: `camara.js`, `rayitos.js`, `postales.js`, `pesa.js`.
+
 ### Progresión 41: el relieve (26/12/2026)
 
 - `49-relieve.js`. Para saber la altura del suelo: `AGUA.piso(x, z)`, como siempre. En la placa: `reH(lugar)`, de `GLSL_RE`.

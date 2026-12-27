@@ -55,6 +55,9 @@ function bosqueEn(x, z, borde) {
   // en el campo, bosquecitos: nunca un árbol suelto en el medio de la nada
   const isla = ruB(lon, lat, 80, 8);
   if (isla > 0.74) m = Math.max(m, 0.36 + (isla - 0.74) * 1.5);
+  // al pie de las montañas, el bosque sube por la ladera
+  const mo = d > 60 ? montesEn(x, z, d, (l, n) => ruB(lon, lat, l, n)) : 0;
+  if (mo > 0.04 && mo < 0.7) m = Math.max(m, 0.4 + 0.2 * suaveR(0.04, 0.3, mo) - 0.6 * suaveR(0.45, 0.7, mo) - 0.3 * ruB(lon, lat, 160, 9) * ruB(lon, lat, 40, 12));
   const k = clamp((d - 5) / 16, 0, 1),
     b = clamp((m - 0.47) / 0.13, 0, 1) * k;
   return borde ? [b, b > 0 ? 0 : clamp((m - 0.33) / 0.14, 0, 1) * k] : b;
@@ -121,15 +124,24 @@ function parcelaB(i, k) {
         p = ((u % w) + w) % w,
         q = ((v % w) + w) % w,
         poner = (f, n, e) => {
-          if (roca > 0.25) return;
+          if (roca > 0.25 || (alto > 130 && azB(p, q, 71) < (alto - 130) / 70)) return;
           const x = (u + 0.03 + azB(p, q, n) * 0.94) * BOS.C,
             z = (v + 0.03 + azB(p, q, n + 1) * 0.94) * BOS.C;
-          l.push([f, x, z, e, azB(p, q, n + 2) * 6.283, 0.86 + azB(p, q, n + 3) * 0.26, azB(p, q, n + 4)]);
+          l.push([f, x, z, n === 20 ? e * clamp(1.35 - alto / 220, 0.55, 1) : e, azB(p, q, n + 2) * 6.283, 0.86 + azB(p, q, n + 3) * 0.26, azB(p, q, n + 4)]);
         },
         [m, borde] = bosqueEn((u + 0.5) * BOS.C, (v + 0.5) * BOS.C, true),
         roca = relieve((u + 0.5) * BOS.C, (v + 0.5) * BOS.C, 2),
+        alto = relieve((u + 0.5) * BOS.C, (v + 0.5) * BOS.C),
         r = azB(p, q, 10),
         t = azB(p, q, 11);
+      // piedras sueltas por la montaña, casi todas chicas y cada tanto un peñasco, medio enterradas
+      if ((roca > 0.12 || alto > 60) && azB(p, q, 72) < (roca > 0.12 ? 0.13 : 0.035)) {
+        const x = (u + 0.1 + azB(p, q, 73) * 0.8) * BOS.C,
+          z = (v + 0.1 + azB(p, q, 74) * 0.8) * BOS.C,
+          e = 0.5 + azB(p, q, 75) ** 4 * 3.2,
+          s = Math.hypot(relieve(x + 1, z) - relieve(x - 1, z), relieve(x, z + 1) - relieve(x, z - 1)) / 2;
+        l.push(['roca' + Math.floor(azB(p, q, 76) * 3), x, z, e, azB(p, q, 77) * 6.283, 0.8 + azB(p, q, 78) * 0.25, 0.4, 0, e * (0.32 + 0.6 * Math.min(1.3, s))]);
+      }
       const cual = (l, n) => l[Math.floor(azB(p, q, n) * l.length)],
         dt = -AGUA.costa((u + 0.5) * BOS.C, (v + 0.5) * BOS.C);
       if (m <= 0) {
@@ -151,7 +163,7 @@ function parcelaB(i, k) {
         continue;
       }
       // los pinos van juntos, en sus propios manchones. En el borde ralos y más chicos; adentro, altos y juntos
-      const pinar = ruB(...aPlaneta((u + 0.5) * BOS.C, (v + 0.5) * BOS.C), 80, 4) > 0.56,
+      const pinar = alto > 28 || ruB(...aPlaneta((u + 0.5) * BOS.C, (v + 0.5) * BOS.C), 80, 4) > 0.56,
         ta = (0.68 + 0.5 * azB(p, q, 12)) * (0.55 + 0.45 * Math.sqrt(m)),
         // apretados en unos lados y sueltos en otros
         junto = ruB(...aPlaneta((u + 0.5) * BOS.C, (v + 0.5) * BOS.C), 20, 6);
@@ -245,7 +257,7 @@ gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, 96, 96, 0, gl.RG, gl.FLOAT, FB.b);
 for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
 gl.activeTexture(gl.TEXTURE0);
 MOTOR.pase('', 99, v => {
-  if (!MUNDO_P || v.vi || v.eye[1] > 300) return;
+  if (!MUNDO_P || v.vi || v.eye[1] - AGUA.relieve(v.eye[0] + WR.x, v.eye[2] + WR.z) > 300) return;
   semillaP();
   const x = Math.round((v.eye[0] + WR.x) / 32) * 32,
     z = Math.round((v.eye[2] + WR.z) / 32) * 32,
@@ -292,6 +304,11 @@ MOTOR.luz(u => {
     const a = '(.55+.45*exp(-w.y/277.)',
       b = /float k=exp\(-dt\*/;
     if (!fs.includes(a) || !b.test(fs) || fs.includes('uBq')) return {};
+    // adentro del bosque, más pasos cerca y menos lejos: con los de siempre caían cuatro o cinco entre los árboles, y los rayos salían a cuadraditos
+    const PASO = 'float t1=L*a*sqrt(a)',
+      CUANTOS = 'clamp(ceil(8.+L*.06)';
+    if (!fs.includes(PASO) || !fs.includes(CUANTOS)) throw new Error('bosque: cambió el shader de los rayos');
+    fs = fs.replace(PASO, 'float t1=L*pow(a,pB)').replace('float NS=' + CUANTOS, 'float bE=max(boD(uEye),boD(uEye+d*min(L,35.))),pB=mix(1.5,3.6,bE*smoothstep(90.,500.,L));float NS=clamp(ceil(8.+L*.06+bE*7.)');
     return { fs: fs.replace(/void main\(\) ?\{/, m => GLSL_BOS + m).replace(b, m => 'float bq=t<90.?boD(w)*(1.-smoothstep(9.,18.,w.y-boH))*(1.-smoothstep(50.,90.,t)):0.;v*=boSol(w,bq);' + m).replace(a, () => a + '+bq*46.*smoothstep(.02,.2,uSun.y)') };
   });
 }
@@ -301,26 +318,27 @@ const P_BOS = prog(
   `#version 300 es
 precision highp float;precision highp sampler2D;
 layout(location=0) in vec4 aP;layout(location=1) in vec2 aU;layout(location=2) in vec4 aN;layout(location=5) in vec4 aC;layout(location=3) in vec4 aL;layout(location=4) in vec4 aG;
-uniform mat4 uVP;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform float uT,uE,uVer,uFp;uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;uniform vec2 uWr;out mediump vec3 vC;out mediump vec4 vF;out vec2 vU;out mediump float vD;
+uniform mat4 uVP;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform float uT,uE,uVer,uFp,uAi;uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;uniform vec2 uWr;out mediump vec3 vC;out mediump vec4 vF;out vec2 vU;out mediump float vD;flat out mediump float vK;
 ${GLSL.aire}${GLSL_BOS}${GLSL_RE}void main(){
- float s=aG.x,c=aG.y;vec3 q=aP.xyz*uE*aL.w,n=normalize(vec3(aN.x*c+aN.z*s,aN.y,aN.z*c-aN.x*s)),p=vec3(q.x*c+q.z*s,q.y,q.z*c-q.x*s);
+ float s=aG.x,c=aG.y,kq=floor(aG.z*.25),cl0=aG.z-kq*4.;vK=mix(.36,1.02,kq*.05);if(aL.y<0.)vK=-vK;vec3 q=aP.xyz*uE*aL.w,n=normalize(vec3(aN.x*c+aN.z*s,aN.y,aN.z*c-aN.x*s)),p=vec3(q.x*c+q.z*s,q.y,q.z*c-q.x*s);
  // cada uno crece torcido a su manera (aL.y), y unos más estirados que otros
- p.y*=.88+.3*fract(aG.w*7.);p.xz+=vec2(s,-c)*aL.y*p.y;p.xz+=aL.xz;p.y+=reH(aL.xz);
+ p.y*=.88+.3*fract(aG.w*7.);if(aL.y<0.)p.y+=aL.y;else p.xz+=vec2(s,-c)*aL.y*p.y;p.xz+=aL.xz;p.y+=reH(aL.xz);
  vec2 w=aL.xz+uWr;float f=sin(uT*1.3+dot(w,vec2(.8,.45))*.22)*.5+.5;
  p.xz+=vec2(.8,.45)*aP.w*.5*(f*f*1.8+.45*sin(uT*2.7+q.x*2.1+q.y*1.3+aL.x));
- vec3 al=aC.rgb*2.*aG.z;if(aC.g>aC.r*1.05)al*=mix(vec3(.94,1.,1.),vec3(1.14,1.02,.88),aG.w);
+ vec3 al=aC.rgb*2.*cl0;if(aC.g>aC.r*1.05)al*=mix(vec3(.94,1.,1.),vec3(1.14,1.02,.88),aG.w);
+ if(aL.y<0.)al=mix(al,vec3(1.75,1.8,1.9),smoothstep(195.,225.,p.y)*smoothstep(.3,.75,n.y));
  float cl=mix(.3,1.,textureLod(uCS,(p.xz-uSunK.xz*p.y-uCM.xy)*uCM.z+.5,0.).r),l=dot(n,uSun),d=length(p-uEye);
  float bq=boD(p),bs=boSol(p,bq*.9);al*=1.-.16*bq*(1.-smoothstep(5.,15.,p.y-boH));cl*=bs;
  vec3 lu=vec3(0.);/*FOCO lu;vec3(1.);p*/
  vC=al*(lu+uAmb*(.78+.22*n.y)+uSunC*mix(.55,1.,smoothstep(0.,.5,uSun.y))*cl*(.2+.8*smoothstep(-.4,1.,l)));
- vF=vec4(hz(p-uEye)*mix(1.,.88,smoothstep(40.,160.,d)),max(clamp((d-24.)/265.,0.,1.),smoothstep(uVer*.22,uVer*.95,d))*.80);vU=aU;vD=uFp<.5||aC.g>aC.r*1.05?d:9.;
+ vF=vec4(hz(p-uEye)*mix(1.,.88,smoothstep(40.,160.,d)),max(clamp((d-24.)/265.,0.,1.),smoothstep(uVer*.22,uVer*.95,d))*.80*uAi);vU=aU;vD=aC.g>aC.r*1.05?d:9.;
  gl_Position=uVP*vec4(p,1.);
 }`,
   `#version 300 es
-precision mediump float;in vec3 vC;in vec4 vF;in highp vec2 vU;in float vD;uniform sampler2D uIm;out vec4 o;
-void main(){vec4 t=texture(uIm,vU,-.6);if(t.a<.36)discard;
- // las hojas que quedan pegadas a la cámara se van perdiendo, para no taparlo a uno
- if(vD<2.6&&vD<1.1+1.5*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))))discard;o=vec4(mix(min(vC*t.rgb,1.),vF.rgb,vF.a),1.);}`,
+precision mediump float;in vec3 vC;in vec4 vF;in highp vec2 vU;in float vD;flat in float vK;uniform sampler2D uIm;out vec4 o;
+void main(){vec4 t=texture(uIm,vU,-.6);if(t.a<vK)discard;if(vK<0.)t.rgb=dot(t.rgb,vec3(.4,.35,.25))*vec3(1.12,1.06,.98);
+ // las hojas que quedan pegadas a la cámara no van, para no taparlo a uno
+ if(vD<2.)discard;o=vec4(mix(min(vC*t.rgb,1.),vF.rgb,vF.a),1.);}`,
   'bosque',
 );
 // Dos cosas en el suelo: la tierra oscura alrededor del tronco (y = 0), y la sombra que tira cada árbol: su silueta acostada para el lado
@@ -348,9 +366,13 @@ void main(){if(vQ.x<.5){float r=length(vP.xy);o=vec4(mix(vec3(1.),vec3(.50,.43,.
     gl.bindVertexArray(null);
     return { v, b, l: [] };
   })();
+const inclinar = (f, g, hu) => {
+  const a = (g * 5.7) % 1;
+  return f[0] === 'r' && f !== 'rojo' && f !== 'ramitas' ? -(hu || 0) : a > 0.93 ? 0.15 : a * 0.09;
+};
 MOTOR.pase('bosque', 218, v => {
   SOM_B.l.length = 0;
-  if (!MUNDO_P || !BOS.im || v.eye[1] > 300) return;
+  if (!MUNDO_P || !BOS.im || v.eye[1] - AGUA.relieve(v.eye[0] + WR.x, v.eye[2] + WR.z) > 300) return;
   semillaP();
   BOS.faltan = 5;
   const ex = v.eye[0] + WR.x,
@@ -369,23 +391,33 @@ MOTOR.pase('bosque', 218, v => {
     }
   Q.sort((a, b) => a[0] - b[0]);
   for (const [, i, k] of Q)
-    for (const [f, x, z, e, g, cl, am, al] of parcelaB(i, k) || []) {
+    for (let [f, x, z, e, g, cl, am, al, hu] of parcelaB(i, k) || []) {
       const F = FORMAS_B[f],
         hasta = Math.min(F.hasta, ver),
         X = x - ex,
         Z = z - ez,
         d = Math.hypot(X, Z);
       if (d > hasta) continue;
+      // un tronco justo donde está la cámara de atrás no se dibuja: si no, se lo ve cortado al medio
+      if (F.tronco && f[0] !== 'r' && CAM.c > 0.75 && d < 0.9 + F.tronco * e) continue;
       const r = F.tronco ? (f === 'rojo' ? 8 : 4.5) * e : f === 'caido' ? 5 : 1.3,
         alto = F.hasta > 900 ? 12 * e : 1, // el medio del árbol: mirando para abajo, la copa de los de cerca igual cuenta
         fz = X * v.F[0] + (al - v.eye[1]) * v.F[1] + Z * v.F[2];
       if (fz < -r - alto * Math.abs(v.F[1]) || (Math.abs(X * v.R[0] + (al - v.eye[1]) * v.R[1] + Z * v.R[2]) - (Math.max(0, fz) + alto * Math.abs(v.F[1])) / v.a) / lx > r) continue;
       // los árboles se pierden en la bruma antes de donde se cortan; lo chico aparece creciendo
       const s = e * clamp((hasta - d) / (hasta * (F.hasta < ver ? 0.14 : 0.12)), 0, 1),
-        n = d < (F.tronco ? 22 : 10) ? 0 : d < (F.tronco ? 65 : 30) ? 1 : 2;
+        // de una versión a la otra se pasa de a poco: en esa franja van las dos, y las hojas de una se achican mientras crecen las de la otra
+        D = F.tronco ? [26, 74] : [11, 34],
+        n = d < D[0] ? 0 : d < D[1] ? 1 : 2,
+        paso = n && !enLiviano() ? (d / D[n - 1] - 1) * 3.5 : 1; // de 0 a 1 en la franja
+      if (paso < 1 && F.hasta > 60) {
+        const quita = k => Math.round(clamp(k, 0, 1) * 20) * 4;
+        F.l[n - 1].l.push(x - WR.x, F.tronco ? inclinar(f, g, hu) : 0, z - WR.z, s, Math.sin(g), Math.cos(g), cl + quita(paso * 2 - 1), am);
+        cl += quita(1 - paso * 2);
+      }
       F.l[enLiviano() ? Math.min(2, n + 1) : n].l.push(x - WR.x, 0, z - WR.z, s, Math.sin(g), Math.cos(g), cl, am);
       // casi todos un poco; uno de cada tantos, algo más (0,15 son unos 9 grados: con 20 le pareció demasiado). Lo chico, en cualquier posición
-      if (F.tronco || F.hasta < 60) { const q = F.l[enLiviano() ? Math.min(2, n + 1) : n].l, a = (g * 5.7) % 1; q[q.length - 7] = f[0] === 'r' && f !== 'rojo' ? 0 : a > 0.93 ? 0.15 : a * 0.09; }
+if (F.tronco || F.hasta < 60) { const q = F.l[enLiviano() ? Math.min(2, n + 1) : n].l; q[q.length - 7] = inclinar(f, g, hu); }
       if (ALTO_B[f] && d < 130) SOM_B.l.push(x - WR.x, (ALTO_B[f] % 100) * s * (0.88 + 0.3 * ((am * 7) % 1)) + (ALTO_B[f] > 100 ? 100 : 0), z - WR.z, F.sombra * s);
       if (F.sombra && d < 130) SOM_B.l.push(x - WR.x, 0, z - WR.z, F.sombra * s * (F.tronco ? 0.62 : 1));
     }
@@ -399,6 +431,7 @@ MOTOR.pase('bosque', 218, v => {
   cargarLuz(u, v);
   gl.uniform1f(u.uT, v.t % 1000);
   gl.uniform1f(u.uVer, ver);
+  gl.uniform1f(u.uAi, 1 - 0.62 * suaveR(25, 100, v.eye[1] - AGUA.relieve(ex, ez))); // desde el aire hay menos bruma para abajo: igual que en el suelo
   gl.uniform1f(u.uFp, CAM.c < 0.75 ? 1 : 0); // en primera persona uno se puede acercar a un tronco y tiene que verlo
   gl.uniform2f(u.uWr, WR.x % 4096, WR.z % 4096);
   gl.uniform1i(u.uIm, 14);
@@ -469,7 +502,7 @@ MOTOR.pase('sombra del bosque', 236, v => {
   });
   for (const n of ['suelo', 'suelo liviano'])
     MOTOR.shader(n, ({ fs }) => {
-      const c = n === 'suelo' ? 'base*=chAo(vW)' : 'mediump float ch=1.;';
+      const c = fs.includes('highp vec3 nR=') ? 'highp vec3 nR=' : n === 'suelo' ? 'base*=chAo(vW)' : 'mediump float ch=1.;'; // la roca y la nieve van arriba de la hojarasca
       if (!fs.includes('uSr') || !fs.includes(c)) return {};
       if (!fs.includes('uBq')) fs = antesDe(fs, /void main\(\) ?\{/, GLSL_BOS);
       const v = n === 'suelo' ? 'base' : 'c';

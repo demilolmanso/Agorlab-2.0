@@ -83,9 +83,9 @@ def corteza(m,q,tris,col,alto,manchas=0):
     m.add(P,N,np.tile(BLANCO,(len(P),1)),C,y*y*.03,F)
 def tarjetas(m,q,n,tex,col,viento,crece=1,sombra=.45):
     P,N,U,I=q['P'],q['N'],q['U'],q['I'];e=np.concatenate([I[:,[0,1]],I[:,[1,2]]]);k,l=connected_components(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(len(P),)*2),directed=False)
-    c=P.mean(0);R=np.abs(P-c).max(0)+1e-6;el=rng.permutation(k)[:n];f=1 if n>=k else np.sqrt(k/n)*crece;P2=P.copy();usa=np.zeros(len(P),bool);tono=np.ones(len(P))
+    c=P.mean(0);R=np.abs(P-c).max(0)+1e-6;g=np.random.default_rng(len(P));el=g.permutation(k)[:n];to=g.uniform(.88,1.12,k);f=1 if n>=k else np.sqrt(k/n)*crece;P2=P.copy();usa=np.zeros(len(P),bool);tono=np.ones(len(P))
     for j in el:
-        s=l==j;h=P[s].mean(0);P2[s]=c+(h-c)*max(.68,1-.085*(f-1))+(P[s]-h)*f;usa|=s;tono[s]=rng.uniform(.88,1.12)
+        s=l==j;h=P[s].mean(0);P2[s]=c+(h-c)*max(.68,1-.085*(f-1))+(P[s]-h)*f;usa|=s;tono[s]=to[j]
     id=np.cumsum(usa)-1;F=id[I[usa[I[:,0]]]];d=(P-c)/R;a=np.clip(np.linalg.norm(d,axis=1),0,1);luz=(1-sombra)+sombra*np.clip(.55*a+.45*(d[:,1]*.5+.5)+.05,0,1)
     # la luz pega como en una copa redonda, no hoja por hoja
     n2=N*.35+d*.9;n2/=np.maximum(np.linalg.norm(n2,axis=1,keepdims=True),1e-6);base=P[:,1].min();v=viento*(.4+.6*np.clip((P[:,1]-base)/(np.ptp(P[:,1])+1e-6),0,1))
@@ -102,8 +102,10 @@ def planta(m,q,tex,viento,col=(1,1,1),paso=1):
 CORT=(.36,.27,.20);VER=(.52,.60,.27);PIN=(.42,.52,.29);ROJ=(.86,.42,.18);MATA=(.46,.54,.25);ABE=(.62,.67,.31)
 S={}
 def forma(id,n,esc,hacer):
+    global rng
     q=leer(n);l=[]
     for k in range(3):
+        rng=np.random.default_rng(len(id)*7+ord(id[-1])) # el mismo azar en las tres: así una es la otra con menos hojas, y no otro árbol
         m=M();hacer(m,q,k);P=np.concatenate(m.p)*np.array(esc);N=np.concatenate(m.n);U=np.concatenate(m.u);C=np.concatenate(m.c);W=np.concatenate(m.w);I=np.concatenate(m.i)
         E=np.abs(P).max();L=np.linalg.norm(N,axis=1,keepdims=True);N=np.where(L>1e-3,N/np.maximum(L,1e-6),[0,1,0])
         b=np.zeros(len(P),np.dtype([('p','<i2',3),('w','<i2'),('u','<u2',2),('n','i1',3),('x','i1'),('c','u1',4)]))
@@ -141,10 +143,11 @@ def fronda(m,p,ang,L,an,cae,sube,col,tex='Leaf_Pine',vi=.05):
 def abeto(H,r,base,largo,n,fino=1):
     def f(m,q,k):
         g=np.random.default_rng(int(H*10));cur=g.uniform(-.25,.25);tronco(m,(0,-.3,0),(0,H*.97,0),r,.03,(10,6,4)[k],(10,5,2)[k],'corteza',(1,1,1),.75 if k<2 else .3,1 if base>1 else 0,cur,H)
-        N=int(n*(1,.42,.16)[k]);cre=(1,1.45,2.3)[k];a=g.uniform(0,6)
-        for i in range(N):
-            t=(i+.5)/N;t=t**.92;y=base+(H-base)*t;a+=2.39996+g.uniform(-.4,.4);L=largo*(1-t)**.75*g.uniform(.72,1.12)+.35;x=cur*np.sin(y/H*3.14)*0
-            fronda(m,(x,y,0),a,L,(.42*L+.35)*cre,.30+.2*(1-t),.12*t-.02,np.array(PIN)*g.uniform(.8,1.15)*(.72+.42*t),vi=.04+.03*t)
+        salto=(1,2,5)[k];cre=(1,1.5,2.4)[k];a=g.uniform(0,6)
+        for i in range(n):
+            t=(i+.5)/n;t=t**.92;y=base+(H-base)*t;a+=2.39996+g.uniform(-.4,.4);L=largo*(1-t)**.75*g.uniform(.72,1.12)+.35;x=cur*np.sin(y/H*3.14)*0
+            co=g.uniform(.8,1.15)
+            if i%salto==0:fronda(m,(x,y,0),a,L,(.42*L+.35)*cre,.30+.2*(1-t),.12*t-.02,np.array(PIN)*co*(.72+.42*t),vi=.04+.03*t)
         if k<2 and base>3:
             # ramas secas, peladas, abajo de la copa
             for i in range((12,5)[k]):
@@ -156,7 +159,7 @@ forma('pinito',Q,1,abeto(3.1,.05,.18,1.15,46));forma('pinito1',Q,1,abeto(6.5,.1,
 def abedul(H,r,base):
     def f(m,q,k):
         g=np.random.default_rng(int(H*7));fl=g.uniform(-.5,.5);tronco(m,(0,-.3,0),(fl,H*.93,g.uniform(-.4,.4)),r,.035,(8,5,4)[k],(9,5,2)[k],'abedul',(1,1,1),.3,.25,g.uniform(.15,.4),H)
-        N=(120,46,16)[k];cre=(1,1.5,2.4)[k];x0,y0,l=LUG['Leaves_NormalTree']
+        N=(120,60,22)[k];cre=(1,1.4,2.2)[k];x0,y0,l=LUG['Leaves_NormalTree']
         for i in range(N):
             t=g.uniform()**.85;y=base+(H-base)*t;R=(1.9*np.sin(min(1,(1-t)*1.3+.12)*1.57))*g.uniform(.35,1);a=g.uniform(0,6.28);c=np.array([fl*y/H+np.cos(a)*R,y-.35*R,np.sin(a)*R]);e=g.uniform(.75,1.15)*cre
             # colgadas, como caen las ramitas del abedul

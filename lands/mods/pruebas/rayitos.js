@@ -1,0 +1,6 @@
+// rayos de sol: node rayitos.js <nombre> — mirando al sol desde el bosque, el borde y el campo, y la cámara contra la ladera
+const B=require('./basev');(async()=>{const N=process.argv[2]||'a',P=8700+Math.floor(Math.random()*300);await B.server(P);const b=await B.abrir();const p=await B.pagina(b,{port:P});await p.setViewportSize({width:+process.argv[3]||1366,height:+process.argv[4]||620});await p.ir();await p.boton('Nueva partida');await p.waitForTimeout(500);await p.boton('Empezar');await p.waitForTimeout(4000);
+await p.evaluate(()=>{MOTOR.cambiar('gra',2);CLIMA.elegir('pocas')});
+const ir=async(n,x,z,h,dy,pi)=>{const s=await p.evaluate(([x,z,h])=>{setHour(h);const q=JUG[0];q.P.x=x-q.WR.x;q.P.z=z-q.WR.z;return null},[x,z,h]);await p.waitForTimeout(1500);await p.evaluate(([dy,pi])=>{const q=JUG[0];q.P.yaw=Math.atan2(SUN[0],-SUN[2])+dy;q.P.pitch=pi},[dy,pi]);await p.waitForTimeout(6500);await p.screenshot({path:`/tmp/ra-${N}-${n}.png`})};
+await ir('bos',-150,-640,16.4,0,.12);await ir('bos2',-150,-640,9,.5,.05);await ir('borde',-60,-600,17,0,.1);
+console.log(await p.evaluate(()=>[bw,bh,VO.w,VO.h,innerWidth,innerHeight].join()),p.E.slice(0,3));process.exit()})().catch(e=>{console.log(String(e).slice(0,500));process.exit()})

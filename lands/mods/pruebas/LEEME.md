@@ -64,6 +64,10 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `lomas2.js`, `lomasdos.js` | Caminar, saltar y construir en una loma; y que dos se vean bien parados |
 | `matas.js` | El pasto con la lista de matas y sin ella: tiene que decir 0 distintos |
 | `estre.js`, `nubla.js` | El cielo de noche: despejado, nublado, con tormenta y subiendo |
+| `camara.js` | Gira la vista en laderas paradas: la cámara nunca adentro del suelo. Fotos de la piedra y del bosque desde el aire |
+| `rayitos.js` | Fotos mirando al sol desde el bosque |
+| `postales.js` | Fotos de la playa, el campo, la ladera, la cima, el bosque y la noche |
+| `pesa.js` | Cuánto tarda un cuadro, sin placa. Con `RAIZ=` se compara contra otra versión |
 | `casa.js` | Cuánto cuesta cada cosa adentro de una casa de vidrio en la playa |
 
 La última línea son los errores: tiene que ser `[]`. Avisos de que no se pudo llegar a Google o a Firebase son de la red, no del juego.
