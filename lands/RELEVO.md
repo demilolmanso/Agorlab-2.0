@@ -64,6 +64,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 - **Los drones necesitan electricidad** (25/12/2026): sin baterías cargadas no salen, tampoco los que ya tenía. La base se enchufa a la batería con un cable que se ve, y el dron vuelve solo a cargarse. Las trampas siguen sin necesitar nada.
 - **El Gremio Orbital de Comercio (GOC)** es quien compra y el dueño de la Tienda. Se lo nombra sutil, sin chistes de marcas reales. En la camioneta y los baúles va su logo y no un pescado, porque se va a poder vender de todo.
+- **Talar es la pesca de quien prefiere la tierra** (27/12/2026, palabras suyas): tiene que rendir parecido. Hacha a 150, unos diez golpes por árbol y el doble los grandes, hasta seis troncos, y maderas más caras bosque adentro.
 - **Construir es un servicio del Gremio** (27/12/2026): su impresora arma en el lugar lo que uno pone. Le gusta construir como en los Sims y sentía que no encajaba: "eso es lo que le falta", una explicación. **Sigue siendo instantáneo**: descartó levantar con materiales ("muy aburrido") y que lo arme un dron ("muy tonto, y cada cambio tarda su tiempo").
 - **Historia de fondo:** antes no estaba convencido; el 27/12/2026 la charló y lo que quedó en 3e le copa. Sigue sin arrancar. No meter restos de alguien que vivió antes.
 - **Jugar con otros queda abierto desde el principio**, en los dos modos. La nave habilita viajar a los planetas de otros.
@@ -98,7 +99,7 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
 3. **Agricultura**, cerca del campamento y sobre pasto. A mano al principio (azada, semillas, balde), de a poco automática. Una planta sin regar no se muere: deja de crecer, como en Stardew. Lechuga, papa, tomate, zapallo y trigo para harina. Después, ganado y talar.
    - **Estaciones** de 14 días (tiene que ser múltiplo de 7), nieve, guerra de bolas de nieve y precios por estación. En invierno la costa y las trampas casi no dan: ahí salvan el barco con la red, o vender leña.
    - **Biomas:** bosque, lomas y montañas ya están. Faltan pradera propia, desierto, pintarlos en libre y el planeta al azar en progresión. Terreno que se cava, quizás después del concurso.
-3b. **Talar árboles:** pedido el 26/12/2026, para después del relieve ("que los árboles se puedan dar").
+3b. **Hecho el 27/12/2026: talar árboles** (Progresión 47). Falta, sin charlar: más usos para la madera.
 3c. **Hecho el 27/12/2026: escalar y tirarse** (Progresión 44). **Charlado, sin arrancar** (charlarlo antes): **ríos** que bajen de la montaña al mar, con **cascadas** ("me gusta que haya cascadas también"); las **grietas para entrar a las cuevas al pie de la montaña**, entre las rocas grandes, como en The Forest. **El trineo, todavía no** (lo dijo él).
 3d. **Charlado el 27/12/2026, sin arrancar:**
    - Siente el mundo "medio vacío": lindo para pasear, pero sin para qué. Cada lugar tiene que dar una razón para ir.
@@ -141,6 +142,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **27/12/2026** — Progresión 47: **talar**. Hacha, árboles que caen, troncos a mano o en carretilla, montones al lado del contenedor que se lleva la camioneta, y capítulo en el cuaderno.
 - **27/12/2026** — Construir 43 y Progresión 46: **la impresora del Gremio**. Lo que se pone sale de abajo para arriba en menos de un segundo, con una línea de luz y su sonido. Solo para ver: no hace esperar. Explicado en el cuaderno y en la app Construir.
 - **27/12/2026** — Progresión 45, Construir 42 y motor (`playa.js`), pedido por él: **construir en toda la montaña**, con casas metidas en la roca; la **escalada rehecha** (la primera era "ridículamente antinatural"); el cuerpo flojo ya no atraviesa paredes ni deja trabado (se trabó en la esquina de su pileta); los cuartos submarinos muestran el cielo arriba del agua; **el barco rinde mucho más** ("incluso teniendo muchísimos automáticos, que valga mucho más la pena").
 - **27/12/2026** — Progresión 44: **escalar** las paredes de la montaña y **soltar el cuerpo** con doble Espacio cuando no se puede volar (`51-escalar.js`). El murallón: una pared que da la vuelta, así a la cima se llega escalando. En el cuaderno, la hoja "La montaña".

@@ -80,6 +80,7 @@ const manos = () => MANOS.get(casa) || [],
   manoLena = () => [1, 0].find(i => manos()[i] && VALE[manos()[i][0]]);
 function gastarMano(i) {
   const h = manos().slice();
+  if (h[i] && h[i][0] === 'troncos') pedir('quemaT', h[i][1]);
   h[i] = 0;
   T.cambiarManos(casa, h);
 }

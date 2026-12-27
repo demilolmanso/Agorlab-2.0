@@ -209,6 +209,8 @@ const HECHOS = {
     panelbarco: () => ({ l: [[mallaPanelB()]], mira: [0.5, 0.7, 0.75] }),
     molinobarco: () => ({ l: [[mallaMastil()], [mallaCabeza(), 0, 1.02, 0], [mallaRotor(), 0, 1.02, 0.18]], mira: [0.6, 0.25, 0.8] }),
     conservadora: () => ({ l: [[mallaConserv()], [mallaTapaC(), 0, 0.32, -0.184]] }),
+    hacha: () => ({ l: [[mallaHacha(), 0, 0, 0, 0.5, 1.45]], mira: [0.75, 0.5, 0.5], raya: 0.6 }),
+    troncos: () => ({ im: BOSQUE.im, l: [[mallaTroncos('ppbprb')]], mira: [0.45, 0.35, 0.85] }),
     'pesca:balde': () => ({ ...T.mallasDe('balde'), mira: [0.5, 0.42, 0.75] }),
     'pesca:carretilla': () => ({ ...T.mallasDe('carretilla'), mira: [0.8, 0.45, 0.5] }),
     // la caña de verdad es finita como un pelo: en el papel va más gorda
@@ -316,6 +318,16 @@ const CAPITULOS = [
       ['El balde', () => `<p>Lo que sacás va solo al balde más cercano. Dejalo al lado tuyo <b>antes de tirar</b>.</p>${dibs(['pesca:balde', '15 kilos', 120, 110], ['pesca:carretilla', '60 kilos', 170, 120])}${pasos('Dejalo en el piso, a unos pasos como mucho.', 'Cuando se llena, llevalo hasta el baúl.', `Abrí el baúl y tocá el balde: <b>se vuelca todo junto</b>.`)}${nota('sin un balde con lugar cerca, el pescado vuelve al agua.')}`],
       ['Quién pica dónde (1)', () => `<p>Cuanto <b>más hondo</b>, más grandes y más caros.</p>${pecesDe(0, 5)}`],
       ['Quién pica dónde (2)', () => `${pecesDe(5, 10)}${nota('de la orilla sale poco y chico. Con un muelle llegás a lo hondo.', 'dato')}`],
+    ],
+  },
+  {
+    n: 'Talar',
+    c: '#5f7f3a',
+    d: 'M2 1h4v1h1v1h2v3H8v1H6V6H5v1H4v1H3v1H2v1H0V9h1V8h1V7h1V6h1V5H3V4H2z',
+    p: [
+      ['Cortar un árbol', () => `<p>Es como pescar, pero para quien prefiere la tierra. El <b>hacha</b> se compra en la Tienda.</p>${dibs(['hacha', cr('progresion:hacha'), 170, 110])}${pasos('Con el hacha en una mano y la <b>otra libre</b>, apuntale a un árbol.', `${MOBILE ? 'Tocá el cartel y sigue solo. Si te movés, para' : 'Mantené apretado el <b>clic</b>. O <kbd>E</kbd>, y sigue solo hasta que te movés'}.`, 'Cuando <b>cruje</b>, está por caer: para el otro lado de donde estás.', 'Quedan los <b>troncos</b> en el suelo.')}${nota('donde cortaste, a los cuatro días vuelve a crecer. En doce está como antes.', 'dato')}`],
+      ['Llevar y vender', () => `${dibs(['troncos', '', 150, 110], ['pesca:carretilla', 'Entran 8', 150, 110])}${puntos_('En las manos, <b>un tronco en cada una</b>. Empujando la carretilla, apuntales y se cargan.', 'Frente al baúl o a un contenedor, <b>dejalos para vender</b>: quedan apilados al lado y se los lleva la camioneta.', 'Un contenedor <b>en el medio del bosque</b> te ahorra el camino.', 'En el fogón, un tronco dura como <b>cuatro leños</b>.')}`],
+      ['Cada madera', () => `<p>Mirá qué árbol es <b>antes de cortarlo</b>: el cartel te lo dice.</p>${tabla(['Madera', 'Cada tronco'], ESPECIES.map(e => [MADERAS[e][0].replace(/^./, c => c.toUpperCase()), String(MADERAS[e][1])]))}${nota('cuanto más alto el árbol, más troncos: hasta seis. Los más altos están bien adentro del bosque y al pie de la montaña.', 'dato')}`],
     ],
   },
   {

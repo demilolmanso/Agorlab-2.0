@@ -255,7 +255,7 @@ function guardarDia() {
   if (leer('partida') !== ACTUAL.id) return void aviso('Abriste otra partida en otra pestaña: esta ya no se guarda. Cerrá una de las dos', 8000);
   anclarBarcos();
   DEL_DIA.set('construir-mundo', C.exportar());
-  DEL_DIA.set('progresion-mundo', JSON.stringify({ dia: DIA.n, hora: num(HOUR), cama: DIA.cama, base: DIA.base, gente: DIA.gente, cuenta: CUENTA }));
+  DEL_DIA.set('progresion-mundo', JSON.stringify({ dia: DIA.n, hora: num(HOUR), cama: DIA.cama, base: DIA.base, gente: DIA.gente, cuenta: CUENTA, tala: guardarTala() }));
   try {
     for (const [k, v] of DEL_DIA) v === null ? sacarDeVerdad.call(localStorage, PRE + k) : ponerDeVerdad.call(localStorage, PRE + k, v);
   } catch (_) {

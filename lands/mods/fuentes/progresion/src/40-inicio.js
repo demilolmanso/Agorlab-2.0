@@ -325,6 +325,7 @@ MOTOR.cuando(
       if (typeof d.cama === 'string') DIA.cama = d.cama;
       DIA.base = typeof d.base === 'string' ? d.base : DIA.cama;
       leerCuenta(d.cuenta);
+      leerTala(d.tala);
       setHour(Number.isFinite(d.hora) ? d.hora : 7);
       antesH = HOUR;
       document.body.classList.add('progre');

@@ -286,7 +286,7 @@ function escalando(j, dt) {
   const y = AGUA.relieve(x, z);
   apoyarEn(y);
   P.y = 0;
-  apoyo(E, x - WR.x + ux * 0.4, y, z - WR.z + uz * 0.4, nieve > 0.5);
+  apoyo(E, x + ux * 0.4, y, z + uz * 0.4, nieve > 0.5);
   poseEscalar(E, Q, dt);
   CAM.c += ((CAM.fp ? 0 : CAM.d) - CAM.c) * suaveT(dt, 9);
   // llegó arriba, o abajo, donde ya se puede estar parado. Arriba sale agachado y se endereza
@@ -803,5 +803,6 @@ MOTOR.mensaje('progresion-trapo', (m, id) => {
   q.meta = meta;
 });
 MOTOR.cuando('entraJugador', () => casa.paso === escalando && enviar(['progresion-escala', 1]));
+BOS.ik = { giroDe, codoDe, sumaV, menosV, cruz };
 window.ESCALAR = { get escala() { return casa.paso === escalando; }, get flojo() { return FLOJO; }, soltar: () => soltarCuerpo(), nieve: nieveEn, cuesta };
 }

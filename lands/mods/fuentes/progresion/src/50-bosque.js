@@ -69,12 +69,43 @@ let OCUPA = new Set(),
 const marcarB = (x, z) => {
   for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) OCUPA.add(Math.floor(x / 2) + a + ',' + (Math.floor(z / 2) + b));
 };
+// ---- los que se talaron ----
+// árbol -> el día en que cayó. Queda el tocón, y desde el cuarto día vuelve a crecer; en doce es el de antes
+const TALADOS = new Map(),
+  creceA = id => {
+    const d = DIA.n - TALADOS.get(id);
+    return d < 4 ? 0 : clamp(0.15 + ((d - 4) / 8) * 0.85, 0, 1);
+  },
+  faltaArbol = id => TALADOS.has(id) && creceA(id) < 0.35;
+function leerTala(l, suma) {
+  if (!suma) TALADOS.clear();
+  for (const q of Array.isArray(l) ? l : []) if (Array.isArray(q) && Number.isInteger(q[0]) && Number.isInteger(q[1])) TALADOS.set(q[0], q[1]);
+  for (const p of PARCELAS_B.values()) sacarObras(p);
+}
+const guardarTala = () => [...TALADOS].filter(([, d]) => DIA.n - d < 12).slice(-4000);
 // de todo lo que crecería en una parcela, lo que queda
 const sacarObras = l => {
   l.length = 0;
-  for (const q of l.todo) if (!OCUPA.has(Math.floor(q[1] / 2) + ',' + Math.floor(q[2] / 2))) ((q[7] = relieve(q[1], q[2])), l.push(q));
+  l.tocones = [];
+  for (const q of l.todo) {
+    if (OCUPA.has(Math.floor(q[1] / 2) + ',' + Math.floor(q[2] / 2))) continue;
+    q[7] = relieve(q[1], q[2]);
+    if (TALADOS.size && q[9] !== undefined && TALADOS.has(q[9])) {
+      const k = creceA(q[9]);
+      if (k < 0.35) l.tocones.push(q);
+      if (k > 0) {
+        const c = q.slice();
+        c[3] *= k;
+        l.push(c);
+      }
+      continue;
+    }
+    l.push(q);
+  }
   return l;
 };
+// lo suelto que se deja en el piso no es una obra: alrededor sigue creciendo todo
+const SUELTO_B = /^progresion:(troncos|leno|atado|hacha)$/;
 function mirarObras(ya) {
   const t = CONSTRUIR.exportar(),
     h = t.length + t.slice(-60) + CONSTRUIR.cuartos();
@@ -85,7 +116,7 @@ function mirarObras(ya) {
   OCUPA = new Set();
   for (const [k, v] of JSON.parse(t)) {
     const q = k.split('|');
-    if (q[0] === 'm') marcarB(+v[2], +v[4]);
+    if (q[0] === 'm') SUELTO_B.test(v[0]) || marcarB(+v[2], +v[4]);
     else if (q[0] === 't') {
       for (let x = +q[2]; x <= +q[4]; x += 2) for (let z = +q[3]; z <= +q[5]; z += 2) marcarB(x, z);
     } else if (q.length >= 4 && isFinite(+q[2]) && isFinite(+q[3])) marcarB(+q[2], +q[3]);
@@ -129,6 +160,8 @@ function parcelaB(i, k) {
           const x = (u + 0.03 + azB(p, q, n) * 0.94) * BOS.C,
             z = (v + 0.03 + azB(p, q, n + 1) * 0.94) * BOS.C;
           l.push([f, x, z, n === 20 ? e * clamp(1.35 - alto / 220, 0.55, 1) : e, azB(p, q, n + 2) * 6.283, 0.86 + azB(p, q, n + 3) * 0.26, azB(p, q, n + 4)]);
+          // los árboles llevan su número: el casillero donde están, dando la vuelta al planeta
+          if (n === 20 && FORMAS_B[f].tronco && !f.startsWith('roca')) l.at(-1)[9] = p * 8000 + q + 1;
         },
         [m, borde] = bosqueEn((u + 0.5) * BOS.C, (v + 0.5) * BOS.C, true),
         roca = relieve((u + 0.5) * BOS.C, (v + 0.5) * BOS.C, 2),
@@ -372,11 +405,14 @@ const P_BOS = prog(
   `#version 300 es
 precision highp float;precision highp sampler2D;
 layout(location=0) in vec4 aP;layout(location=1) in vec2 aU;layout(location=2) in vec4 aN;layout(location=5) in vec4 aC;layout(location=3) in vec4 aL;layout(location=4) in vec4 aG;
-uniform mat4 uVP;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform float uT,uE,uVer,uFp,uAi;uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;uniform vec2 uWr;out mediump vec3 vC;out mediump vec4 vF;out vec2 vU;out mediump float vD;flat out mediump float vK;
+uniform mat4 uVP;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform float uT,uE,uVer,uFp,uAi;uniform sampler2D uCS;uniform vec4 uCM;uniform vec3 uSunK;uniform vec2 uWr;uniform vec4 uCa;uniform float uCh;out mediump vec3 vC;out mediump vec4 vF;out vec2 vU;out mediump float vD;flat out mediump float vK;
 ${GLSL.aire}${GLSL_BOS}${GLSL_RE}void main(){
  float s=aG.x,c=aG.y,kq=floor(aG.z*.25),cl0=aG.z-kq*4.;vK=mix(.36,1.02,kq*.05);if(aL.y<0.)vK=-vK;vec3 q=aP.xyz*uE*aL.w,n=normalize(vec3(aN.x*c+aN.z*s,aN.y,aN.z*c-aN.x*s)),p=vec3(q.x*c+q.z*s,q.y,q.z*c-q.x*s);
  // cada uno crece torcido a su manera (aL.y), y unos más estirados que otros
- p.y*=.88+.3*fract(aG.w*7.);if(aL.y<0.)p.y+=aL.y;else p.xz+=vec2(s,-c)*aL.y*p.y;p.xz+=aL.xz;p.y+=reH(aL.xz);
+ p.y*=.88+.3*fract(aG.w*7.);if(aL.y<0.)p.y+=aL.y;else p.xz+=vec2(s,-c)*aL.y*p.y;
+ // el que está cayendo gira desde el corte: uCa = para dónde, y el seno y el coseno de cuánto
+ if(uCa.z!=0.){float a6=dot(p.xz,uCa.xy),y6=max(p.y-uCh,0.),n6=dot(n.xz,uCa.xy);p.xz+=uCa.xy*(a6*uCa.w+y6*uCa.z-a6);p.y=uCh+y6*uCa.w-a6*uCa.z;n.xz+=uCa.xy*(n6*uCa.w+n.y*uCa.z-n6);n.y=n.y*uCa.w-n6*uCa.z;}
+ p.xz+=aL.xz;p.y+=reH(aL.xz);
  vec2 w=aL.xz+uWr;float f=sin(uT*1.3+dot(w,vec2(.8,.45))*.22)*.5+.5;
  p.xz+=vec2(.8,.45)*aP.w*.5*(f*f*1.8+.45*sin(uT*2.7+q.x*2.1+q.y*1.3+aL.x));
  vec3 al=aC.rgb*2.*cl0;if(aC.g>aC.r*1.05)al*=mix(vec3(.94,1.,1.),vec3(1.14,1.02,.88),aG.w);
@@ -489,6 +525,7 @@ if (F.tronco || F.hasta < 60) { const q = F.l[enLiviano() ? Math.min(2, n + 1) :
   gl.uniform1f(u.uFp, CAM.c < 0.75 ? 1 : 0); // en primera persona uno se puede acercar a un tronco y tiene que verlo
   gl.uniform2f(u.uWr, WR.x % 4096, WR.z % 4096);
   gl.uniform1i(u.uIm, 14);
+  gl.uniform4f(u.uCa, 0, 0, 0, 1);
   gl.activeTexture(gl.TEXTURE14);
   gl.bindTexture(gl.TEXTURE_2D, BOS.tx);
   // primero lo de cerca: lo que queda tapado atrás ya no se pinta
@@ -504,6 +541,7 @@ if (F.tronco || F.hasta < 60) { const q = F.l[enLiviano() ? Math.min(2, n + 1) :
       BOS.tri = (BOS.tri || 0) + (m.n / 3) * (m.l.length / 8);
       m.l.length = 0;
     }
+  dibujarCaidas(u);
   gl.bindVertexArray(null);
 });
 MOTOR.pase('sombra del bosque', 236, v => {

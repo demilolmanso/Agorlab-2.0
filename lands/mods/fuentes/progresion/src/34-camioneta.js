@@ -256,6 +256,9 @@ function vender(lista, p) {
       else ((n += 1), (c += valeCred(q)));
     }
     if (n > n0) P_.poner(b.clave, queda_);
+    const [m, v] = maderaDeLosDe(b);
+    n += m;
+    c += v;
   }
   if (!n) return;
   CUENTA.gana += c;

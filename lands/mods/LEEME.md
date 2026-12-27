@@ -87,6 +87,17 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Todos los archivos de `src/` de un mod comparten nombres: dos funciones que se llaman igual se pisan sin avisar. `listar.mjs` ahora lo revisa y corta.
 - `archivar`, `respaldar` y `traer`, en `10-partidas.js`: copias en fila, 6 respaldos por partida, y nunca algo vacío encima de algo.
 
+### Progresión 47: talar (27/12/2026)
+
+- Todo en `52-talar.js`. Cada árbol lleva su número (`q[9]`, el casillero). `TALADOS` (en `50-bosque.js`): número -> día en que cayó. Lo lleva quien creó la partida, se guarda en `progresion-mundo` (`tala`) y se manda al entrar. A los cuatro días vuelve a crecer, y en doce está como antes.
+- **Los montones:** un solo mueble, `progresion:troncos`. Qué tiene cada uno está en `CUENTA.tro` (una letra por tronco, ver `MADERAS`), también cuando se lleva en la mano. Se pasan con `PEDIDOS.pasaT`.
+- **La caída:** `moverCaidas` es un palo que se va de costado. Se dibuja con el shader del bosque (`uCa`, `uCh`), una llamada por árbol que cae: a los demás no les cuesta nada.
+- **El golpe:** `HACHA_P` son los momentos (mano, mango, filo, torso) y los brazos salen de ahí (`BOS.ik`, de `51-escalar.js`). En primera persona se usa lo mismo, delante de la cámara.
+- **La venta:** `maderaDeLosDe(b)`, los montones a menos de 6 m de cada baúl o contenedor.
+- Cuentas: pino 40 por tronco, abedul 45, pino de montaña 60, roble 80, arce rojo 200, seca 20. Un pino grande son 240 créditos en unos 10 segundos de hacha, más el acarreo: 2 por viaje a mano, 8 en la carretilla.
+- Lo suelto (`SUELTO_B`) no cuenta como obra: alrededor de un tronco sigue creciendo el pasto.
+- Pruebas: `talar.js`, `talados.js`, `talag.js`.
+
 ### Construir 43: la impresora del Gremio (27/12/2026)
 
 - `42-imprimir.js`: `imprimir(nuevas)` arma una caja por cada cosa nueva y junta las pegadas (`juntarCajas`, hasta 8). El shader de la casa no dibuja lo que está en una caja más arriba de la línea (`uImB.z`), y le da luz a lo recién hecho. Los datos, los choques y los cuartos ya están desde el primer momento.

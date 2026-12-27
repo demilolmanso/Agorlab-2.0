@@ -143,7 +143,7 @@ function obrasRelieve(lista) {
     const q = k.split('|');
     // un mueble apoyado en una loma no la aplana: solo los que ya estaban, a la altura del pasto de antes
     if (q[0] === 'm') {
-      if (+v[1] === 0 && Math.abs(+v[3]) < 0.25) sumar(+v[2], +v[4], 0);
+      if (+v[1] === 0 && Math.abs(+v[3]) < 0.25 && !SUELTO_B.test(v[0])) sumar(+v[2], +v[4], 0);
     } else if (q[0] === 't') {
       for (let x = +q[2]; x <= +q[4]; x += 3) for (let z = +q[3]; z <= +q[5]; z += 3) sumar(x, z, Math.max(0, +q[1]) * H);
     } else if (q.length >= 4 && isFinite(+q[1]) && isFinite(+q[2]) && isFinite(+q[3]) && +q[1] >= 0) sumar(+q[2], +q[3], +q[1] * H, q[0] === 's' || q[0] === 'e' || q[0] === 'q');
