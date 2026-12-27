@@ -98,7 +98,12 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
    - **Estaciones** de 14 días (tiene que ser múltiplo de 7), nieve, guerra de bolas de nieve y precios por estación. En invierno la costa y las trampas casi no dan: ahí salvan el barco con la red, o vender leña.
    - **Biomas:** bosque, lomas y montañas ya están. Faltan pradera propia, desierto, pintarlos en libre y el planeta al azar en progresión. Terreno que se cava, quizás después del concurso.
 3b. **Talar árboles:** pedido el 26/12/2026, para después del relieve ("que los árboles se puedan dar").
-3c. **Charlado el 26/12/2026, sin arrancar** (charlarlo antes de hacerlo): **escalada estilo Zelda**, con partes de la montaña a las que solo se llegue escalando ("únicamente escalando correctamente"); **ríos** que bajen de la montaña al mar, con **cascadas** ("me gusta que haya cascadas también"); y las **grietas para entrar a las cuevas al pie de la montaña**, entre las rocas grandes, como en The Forest.
+3c. **Hecho el 27/12/2026: escalar y tirarse** (Progresión 44). **Charlado, sin arrancar** (charlarlo antes): **ríos** que bajen de la montaña al mar, con **cascadas** ("me gusta que haya cascadas también"); las **grietas para entrar a las cuevas al pie de la montaña**, entre las rocas grandes, como en The Forest. **El trineo, todavía no** (lo dijo él).
+3d. **Charlado el 27/12/2026, sin arrancar:**
+   - Siente el mundo "medio vacío": lindo para pasear, pero sin para qué. Cada lugar tiene que dar una razón para ir.
+   - **Base subterránea del Gremio** (idea suya): se le encuentra una entrada secreta, y resulta que lo vienen vigilando.
+   - **Estructuras como en Minecraft** (idea suya): las construye él en una partida libre, y el juego las planta solas en el mundo. Es una herramienta para hacer el juego, no para los jugadores.
+   - **Vida, sin barra:** le copa que se note en cómo se ve y en cómo camina el personaje, porque las skins son todas distintas. **La comida cocinada cura; la cruda no.** Sin hambre ni energía.
 4. **Pasarse cosas de mano en mano** entre jugadores.
 5. **Rutas y calles** en el mod Construir.
 6. **Espacio:** la primera nave habilita jugar en línea en progresión, se viaja a los planetas de otros, y portales.
@@ -127,6 +132,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **27/12/2026** — Progresión 44: **escalar** las paredes de la montaña y **soltar el cuerpo** con doble Espacio cuando no se puede volar (`51-escalar.js`). El murallón: una pared que da la vuelta, así a la cima se llega escalando. En el cuaderno, la hoja "La montaña".
 - **27/12/2026** — Progresión 43 y motor (`playa.js`): la luz del cielo sin cuadraditos, **huellas en la nieve** iguales a las de la arena, y sin sombras de árboles donde no hay árboles.
 - **26/12/2026** — Progresión 42: la montaña con filos, barrancos, paredones, piedras sueltas y nieve de a manchones (antes "un montículo raro"); la cámara no se mete adentro de las lomas; los rayos del bosque sin cuadraditos; los árboles pasan de una versión a la otra de a poco; sin el corte entre los árboles y el bosque lejano visto desde el aire.
 - **26/12/2026** — Progresión 41, Construir 41 y motor: **lomas y montañas** (`49-relieve.js`), en los planetas. `alturaNat(x, z)` es la única fuente de la altura; de ahí salen los pies, la cámara, el pasto, los árboles y el dibujo. Se ve hasta 3 km, con el bosque de lejos como manchas oscuras. Siempre hay una montaña cerca del campamento si entra (`RE.centro`). Lo construido manda: alrededor el suelo queda a la altura de su piso (`obrasRelieve`). Se construye hasta el nivel 4 (unos 11 m): más arriba avisa que todavía no. Del motor: `pasto.js` pregunta `MUNDO.alto` y `icaro.js` cuenta la altura del pasto desde el suelo. Falta: cuevas, poder construir en la montaña, y su medida con la F.

@@ -70,6 +70,8 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `pesa.js` | Cuánto tarda un cuadro, sin placa. Con `RAIZ=` se compara contra otra versión |
 | `nieve.js` | Camina por la nieve y saca fotos de las huellas |
 | `tela.js` | El cielo desde la cima con el tiempo quieto, para comparar cambios en los rayos |
+| `escalar.js` | Escala una pared, se suelta y se tira por la nieve |
+| `escalados.js` | De a dos: uno escala y se tira, el otro lo mira. Llegar arriba, y el doble Espacio |
 | `casa.js` | Cuánto cuesta cada cosa adentro de una casa de vidrio en la playa |
 
 La última línea son los errores: tiene que ser `[]`. Avisos de que no se pudo llegar a Google o a Firebase son de la red, no del juego.

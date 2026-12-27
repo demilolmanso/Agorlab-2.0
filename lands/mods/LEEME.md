@@ -87,6 +87,16 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - Todos los archivos de `src/` de un mod comparten nombres: dos funciones que se llaman igual se pisan sin avisar. `listar.mjs` ahora lo revisa y corta.
 - `archivar`, `respaldar` y `traer`, en `10-partidas.js`: copias en fila, 6 respaldos por partida, y nunca algo vacío encima de algo.
 
+### Progresión 44: escalar y soltar el cuerpo (27/12/2026)
+
+`51-escalar.js`, todo adentro de una llave para no chocar nombres.
+
+- **Escalar:** `casa.paso = escalando`. Se agarra yendo contra una pendiente de más de 1,03 (paso 26, con la altura ya acomodada). Manos y pies apoyan de verdad (`poseEscalar`). No hay aguante: lo que decide es dónde. `nieveEn` repite en JS la cuenta de la nieve del dibujo; ahí se sube apenas, y quieto se resbala.
+- **Caminando** no se sube nada de más de 1,05, tampoco en zigzag (`49-relieve.js`). `muro` es el murallón.
+- **El trapo:** 13 puntos unidos por palitos, a 100 pasos por segundo (`simular`), y de ahí las poses (`poseFloja`). Lo que roza depende del piso: nieve 0,035, pasto y piedra 0,42, arena 0,6. Construir empuja la cadera fuera de las paredes; las manos y los pies las pueden pasar.
+- **De a dos:** `progresion-escala` (sí o no) y `progresion-trapo` (los puntos, 12 veces por segundo).
+- Pruebas: `escalar.js`, `escalados.js`.
+
 ### Progresión 43: la luz y las huellas en la nieve (27/12/2026)
 
 - **Rayos:** `P_EMP` empareja la imagen chica de los rayos (a lo ancho y a lo alto), sin mezclar cerca con lejos. Queda igual que con 180 pasos. Solo en los planetas y fuera de Liviano.

@@ -299,6 +299,11 @@ const CAPITULOS = [
             : `${tabla(['Tecla', 'Qué hace'], [['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', 'Caminar'], ['<kbd>Shift</kbd>', 'Correr'], ['<kbd>Espacio</kbd>', 'Saltar'], ['<kbd>C</kbd>', 'Agacharse. Otra vez, pararse'], ['<kbd>E</kbd>', 'Usar lo que tenés adelante'], ['<kbd>V</kbd>', 'Cambiar la cámara'], ['<kbd>H</kbd>', 'Sacar y guardar el celular'], ['<kbd>B</kbd>', 'Construir'], ['<kbd>Q</kbd>', 'Este cuaderno'], ['<kbd>Esc</kbd>', 'Pausa']])}${nota('en el agua, mirá para donde querés ir. <kbd>C</kbd> para bucear, <kbd>Espacio</kbd> para subir.', 'dato')}`,
       ],
       ['Las manos', () => `<p>Todo se lleva en la mano, de a <b>dos cosas</b>: una en cada una.</p>${pasos(`Para <b>agarrar</b> algo, acercate, apuntale y ${USAR()}.`, `Para <b>apoyarlo</b>, mirá al piso o a una mesa y ${MOBILE ? 'tocá el botón de apoyar' : 'apretá <kbd>E</kbd>'}.`, `Lo que se abre, como una conservadora o una caja, se levanta <b>${AGACHADO()}</b>.`)}${dibs(['pesca:balde', 'Balde', 100, 90], ['conservadora', 'Conservadora', 110, 90], ['pesca:tabla', 'Tabla', 110, 80])}${nota('si no te deja agarrar, fijate: seguro tenés las dos manos ocupadas.')}`],
+      [
+        'La montaña',
+        () =>
+          `<p>Lo muy parado no se sube corriendo: se <b>escala</b>.</p>${pasos('Con las manos libres, andá derecho contra la piedra: te agarrás solo.', `${MOBILE ? 'Un toque' : '<kbd>Espacio</kbd>'} te impulsa para arriba.`, `${MOBILE ? 'El botón de agacharse' : '<kbd>C</kbd>'} te suelta.`)}${puntos_('Buscá el camino por la <b>piedra</b>: en la nieve las manos resbalan.', `Saltá y ${MOBILE ? 'tocá otra vez' : 'apretá <kbd>Espacio</kbd> otra vez'} en el aire: <b>te tirás</b>. Por la nieve se resbala lejos. Saltando de nuevo, te parás.`)}`,
+      ],
       ['Dormir', () => `<p>En la carpa, en cualquier cama o en la cucheta del barco.</p>${dibs(['cama1', '', 150, 110])}${puntos_(`Desde las <b>20</b>, ${USAR()} y dormís hasta las <b>6 de la mañana</b>.`, `A cualquier hora podés dormir una <b>siesta</b> de 2 horas. De noche, ${AGACHADO()}.`, 'Mientras dormís todo sigue: la camioneta, las trampas y los drones.', 'Con amigos, se tienen que acostar todos.')}${nota('<b>dormir es lo que guarda la partida.</b> Con una siesta alcanza.')}`],
     ],
   },

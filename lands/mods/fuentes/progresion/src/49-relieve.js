@@ -76,7 +76,8 @@ function alturaNat(x, z, lejos) {
     }
     // la montaña del campamento: un pico, y las aristas que bajan de él para todos lados
     let E = 0,
-      esp = 0;
+      esp = 0,
+      muro = 0;
     if (c) {
       const dx = x - c.x + tx * 0.45,
         dz = z - c.z + tz * 0.45,
@@ -88,9 +89,12 @@ function alturaNat(x, z, lejos) {
           a = filo(N(320, 40, c.x - x + u * 430 + q * 0.16, c.z - z + v * 430)),
           b = filo(N(160, 41, c.x - x + u * 470, c.z - z + v * 470 + q * 0.22));
         esp = ((a * a - 0.42) * 100 + (b * b - 0.4) * 50) * suaveR(45, 230, q) * Math.min(1, E * 2.6) * (1 - 0.35 * E);
+        // el murallón: una pared de piedra que da toda la vuelta. A la cima se llega escalando
+        const w0 = 0.5 + (n(160, 46) - 0.5) * 0.16;
+        muro = 34 * suaveR(-0.017, 0.017, E - w0);
       }
     }
-    h += m * 14 + m * m * (r * (150 - 60 * E) + E ** 1.4 * (95 + 160 * filo(n(320, 45)) * (0.4 + 0.6 * E) + 60 * E)) + esp * m;
+    h += m * 14 + m * m * (r * (150 - 60 * E) + E ** 1.4 * (95 + 160 * filo(n(320, 45)) * (0.4 + 0.6 * E) + 60 * E)) + esp * m + muro;
     // paredones de piedra, cortados a cada rato para que haya por dónde subir
     const p = h / 44 + n(320, 42) * 2.2 + n(80, 44) * 0.7,
       f = p - Math.floor(p);
@@ -532,13 +536,14 @@ MUNDO.alto = (x, z) => (MUNDO_P ? relieve(x + WR.x, z + WR.z) : 0);
         l = ax === null ? 99 : Math.hypot(x - ax, z - az);
       if (MUNDO_P && l > 1e-4 && l < 1.5 && P.y < 0.4 && !window.ICARO?.volando && adentro(x, z)) {
         const h = AGUA.relieve(x, z);
-        if ((h - AGUA.relieve(ax, az)) / l > 0.95) {
+        // lo muy parado no se sube caminando, tampoco en zigzag: para eso está escalar
+        if (!casa.paso && h > AGUA.relieve(ax, az)) {
           const e = 0.8,
             gx = AGUA.relieve(x + e, z) - AGUA.relieve(x - e, z),
             gz = AGUA.relieve(x, z + e) - AGUA.relieve(x, z - e),
             g = Math.hypot(gx, gz);
           if (g / (2 * e) > 1.05) {
-            const s = (((x - ax) * gx + (z - az) * gz) / (g * g)) * 0.94;
+            const s = ((x - ax) * gx + (z - az) * gz) / (g * g);
             if (s > 0) ((P.x -= gx * s), (P.z -= gz * s));
           }
         }
