@@ -87,7 +87,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-Nadie está trabajando.
+**28/12/2026, Claude:** optimización grande del motor sin cambiar cómo se ve (reusar el color de los puntos que ya se calcularon). Toca `motor/graficos.js` y los pases pesados.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
