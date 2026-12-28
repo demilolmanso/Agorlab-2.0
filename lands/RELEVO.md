@@ -87,7 +87,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-Nadie está trabajando.
+**28/12/2026, Claude:** mod nuevo de rayos de luz falsos (`mods/`), sin tocar el motor.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
