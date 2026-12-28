@@ -87,7 +87,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-Nadie está trabajando.
+27/12, Claude, mod Progresión (versión 63) y Waypoints: el mapa del espacio, por capas, y el de la luna.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
