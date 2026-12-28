@@ -652,24 +652,191 @@ MOTOR.cuando('paso', dt => {
       }
     }
     C.mover(N.clave, N.ve[0], Math.min(N.ve[1], TOPE_Y), N.ve[2], N.giro);
+    N.giraV = clamp(wrap(N.giro - (N.giroA ?? N.giro)) / Math.max(dt, 1e-3), -4, 4);
+    N.giroA = N.giro;
   }
+  llevarEncima();
 }, 18.2);
-// parada no se la atraviesa
-MOTOR.cuando('paso', () => {
-  if (casa.paso) return;
+// ---------- maciza: se choca, y se camina arriba ----------
+// Dos formas: la carrocería, con el capó que baja para adelante, y la cabina, que se angosta para arriba; y los dos paragolpes.
+// Cada cara es [nx, ny, nz, d] en las medidas de la nave
+const cara = (nx, ny, nz, x, y, z) => {
+    const [a, b, c] = norm([nx, ny, nz]);
+    return [a, b, c, a * x + b * y + c * z];
+  },
+  caja_ = (x, y0, y1, z0, z1) => [[1, 0, 0, x], [-1, 0, 0, x], [0, 1, 0, y1], [0, -1, 0, -y0], [0, 0, 1, z1], [0, 0, -1, -z0]],
+  FORMAS_N = [
+    [...caja_(0.9, 0.4, 1.3, -2, 2.12), cara(0, 1, 0.115, 0, 1.26, 0.8)],
+    [cara(1, 0.3, 0, 0.88, 1.2, 0), cara(-1, 0.3, 0, -0.88, 1.2, 0), [0, 1, 0, 1.77], [0, -1, 0, -1], cara(0, 0.55, 1, 0, 1.27, 0.9), cara(0, 0.3, -1, 0, 1.21, -1.95)],
+    // un dedo más altos que en el dibujo: del paragolpes se pasa al capó de un paso
+    caja_(0.92, 0.42, 0.65, 2, 2.24),
+    caja_(0.92, 0.42, 0.65, -2.2, -1.9),
+  ],
+  ESCALON = 0.5,
+  LEJOS_N = 3,
+  // de cómo se la ve en el mundo a sus medidas
+  aLaNave = (N, x, y, z) => {
+    const o = N.ve || [N.x, N.y, N.z];
+    return qrot([-N.q[0], -N.q[1], -N.q[2], N.q[3]], x - o[0], y - o[1], z - o[2]);
+  },
+  velN = N => (N.vuela ? [N.vx, N.vy, N.vz] : [Math.sin(N.va) * N.v, 0, Math.cos(N.va) * N.v]);
+// lo más alto que se pisa de ella en un lugar, sin pasar de esa altura
+function pisoDeN(N, x, z, tope) {
+  const o = N.ve || [N.x, N.y, N.z],
+    Q = [-N.q[0], -N.q[1], -N.q[2], N.q[3]],
+    a = qrot(Q, x - o[0], 0, z - o[2]),
+    u = qrot(Q, 0, 1, 0);
+  let y = null;
+  for (const F of FORMAS_N) {
+    // la recta para arriba, recortada por cada cara
+    let s0 = -1e9,
+      s1 = 1e9;
+    for (const f of F) {
+      const m = f[0] * u[0] + f[1] * u[1] + f[2] * u[2],
+        c = f[3] - (f[0] * a[0] + f[1] * a[1] + f[2] * a[2]);
+      if (Math.abs(m) < 1e-6) {
+        if (c < 0) s1 = -1e9;
+      } else if (m > 0) s1 = Math.min(s1, c / m);
+      else s0 = Math.max(s0, c / m);
+    }
+    if (s1 > s0 && o[1] + s1 <= tope && (y === null || o[1] + s1 > y)) y = o[1] + s1;
+  }
+  return y;
+}
+C.pisos.push((x, z, pie) => {
+  let y = null;
   for (const N of NAVES.values()) {
-    const x = P.x + WR.x - N.x, z = P.z + WR.z - N.z, y = P.y + (P.g || 0) - N.y;
-    if (Math.abs(x) > 4 || Math.abs(z) > 4 || y > 1.6 || y < -1.8) continue;
-    const s = Math.sin(N.giro), c = Math.cos(N.giro);
-    let l = x * c - z * s, a = x * s + z * c;
-    const A = 2.25 + 0.28, W = 0.95 + 0.28;
-    if (Math.abs(a) >= A || Math.abs(l) >= W) continue;
-    if (A - Math.abs(a) < W - Math.abs(l)) a = Math.sign(a || 1) * A;
-    else l = Math.sign(l || 1) * W;
-    P.x = N.x + l * c + a * s - WR.x;
-    P.z = N.z - l * s + a * c - WR.z;
+    const o = N.ve || [N.x, N.y, N.z];
+    if (Math.abs(o[0] - x) > LEJOS_N || Math.abs(o[2] - z) > LEJOS_N || pie < o[1] - 1.5 || pie > o[1] + 40) continue;
+    const h = pisoDeN(N, x, z, pie + ESCALON);
+    if (h !== null) y = Math.max(y ?? -1e9, h);
+  }
+  return y;
+});
+AGUA.sumar({
+  // parado arriba, el agua que haya abajo no cuenta
+  en(x, z, y) {
+    for (const N of NAVES.values()) {
+      const o = N.ve || [N.x, N.y, N.z];
+      if (Math.abs(o[0] - x) > LEJOS_N || Math.abs(o[2] - z) > LEJOS_N) continue;
+      const g = pisoDeN(N, x, z, y + ESCALON);
+      if (g !== null && y > g - 0.45) return { g, seco: true };
+    }
+    return null;
+  },
+});
+ESCALAR.chocan.push((x, y, z) =>
+  [...NAVES.values()]
+    .filter(N => N.ve && Math.hypot(N.ve[0] - x, N.ve[1] - y, N.ve[2] - z) < 6)
+    .map(N => ({ p: N.ve, q: N.q, v: velN(N), gira: N.giraV || 0, formas: FORMAS_N })),
+);
+// a qué altura quedaron los pies en el paso anterior: en el medio del paso, la arena pone por un rato la suya
+let pisaN = null;
+MOTOR.cuando('paso', () => (pisaN = casa.paso ? null : P.g || 0), 61);
+// a los costados: el que no llega a pisarla, no pasa
+MOTOR.cuando('paso', dt => {
+  if (casa.paso || pisaN === null) return;
+  // saltando pegado a ella y yendo para ese lado, se trepa: el salto solo sube derecho, porque contra la chapa no se toma envión
+  const H = AC.L?.human;
+  if (P.y > 0.05 && H?.targetSpeed > 0.3) {
+    const u = Math.sin(H.targetHeading), w = Math.cos(H.targetHeading), x = P.x + WR.x, z = P.z + WR.z, y = P.y + pisaN;
+    for (const N of NAVES.values()) {
+      if (Math.abs(N.x - x) > 4 || Math.abs(N.z - z) > 4) continue;
+      const g = pisoDeN(N, x + u * 0.5, z + w * 0.5, y + ESCALON);
+      if (g === null || g < pisaN + 0.3) continue;
+      P.x += u * 2.6 * dt;
+      P.z += w * 2.6 * dt;
+      break;
+    }
+  }
+  for (const N of NAVES.values()) {
+    const x = P.x + WR.x,
+      y = P.y + pisaN,
+      z = P.z + WR.z;
+    let [l, h, a] = aLaNave(N, x, y, z);
+    if (Math.abs(l) > 3 || Math.abs(a) > 4 || h > 2 || h < -2) continue;
+    const L0 = l, A0 = a, R = 0.28;
+    for (const [ancho, z0, z1, abajo, arriba] of [
+      [0.92, h < 0.12 ? -2.2 : -2, h < 0.12 ? 2.24 : 2.12, 0.4, a > 0.8 ? 1.26 - (Math.min(a, 2.12) - 0.8) * 0.115 : 1.26],
+      [0.82, -1.95, 0.78, 1, 1.77],
+    ]) {
+      if (h >= arriba - ESCALON - 0.03 || h + 1.7 < abajo) continue;
+      const m = (z0 + z1) / 2, W = ancho + R, A = (z1 - z0) / 2 + R;
+      if (Math.abs(l) >= W || Math.abs(a - m) >= A) continue;
+      if (A - Math.abs(a - m) < W - Math.abs(l)) a = m + Math.sign(a - m || 1) * A;
+      else l = Math.sign(l || 1) * W;
+    }
+    if (l === L0 && a === A0) continue;
+    const w = qrot(N.q, l - L0, 0, a - A0);
+    P.x += w[0];
+    P.z += w[2];
   }
 }, 24.2);
+// el que va parado arriba va con ella, también volando. Si se inclina demasiado o sube mucho, se cae
+let ENCIMA = null; // { N, l: dónde está parado, en las medidas de la nave }
+const ARRIBA_N = new Map(); // los demás: jugador -> { N, l, a, t }
+MOTOR.cuando('paso', () => {
+  ENCIMA = null;
+  if (casa.paso || pisaN === null || AGUA.nada(casa) || window.ICARO?.volando) return;
+  const x = P.x + WR.x, y = P.y + pisaN, z = P.z + WR.z;
+  for (const N of NAVES.values()) {
+    const l = aLaNave(N, x, y, z);
+    if (Math.abs(l[0]) > 1.05 || Math.abs(l[2]) > 2.3 || l[1] < 0.3 || l[1] > 3.4) continue;
+    const g = pisoDeN(N, x, z, y + 0.3);
+    if (g !== null && y - g < 1.6) ENCIMA = { N, l, alto: y - g, giro: N.giro };
+  }
+}, 18.1);
+function llevarEncima() {
+  if (!ENCIMA || casa.paso) return;
+  const { N, l, alto, giro } = ENCIMA,
+    arriba = qrot(N.q, 0, 1, 0)[1],
+    [x, , z] = alN(N, ...l);
+  if (arriba < 0.72 || N.y > 2400) {
+    // no se pudo sostener: cae con la velocidad que llevaba
+    [P.vx, P.vy, P.vz] = velN(N);
+    ENCIMA = null;
+    return void ESCALAR.soltar();
+  }
+  P.x = x - WR.x;
+  P.z = z - WR.z;
+  const g = pisoDeN(N, x, z, N.ve[1] + 3),
+    w = wrap(N.giro - giro);
+  // los pies suben y bajan con ella en el mismo paso: si no, al despegar quedaba por debajo del techo y lo empujaba afuera
+  if (g !== null && alto < 0.12) C.apoyar((pisaN = g));
+  P.yaw -= w;
+  AC.by = wrap(AC.by - w);
+  AC.rd = wrap(AC.rd - w);
+}
+let diceE = 0, dijeE = false;
+MOTOR.cuando('cuadro', dt => {
+  if (!NET.on || (diceE -= dt) > 0) return;
+  diceE = 0.1;
+  if (ENCIMA) enviar(['progresion-nave-encima', ENCIMA.N.clave, ...ENCIMA.l.map(num)]);
+  else if (dijeE) enviar(['progresion-nave-encima', 0]);
+  dijeE = !!ENCIMA;
+});
+MOTOR.mensaje('progresion-nave-encima', (m, de) => {
+  const j = porId(de), N = NAVES.get(m[1]);
+  if (!j) return;
+  if (!N || !sonNum(m.slice(2, 5)) || m.length < 5) return void ARRIBA_N.delete(j);
+  const q = ARRIBA_N.get(j), a = m.slice(2, 5);
+  ARRIBA_N.set(j, { N, l: q?.N === N ? q.l : a, a, t: performance.now() });
+});
+// los demás van parados donde dicen, sobre la nave como se la ve acá
+MOTOR.cuando('paso', dt => {
+  for (const [j, q] of ARRIBA_N) {
+    if (performance.now() - q.t > 1500 || !NAVES.has(q.N.clave) || !JUG.includes(j)) {
+      ARRIBA_N.delete(j);
+      continue;
+    }
+    const k = suaveN(dt, 10);
+    q.l = q.l.map((v, i) => v + (q.a[i] - v) * k);
+    const [x, y, z] = alN(q.N, ...q.l);
+    j.P.x = x - j.WR.x;
+    j.P.z = z - j.WR.z;
+    j.P.g = Math.max(-50, y - j.P.y);
+  }
+}, 60.2);
 C.blancos.push(r => {
   if (casa.paso) return null;
   let mejor = null;
@@ -1029,6 +1196,7 @@ MOTOR.cuando('paso', () => {
   }
 }, 60.1);
 MOTOR.cuando('saleJugador', j => {
+  ARRIBA_N.delete(j);
   for (const N of NAVES.values()) if (N.acomp === j) N.acomp = null;
   for (const N of NAVES.values()) if (N.piloto === j) {
     // si se fue en pleno vuelo, no queda colgada: baja donde esté

@@ -333,6 +333,53 @@ const PTS = [[0, 2, 12], [0, -2, 12], [1, 5.5, 22], [1, -5.5, 22], [2, 0, 30], [
   UNIONES = [...PALOS, ...TOPES],
   GORDO = [0.12, 0.12, 0.11, 0.11, 0.2, 0.09, 0.09, 0.08, 0.08, 0.1, 0.1, 0.08, 0.08];
 let FLOJO = null;
+// Cosas macizas contra las que choca, que se pueden mover: cada función da las que haya cerca de un lugar, { p, q, v, gira, formas }:
+// dónde está, cómo está girada, a qué velocidad va, cuánto gira por segundo, y de qué formas está hecha. Una forma es una lista de caras
+// [nx, ny, nz, d], con la normal para afuera
+const CHOCAN = [];
+function chocarCosas(E) {
+  const d = PASO_F;
+  E.encima = false;
+  for (const c of E.cosas) {
+    const Q = [-c.q[0], -c.q[1], -c.q[2], c.q[3]],
+      // mientras se hacen estos pasos cortos, también avanza
+      o = c.p.map((v, i) => v - c.v[i] * E.resto);
+    for (let i = 0; i < E.p.length; i++) {
+      const q = E.p[i],
+        b = E.a[i];
+      if (Math.abs(q[0] - o[0]) > 3 || Math.abs(q[1] - o[1] - 1) > 3 || Math.abs(q[2] - o[2]) > 3) continue;
+      for (const F of c.formas) {
+        const l = qrot(Q, q[0] - o[0], q[1] - o[1], q[2] - o[2]);
+        let mas = -1e9,
+          cara = null;
+        for (const f of F) {
+          const s = f[0] * l[0] + f[1] * l[1] + f[2] * l[2] - f[3];
+          if (s > mas) ((mas = s), (cara = f));
+          if (s >= GORDO[i]) break;
+        }
+        if (mas >= GORDO[i]) continue;
+        const n = qrot(c.q, cara[0], cara[1], cara[2]),
+          // lo que se mueve la cosa justo ahí
+          w = [(c.v[0] + c.gira * (q[2] - o[2])) * d, c.v[1] * d, (c.v[2] - c.gira * (q[0] - o[0])) * d],
+          v = [0, 1, 2].map(k => q[k] - b[k] - w[k]),
+          vn = v[0] * n[0] + v[1] * n[1] + v[2] * n[2],
+          t = v.map((u, k) => u - vn * n[k]),
+          vt = Math.hypot(...t),
+          fr = Math.max(0, 1 - (0.38 * (Math.max(0, -vn) + 11 * Math.max(0, n[1]) * d * d * 1.4)) / (vt || 1)),
+          re = vn < 0 ? -vn * 0.25 : vn,
+          h = Math.min(GORDO[i] - mas, 0.25);
+        if (-vn / d > E.golpe) E.golpe = -vn / d;
+        if (-vn / d > E.chapa) E.chapa = -vn / d;
+        if (n[1] > 0.6) E.encima = true;
+        E.toca++;
+        for (let k = 0; k < 3; k++) {
+          q[k] += n[k] * h;
+          b[k] = q[k] - (t[k] * fr + n[k] * re + w[k]);
+        }
+      }
+    }
+  }
+}
 // de los puntos a los huesos
 function poseFloja(E, dt) {
   const p = E.p,
@@ -430,7 +477,7 @@ function simular(E, o) {
     for (let k = 0; k < 3; k++) {
       let v = (q[k] - b[k]) * 0.9992;
       v = clamp(v, -26 * d, 26 * d);
-      if (k === 1) v -= 11 * d * d;
+      if (k === 1) v -= (enL(cx) ? 2.5 : 11) * d * d;
       else v += (k ? o.z : o.x) * d * d;
       b[k] = q[k];
       q[k] += v;
@@ -525,7 +572,13 @@ function trapo(j, dt) {
   E.resto = Math.min(0.12, (E.resto || 0) + dt);
   E.obra = CONSTRUIR.algo();
   E.ok ||= [];
-  while (E.resto >= PASO_F) ((E.resto -= PASO_F), simular(E, o), noAtravesar(E));
+  E.chapa = 0;
+  E.cosas = CHOCAN.flatMap(f => f(x, y, z));
+  while (E.resto >= PASO_F) ((E.resto -= PASO_F), simular(E, o), chocarCosas(E), noAtravesar(E));
+  if (E.chapa > 2 && !(E.chapaT > performance.now())) {
+    E.chapaT = performance.now() + 220;
+    suena('chapa', clamp(E.chapa / 11, 0.15, 1));
+  }
   // el último lugar donde uno se puede parar
   if ((E.cada = (E.cada || 0) - dt) <= 0) {
     E.cada = 0.12;
@@ -549,7 +602,7 @@ function trapo(j, dt) {
     return pararseYa(false, y - 0.6);
   }
   E.quieto = E.v < 1.2 ? (E.quieto || 0) + dt : 0;
-  if (P.jq && E.t > 0.35 && (y - E.piso < 0.9 || E.quieto > 0.4)) {
+  if (P.jq && E.t > 0.35 && (y - E.piso < 0.9 || E.encima || E.quieto > 0.4)) {
     P.jq = true;
     return pararseYa(true);
   }
@@ -584,7 +637,13 @@ function pararseYa(salta, alto) {
   P.y = P.vy = 0;
   P.jq = !!salta;
   if (E) {
-    const q = lugarLibre(E);
+    const q = lugarLibre(E),
+      y = (E.p[0][1] + E.p[1][1]) / 2;
+    // si quedó arriba de algo que se pisa (la camioneta), se para ahí
+    for (const f of CONSTRUIR.pisos) {
+      const h = f(q[0], q[1], y);
+      if (h !== null && h > q[2] && h < y + 0.2) q[2] = h;
+    }
     P.x = q[0] - WR.x;
     P.z = q[1] - WR.z;
     envolver();
@@ -804,5 +863,5 @@ MOTOR.mensaje('progresion-trapo', (m, id) => {
 });
 MOTOR.cuando('entraJugador', () => casa.paso === escalando && enviar(['progresion-escala', 1]));
 BOS.ik = { giroDe, codoDe, sumaV, menosV, cruz };
-window.ESCALAR = { get escala() { return casa.paso === escalando; }, get flojo() { return FLOJO; }, soltar: () => soltarCuerpo(), nieve: nieveEn, cuesta };
+window.ESCALAR = { get escala() { return casa.paso === escalando; }, get flojo() { return FLOJO; }, soltar: () => soltarCuerpo(), chocan: CHOCAN, nieve: nieveEn, cuesta };
 }

@@ -87,13 +87,12 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-27/12, Claude, mod Progresión (versión 64): la camioneta maciza (el muñeco la choca, y se camina arriba).
+Nadie está trabajando.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
 ## Pendiente
 
-- **Guardado sin subir, frenado por él el 27/12/2026** ("estamos gastando de mi uso al pedo"): que el muñeco choque contra la camioneta y se pueda caminar arriba. Quedó casi listo en una copia local de Claude (rama `guardado-61`), que se puede perder. No seguirlo sin que lo pida.
 - **Estructuras para el juego:** guardar en un archivo ya está (Construir 46). **Falta, sin arrancar:** que el juego las use. La idea: los archivos que pasen Demián o su novia van a una carpeta `lands/estructuras/`, y de ahí salen los pueblos y las que aparecen al azar. Los jugadores **no pueden modificar** esas estructuras, pero sí amueblar (lo que compren o alquilen).
 - **Charlado el 27/12/2026, sin arrancar:** un modo historia y la libertad igual, como el GTA (la historia la dice él, no se la inventa nadie); planetas que sean biomas de la Tierra (el segundo, un desierto; otro de mar congelado, nieve y montañas); pueblos adentro de los planetas, hechos a mano por él con Construir.
    - Cómo lo resume él: "una mezcla de GTA con No Man's Sky". Preguntó por historia **en capítulos** y por **elegir cómo arrancar** (ideas suyas: un pueblerino cualquiera, un milico espacial); nada decidido.
@@ -155,6 +154,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **28/12/2026** — Progresión 64, pedido por él: **la camioneta es maciza** (`54-nave.js`, `FORMAS_N`). El muñeco tirado la choca y queda apoyado en el capó o el techo; saltando se sube al capó y de ahí al techo; se camina arriba, y lleva al que va parado, también volando (si se inclina mucho o sube de 2400 m, se cae). Al que está tirado en el piso le pasa por arriba, porque es alta: lo corre un poco. Que atropelle al que está parado no está. Otras cosas macizas que se muevan se suman en `ESCALAR.chocan`. En la luna el muñeco cae despacio. Pruebas: `nave-maciza.js`, `nave-arriba-de-a-dos.js`, `nave-atropella.js`.
 - **28/12/2026** — Construir 46, pedido por él: **guardar lo construido en un archivo** (`76-taller.js`), en el modo libre y no en progresión. Con la mano, en "Una casa" o "Una zona": se levanta, se le pone nombre y "Guardar esta" baja un `.json`; sin nada levantado, guarda todo lo construido. "Abrir archivo" la trae en la mano y se pone como cualquier copia (también torcida, y en el piso que se esté mirando). Es para hacer el juego con su novia, que arma casas y no programa: propuso él que fuera una opción del modo libre y no una herramienta aparte. El formato está explicado arriba de todo en el archivo. Si algún mueble es de un mod que no está, no abre. Prueba: `archivo.js`.
 - **27/12/2026** — Progresión 63, pedido por él: **el mapa por capas** (`49-mapa.js`). Arranca por donde uno está. De cerca es plano; alejando, la bola entera (con su lado de noche); más lejos, un esquema con el sol, el planeta, la luna y un puntito que es uno. La luna tiene su mapa, con los cráteres de verdad y lo construido, sin niebla. Tocando un astro se ve su mapa o se marca el rumbo (`RUMBO`): un circulito encima, o una flecha en el borde si queda fuera de la pantalla; se va solo al llegar. `MAPA.cu` es de cuál es el mapa y `MAPA.sis` si se mira todo el espacio: un planeta nuevo se suma en `CUERPOS`. También se ven las camionetas estacionadas. Prueba: `mapa-espacio.js` (`cel` para el celular).
 - **27/12/2026** — Progresión 62, pedido por él: **bajar en la luna** (`55-luna.js`, y la geometría en `28-espacio.js`): estacionar, manejar, caminar con gravedad baja (salto de 3 m que dura unos dos segundos y medio) y construir igual que en la Tierra. Es **otro pedazo del mismo mapa plano**, con centro en x = 204.800 (`enL(x)` dice si algo queda ahí), así pisar, construir, guardar y jugar de a dos andan sin nada especial. Da la vuelta cada 12.288 m. La nave pasa de un mapa al otro a los 700 m de altura y vuelve a los 900 (`pasarLuna`). El fondo es el del espacio, visto desde ahí (`ojoLuna`, `BOLA.luna`): el sol y el planeta están donde les toca. Siempre le da el sol del mismo lado; del otro es de noche. Sin nubes, lluvia, pasto ni bruma. Los llanos quedan en altura 0. Pruebas: `luna.js` y `luna-de-a-dos.js`.
