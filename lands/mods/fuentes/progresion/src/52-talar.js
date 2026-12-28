@@ -35,7 +35,7 @@ const especieDe = (f, x, z) => (/^pin/.test(f) ? (AGUA.relieve(x, z) > 28 ? 'a' 
   golpesDe = q => [4, 5, 6, 7, 9, 11][troncosDe(q) - 1],
   golpesTocon = q => 3 + (troncosDe(q) >> 1),
   tieneHacha = j => [1, 0].find(i => (MANOS.get(j) || [])[i] && MANOS.get(j)[i][0] === 'hacha'),
-  maderaDe = k => CUENTA.tro[k] || '',
+  maderaDe = k => CUENTA.tro[k] || (k === '_va' && CUENTA.den[VA_]?.at(-1)) || '',
   // en qué mano entra uno más: la libre, o la que lleve menos
   manoTronco = () => {
     const h = manos(),

@@ -8,6 +8,7 @@ const CUENTA = {
   ayer: [0, 0],
   pide: [], // lo comprado, que llega mañana
   inv: {}, // muebles sin poner: id -> cuántos
+  den: {}, // de esos, lo que trae cada uno: la carga de una batería, o las letras de un montón. id -> [el último en entrar es el primero en salir]
   cajas: {}, // cajas sin abrir: clave -> qué trae
   bat: {}, // baterías que alguien lleva en la mano: clave -> cuánto tienen, en diezmilésimos
   bb: {}, // las que lleva cada barco: clave del barco -> [[clave, cuánto, en qué lugar, pintura], ...]
@@ -28,6 +29,7 @@ function leerCuenta(q) {
     ayer: par(q.ayer),
     pide: Array.isArray(q.pide) ? q.pide.filter(t => typeof t === 'string').slice(0, 200) : [],
     inv: Object.fromEntries(Object.entries(textos(q.inv)).map(([k, v]) => [k, n(v)])),
+    den: Object.fromEntries(Object.entries(textos(q.den)).map(([k, l]) => [k, (Array.isArray(l) ? l : []).filter(v => Number.isFinite(v) || (typeof v === 'string' && /^[pabrcsA-Z]{0,60}$/.test(v))).slice(-300)])),
     cajas: Object.fromEntries(Object.entries(textos(q.cajas)).filter(([, v]) => typeof v === 'string')),
     tr: Object.fromEntries(Object.entries(textos(q.tr)).map(([k, v]) => [k, n(v)])),
     tro: Object.fromEntries(Object.entries(q.tro && typeof q.tro === 'object' ? q.tro : {}).filter(([, v]) => typeof v === 'string' && /^[pabrcsA-Z]{1,60}$/.test(v)).slice(-1500)),
@@ -125,27 +127,35 @@ function valorObra(k, v) {
   if (t === 'm') return enElMomento(ficha(v[0])) ? precio(v[0]) : 0;
   return 0;
 }
+// Desde Construir se guarda cualquier cosa (28/12/2026, pedido de Demián), menos la camioneta y el barco, que se manejan
+const guardadoComo = (id, k) => (id === 'progresion:caja' ? CUENTA.cajas[k] : id === 'progresion:trampapuesta' ? 'progresion:trampa' : id);
 function cobrarObra(cambios) {
   if (!progresion()) return true;
   let n = 0;
-  const inv = {};
+  const inv = {},
+    van = []; // [clave, qué es, 1 si se guarda o -1 si se pone]
   for (const [k, a, b] of cambios) {
     n += valorObra(k, b) - valorObra(k, a);
     if (k[0] !== 'm') continue;
     if (a && b && a[0] === 'progresion:barco') return 'El barco se mueve manejándolo';
     if (a && b && a[0] === 'progresion:nave') return 'La camioneta se mueve manejándola';
     if (a && !b) {
-      if (/^progresion:(caja|leno|atado|hacha|troncos|hallado|trampa|trampapuesta|dron|panelbarco|molinobarco)$|^electrical:bateria$/.test(a[0])) return a[0] === 'progresion:caja' ? 'Primero abrila' : 'Eso se agarra con la mano';
       if (a[0] === 'progresion:barco') return 'El barco no se guarda';
       if (a[0] === 'progresion:nave') return 'La camioneta no se guarda';
-      if (a[0] === 'progresion:cuaderno') return 'El cuaderno se puede mover, pero no sacar';
-      if (window.PESCA.adentro(k).length) return 'Tiene cosas adentro: vacialo primero';
+      if (a[0] === 'progresion:dron' && window.DRONES_VIAJAN?.(k)) return 'El dron está juntando: esperá a que vuelva';
+      if (window.PESCA.cuantas(k) || window.COCINA.plato(k).length || window.COCINA.fuego(k).length) return 'Tiene cosas: vacialo primero, o movelo así como está';
     }
     for (const [q, s] of [
       [a, 1],
       [b, -1],
     ])
-      if (q && !enElMomento(ficha(q[0]))) inv[q[0]] = (inv[q[0]] || 0) + s;
+      if (q && !enElMomento(ficha(q[0]))) {
+        // una caja sin abrir se guarda como lo que trae
+        const id = s > 0 ? guardadoComo(q[0], k) : q[0];
+        if (!id) continue;
+        inv[id] = (inv[id] || 0) + s;
+        if (!(a && b)) van.push([k, q[0], s]);
+      }
   }
   for (const id in inv)
     if ((CUENTA.inv[id] || 0) + inv[id] < 0) {
@@ -153,10 +163,11 @@ function cobrarObra(cambios) {
       return 'No te queda ' + (f ? f.nombre.toLowerCase() : 'eso') + ' para poner. Se compra en la Tienda del celular';
     }
   if (n > CUENTA.cred) return 'Sale ' + creditos(n) + ' y tenés ' + creditos(CUENTA.cred);
-  pedir('obra', n, inv);
+  pedir('obra', n, inv, van);
   return true;
 }
 C.caja = {
+  guarda: () => progresion(),
   cobrar: cobrarObra,
   muestra(id) {
     const f = ficha(id);
@@ -220,7 +231,7 @@ const PEDIDOS = {
       if ((c -= s) <= 0) break;
     }
   },
-  obra(n, inv) {
+  obra(n, inv, van) {
     if (!Number.isFinite(n) || !inv || typeof inv !== 'object') return;
     CUENTA.cred = Math.max(0, Math.round(CUENTA.cred - n));
     for (const id in inv)
@@ -228,6 +239,26 @@ const PEDIDOS = {
         CUENTA.inv[id] = Math.max(0, (CUENTA.inv[id] || 0) + inv[id]);
         if (!CUENTA.inv[id]) delete CUENTA.inv[id];
       }
+    // lo que trae cada uno va con él
+    for (const [k, id, s] of Array.isArray(van) ? van : []) {
+      if (typeof k !== 'string' || typeof id !== 'string') continue;
+      const l = (CUENTA.den[id] ||= []);
+      if (s > 0) {
+        if (id === BATE) {
+          const m = C.muebles().find(m => m.clave === k);
+          l.push(m && window.ELECTRICAL ? Math.round(window.ELECTRICAL.carga(m) * 1e4) : 0);
+        } else if (CUENTA.tro[k]) {
+          l.push(CUENTA.tro[k]);
+          delete CUENTA.tro[k];
+        }
+        delete CUENTA.cajas[k];
+      } else if (l.length) {
+        const v = l.pop();
+        if (id === BATE) CUENTA.bat[k] = v;
+        else if (v) CUENTA.tro[k] = v;
+      }
+      if (!l.length) delete CUENTA.den[id];
+    }
   },
   abre(k, aConstruir) {
     const id = CUENTA.cajas[k];

@@ -405,7 +405,8 @@ const conFotos = (que, lista, sel) => {
   f.dataset.fila = que;
   for (const q of lista) {
     const c = q === d ? colorDe(sel[1]) || q.colores?.[0] : q.colores?.[0];
-    f.append(opcion(q.nombre + (window.CONSTRUIR.caja?.rotulo(que, q.id) || ''), q === d, () => ((sel[0] = q.id), (sel[1] = 0), (SEL.parte = ''), (ED.idM = null), pintarBarra()), i => pedirFoto(i, que, q.id, c || '#e8e2d6')));
+    f.append(opcion(q.nombre + (window.CONSTRUIR.caja?.rotulo(que, q.id) || ''), q === d, () => ((sel[0] = q.id), (sel[1] = 0), (SEL.parte = ''), (ED.idM = null), pintarBarra()), // el que lleva la caja puede tener su propia foto, para lo que dibuja él
+        i => (que === 'mueble' && window.CONSTRUIR.caja?.foto?.(q.id, i)) || pedirFoto(i, que, q.id, c || '#e8e2d6')));
   }
   // la pared común se pinta con Pintar
   if (!d || (que === 'pared' && !d.dibujar)) return [f];
@@ -467,7 +468,12 @@ function elegirVisible() {
   ED.idM = null;
 }
 const OPCIONES = {
-  mano: () => (ED.lleva ? alturaDe(ED.lleva.def) : []),
+  mano: () => {
+    if (!ED.lleva) return [];
+    const f = el('div', 'obF');
+    f.append(el('button', 'b', window.CONSTRUIR.caja?.guarda?.() ? 'Guardar en el inventario' : 'Borrar', sacarLevantado));
+    return [...alturaDe(ED.lleva.def), f];
+  },
   maza: () => [],
   pared: () => conFotos('pared', PAREDES.values(), SEL.pared),
   cuarto: () => [],

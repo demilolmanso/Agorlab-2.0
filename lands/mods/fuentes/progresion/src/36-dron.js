@@ -180,6 +180,7 @@ window.PESCA.llevar('dron', {
     };
   },
 });
+window.DRONES_VIAJAN = k => VIAJES.has(k);
 mueble({
   id: 'dron',
   nombre: 'Dron',

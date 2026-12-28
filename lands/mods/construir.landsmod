@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 46
+// @version 47
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -10933,15 +10933,28 @@ const encimaDe = m =>
           distanciaA(m, q.x, q.z) < 0.05,
       );
 
+// lo que se tiene levantado se va, con lo que tenga encima: se borra, o vuelve al inventario si otro mod lleva la cuenta
+function sacarLevantado() {
+  if (!ED.oculto) return;
+  const l = [[ED.oculto, null], ...ED.lleva.encima.map(o => [o.k, null])];
+  const era = [ED.oculto, ED.lleva];
+  soltarMueble();
+  // si no se puede, sigue levantado
+  if (hacer(l) === false) [ED.oculto, ED.lleva] = era;
+  pintarBarra();
+}
+
 // ---------- las herramientas ----------
 // cada una: mirar(p) dice qué haría ahora, sin hacerlo: { ops, mal } ; el clic lo hace. "arrastra": se aprieta en un punto y se suelta en otro
 const TOOLS = {
   mano: {
     nombre: 'Mover',
     pista: () =>
-      ED.oculto ? 'Clic para dejarlo · R lo gira · Supr lo borra · Esc lo devuelve' : 'Tocá un mueble para levantarlo',
+      ED.oculto
+        ? `Clic para dejarlo · R lo gira · Supr lo ${window.CONSTRUIR.caja?.guarda?.() ? 'guarda en el inventario' : 'borra'} · Esc lo devuelve`
+        : 'Tocá un mueble para levantarlo',
     mirar: p => {
-      if (ED.lleva) return colocar(p, MUEBLES.get(ED.lleva.v[0]), ED.lleva.v[6], ED.lleva);
+      if (ED.lleva) return (ED.va = colocar(p, MUEBLES.get(ED.lleva.v[0]), ED.lleva.v[6], ED.lleva));
       const m = muebleEn(p),
         di = dibujoEn(p);
       if (di && (!m || di.t < m.t)) return { resalta: [di.k], toma: di };
@@ -10970,6 +10983,7 @@ const TOOLS = {
           l.push([o.k, w]);
         }
         hacer(l);
+        pintarBarra();
         return;
       }
       if (q?.toma) {
@@ -10981,7 +10995,9 @@ const TOOLS = {
       if (!puede([m.k, null], YO, admin())) return aviso(porQue([m.k, null]));
       ED.oculto = m.k;
       ED.lleva = Object.assign(Object.create(m), { encima: encimaDe(m) });
+      ED.va = null;
       SEL.giro = m.v[5];
+      pintarBarra();
     },
   },
   pared: {
@@ -11233,7 +11249,7 @@ const TOOLS = {
     },
     mirar: p => {
       const def = MUEBLES.get(SEL.mueble[0]);
-      return def && colocar(p, def, SEL.mueble[1]);
+      return def && (ED.pone = colocar(p, def, SEL.mueble[1]));
     },
   },
   maza: {
@@ -11724,7 +11740,7 @@ addEventListener(
     else if (c === 'Escape') {
       if (ED.desde) ED.desde = arr = null;
       else if (MANOJO || CARGA) soltarManojo();
-      else if (ED.oculto) soltarMueble();
+      else if (ED.oculto) (soltarMueble(), pintarBarra());
       else if (ED.herr === 'dibujo' && ED.idM && DATOS.has('d|' + ED.idM)) ((ED.idM = null), pintarBarra());
       else if (techoElegido()) elegirTecho(null);
       else if (cosaElegida()) elegirCosa(null);
@@ -11743,12 +11759,8 @@ addEventListener(
         const l = CARGA.q.claves;
         soltarManojo();
         hacer(l.map(k => [k, null]));
-      } else if (ED.oculto) {
-        const k = ED.oculto,
-          l = [[k, null], ...ED.lleva.encima.map(o => [o.k, null])];
-        soltarMueble();
-        hacer(l);
-      } else if (ED.herr === 'dibujo' && ED.idM && DATOS.has('d|' + ED.idM)) borrarDibujo();
+      } else if (ED.oculto) sacarLevantado();
+      else if (ED.herr === 'dibujo' && ED.idM && DATOS.has('d|' + ED.idM)) borrarDibujo();
       else if (techoElegido()) borrarTecho();
       else elegir('maza');
     } else if (/^Digit[1-9]$/.test(c)) elegir(ORDEN[+c[5] - 1]);
@@ -12925,8 +12937,8 @@ const conFotos = (que, lista, sel) => {
       opcion(
         q.nombre + (window.CONSTRUIR.caja?.rotulo(que, q.id) || ''),
         q === d,
-        () => ((sel[0] = q.id), (sel[1] = 0), (SEL.parte = ''), (ED.idM = null), pintarBarra()),
-        i => pedirFoto(i, que, q.id, c || '#e8e2d6'),
+        () => ((sel[0] = q.id), (sel[1] = 0), (SEL.parte = ''), (ED.idM = null), pintarBarra()), // el que lleva la caja puede tener su propia foto, para lo que dibuja él
+        i => (que === 'mueble' && window.CONSTRUIR.caja?.foto?.(q.id, i)) || pedirFoto(i, que, q.id, c || '#e8e2d6'),
       ),
     );
   }
@@ -12997,7 +13009,12 @@ function elegirVisible() {
   ED.idM = null;
 }
 const OPCIONES = {
-  mano: () => (ED.lleva ? alturaDe(ED.lleva.def) : []),
+  mano: () => {
+    if (!ED.lleva) return [];
+    const f = el('div', 'obF');
+    f.append(el('button', 'b', window.CONSTRUIR.caja?.guarda?.() ? 'Guardar en el inventario' : 'Borrar', sacarLevantado));
+    return [...alturaDe(ED.lleva.def), f];
+  },
   maza: () => [],
   pared: () => conFotos('pared', PAREDES.values(), SEL.pared),
   cuarto: () => [],
@@ -15702,6 +15719,16 @@ window.CONSTRUIR = {
     if (m) [m.x, m.y, m.z, m.a] = [x, y, z, giro];
   },
   abrir: () => construir(true),
+  // un mueble que uno tiene levantado en Construir: por dónde lo está llevando, para el mod que lo dibuja. Si no, null
+  // lo mismo con uno nuevo que se está por poner: { mueble, x, y, z, giro }
+  poniendo() {
+    const v = ED.on && ED.herr === 'mueble' && ED.pone?.ops?.[0]?.[1];
+    return v ? { mueble: v[0], x: v[2], y: v[3], z: v[4], giro: angulo(v[5]) } : null;
+  },
+  levantado(k) {
+    const v = ED.on && ED.oculto === k && ED.va?.ops?.[0]?.[1];
+    return v ? { x: v[2], y: v[3], z: v[4], giro: angulo(v[5]) } : null;
+  },
   // el id de un mueble: la próxima vez que se abra, ya está elegido para poner
   porUbicar: null,
   hay: () => ({ paredes: listaDe(PAREDES), aberturas: listaDe(ABERTURAS), techos: listaDe(TECHOS), muebles: listaDe(MUEBLES) }),
@@ -15751,6 +15778,7 @@ window.CONSTRUIR = {
     Array.isArray(ops) && ops.every(vale) && hacer(ops, window.CONSTRUIR.caja ? { gratis: true, recordar: false } : {}),
   carnet: YO,
   // ---------- para un mod que le ponga precio a construir ----------
+  // caja.guarda() -> true si lo que se saca vuelve al inventario
   // caja: null, o { cobrar(cambios) -> true o un texto que dice por qué no; muestra(id) -> si ese mueble está para poner;
   //   rotulo('mueble' | 'pared' | 'puerta' | 'ventana', id) -> lo que se agrega al nombre; pista(herramienta) -> lo que va adelante de la ayuda }
   //   cambios: [[clave, lo que había o null, lo que queda o null], ...]. Lo que ponen los mods con cambiar() no se cobra

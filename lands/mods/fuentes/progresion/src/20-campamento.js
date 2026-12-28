@@ -120,7 +120,11 @@ for (const [tipo, nombre, dibujo, radio] of [
     },
   });
 const vacio = { puntos: [], colores: [] },
-  mueble = o => C.mueble({ categoria: 'campamento', escondido: true, en: 'p', modelo: vacio, ...o }),
+  SIN_DIBUJO = new Set(), // los que dibuja este mod, no Construir
+  mueble = o => {
+    if (!o.modelo) SIN_DIBUJO.add('progresion:' + o.id);
+    return C.mueble({ categoria: 'campamento', escondido: true, en: 'p', modelo: vacio, ...o });
+  },
   AGARRAR = [{ texto: () => (T.manoLibre() ? 'Agarrar' : ''), hacer: m => T.tomar(m) }];
 mueble({ id: 'fogon', nombre: 'Fogón', pelado: 3.2, sup: 0.245, caja: [-0.62, 0.62, 0, 0.25, -0.56, 0.56], usos: [window.COCINA.uso] });
 mueble({ id: 'leno', nombre: 'Leño', pasa: true, caja: [-0.28, 0.28, 0, 0.09, -0.06, 0.06], usos: AGARRAR });
@@ -219,7 +223,8 @@ const PARTES = {
     'progresion:baul': m => [[mallaCont('baul')], [mallaCont('baultapa'), 0, 0.46, -0.3, 0, -1.45 * window.PESCA.abierto(m.clave)]],
   },
   VEO = new Map(); // mueble -> { cosas, foco, t }
-let DE_ACA = [], // los muebles de este mod
+let VA_ = '', // qué mueble se está por poner desde Construir
+  DE_ACA = [], // los muebles de este mod
   miraT = 0;
 const gente = () => JUG.length;
 function dibujar(dt) {
@@ -229,12 +234,20 @@ function dibujar(dt) {
   }
   const [x, z] = lugarDe(casa),
     hay = new Set();
-  for (const m of DE_ACA) {
-    const lejos = Math.hypot(m.x - x, m.z - z);
+  // lo que se está por poner desde Construir, si Construir no tiene cómo dibujarlo
+  const nuevo = C.poniendo?.(),
+    va = nuevo && PARTES[nuevo.mueble] && SIN_DIBUJO.has(nuevo.mueble) ? { estado: 0, nivel: 0, caja: [0, 0, 0, 0, 0, 0], ...nuevo, clave: '_va' } : null;
+  VA_ = va?.mueble;
+  if (VEO.has('_va') && VEO.get('_va').que !== VA_) borrarVisto('_va');
+  for (const q of va ? [...DE_ACA, va] : DE_ACA) {
+    // levantado en Construir, se lo ve por donde se lo lleva
+    const s = C.levantado?.(q.clave),
+      m = s ? { ...q, ...s } : q,
+      lejos = Math.hypot(m.x - x, m.z - z);
     if (lejos > 150) continue;
     hay.add(m.clave);
     let v = VEO.get(m.clave);
-    if (!v) VEO.set(m.clave, (v = { cosas: [], t: Math.random() * 9, k: prendido(m) ? 1 : 0 }));
+    if (!v) VEO.set(m.clave, (v = { que: m.mueble, cosas: [], t: Math.random() * 9, k: prendido(m) ? 1 : 0 }));
     PARTES[m.mueble](m).forEach((p, i) => {
       let c = v.cosas[i];
       if (!p) return c && (c.visible = false);
@@ -249,12 +262,14 @@ function dibujar(dt) {
     });
     if (m.mueble === 'progresion:fogon') arder(m, v, dt, lejos);
   }
-  for (const [k, v] of VEO)
-    if (!hay.has(k)) {
-      for (const c of v.cosas) c && c.quitar();
-      v.foco?.quitar();
-      VEO.delete(k);
-    }
+  for (const k of [...VEO.keys()]) if (!hay.has(k)) borrarVisto(k);
+}
+function borrarVisto(k) {
+  const v = VEO.get(k);
+  if (!v) return;
+  for (const c of v.cosas) c && c.quitar();
+  v.foco?.quitar();
+  VEO.delete(k);
 }
 // las llamas, la luz y el ruido del fuego
 function arder(m, v, dt, lejos) {

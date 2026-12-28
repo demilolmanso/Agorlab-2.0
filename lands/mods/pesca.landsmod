@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 28
+// @version 29
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -168,6 +168,8 @@ window.PESCA = {
   },
   abierto: k => TAPAS.get(k)?.a || 0,
   adentro: k => dentro(k).slice(),
+  // cuántas cosas hay adentro o arriba, de cualquier clase: pescados, lo de los cajones y lo de una tabla
+  cuantas: k => dentro(k).length + (CAJONES.get(k) || []).length + (TABLAS.get(k) ? 1 : 0),
   poner: (k, l) => ponerDentro(k, l),
   abrir: m => abrirVentana(m),
   //   soloSacar: true si uno no puede meter nada (una trampa)

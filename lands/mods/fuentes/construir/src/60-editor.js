@@ -686,14 +686,25 @@ function soltarMueble() {
 const encimaDe = m =>
   !m.def?.sup ? [] : [...mueblesEn(m.n, m.x - 5, m.z - 5, m.x + 5, m.z + 5)].filter(q => q.k !== m.k && q.def?.en === 's' && q.n === m.n && Math.abs(q.y - m.y - m.def.sup) < 0.03 && distanciaA(m, q.x, q.z) < 0.05);
 
+// lo que se tiene levantado se va, con lo que tenga encima: se borra, o vuelve al inventario si otro mod lleva la cuenta
+function sacarLevantado() {
+  if (!ED.oculto) return;
+  const l = [[ED.oculto, null], ...ED.lleva.encima.map(o => [o.k, null])];
+  const era = [ED.oculto, ED.lleva];
+  soltarMueble();
+  // si no se puede, sigue levantado
+  if (hacer(l) === false) [ED.oculto, ED.lleva] = era;
+  pintarBarra();
+}
+
 // ---------- las herramientas ----------
 // cada una: mirar(p) dice qué haría ahora, sin hacerlo: { ops, mal } ; el clic lo hace. "arrastra": se aprieta en un punto y se suelta en otro
 const TOOLS = {
   mano: {
     nombre: 'Mover',
-    pista: () => (ED.oculto ? 'Clic para dejarlo · R lo gira · Supr lo borra · Esc lo devuelve' : 'Tocá un mueble para levantarlo'),
+    pista: () => (ED.oculto ? `Clic para dejarlo · R lo gira · Supr lo ${window.CONSTRUIR.caja?.guarda?.() ? 'guarda en el inventario' : 'borra'} · Esc lo devuelve` : 'Tocá un mueble para levantarlo'),
     mirar: p => {
-      if (ED.lleva) return colocar(p, MUEBLES.get(ED.lleva.v[0]), ED.lleva.v[6], ED.lleva);
+      if (ED.lleva) return (ED.va = colocar(p, MUEBLES.get(ED.lleva.v[0]), ED.lleva.v[6], ED.lleva));
       const m = muebleEn(p),
         di = dibujoEn(p);
       if (di && (!m || di.t < m.t)) return { resalta: [di.k], toma: di };
@@ -722,6 +733,7 @@ const TOOLS = {
           l.push([o.k, w]);
         }
         hacer(l);
+        pintarBarra();
         return;
       }
       if (q?.toma) {
@@ -733,7 +745,9 @@ const TOOLS = {
       if (!puede([m.k, null], YO, admin())) return aviso(porQue([m.k, null]));
       ED.oculto = m.k;
       ED.lleva = Object.assign(Object.create(m), { encima: encimaDe(m) });
+      ED.va = null;
       SEL.giro = m.v[5];
+      pintarBarra();
         },
   },
   pared: {
@@ -942,7 +956,7 @@ const TOOLS = {
     },
     mirar: p => {
       const def = MUEBLES.get(SEL.mueble[0]);
-      return def && colocar(p, def, SEL.mueble[1]);
+      return def && (ED.pone = colocar(p, def, SEL.mueble[1]));
     },
   },
   maza: {
@@ -1390,7 +1404,7 @@ addEventListener(
     else if (c === 'Escape') {
       if (ED.desde) ED.desde = arr = null;
       else if (MANOJO || CARGA) soltarManojo();
-      else if (ED.oculto) soltarMueble();
+      else if (ED.oculto) (soltarMueble(), pintarBarra());
       else if (ED.herr === 'dibujo' && ED.idM && DATOS.has('d|' + ED.idM)) (ED.idM = null), pintarBarra();
       else if (techoElegido()) elegirTecho(null);
       else if (cosaElegida()) elegirCosa(null);
@@ -1409,12 +1423,8 @@ addEventListener(
         const l = CARGA.q.claves;
         soltarManojo();
         hacer(l.map(k => [k, null]));
-      } else if (ED.oculto) {
-        const k = ED.oculto,
-          l = [[k, null], ...ED.lleva.encima.map(o => [o.k, null])];
-        soltarMueble();
-        hacer(l);
-      } else if (ED.herr === 'dibujo' && ED.idM && DATOS.has('d|' + ED.idM)) borrarDibujo();
+      } else if (ED.oculto) sacarLevantado();
+      else if (ED.herr === 'dibujo' && ED.idM && DATOS.has('d|' + ED.idM)) borrarDibujo();
       else if (techoElegido()) borrarTecho();
       else elegir('maza');
     } else if (/^Digit[1-9]$/.test(c)) elegir(ORDEN[+c[5] - 1]);

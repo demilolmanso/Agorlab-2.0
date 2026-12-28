@@ -212,6 +212,8 @@ const HECHOS = {
     conservadora: () => ({ l: [[mallaConserv()], [mallaTapaC(), 0, 0.32, -0.184]] }),
     hacha: () => ({ l: [[mallaHacha(), 0, 0, 0, 0.5, 1.45]], mira: [0.75, 0.5, 0.5], raya: 0.6 }),
     troncos: () => ({ im: BOSQUE.im, l: [[mallaTroncos('ppbprb')]], mira: [0.45, 0.35, 0.85] }),
+    leno: () => ({ im: MODELOS.im.madera, l: [[mallaLeno()]] }),
+    cuaderno: () => ({ l: [[mallaLibro()]], mira: [0.4, 0.8, 0.6] }),
     playa: () => ({ l: [[mallaHallado('KEDOT', 3)]], mira: [0.3, 0.9, 0.7] }),
     cristales: () => ({ l: [[mallaHallado('QMA', 3)]], mira: [0.3, 0.6, 0.9] }),
     'pesca:balde': () => ({ ...T.mallasDe('balde'), mira: [0.5, 0.42, 0.75] }),
@@ -226,6 +228,22 @@ const HECHOS = {
     await new Promise(ok => setTimeout(ok, 160));
     return retratar(h.l, h.mira, h);
   };
+// las fotos de lo que dibuja este mod, para el catálogo de Construir. Se sacan una vez
+const FOTOS_C = new Map();
+C.caja.foto = (id, i) => {
+  const h = SIN_DIBUJO.has(id) && (id === 'progresion:hallado' ? 'playa' : id.slice(11));
+  if (!h || !HECHOS[h]) return false;
+  if (!FOTOS_C.has(h))
+    FOTOS_C.set(
+      h,
+      retrato(h)
+        .then(r => aLienzo(r, 120, 96))
+        .then(c => c.toDataURL())
+        .catch(() => null),
+    );
+  FOTOS_C.get(h).then(u => u && (i.style.backgroundImage = `url(${u})`));
+  return true;
+};
 async function aLienzo(src, W, H) {
   const i = src instanceof HTMLCanvasElement ? src : await abrirFoto(src.src || src),
     c = document.createElement('canvas'),
@@ -697,7 +715,7 @@ MOTOR.cuando('cuadro', dt => {
   faltaLibro = -1;
   const M = C.muebles(),
     f = M.find(m => m.mueble === 'progresion:fogon') || M.find(m => m.mueble === 'progresion:carpa');
-  if (!f || M.some(m => m.mueble === 'progresion:cuaderno')) return;
+  if (!f || CUENTA.inv['progresion:cuaderno'] || M.some(m => m.mueble === 'progresion:cuaderno')) return;
   const [x, , z] = alMundo(f, -0.15, 0, -1.15);
   C.cambiar([['m|cuaderno', ['progresion:cuaderno', f.nivel, num(x), +Math.max(AGUA.piso(x, z), f.nivel ? f.y : -9).toFixed(3), num(z), 1, 0, 0, 0]]]);
 });

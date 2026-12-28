@@ -85,6 +85,16 @@ window.CONSTRUIR = {
     if (m) [m.x, m.y, m.z, m.a] = [x, y, z, giro];
   },
   abrir: () => construir(true),
+  // un mueble que uno tiene levantado en Construir: por dónde lo está llevando, para el mod que lo dibuja. Si no, null
+  // lo mismo con uno nuevo que se está por poner: { mueble, x, y, z, giro }
+  poniendo() {
+    const v = ED.on && ED.herr === 'mueble' && ED.pone?.ops?.[0]?.[1];
+    return v ? { mueble: v[0], x: v[2], y: v[3], z: v[4], giro: angulo(v[5]) } : null;
+  },
+  levantado(k) {
+    const v = ED.on && ED.oculto === k && ED.va?.ops?.[0]?.[1];
+    return v ? { x: v[2], y: v[3], z: v[4], giro: angulo(v[5]) } : null;
+  },
   // el id de un mueble: la próxima vez que se abra, ya está elegido para poner
   porUbicar: null,
   hay: () => ({ paredes: listaDe(PAREDES), aberturas: listaDe(ABERTURAS), techos: listaDe(TECHOS), muebles: listaDe(MUEBLES) }),
@@ -123,6 +133,7 @@ window.CONSTRUIR = {
   cambiar: ops => Array.isArray(ops) && ops.every(vale) && hacer(ops, window.CONSTRUIR.caja ? { gratis: true, recordar: false } : {}),
   carnet: YO,
   // ---------- para un mod que le ponga precio a construir ----------
+  // caja.guarda() -> true si lo que se saca vuelve al inventario
   // caja: null, o { cobrar(cambios) -> true o un texto que dice por qué no; muestra(id) -> si ese mueble está para poner;
   //   rotulo('mueble' | 'pared' | 'puerta' | 'ventana', id) -> lo que se agrega al nombre; pista(herramienta) -> lo que va adelante de la ayuda }
   //   cambios: [[clave, lo que había o null, lo que queda o null], ...]. Lo que ponen los mods con cambiar() no se cobra
