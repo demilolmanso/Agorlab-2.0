@@ -144,7 +144,7 @@ function apuntar(cx, cy) {
         p.z = o[2] + d[2] * t;
       }
   }
-  return p;
+  return aGiradaP(p);
 }
 // adentro de una pileta, lo que se señala: el fondo, o un costado con las mismas cuentas que una pared. null si no hay pileta ahí
 function enPileta(p) {
@@ -239,7 +239,7 @@ function bordeEn(p) {
   return m;
 }
 // los muebles del piso en el que se está, alrededor de lo que se mira
-const cercaDeObra = () => mueblesEn(ED.nivel, ED.fx - 70, ED.fz - 70, ED.fx + 70, ED.fz + 70);
+const cercaDeObra = () => (MG ? mueblesEn(ED.nivel, MG.bx, 0, MG.bx + 127, 127) : mueblesEn(ED.nivel, ED.fx - 70, ED.fz - 70, ED.fx + 70, ED.fz + 70));
 // el mueble que se señala
 function muebleEn(p, filtro) {
   let m = null,
@@ -257,9 +257,10 @@ function muebleEn(p, filtro) {
 const TRI_T = new WeakMap();
 function techoEn(p) {
   let mejor = null;
+  if (p.G && !p.enG) return conOrigenG(p.o[0] > GIRO_X ? p.o[0] : p.G.bx, () => techoEn({ ...p, enG: true }));
   const o = [p.o[0] - ORIGEN[0], p.o[1], p.o[2] - ORIGEN[1]],
     d = p.d;
-  for (const [{ n, techos }] of VISTOS) {
+  for (const [{ n, techos }] of p.G ? p.G.trozos.map(T => [T]) : VISTOS) {
     if (n > ED.nivel || !seVe(n, 'techo')) continue;
     for (const t of techos) {
       let T = TRI_T.get(t);
@@ -1229,7 +1230,7 @@ addEventListener(
     ED.raton = { x: e.clientX, y: e.clientY, m };
     mirar(ED.raton);
     const T = TOOLS[ED.herr];
-    arr = { que: 'usa', id: e.pointerId, hechas: new Set() };
+    arr = { que: 'usa', id: e.pointerId, hechas: new Set(), G: ED.punto?.G || null };
     if (T.arrastra && ED.punto?.t) {
       ED.desde = T.arrastra(ED.punto);
       mirar(ED.raton);
@@ -1337,15 +1338,19 @@ addEventListener(
     if (!enObra(e)) return;
     e.stopImmediatePropagation();
     e.preventDefault();
+    if (e.altKey && (CARGA || ED.herr === 'mueble' || ED.lleva)) return void girarPieza(e.deltaY > 0 ? 1 : -1, true);
     ED.dist = clamp(ED.dist * Math.exp(e.deltaY * 0.001), 3, 70);
   },
   { capture: true, passive: false },
 );
-const girarPieza = n => {
-  if (CARGA) return girarCarga(n > 0 ? 1 : 3);
+// fino: de a 5 grados en vez de 45, o de 90 si es una casa
+const girarPieza = (n, fino) => {
+  if (CARGA) return fino ? torcerCarga(-n) : girarCarga(n > 0 ? 1 : 3);
   if (ED.herr === 'dibujo') return girarDibujo(1);
   if (ED.herr === 'techo' && techoElegido() && !ED.desde) return void cambiarTecho(n > 0 ? 1 : 3);
-  SEL.giro = (((SEL.giro + n) % 8) + 8) % 8;
+  if (!fino) SEL.giro = Math.round(SEL.giro);
+  SEL.giro = +((((SEL.giro + (fino ? n / 9 : n)) % 8) + 8) % 8).toFixed(4);
+  if (SEL.giro > 7.999) SEL.giro = 0;
 };
 const subirPiso = n => {
   ED.nivel = clamp(ED.nivel + n, FONDO_MIN + 3, NIVELES - 1);
@@ -1378,8 +1383,8 @@ addEventListener(
       else if (/^[+=]$/.test(e.key)) agrandarDibujo(1.1);
       else if (/^[-_]$/.test(e.key)) agrandarDibujo(1 / 1.1);
     } else if (c === 'KeyR') girarPieza(e.shiftKey ? 1 : 2);
-    else if (c === 'Comma') girarPieza(-1);
-    else if (c === 'Period') girarPieza(1);
+    else if (c === 'Comma') girarPieza(-1, e.altKey);
+    else if (c === 'Period') girarPieza(1, e.altKey);
     if (e.repeat) return;
     if (c === 'KeyB') construir(false);
     else if (c === 'Escape') {
@@ -1496,10 +1501,25 @@ function fantasmaCarga(q) {
     mallaDeOps(C.ops.map(o => correr(...o, ox, oz)), F_LLEVA, VERDE, C.fan);
     C.fan = C.fan.filter(f => !f.dib);
   }
+  // girada, se arma alrededor del 0 y se dibuja torcida
+  if (q.ang !== undefined) {
+    const G = { ...marcoG(0, [...q.lleva, q.ang]), suelta: [ORIGEN[0] - ox, ORIGEN[1] - oz] };
+    for (const f of C.fan) FAN.push({ ...f, c: q.mal ? ROJO : [0.55, 1, 0.65, 0.22], G });
+    return;
+  }
   for (const f of C.fan) FAN.push({ ...f, c: q.mal ? ROJO : [0.55, 1, 0.65, 0.22], of: [q.lleva[0] - ox, q.lleva[1] - oz] });
 }
 let F_DIB = null;
 function mallaDeOps(ops, P, c, FAN_ = FAN) {
+  // lo de una casa girada se arma contado desde su lugar, y se dibuja con su giro
+  const r = ops.map(o => o[1] && lugarDe(...o)).find(Boolean),
+    G = r && enGiro(r[0]) && ORIGEN[0] !== baseGiro(lugarGiro(r[0])) && casaG(lugarGiro(r[0]));
+  if (G) {
+    const i = FAN_.length;
+    conOrigenG(r[0], () => mallaDeOps(ops, P, c, FAN_));
+    for (const f of FAN_.slice(i)) f.G = G;
+    return;
+  }
   APOYO_F = new Map();
   for (const [k, v] of ops) if (k[0] === 's' && v[2] && v[2] < 3) APOYO_F.set(k.slice(2), v[2]);
   // una casa que es todo techo: sus paredes se muestran ya cortadas
@@ -1585,10 +1605,30 @@ MOTOR.pase('construccion fantasma', 304, v => {
   gl.enable(gl.POLYGON_OFFSET_FILL);
   gl.polygonOffset(-1.5, -3);
   const calla = imprimiendoAca();
+  let torcido = false;
   for (const f of [...FAN_E, ...(calla ? [] : FAN)]) {
     if (f.dib) continue;
     gl.uniform4fv(u.uFan, f.c);
-    gl.uniform3f(u.uOf, ORIGEN[0] - WR.x + (f.of ? f.of[0] : 0), 0, ORIGEN[1] - WR.z + (f.of ? f.of[1] : 0));
+    if (f.G) {
+      const s = f.G.suelta;
+      cargarG({ ...f.G, W: null }, p, u, v);
+      if (u.uImN) gl.uniform1i(u.uImN, 0);
+      gl.uniform1f(u.uCorte, 0);
+      gl.uniform1f(u.uBase, ED.nivel * H);
+      gl.uniform4fv(u.uFan, f.c);
+      if (s) gl.uniform3f(u.uOf, s[0] + GIRO_C, 0, s[1] + GIRO_C);
+      torcido = true;
+    } else {
+      if (torcido) {
+        cargarCasa(u, v);
+        if (u.uImN) gl.uniform1i(u.uImN, 0);
+        gl.uniform1f(u.uCorte, 0);
+        gl.uniform1f(u.uBase, ED.nivel * H);
+        gl.uniform4fv(u.uFan, f.c);
+        torcido = false;
+      }
+      gl.uniform3f(u.uOf, ORIGEN[0] - WR.x + (f.of ? f.of[0] : 0), 0, ORIGEN[1] - WR.z + (f.of ? f.of[1] : 0));
+    }
     if (f.pila) {
       gl.vertexAttrib4f(7, 0, 0, 0, 0);
       gl.vertexAttrib4f(8, 1, 1, 1, 1);
@@ -1675,9 +1715,17 @@ MOTOR.pase('construccion grilla', 305, v => {
   if (!ED.on || v.vi) return;
   const { p, u } = P_GRILLA;
   gl.useProgram(p);
-  gl.uniformMatrix4fv(u.uVP, false, v.VP);
-  gl.uniform4f(u.uC, ED.v ? ED.v.x : ED.fx, altoDe(ED.nivel) + 0.014, ED.v ? ED.v.z : ED.fz, 34);
-  gl.uniform2f(u.uW, WR.x, WR.z);
+  // señalando una casa girada, la grilla es la de ella
+  if (MG && ED.punto?.G) {
+    const [x, z] = aLaCasaG(MG, ED.v ? ED.v.x : ED.fx, ED.v ? ED.v.z : ED.fz);
+    gl.uniformMatrix4fv(u.uVP, false, porM(v.VP, matrizG(MG, WR.x, WR.z)));
+    gl.uniform4f(u.uC, x - MG.bx, altoDe(ED.nivel) + 0.014, z, 34);
+    gl.uniform2f(u.uW, 0, 0);
+  } else {
+    gl.uniformMatrix4fv(u.uVP, false, v.VP);
+    gl.uniform4f(u.uC, ED.v ? ED.v.x : ED.fx, altoDe(ED.nivel) + 0.014, ED.v ? ED.v.z : ED.fz, 34);
+    gl.uniform2f(u.uW, WR.x, WR.z);
+  }
   gl.uniform1f(u.uA, ED.nivel ? 1 : 0.85);
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);

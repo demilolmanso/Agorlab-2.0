@@ -170,7 +170,7 @@ function mirarPisos() {
   if (performance.now() < pisosMT) return;
   pisosMT = performance.now() + 4000;
   pisosM = [];
-  for (const [k] of JSON.parse(C.exportar())) {
+  for (const [k] of C.obras ? C.obras() : JSON.parse(C.exportar())) {
     if (k[0] !== 's') continue;
     const q = k.split('|');
     if (+q[1] === 0) pisosM.push([+q[2] + 0.5, +q[3] + 0.5]);

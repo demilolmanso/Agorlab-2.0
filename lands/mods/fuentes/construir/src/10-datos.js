@@ -9,7 +9,7 @@ MOTOR.pieza('construir', ['jugadores', 'interfaz', 'cosas', 'focos', 'red', 'pas
 //   e|nivel|x|z     una escalera que arranca ahí. [hacia dónde (0 a 3), acabado, color] y, si están pintados los costados, [..., acabado, color]
 //   t|nivel|x0|z0|x1|z1   un techo. [tipo, acabado, color, sentido, pendiente] y, si está pintado por abajo, [..., acabado, color]
 //                          sentido: 0 a 3, y 4 más si está apoyado en el piso de ese nivel (una casa que es todo techo)
-//   m|id            un mueble. [tipo, nivel, x, y, z, giro (0 a 7), pintura, prendido, contra pared]
+//   m|id            un mueble. [tipo, nivel, x, y, z, giro (0 a 7; con Alt, también en el medio), pintura, prendido, contra pared]
 //   l|id            una parcela. [x0, z0, x1, z1, nombre, dueño, nombre del dueño, [invitados], [sus nombres]]
 //   c|modo          cómo se juega. [0 libre o 1 con parcelas, 1 si cualquiera puede tomar una libre]
 const DATOS = new Map(),
@@ -54,7 +54,7 @@ const REVISAR = {
   h: (k, v) => k.length === 4 && v.length === 2 && ID(v[0]) && COL(v[1]),
   e: (k, v) => k.length === 4 && (v.length === 3 || (v.length === 5 && ID(v[3]) && COL(v[4]))) && ENT(v[0]) && ID(v[1]) && COL(v[2]),
   t: (k, v) => k.length === 6 && k[4] > k[2] && k[5] > k[3] && k[4] - k[2] <= 60 && k[5] - k[3] <= 60 && (v.length === 5 || (v.length === 7 && ID(v[5]) && COL(v[6]))) && ID(v[0]) && ID(v[1]) && COL(v[2]) && ENT(v[3]) && NUM(v[4]),
-  m: (k, v) => k.length === 2 && v.length === 9 && ID(v[0]) && ENT(v[1]) && v[1] >= FONDO_MIN && v[1] < NIVELES && NUM(v[2]) && NUM(v[3]) && NUM(v[4]) && ENT(v[5]) && PINTA(v[6]) && ENT(v[7]) && (v[8] === 0 || TXT(v[8], 60)),
+  m: (k, v) => k.length === 2 && v.length === 9 && ID(v[0]) && ENT(v[1]) && v[1] >= FONDO_MIN && v[1] < NIVELES && NUM(v[2]) && NUM(v[3]) && NUM(v[4]) && NUM(v[5]) && PINTA(v[6]) && ENT(v[7]) && (v[8] === 0 || TXT(v[8], 60)),
   l: (k, v) => k.length === 2 && v.length === 9 && v.slice(0, 4).every(ENT) && v[2] > v[0] && v[3] > v[1] && TXT(v[4], 24) && TXT(v[5], 12) && TXT(v[6], 24) && Array.isArray(v[7]) && v[7].length <= 20 && v[7].every(q => TXT(q, 12)) && Array.isArray(v[8]) && v[8].length <= 20 && v[8].every(q => TXT(q, 24)),
   c: (k, v) => k[1] === 'modo' && v.length === 2 && v.every(ENT),
 };
@@ -69,7 +69,7 @@ const vale = o => {
   if (!f) return false;
   if (k[0] === 'm' || k[0] === 'l' || k[0] === 'd') {
     if (!/^[a-z0-9]{4,24}$/.test(k[1] || '')) return false;
-  } else if (k[0] !== 'c' && (!k.slice(1).every(ENT) || k[1] < FONDO_MIN || k[1] >= NIVELES)) return false;
+  } else if (k[0] !== 'c' && k[0] !== 'g' && (!k.slice(1).every(ENT) || k[1] < FONDO_MIN || k[1] >= NIVELES)) return false;
   return o[1] === null || (Array.isArray(o[1]) && f(k, o[1]));
 };
 
@@ -109,6 +109,15 @@ function lugarDe(k, v) {
   if (q[0] === 'd') return v ? (v[3] ? [v[1], v[2], v[1], v[2] + 1] : [v[1], v[2], v[1] + 1, v[2]]) : null;
   return null;
 }
+// lo mismo, en el mundo: una casa girada se guarda en otro lado (36-giradas.js)
+function lugarMundo(k, v) {
+  const r = lugarDe(k, v);
+  if (!r || !enGiro(r[0])) return r;
+  const G = casaG(lugarGiro(r[0]));
+  if (!G) return null;
+  const l = [[r[0], r[1]], [r[2], r[1]], [r[0], r[3]], [r[2], r[3]]].map(q => alMundoG(G, ...q));
+  return [Math.min(...l.map(q => q[0])), Math.min(...l.map(q => q[1])), Math.max(...l.map(q => q[0])), Math.max(...l.map(q => q[1]))];
+}
 const RUMBO = [
   [1, 0],
   [0, 1],
@@ -133,7 +142,7 @@ function puede(op, quien, manda) {
   if (!modo()[0] || manda === 'todo') return true;
   for (const q of [v, DATOS.get(k)]) {
     if (!q) continue;
-    const r = lugarDe(k, q);
+    const r = lugarMundo(k, q);
     if (!r) continue;
     const p = parcelaEn((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
     if (!p) {
@@ -146,7 +155,7 @@ function puede(op, quien, manda) {
   return true;
 }
 const porQue = op => {
-  const r = lugarDe(op[0], op[1] || DATOS.get(op[0]));
+  const r = lugarMundo(op[0], op[1] || DATOS.get(op[0]));
   if (!r) return 'Eso no se puede';
   const p = parcelaEn((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
   if (!p) return 'Acá solo se construye adentro de una parcela';

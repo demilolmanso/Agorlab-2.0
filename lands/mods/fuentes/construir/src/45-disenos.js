@@ -3,7 +3,7 @@
 // dibujo: 's:nombre:color:color' uno de los que vienen, 't:estilo:color:color:texto', o una imagen chica 'data:image/...'
 const DIB_MAX = 14000, // lo que entra en un mensaje de la partida
   U_TD = 19,
-  LD = MOBILE ? 256 : 512;
+  LADO_HD = MOBILE ? 256 : 512;
 const DISENOS = new Map(); // nombre -> { id, nombre, w: cuántas veces más ancho que alto, dibujar(g, color, borde) } en un lienzo de 100 x 100
 const trazo = (d, extra) => (g, a, b) => {
   const p = new Path2D(d);
@@ -326,19 +326,19 @@ function pintarDibujo(s, g, L, listo) {
 // ---------- en la placa: una pila de hojas que crece si hace falta ----------
 const HOJAS_D = { t: null, cap: 0, de: new Map(), libres: [] }, // dibujo -> { i, uso }
   LIENZO_D = document.createElement('canvas');
-LIENZO_D.width = LIENZO_D.height = LD;
+LIENZO_D.width = LIENZO_D.height = LADO_HD;
 const G_D = LIENZO_D.getContext('2d', { willReadFrequently: true });
 let mipsD = false;
 function subirDibujo(s, h) {
-  const c = s.startsWith('data:') ? Object.assign(document.createElement('canvas'), { width: LD, height: LD }) : LIENZO_D,
+  const c = s.startsWith('data:') ? Object.assign(document.createElement('canvas'), { width: LADO_HD, height: LADO_HD }) : LIENZO_D,
     g = c === LIENZO_D ? G_D : c.getContext('2d');
-  pintarDibujo(s, g, LD, () => {
+  pintarDibujo(s, g, LADO_HD, () => {
     if (HOJAS_D.de.get(s) !== h) return;
     gl.activeTexture(gl.TEXTURE0 + U_TD);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, HOJAS_D.t);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, h.i, LD, LD, 1, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, h.i, LADO_HD, LADO_HD, 1, gl.RGBA, gl.UNSIGNED_BYTE, c);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     mipsD = true;
   });
@@ -348,7 +348,7 @@ function pilaDibujos(cap) {
   HOJAS_D.t = gl.createTexture();
   gl.activeTexture(gl.TEXTURE0 + U_TD);
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, HOJAS_D.t);
-  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(LD) + 1, gl.RGBA8, LD, LD, cap);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(LADO_HD) + 1, gl.RGBA8, LADO_HD, LADO_HD, cap);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -517,10 +517,10 @@ const P_DI = segunModo(
   () => prog(VS_DI, FS_DI(true), 'construir dibujos liviano'),
 );
 let HAYD = 0; // cuántos hay
-function empezarDibujos(v) {
+function empezarDibujos(v, G) {
   const { p, u } = P_DI();
   gl.useProgram(p);
-  cargarCasa(u, v);
+  G ? cargarG(G, p, u, v) : cargarCasa(u, v);
   gl.uniform1i(u.uTd, U_TD);
   gl.activeTexture(gl.TEXTURE0 + U_TD);
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, HOJAS_D.t);
@@ -540,7 +540,8 @@ function terminarDibujos() {
   gl.disable(gl.BLEND);
   gl.bindVertexArray(null);
 }
-MOTOR.pase('construccion dibujos', 203.05, v => {
+MOTOR.pase('construccion dibujos', 203.05, v => pasarDibujos(v));
+function pasarDibujos(v, G) {
   if (!CO.listo || !HAYD) return;
   let u = null;
   const ahora = performance.now();
@@ -548,21 +549,21 @@ MOTOR.pase('construccion dibujos', 203.05, v => {
     if (!T.dibujos.size || d > 80 || !seVe(T.n, 'muro')) continue;
     if (T.sucioD) {
       T.malD ||= nuevaMallaD();
-      T.sucioD = armarDibujos(T.malD, [...T.dibujos].map(q => q.v));
+      T.sucioD = conOrigenG(T.cx * TR, () => armarDibujos(T.malD, [...T.dibujos].map(q => q.v)));
     }
     if (!T.malD?.n) continue;
     for (const q of T.dibujos) {
       const h = HOJAS_D.de.get(q.v[11]);
       if (h) h.uso = ahora;
     }
-    u ||= empezarDibujos(v);
+    u ||= empezarDibujos(v, G);
     gl.uniform1f(u.uBase, T.n * H);
     gl.uniform1f(u.uCorte, ED.on && T.n === ED.nivel ? corteDe() : 0);
     gl.bindVertexArray(T.malD.v);
     gl.drawArrays(gl.TRIANGLES, 0, T.malD.n);
   }
   if (u) terminarDibujos();
-});
+}
 
 // ---------- cuál se señala ----------
 function dibujoEn(p) {

@@ -14,7 +14,10 @@ window.CONSTRUIR = {
   // construyendo: dónde mira y a qué altura está el piso elegido. Si no, null
   obra: () => (ED.on ? { x: ED.fx, z: ED.fz, n: ED.nivel, y: altoDe(ED.nivel) } : null),
   // ¿ese lugar, a esa altura, es adentro de un cuarto? Y cuántos cuartos hay
-  cuarto: (x, z, y) => !!NIV[Math.floor((y + 0.3) / H)]?.cuarto.has(claveC(Math.floor(x), Math.floor(z))),
+  cuarto(x, z, y) {
+    [x, z] = enCasaG(x, z, y);
+    return !!NIV[Math.floor((y + 0.3) / H)]?.cuarto.has(claveC(Math.floor(x), Math.floor(z)));
+  },
   cuartos: () => CUARTOS.size,
   altura: H, // de piso a piso
   // ¿ese punto cae adentro de una pared, un piso, la tierra sin cavar o el borde de una pileta?
@@ -45,7 +48,10 @@ window.CONSTRUIR = {
     chocar(q, pie, false);
     return [q.x, q.z];
   },
-  hayPared: (o, d, max = 3) => rayoPared(o, d, max, 0)?.t ?? null,
+  hayPared(o, d, max = 3) {
+    const l = [rayoPared(o, d, max, 0), ...cercaG(o[0], o[2], max).map(G => { const [x, z] = aLaCasaG(G, o[0], o[2]); return rayoPared([x, o[1], z], dirG(G, d), max, 0); })].filter(Boolean).map(b => b.t);
+    return l.length ? Math.min(...l) : null;
+  },
   // la foto de un mueble, para mostrarla en una lista. null si todavía no se puede
   // lado: de cuántos puntos (112 si no se dice)
   foto(id, color, lado = 112) {
@@ -88,6 +94,31 @@ window.CONSTRUIR = {
   // cuántos trozos del mundo falta armar (se arman de a poco)
   faltan: () => (sucio ? 1 : 0) + SUCIOS.size,
   exportar: () => JSON.stringify([...DATOS]),
+  // lo mismo pero para mirar por dónde hay cosas: lo de las casas giradas, en el metro del mundo donde cae. No sirve para guardar
+  obras() {
+    const l = [];
+    for (const [k, v] of DATOS) {
+      const q = partir(k),
+        x = q[0] === 'm' ? v[2] : q[2];
+      if (!(typeof x === 'number' && enGiro(x))) {
+        l.push([k, v]);
+        continue;
+      }
+      const G = casaG(lugarGiro(x)),
+        en = (t, x, z) => {
+          const w = alMundoG(G, x, z);
+          l.push([[t, q[1], Math.floor(w[0]), Math.floor(w[1]), ...q.slice(4)].join('|'), v]);
+        };
+      if (!G) continue;
+      if (q[0] === 'm') {
+        const [x, z] = alMundoG(G, v[2], v[4]);
+        l.push([k, [v[0], v[1], x, v[3], z, ...v.slice(5)]]);
+      } else if (q[0] === 't') {
+        for (let x = q[2]; x <= q[4]; x += 2) for (let z = q[3]; z <= q[5]; z += 2) en('h', x, z);
+      } else if (q[0] !== 'd') en(q[0], q[2] + 0.5, q[3] + 0.5);
+    }
+    return l;
+  },
   // para mods que construyen solos: una lista de [clave, valor], como la de exportar(). Respeta las parcelas; devuelve si se pudo
   cambiar: ops => Array.isArray(ops) && ops.every(vale) && hacer(ops, window.CONSTRUIR.caja ? { gratis: true, recordar: false } : {}),
   carnet: YO,

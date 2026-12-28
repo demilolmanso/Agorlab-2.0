@@ -326,6 +326,7 @@ function prepararGabinete(id) {
 function miradaEn(m) {
   const v = MOTOR.ojo;
   if (!v) return null;
+  m = enMundoM(m);
   const s = Math.sin(m.a),
     c = Math.cos(m.a),
     X = v.eye[0] + JUG[0].WR.x - m.x,
@@ -415,7 +416,8 @@ function apoyoEn(max = 3) {
     y = j.P.y + j.P.g,
     n = Math.round(y / H);
   let mejor = null;
-  for (const m of n >= MINN && n < NIVELES && NIV[n] ? mueblesEn(n, x - 4, z - 4, x + 4, z + 4) : []) {
+  const cerca = (a, b) => [...mueblesEn(n, a - 4, b - 4, a + 4, b + 4)];
+  for (const m of n >= MINN && n < NIVELES && NIV[n] ? [...cerca(x, z), ...cercaG(x, z, 4).flatMap(G => cerca(...aLaCasaG(G, x, z)).map(enMundoM))] : []) {
     if (!m.def || !m.def.caja || Math.hypot(m.x - x, m.z - z) > 4) continue;
     const { o, d } = miradaEn(m) || {};
     if (!o) return null;

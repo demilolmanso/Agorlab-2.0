@@ -85,12 +85,14 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-27/12, Claude, mod Construir (versión 45): casas y muebles en cualquier ángulo.
+Nadie está trabajando.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
 ## Pendiente
 
+- **Guardado sin subir, frenado por él el 27/12/2026** ("estamos gastando de mi uso al pedo"): que el muñeco choque contra la camioneta y se pueda caminar arriba. Quedó casi listo en una copia local de Claude (rama `guardado-61`), que se puede perder. No seguirlo sin que lo pida.
+- **Charlado el 27/12/2026, sin arrancar:** un modo historia y la libertad igual, como el GTA (la historia la dice él, no se la inventa nadie); planetas que sean biomas de la Tierra (el segundo, un desierto; otro de mar congelado, nieve y montañas); pueblos adentro de los planetas, hechos a mano por él con Construir; casco solo donde no hay aire, sin barra de oxígeno.
 Lo que Demián ya dijo que quiere. El orden lo dice él.
 
 - **Cocinar más intuitivo**, por color, sonido y humo, sin carteles: se charló, falta su sí.
@@ -146,6 +148,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **27/12/2026** — Construir 45 y Progresión 61, pedido por él: **casas en cualquier ángulo** (`36-giradas.js` y `73-giradas.js`), para que pueda armar pueblos a mano que no se vean cuadriculados. Con la mano, "Una casa": se levanta, y con Alt y la rueda (o Alt con `,` y `.`, o los botones de 5°) gira de a poco; con Alt también se deja fuera de la grilla. Si queda derecha y se suelta sin Alt, vuelve a la grilla de siempre. **Los muebles también:** con Alt van sueltos y giran de a 5°. Adentro de una casa girada se sigue construyendo igual, con la grilla de ella. Cómo está hecho: el contenido se guarda derecho en un lugar apartado de la grilla (x desde 1.048.576, 256 m cada una) y la clave `g|lugar` = `[x, z, ángulo]` dice dónde va. Lo que mira el mundo pasa los puntos con `alMundoG` y `aLaCasaG`; se dibuja con el mismo shader, girando la vista (`uGi`). Otros mods: `CONSTRUIR.obras()` da lo construido en el lugar del mundo donde cae; `exportar()` es solo para guardar. No se puede girar con sótano, pileta o tubos: lo avisa. Hasta 110 m. Pruebas: `casa-girada.js` y `casa-girada-de-a-dos.js`.
 - **27/12/2026** — Progresión 60 y motor, pedido por él: **acompañante en la nave** (E al lado cuando otro ya maneja; mira y no maneja; duermen los dos; `N.acomp`, mensaje `progresion-nave-lado`). **W y S son un acelerador que queda puesto** (`N.mando`), y en cero flota quieta. **HUD mínimo** al volar: velocidad y una raya. **A y D solas doblan; con el clic derecho apretado, ruedan.** Lo del clic derecho pidió sacarlo y enseguida dejarlo: queda. Sacado el temblor del turbo. Vuela al ras y **el agua reacciona como con Ícaro** (`j.rasante = { vx, vz, y, ancho }`, en `playa.js`). **La camioneta del Gremio se veía entrecortada para la visita**: la hora le llegaba una vez por segundo y no corría sola; ahora corre y se corrige de a poco (`FALTA`, en `hora.js`), y con ella drones, sol y viento.
 - **27/12/2026** — Progresión 59, pedido por él: volando, **el mouse solo gira la vista alrededor de la nave**, y **con el clic derecho apretado la dirige** (la vista vuelve atrás; un toque la centra). Reemplaza al Alt. En el celular y con control la dirigen siempre, como antes. Lo demás de los controles le gusta: no cambiarlo. Dice que todavía hay detalles distintos de No Man's Sky, sin precisar cuáles.
 - **27/12/2026** — Progresión 58, Electrical 11, Waypoints 6 y motor, pedido por él: **el espacio de verdad** (`28-espacio.js`). La posición sigue siendo x, z del mapa más la altura real (`N.y`); el motor ve como mucho 12.000 m y lo que sobra va en `ESPACIO.extra`. Arriba de 7000 m la nave se mueve en 3D alrededor del centro del planeta, y de 7000 a 20.000 deja de girar con él. Luna: radio 2100 m, a 61 km. Sol: radio 24 km, a 912 km. No se atraviesan; todavía no se baja en la luna. El motor suma ganchos que solo usa este mod: `MUNDO.astros`, `cuerpos`, `marco`, `bola`, `husos`; sin ellos queda como antes. **`HOUR` sigue siendo la hora del campamento original**: para la de un lugar, `horaAca()` u `horaEn(x, z)`. Camioneta, drones y paneles usan la de su base. El día se cuenta por horas pasadas (`delDia`), para que viajando no se cobre dos veces. Partidas de antes: la hora guardada se toma como la de su cama. Dormir en la nave: `DUERMEN` con `nave`, y `progresion-mundo` guarda `nave`. En el celular falta un botón para el pulso y para rodar.

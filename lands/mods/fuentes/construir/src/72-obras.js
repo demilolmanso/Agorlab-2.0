@@ -745,12 +745,25 @@ function cargar_(q, giro = 0) {
   const eje = [Math.round((q.caja[0] + q.caja[2]) / 2), Math.round((q.caja[1] + q.caja[3]) / 2)];
   let ops = q.claves.map(k => correr(k, DATOS.get(k), -eje[0], -eje[1]));
   for (let i = 0; i < giro; i++) ops = ops.map(o => girar1(...o));
-  CARGA = { q, giro, ops, eje, id: ++manojos };
+  // una que ya estaba girada se levanta con su ángulo
+  const G = q.claves.length && enGiro(q.caja[0]) ? giradas().get(lugarGiro(q.caja[0])) : null;
+  q.G = G;
+  // si se levanta solo una parte, el resto se queda en su lugar
+  const queda = G && [...DATOS].filter(([k, v]) => k[0] !== 'g' && k[0] !== 'l' && k[0] !== 'c' && lugarGiro((lugarDe(k, v) || [-1])[0]) === G.s).length > q.claves.length;
+  CARGA = { q, giro, ops, eje, id: ++manojos, ang: CARGA?.q === q ? CARGA.ang : G ? G.a : 0, queda };
 }
 function llevar_(p) {
   if (!p.t) return null;
-  const C = CARGA,
-    [x, z] = nudo(p),
+  // torcida, o con Alt fuera de la grilla
+  if (p.alt || !derecha(CARGA.ang || 0)) return llevarGirada(p);
+  const C = CARGA;
+  if (C.ang) {
+    // quedó en un cuarto de vuelta justo: va en la grilla de siempre
+    const n = ((-Math.round(C.ang / VUELTA_4) % 4) + 4) % 4;
+    C.ang = 0;
+    return cargar_(C.q, (C.giro + n) & 3), llevar_(p);
+  }
+  const [x, z] = nudo(p),
     k = [C.id, x, z, version, SEL.copia, SEL.apoyo].join();
   if (C.k === k) return C.va;
   const suyas = new Set(C.q.claves),
@@ -758,6 +771,7 @@ function llevar_(p) {
     ids = new Map();
   let mal = '';
   if (!SEL.copia) for (const o of C.q.claves) pone.set(o, null);
+  if (!SEL.copia && C.q.G && !C.queda) pone.set('g|' + C.q.G.s, null);
   for (const o of C.ops) {
     let [c, v] = correr(...o, x, z);
     if (c[0] === 'm' || c[0] === 'd') {
@@ -791,7 +805,7 @@ function llevar_(p) {
     SEL.lleva === 'mueble'
       ? pista0() + (ED.oculto ? '' : ' · con Q copiás cualquier cosa que señales')
       : CARGA
-        ? `Clic para dejarla${SEL.copia ? ', y otra vez para poner otra igual' : ''} · R la gira · Esc la suelta`
+        ? `Clic para dejarla${SEL.copia ? ', y otra vez para poner otra igual' : ''} · R la gira, y con Alt y la rueda, de a poco · Alt la saca de la grilla · Esc la suelta`
         : SEL.lleva === 'casa'
           ? 'Tocá una casa para levantarla entera'
           : 'Arrastrá un rectángulo: se levanta todo lo que quede adentro';
@@ -838,7 +852,7 @@ function llevar_(p) {
         ['Copiar', SEL.copia, () => ((SEL.copia = true), pintarBarra())],
       ]).children,
     );
-    if (CARGA) f.append(el('button', 'b', 'Girar', girarCarga), el('button', 'b', 'Soltar', soltarManojo));
+    if (CARGA) f.append(el('button', 'b', 'Girar', () => girarCarga(1)), el('button', 'b', '↺ 5°', () => torcerCarga(1)), el('button', 'b', '↻ 5°', () => torcerCarga(-1)), el('button', 'b', 'Soltar', soltarManojo));
     return [f, ...(CARGA ? [] : filasDe(SEL.lleva))];
   };
 }

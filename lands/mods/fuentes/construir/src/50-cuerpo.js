@@ -14,6 +14,28 @@ const subirCuerpo = (L, dy) => {
   if (L.root) L.root.position.y = y;
 };
 // lo que se mueve y se pisa (un barco): lo pone otro mod en CONSTRUIR.pisos, (x, z, pie) => altura o null
+// Lo derecho y lo girado juntos: cada casa girada contesta por lo suyo, en su grilla
+function sueloFijo(x, z, pie) {
+  let y = sueloFijo_(x, z, pie);
+  for (const G of cercaG(x, z)) y = Math.max(y, sueloFijo_(...aLaCasaG(G, x, z), pie));
+  return y;
+}
+function tope(x, z, pie) {
+  let y = tope_(x, z, pie);
+  for (const G of cercaG(x, z)) y = Math.min(y, tope_(...aLaCasaG(G, x, z), pie));
+  return y;
+}
+function chocar(q, pie, nada) {
+  chocar_(q, pie, nada);
+  for (const G of cercaG(q.x, q.z)) {
+    const [x, z] = aLaCasaG(G, q.x, q.z),
+      [ax, az] = aLaCasaG(G, q.ax ?? q.x, q.az ?? q.z),
+      w = { x, z, ax, az };
+    chocar_(w, pie, nada);
+    if (w.x !== x || w.z !== z) [q.x, q.z] = alMundoG(G, w.x, w.z);
+  }
+}
+const hayAlgo = (x, y, z) => hayAlgo_(x, y, z) || cercaG(x, z).some(G => { const [a, b] = aLaCasaG(G, x, z); return hayAlgo_(a, y, b); });
 function suelo(x, z, pie) {
   let y = sueloFijo(x, z, pie);
   for (const f of window.CONSTRUIR?.pisos || []) {
@@ -22,7 +44,7 @@ function suelo(x, z, pie) {
   }
   return y;
 }
-function sueloFijo(x, z, pie) {
+function sueloFijo_(x, z, pie) {
   const c = claveC(Math.floor(x), Math.floor(z)),
     tope = pie + 0.5;
   // el suelo del mundo, si no estás abajo de él ni hay un hueco
@@ -70,7 +92,7 @@ function altoEscalon(e, x, z, mas) {
   return b + ((altoDe(e.n + 1) - b) * clamp(u + mas, 0, 4)) / 4;
 }
 // lo más bajo que hay arriba de los pies: cielorrasos, techos y la panza de las escaleras
-function tope(x, z, pie) {
+function tope_(x, z, pie) {
   const c = claveC(Math.floor(x), Math.floor(z)),
     desde = Math.max(MINN, Math.floor(pie / H));
   let y = 1e9;
@@ -225,7 +247,7 @@ function chocarPostes(q, pie) {
   }
 }
 // nada: va acostado, así que pasa por lugares más bajos
-function chocar(q, pie, nada) {
+function chocar_(q, pie, nada) {
   const cabe = nada ? 1.2 : 1.7;
   const cx = Math.floor(q.x),
     cz = Math.floor(q.z);
@@ -505,7 +527,7 @@ function usarDicho(j, e) {
 // ---------- las puertas se abren solas ----------
 MOTOR.cuando('cuadro', dt => {
   if (!PUERTAS.size) return;
-  const gente = TODOS().map(j => [j.P.x + j.WR.x, j.P.y + (j.P.g || 0), j.P.z + j.WR.z]),
+  const gente = TODOS().map(j => [j.P.x + j.WR.x, j.P.y + (j.P.g || 0), j.P.z + j.WR.z]).flatMap(p => [p, ...cercaG(p[0], p[2], 3).map(G => { const [a, b] = aLaCasaG(G, p[0], p[2]); return [a, p[1], b]; })]),
     mirar = new Set(abiertas);
   // solo las que tienen a alguien cerca, y las que se están cerrando
   if (!ED.on)
@@ -537,7 +559,7 @@ MOTOR.cuando('cuadro', dt => {
 const abiertas = new Set();
 
 // ---------- la cámara no atraviesa paredes ----------
-function hayAlgo(x, y, z) {
+function hayAlgo_(x, y, z) {
   const n = Math.floor(y / H),
     N = NIV[n];
   if (!N) return y < 0 && !(MAR && alAire(x, y, z));
@@ -671,7 +693,8 @@ const CARTEL = MOTOR.html('<button id="coUsa" type="button" hidden></button>');
 MOTOR.estilo(
   `#coPunto{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #0007;opacity:.38;z-index:2;pointer-events:none;transition:transform .12s,opacity .12s}#coPunto.ya{opacity:1;background:#ffc56b;transform:scale(1.5)}#coPunto[hidden]{display:none}#coUsa{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);z-index:2;border:0;border-radius:8px;padding:9px 14px;background:#0b0f16d9;color:#fff;font:600 14px system-ui,sans-serif;pointer-events:none}#coUsa b{color:#ffc56b;font-weight:600}body.tactil #coUsa{pointer-events:auto;bottom:22%;padding:13px 18px}`,
 );
-const contextoDe = m => ({
+const contextoDe = m0 => contexto_(enMundoM(m0));
+const contexto_ = m => ({
   clave: m.k,
   mueble: m.def.id,
   estado: m.v[7],
@@ -708,16 +731,18 @@ function buscarMira() {
     F = v.F,
     // con la cámara atrás, lo que queda entre la cámara y uno no cuenta
     desde = Math.max(0, (x - o[0]) * F[0] + (y + 1.2 - o[1]) * F[1] + (z - o[2]) * F[2] - 0.35),
-    pared = rayoPared(o, F, 12, 0),
+    // la misma mirada, en la grilla de cada casa girada que haya cerca
+    marcos = [[o, F, x, z], ...cercaG(x, z, 6).map(G => { const [a, b] = aLaCasaG(G, o[0], o[2]); return [[a, o[1], b], dirG(G, F), ...aLaCasaG(G, x, z)]; })],
+    pared = marcos.map(m => rayoPared(m[0], m[1], 12, 0)).filter(Boolean).sort((a, b) => a.t - b.t)[0],
     tapa = pared && pared.t > desde ? pared.t + 0.1 : 1e9;
   const nY = Math.round(y / H),
     cercanos = [];
   // también lo del piso de al lado si está casi a la misma altura: en la orilla, los pies pasan de un piso al otro
   for (const n of [nY, nY - 1, nY + 1])
-    if (n >= MINN && n <= NIVELES && NIV[n]) for (const m of mueblesEn(n, x - 4, z - 4, x + 4, z + 4)) if (n === nY || Math.abs(m.y - y) < 0.9) cercanos.push(m);
+    if (n >= MINN && n <= NIVELES && NIV[n]) for (const w of marcos) for (const m of mueblesEn(n, w[2] - 4, w[3] - 4, w[2] + 4, w[3] + 4)) if (n === nY || Math.abs(m.y - y) < 0.9) cercanos.push([m, ...w]);
   // lo primero que toca el puntito. Si no toca nada, lo que le pase rozando: así un cuchillo o un plato no cuestan
   let roza = 0.055;
-  for (const m of cercanos) {
+  for (const [m, o, F, x, z] of cercanos) {
     if (!m.def || Math.hypot(m.x - x, m.z - z) > 4 || Math.abs(m.y - y) > 2.9) continue;
     if (Math.max(0, distanciaA(m, x, z)) > 2.3 || (m.hab !== habitacion(m.n, Math.floor(x), Math.floor(z)) && m.def.en !== 'w')) continue;
     const l = usosDe(m);
@@ -822,6 +847,7 @@ const SENTADOS = new Map(),
     pieD: [0, 0, 0],
   };
 function sentarse(m) {
+  m = enMundoM(m);
   const j = JUG[0],
     c = m.def.caja,
     s = Math.sin(m.a),

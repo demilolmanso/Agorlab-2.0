@@ -60,7 +60,7 @@ function ponerEnFila() {
   if (!b || !CUENTA.pide.includes('progresion:contenedor')) return;
   const M = C.muebles().map(m => [m.x, m.z]),
     obra = new Set(
-      JSON.parse(C.exportar())
+      (C.obras ? C.obras() : JSON.parse(C.exportar()))
         .filter(([k]) => /^[sqt]\|/.test(k))
         .map(([k]) => k.split('|').slice(2, 4).join()),
     );

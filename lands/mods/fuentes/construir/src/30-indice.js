@@ -119,6 +119,7 @@ function marcar(n, x0, z0, x1, z1) {
   ventanaVieja(x0 - 1, z0 - 1, x1 + 1, z1 + 1, true, false);
 }
 const hayCerca = (x, z) => {
+  if (cercaG(x, z, 16).length) return true;
   const cx = tc(x),
     cz = tc(z);
   for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (COLUMNAS.has(cx + i + '|' + (cz + j))) return true;
@@ -192,14 +193,21 @@ function aplicarIndice(cambios) {
       if (h) luces.add(h);
     };
   if (!HAY && cambios.some(([k, , v]) => v && k[0] !== 'l' && k[0] !== 'c')) {
-    const [k, , v] = cambios.find(([k, , v]) => v && k[0] !== 'l' && k[0] !== 'c'),
-      r = lugarDe(k, v);
+    const r = cambios.map(([k, , v]) => v && k[0] !== 'l' && k[0] !== 'c' && lugarMundo(k, v)).find(Boolean) || [0, 0];
     ORIGEN = [Math.round(r[0]), Math.round(r[1])];
     HAY = true;
   }
   for (const [k, antes, v] of cambios) {
     const q = partir(k),
       t = q[0];
+    if (t === 'g') {
+      girosViejos = true;
+      NATU.clear();
+      // cambió el suelo que tiene abajo
+      for (const T of TROZOS.values()) if (enGiro(T.cx * TR) && lugarGiro(T.cx * TR) === q[1]) ensuciar(T);
+      continue;
+    }
+    if (GIRADAS.size || girosViejos) girosViejos ||= [antes, v].some(w => w && enGiro((lugarDe(k, w) || [0])[0]));
     if (t === 'c' || t === 'l') {
       lindesViejas = true;
       const r = [antes, v].filter(w => w && t === 'l');

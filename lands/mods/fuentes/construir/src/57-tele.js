@@ -256,6 +256,7 @@ for (const ev of ['pointerup', 'keydown'])
 
 // dónde está el vidrio, en el mundo
 function vidrioDe(m) {
+  m = enMundoM(m);
   const q = m.def.pantalla,
     s = Math.sin(m.a),
     c = Math.cos(m.a);
@@ -431,7 +432,8 @@ function teleCerca() {
   let r = null,
     d = 14;
   for (const m of esTeles()) {
-    const e = Math.hypot(m.x - x, (m.y - y) * 2, m.z - z);
+    const w = enMundoM(m),
+      e = Math.hypot(w.x - x, (w.y - y) * 2, w.z - z);
     if (e < d) [r, d] = [m, e];
   }
   return r;

@@ -128,7 +128,10 @@ const FS_CO = (liv, vidrio) => `#version 300 es
 precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW,vN,vP;in vec2 vT;in vec3 vC,vL;in float vA;flat in ivec4 vM;flat in vec2 vI;out vec4 o;
 uniform sampler2DArray uTx;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC,uOf,uCie;uniform vec4 uFan,uMa[96];uniform float uBase,uT,uHondo;
 /*IMP*/uniform int uImN;uniform highp vec4 uImA[8],uImB[8];
-${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${liv ? '' : GLSL.ruido}${conTomas(liv)}${MAR ? MAR.glsl.hondo + 'uniform sampler2DArray uOl;' : ''}
+${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${liv ? '' : GLSL.ruido}
+// una casa girada se dibuja en su grilla. Lo que es del mundo (nubes, copas, sombras de la gente, la playa, el horizonte) se busca girando el punto. uGi: coseno - 1, seno, y de cuánto se corre. En cero no hace nada
+uniform highp vec4 uGi;highp vec3 gW(highp vec3 w){return w+vec3(uGi.x*w.x+uGi.y*w.z+uGi.z,0.,uGi.x*w.z-uGi.y*w.x+uGi.w);}vec3 gD(vec3 d){return d+vec3(uGi.x*d.x+uGi.y*d.z,0.,uGi.x*d.z-uGi.y*d.x);}
+${conTomas(liv).replace('bool coPl(highp vec3 w){', 'bool coPl(highp vec3 w){w=gW(w);')}${MAR ? MAR.glsl.hondo + 'uniform sampler2DArray uOl;' : ''}
 vec3 li(vec3 c){return pow(max(c,0.),vec3(2.2));}
 // el cielo, el horizonte y el piso reflejados, más borrosos cuanto más áspero
 vec3 entorno(vec3 r,float ru){float b=.04+ru*.7;vec3 h=hz(r),c=mix(h,uCie,smoothstep(-b*.3,.5+b,r.y)),p=mix(uAmb*vec3(.34,.35,.24),h*.5,smoothstep(-.5-b,0.,r.y));return li(mix(p,c,smoothstep(-b,b,r.y)));}
@@ -163,7 +166,7 @@ void main(){int m=vM.x;float im=0.;
  }
  if(fuera&&pared){float s=exp(-max(vW.y,0.)*3.2);k*=mix(vec3(1.),vec3(.66,.60,.50),s*(.25+.9*z)*.8);ao*=1.-.4*exp(-max(vW.y,0.)*7.);}
  if(h<.3)ru=mix(max(ru,.8),ru,h/.3);
- float cl=mix(.3,1.,cloudSun(vW)),d=dot(np,uSun),g=dot(n,uSun),s=smoothstep(-.03,.12,g);if(s>0.)s*=chSh(vW+n*.03)*coSombra(vW+n*.045);
+ float cl=mix(.3,1.,cloudSun(gW(vW))),d=dot(np,uSun),g=dot(n,uSun),s=smoothstep(-.03,.12,g);if(s>0.)s*=chSh(gW(vW+n*.03))*coSombra(vW+n*.045);
  vec3 a=(mix(uAmb,vec3(dot(uAmb,vec3(.3,.59,.11)))*vec3(1.08,1.,.92),ad*.6)*mix(1.,.86,ad)+uSunC*.08*ad)*(.86+.26*np.y+.05*np.x)*mix(1.,pil?1.:coHondo(vW+n*.03),uHondo),
   // lámparas de adentro, y lo que se escapa por las ventanas
   f=vL*(1.+(np.y-n.y)*.7);if(!fuera)f+=coAfuera(vW)*(.3+.7*max(np.y,0.))*(1.-ad);
@@ -180,7 +183,7 @@ void main(){int m=vM.x;float im=0.;
  vec3 hv=normalize(uSun+v),R=reflect(-v,np);
  ${
    vidrio
-     ? `float fr=pow(1.-max(dot(n,v),0.),5.),lu=dot(k,vec3(.3,.59,.11)),al=clamp(.12+max(.68-lu,0.)*1.1+fr*.75,0.,.94);vec3 re=mix(entorno(reflect(-v,n),.05),li(a+f)*.4,ad);
+     ? `float fr=pow(1.-max(dot(n,v),0.),5.),lu=dot(k,vec3(.3,.59,.11)),al=clamp(.12+max(.68-lu,0.)*1.1+fr*.75,0.,.94);vec3 re=mix(entorno(gD(reflect(-v,n)),.05),li(a+f)*.4,ad);
  vec3 xv=C*(A+S*s*.5+F)*.45+re*(.05+fr*.95)+S*s*min(golpe(max(dot(n,hv),0.),max(g,.02),nv,.09),40.)*.05;o=vec4(tono(xv)*max(al,.35),al);if(uFan.a>0.)o=vec4(uFan.rgb,1.)*.35;return;`
      : ''
  }
@@ -188,7 +191,7 @@ void main(){int m=vM.x;float im=0.;
  vec3 fs=f0+(1.-f0)*pow(1.-max(dot(v,hv),0.),5.);x+=S*s*min(golpe(max(dot(np,hv),0.),max(nl,.001),nv,max(ru,.1))*nl,5.)*fs;
  // el reflejo del cielo o, adentro, del cuarto
  vec4 r4=ru*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(r4.x*r4.x,exp2(-9.28*nv))*r4.x+r4.y;vec2 fg=vec2(-1.04,1.04)*a4+r4.zw;
- x+=mix(entorno(R,ru),(A+F)*mix(.35,.8,smoothstep(-.2,.7,R.y)),ad)*(f0*fg.x+fg.y)*ao;
+ x+=mix(entorno(gD(R),ru),(A+F)*mix(.35,.8,smoothstep(-.2,.7,R.y)),ad)*(f0*fg.x+fg.y)*ao;
  ${
    MAR && !liv
      ? `if((vM.y&8)!=0&&vW.y<${P_AGUA}){float hu=${P_AGUA}-vW.y;vec2 q=vW.xz+(pared?vec2(vW.y*.6):vec2(0.))+uSunK.xz*hu*.7,z2=(textureLod(uOl,vec3(q/9.,0.),log2(1.+dist*.25)).rg-.5)*.7;float t=uMt.z*.05,l5=log2(1.+dist*.18)+hu*.3,a5=textureLod(uOl,vec3((q+z2)/6.1+vec2(t,t*.6),1.),l5).x,b5=textureLod(uOl,vec3(mat2(.8,.6,-.6,.8)*(q-z2)/4.7-vec2(t*.8,-t),1.),l5).x,k5=smoothstep(.40,.95,min(a5,b5));x*=mix(1.,.86+k5*k5*1.5,smoothstep(.02,.4,hu)*(1.-smoothstep(25.,70.,dist)));}`
@@ -199,10 +202,10 @@ void main(){int m=vM.x;float im=0.;
    MAR
      ? `// lo que queda abajo del agua: la de una pileta es agua limpia, que se come sobre todo el rojo (por metro, medido: rojo .24, verde .05, azul .013; dividido 2,2 porque acá el color ya está en gamma). Playita no se nota, y honda queda celeste. El mar tiñe bastante más
  if(uMt.w<.5){if((vM.y&8)!=0&&vW.y<${P_AGUA}){float hu=${P_AGUA}-vW.y,r5=v.y>.02?hu/sqrt(1.-(1.-v.y*v.y)/1.777):hu;vec3 T5=exp(-(r5+hu*.6)*vec3(.110,.022,.006));o.rgb=o.rgb*T5+(uAmb*.75+uSunC*.4)*vC*vec3(.75,.95,1.)*(pil?.40:.2)*(1.-exp(-r5*.055));}
- else if(!pil&&vW.y<uMr.w&&coPl(vW))o.rgb=plHondo(o.rgb,vW,uEye);}`
+ else if(!pil&&vW.y<uMr.w&&coPl(vW))o.rgb=plHondo(o.rgb,gW(vW),gW(uEye));}`
      : ''
  }
- float fo=clamp((dist-24.)/196.,0.,1.);o.rgb=mix(o.rgb,hz(vW-uEye)*mix(1.,.86,fo),fo*.62);
+ float fo=clamp((dist-24.)/196.,0.,1.);o.rgb=mix(o.rgb,hz(gD(vW-uEye))*mix(1.,.86,fo),fo*.62);
  /*IMP*/o.rgb=mix(o.rgb,vec3(1.,.93,.80),min(im,1.)*.9);
  if(uFan.a>0.)o.rgb=mix(o.rgb,uFan.rgb,uFan.a);
 }`;
@@ -358,7 +361,10 @@ function cosaDibujable(q) {
   const c = q.def.caja;
   return { m, u: datoDe(q), x: q.x, y: q.y, z: q.z, r: c ? Math.max(c[1] - c[0], c[3] - c[2], c[5] - c[4]) : 2, k: q.k, def: q.def, a: q.a, n: q.n };
 }
-function armarMuebles(T) {
+const armarMuebles = T => conOrigenG(T.cx * TR, () => armarMuebles_(T)),
+  armarHojas = T => conOrigenG(T.cx * TR, () => armarHojas_(T)),
+  armarTrozo = T => conOrigenG(T.cx * TR, () => armarTrozo_(T));
+function armarMuebles_(T) {
   T.sucioM = false;
   T.datos = [];
   const P = [];
@@ -393,7 +399,7 @@ function armarMuebles(T) {
   T.pies = new Float32Array(P);
   piesViejos = true;
 }
-function armarHojas(T) {
+function armarHojas_(T) {
   T.sucioH = false;
   T.hojas = [];
   for (const o of T.aberturas)
@@ -442,7 +448,7 @@ function soltarTrozo(T) {
   gl.deleteBuffer(T.malla.b);
   T.malla = null;
 }
-function armarTrozo(T) {
+function armarTrozo_(T) {
   T.sucio = false;
   SUCIOS.delete(T);
   T.mar = false;
@@ -533,13 +539,16 @@ function armarTrozo(T) {
     gl.bufferData(gl.ARRAY_BUFFER, U, gl.STATIC_DRAW);
     Object.assign(T.malla, { R, caja, lejos: R.muroIn[0], macizos: R.vidrio[0], total });
   }
-  if (Math.abs(T.cx * TR + 8 - CS[0]) < 64 && Math.abs(T.cz * TR + 8 - CS[1]) < 64) sombraVieja = true;
+  if (enGiro(T.cx * TR) || Math.abs(T.cx * TR + 8 - CS[0]) < 64 && Math.abs(T.cz * TR + 8 - CS[1]) < 64) sombraVieja = true;
 }
 // pone al día lo que cambió. ms: cuánto se puede tardar; lo que estás tocando va siempre, lo lejano espera su turno
 function ponerAlDia(ms) {
   if (!SUCIOS.size) return;
   const [cx, cz] = centro(),
-    d = T => Math.max(Math.abs(T.cx * TR + 8 - cx), Math.abs(T.cz * TR + 8 - cz)) + Math.abs(T.n) * 0.1,
+    d = T => {
+      const [x, z] = deVeras(T.cx * TR + 8, T.cz * TR + 8);
+      return Math.max(Math.abs(x - cx), Math.abs(z - cz)) + Math.abs(T.n) * 0.1;
+    },
     l = SUCIOS.size > 1 ? [...SUCIOS].map(T => [d(T), T]).sort((a, b) => a[0] - b[0]) : [[0, [...SUCIOS][0]]],
     hasta = Date.now() + ms;
   let i = 0;
@@ -554,7 +563,7 @@ function reindexar() {
   sucio = false;
   vaciarIndice();
   subirHojas();
-  for (const c of CASILLAS) c.tapa = c.luz = true;
+  for (const c of todasLasCasillas()) c.tapa = c.luz = true;
   aplicarIndice([...DATOS].map(([k, v]) => [k, null, v]));
   ultimo.cat = catalogoV;
   lindesViejas = piesViejos = sombraVieja = true;
@@ -566,7 +575,7 @@ function armarLindes() {
   subir(LINDES, L);
 }
 const cambioVista = () => {
-  for (const c of CASILLAS) c.tapa = true;
+  for (const c of todasLasCasillas()) c.tapa = true;
   sombraVieja = true;
 };
 // pintando afuera, el cielorraso o el techo hay que ver esas partes enteras, estén como estén las paredes
@@ -593,15 +602,18 @@ const U_AFUERA = 25,
   AF_C = new Float32Array(64 * 64 * 3),
   AF8 = new Uint8Array(64 * 64 * 4),
   CASILLAS = Array.from({ length: 64 }, () => ({ bx: 1e9, bz: 1e9, tapa: true, luz: true, conTapa: true, conLuz: true }));
-tex(U_TAPA, gl.RGBA32F, 256, 256, gl.RGBA, gl.FLOAT, new Float32Array(256 * 256 * 4), gl.NEAREST);
-tex(U_AFUERA, gl.RGBA8, LA, LA, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(LA * LA * 4), gl.LINEAR);
+const TX_TAPA = tex(U_TAPA, gl.RGBA32F, 256, 256, gl.RGBA, gl.FLOAT, new Float32Array(256 * 256 * 4), gl.NEAREST);
+const TX_AF = tex(U_AFUERA, gl.RGBA8, LA, LA, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(LA * LA * 4), gl.LINEAR);
 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
 let hayAfuera = false,
   hayTapa = false;
-const casilla = (bx, bz) => CASILLAS[((bz & 7) << 3) | (bx & 7)];
+const casillas0 = () => Array.from({ length: 64 }, () => ({ bx: 1e9, bz: 1e9, tapa: true, luz: true, conTapa: true, conLuz: true }));
+// cada casa girada tiene sus propios mapas
+const todasLasCasillas = () => (GIRADAS.size ? [CASILLAS, ...[...GIRADAS.values()].filter(G => G.W).map(G => G.W.casillas)].flat() : CASILLAS);
+const casilla = (bx, bz) => (enGiro(bx * TR) ? GIRADAS.get(lugarGiro(bx * TR))?.W?.casillas || CASILLAS : CASILLAS)[((bz & 7) << 3) | (bx & 7)];
 function ventanaVieja(x0, z0, x1, z1, tapa, luz) {
-  for (const c of CASILLAS) {
+  for (const c of todasLasCasillas()) {
     if (c.bx === 1e9 || c.bx * TR > x1 || c.bx * TR + TR < x0 || c.bz * TR > z1 || c.bz * TR + TR < z0) continue;
     if (tapa) c.tapa = true;
     if (luz) c.luz = true;
@@ -736,6 +748,7 @@ function hacerTapa(C) {
       for (let x = x0 * 2 - 1; x <= x1 * 2; x++) for (const z of [z0, z1]) for (const s of [-1, 0]) marca(x, z * 2 + s, 0, 128);
       for (let z = z0 * 2 - 1; z <= z1 * 2; z++) for (const x of [x0, x1]) for (const s of [-1, 0]) marca(x * 2 + s, z, 0, 128);
     }
+  if (!bajo && !enGiro(bx * TR) && (GIRADAS.size || girosViejos) && taparG(X0, Z0, D)) algo = true;
   if (!algo && !C.conTapa) return;
   C.conTapa = algo;
   gl.activeTexture(gl.TEXTURE0 + U_TAPA);
@@ -1065,6 +1078,7 @@ function hacerSombra() {
   listarSombra(M);
   dibujarTrozos(null, false);
   dibujarCopias(null, false);
+  sombraGiradas(M);
   sombraDeCosas(M);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   return true;
@@ -1272,6 +1286,7 @@ MOTOR.cuando(
       cambioVista();
     }
     mirarVentana();
+    ventanasGiradas();
     mirarCosas();
     if (hacerSombra()) lienzos();
     // del lugar de la casa al del jugador
@@ -1295,6 +1310,7 @@ const cargarCasa = (u, v) => {
   gl.uniform3f(u.uOf, ORIGEN[0] - WR.x, 0, ORIGEN[1] - WR.z);
   gl.uniform3f(u.uCam, -v.F[0], -v.F[2], 0);
   gl.uniform4f(u.uFan, 0, 0, 0, 0);
+  gl.uniform4f(u.uGi, 0, 0, 0, 0);
   gl.uniform4fv(u.uMa || u['uMa[0]'], MATERIAL);
   gl.uniform3fv(u.uCie, TOP);
   gl.uniform1f(u.uHondo, ED.on ? 0 : 1);
@@ -1373,14 +1389,14 @@ function juntarPies() {
   gl.bindBuffer(gl.ARRAY_BUFFER, PIE.b);
   gl.bufferData(gl.ARRAY_BUFFER, U, gl.DYNAMIC_DRAW);
 }
-MOTOR.pase('construccion pies', 203.1, v => {
-  if (!CO.listo || !HAY) return;
+MOTOR.pase('construccion pies', 203.1, v => CO.listo && HAY && pasarPies(v.VP, [ORIGEN[0] - WR.x, ORIGEN[1] - WR.z]));
+function pasarPies(VP, of) {
   juntarPies();
   if (!PIE.n) return;
   const { p, u } = P_PIE;
   gl.useProgram(p);
-  gl.uniformMatrix4fv(u.uVP, false, v.VP);
-  gl.uniform3f(u.uOf, ORIGEN[0] - WR.x, 0, ORIGEN[1] - WR.z);
+  gl.uniformMatrix4fv(u.uVP, false, VP);
+  gl.uniform3f(u.uOf, of[0], 0, of[1]);
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
   gl.depthMask(false);
@@ -1389,7 +1405,7 @@ MOTOR.pase('construccion pies', 203.1, v => {
   gl.depthMask(true);
   gl.disable(gl.BLEND);
   gl.bindVertexArray(null);
-});
+}
 MOTOR.pase('construccion vidrios', 309.5, v => {
   if (!CO.listo || !HAY || !VISTOS.length) return;
   const { p, u } = P_VIDRIO();
@@ -1409,9 +1425,8 @@ MOTOR.pase('construccion vidrios', 309.5, v => {
 // ---------- la luz de las lámparas también les da a los personajes ----------
 const luzDe = j => {
   if (!HAY || !CO.C[3]) return [0, 0, 0];
-  const x = j.P.x + j.WR.x,
-    z = j.P.z + j.WR.z,
-    y = j.P.y + j.P.g,
+  const y = j.P.y + j.P.g,
+    [x, z] = enCasaG(j.P.x + j.WR.x, j.P.z + j.WR.z, y),
     n = Math.round(y / H),
     h = habitacion(n, Math.floor(x), Math.floor(z));
   // afuera y abajo, la mitad ya le llega por el mapa del piso

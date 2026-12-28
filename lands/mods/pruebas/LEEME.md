@@ -94,6 +94,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `trepar.js` | La escalada cuadro por cuadro, de atrás y de costado |
 | `trabado.js` | Tirarse 48 veces contra paredes y bordes de pileta: nunca del otro lado ni trabado |
 | `cristalera.js` | Un cuarto de vidrio medio hundido, con la cámara arriba y abajo del agua |
+| `casa-girada.js`, `casa-girada-de-a-dos.js` | Una casa a 30 grados: chocar, entrar, adentro es adentro, moverla y torcerla con el mouse, volverla a la grilla, una pared y un mueble adentro; y la visita la ve igual |
 | `casa.js` | Cuánto cuesta cada cosa adentro de una casa de vidrio en la playa |
 
 La última línea son los errores: tiene que ser `[]`. Avisos de que no se pudo llegar a Google o a Firebase son de la red, no del juego.

@@ -109,13 +109,16 @@ const sacarObras = l => {
 const SUELTO_B = /^progresion:(nave|troncos|leno|atado|hacha|hallado)$/;
 function mirarObras(ya) {
   const t = CONSTRUIR.exportar(),
-    h = t.length + t.slice(-60) + CONSTRUIR.cuartos();
+    // una casa girada que se corre no cambia el largo
+    h = t.length + t.slice(-60) + CONSTRUIR.cuartos() + (t.match(/\["g\|[^\]]*\]/g) || ''),
+    l = () => (CONSTRUIR.obras ? CONSTRUIR.obras() : JSON.parse(t));
   if (h === ocupaDe && !ya) return;
   ocupaDe = h;
-  obrasRelieve(JSON.parse(t));
+  const obras = l();
+  obrasRelieve(obras);
   const antes = OCUPA;
   OCUPA = new Set();
-  for (const [k, v] of JSON.parse(t)) {
+  for (const [k, v] of obras) {
     const q = k.split('|');
     if (q[0] === 'm') SUELTO_B.test(v[0]) || marcarB(+v[2], +v[4]);
     else if (q[0] === 't') {

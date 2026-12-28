@@ -170,7 +170,7 @@ function dondeAmarrar(b, otros) {
   const libre = (x, z, g) => traba(x, z, g) === 0 && !otros.some(o => Math.hypot(o[0] - x, o[1] - z) < 8),
     muelle = [],
     pisos = new Set();
-  for (const [k] of JSON.parse(C.exportar())) {
+  for (const [k] of C.obras ? C.obras() : JSON.parse(C.exportar())) {
     const q = k.split('|');
     if (q[0] !== 's' || +q[1]) continue;
     pisos.add(q[2] + '|' + q[3]);

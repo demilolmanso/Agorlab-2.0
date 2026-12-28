@@ -4,7 +4,14 @@
 //   q|nivel|x|z     en un cuarto abajo del mar, el hueco del piso por donde se sale nadando. En la planta baja,
 //   q|0|x|z         un metro de pileta. [hondo en cm, acabado, color, 1 si tiene agua]
 //   j|nivel|x|z|d   una bajada enganchada en ese borde (x, z, d como una pared). ['baja' o 'mano', color, lado: 0 sale hacia + y 1 hacia -]
-const MAR = window.AGUA && AGUA.version >= 2 ? AGUA : null,
+// al mar se le pregunta por el lugar de verdad: lo de una casa girada está guardado en otro lado
+const marDeVeras = A => {
+  const M = Object.create(A);
+  for (const f of ['costa', 'piso', 'relieve', 'natural', 'altura', 'anchoEn']) if (typeof A[f] === 'function') Object.defineProperty(M, f, { value: (x, z, ...r) => (enGiro(x) ? A[f](...deVeras(x, z), ...r) : A[f](x, z, ...r)) });
+  Object.defineProperty(M, 'drenar', { get: () => A.drenar, set: v => (A.drenar = v) });
+  return M;
+};
+const MAR = window.AGUA && AGUA.version >= 2 ? marDeVeras(AGUA) : null,
   P_AGUA = -0.12, // a qué altura queda el agua de una pileta
   HONDO_MAX = 4.2, // hasta cuánto se puede rellenar con arena
   ESC_ALTO = 0.18,
