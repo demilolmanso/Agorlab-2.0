@@ -87,7 +87,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-**28/12/2026, Claude:** en modo libre, volver a aparecer donde se estaba (Progresión 75).
+Nadie está trabajando.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
