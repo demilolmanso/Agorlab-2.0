@@ -87,7 +87,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-Nadie está trabajando.
+**28/12/2026, Claude:** el planeta que se estira al entrar y salir, lo que flota en la luna, volar hasta la luna y cosas de la tienda en libre (motor `icaro.js`, Progresión 72, Waypoints).
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
