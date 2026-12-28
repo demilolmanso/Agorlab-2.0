@@ -87,7 +87,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-Nadie está trabajando.
+28/12/2026, Claude: Cocina 9 y Pesca 27. Cocinar a la sartén de cerca, con la espátula en el mouse, y que nada se queme.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
