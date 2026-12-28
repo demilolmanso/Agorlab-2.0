@@ -122,7 +122,8 @@ precision highp float;layout(location=0) in vec3 aP;layout(location=1) in vec3 a
 uniform mat4 uVP;uniform vec3 uOf;uniform vec3 uCam;uniform float uCorte;${cab}
 // ¿esta pared está cortada? uCorte: 0 ninguna, 1 las que tapan un cuarto, 2 todas
 bool corta(int m){if((m&1)==0||uCorte<.5)return false;if(uCorte>1.5)return true;float d=(m&16)!=0?uCam.x:uCam.y;return d>.02?(m&8)!=0:d<-.02?(m&4)!=0:false;}
-vec3 lugar(out vec3 n){float c=cos(iP.w),s=sin(iP.w);n=vec3(c*aN.x+s*aN.z,aN.y,c*aN.z-s*aN.x);return vec3(c*aP.x+s*aP.z,aP.y,c*aP.z-s*aP.x)+iP.xyz;}`;
+vec3 lugar(out vec3 n){vec3 p=aP,m=aN;if((int(aL.a*255.+.5)&64)!=0&&iL.a>0.){float b=floor(iL.a*255.+.5),t=(b>127.5?128.-b:b)*.0123684,c=cos(t),s=sin(t);p.yz=vec2(p.y*c-p.z*s,p.y*s+p.z*c);m.yz=vec2(m.y*c-m.z*s,m.y*s+m.z*c);} // acostada: el portón que se pliega
+ float c=cos(iP.w),s=sin(iP.w);n=vec3(c*m.x+s*m.z,m.y,c*m.z-s*m.x);return vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x)+iP.xyz;}`;
 // La luz es la del mundo, pero calculada como en la realidad: cada material tiene su aspereza, su relieve y su brillo, y nada se quema a blanco
 const FS_CO = (liv, vidrio) => `#version 300 es
 precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW,vN,vP;in vec2 vT;in vec3 vC,vL;in float vA;flat in ivec4 vM;flat in vec2 vI;out vec4 o;
@@ -346,6 +347,9 @@ function datoDe(q) {
     luzEn(q.n, q.hab, q.x, q.y + 0.8, q.z, 0, 0.6, 0, _l3);
     for (let i = 0; i < 3; i++) DI_U[20 + i] = DI_U[24 + i] = Math.min(255, _l3[i] * 127);
   }
+  // cuánto está acostada, para el lado de z: en 127 partes de un cuarto de vuelta, y 128 más si es para el otro
+  const t = Math.round(Math.min(1, Math.abs(q.vuelco || 0) / (Math.PI / 2)) * 127);
+  DI_U[27] = t && q.vuelco < 0 ? t + 128 : t;
   DI_U[23] = (q.marcas || 0) | (q.hoja ? 64 : 0);
   return new Uint32Array(DATO_I.slice(0));
 }
@@ -399,6 +403,22 @@ function armarMuebles_(T) {
   T.pies = new Float32Array(P);
   piesViejos = true;
 }
+// Un paño de un portón que se pliega: sube por un riel que dobla y sigue acostado abajo del techo. h.pliega: [dónde empieza, cuánto mide, lo que
+// recorre abierto]. Devuelve cuánto se corre para arriba y para adentro, y cuánto queda acostado
+const RIEL = 2.2,
+  CURVA_R = 0.3;
+function plegar({ pliega: [y, l, va] }, k) {
+  const en = s => {
+      if (s <= RIEL) return [s, 0];
+      const a = (s - RIEL) / CURVA_R;
+      return a < Math.PI / 2 ? [RIEL + Math.sin(a) * CURVA_R, (1 - Math.cos(a)) * CURVA_R] : [RIEL + CURVA_R, CURVA_R + s - RIEL - (CURVA_R * Math.PI) / 2];
+    },
+    [y0, z0] = en(y + va * k),
+    [y1, z1] = en(y + l + va * k),
+    a = Math.atan2(z1 - z0, y1 - y0);
+  // el modelo ya trae su altura de cerrado: se descuenta, girada
+  return [y0 - y * Math.cos(a), z0 - y * Math.sin(a), a];
+}
 function armarHojas_(T) {
   T.sucioH = false;
   T.hojas = [];
@@ -413,15 +433,20 @@ function armarHojas_(T) {
       const R = ropaDe(o.v[1]),
         hj = R && R.hoja,
         [A, B] = ladosDe(o),
+        a = (o.d ? -Math.PI / 2 : 0) + (rev ? Math.PI : 0) + (h.desliza || h.sube ? 0 : 1.75 * k * lado * (rev ? -1 : 1)),
+        // el portón se pliega para donde hay cuarto; si hay de los dos lados, o de ninguno, para donde abre
+        [py, pz, vuelco] = h.pliega ? plegar(h, k) : [h.sube ? h.sube * k : 0, 0, 0],
+        s = h.pliega ? (!!A === !!B ? lado : (A ? 1 : -1) * (o.d ? -1 : 1)) * (rev ? -1 : 1) : 1,
         q = cosaDibujable({
           clave: o.def.id + '#' + i + firmaDe(o.v[1]),
           ropa: R && { ...R, '': [0, (hj && hj[1]) || R[''][1]] },
           def: h,
           n: o.n,
-          x: o.d ? o.x : o.x + u,
-          y: o.n * H + (h.sube ? h.sube * k : 0),
-          z: o.d ? o.z + u : o.z,
-          a: (o.d ? -Math.PI / 2 : 0) + (rev ? Math.PI : 0) + (h.desliza || h.sube ? 0 : 1.75 * k * lado * (rev ? -1 : 1)),
+          x: (o.d ? o.x : o.x + u) + Math.sin(a) * pz * s,
+          y: o.n * H + py,
+          z: (o.d ? o.z + u : o.z) + Math.cos(a) * pz * s,
+          a,
+          vuelco: vuelco * s,
           color: (hj && hj[0]) || colorDe(o.v[1]) || o.def.colores[0],
           hoja: medioDe(h),
           marcas: 1 | (A ? 4 : 0) | (B ? 8 : 0) | (o.d ? 16 : 0),
@@ -1198,6 +1223,7 @@ function juntarCopias(x, y, z, lejos, chico) {
 function dibujarTrozos(u, vidrio) {
   gl.vertexAttrib4f(7, 0, 0, 0, 0);
   gl.vertexAttrib4f(8, 1, 1, 1, 1);
+  gl.vertexAttrib4f(9, 0, 0, 0, 0);
   let puesto = null;
   for (const [T, d] of VISTOS) {
     const m = T.malla;

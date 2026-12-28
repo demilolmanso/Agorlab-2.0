@@ -447,7 +447,7 @@ sumarPared({
 
 // ---------- puertas y ventanas ----------
 // ancho: metros de pared que ocupa (1 a 4). hueco: [desde, hasta, abajo, arriba]. dibujar(B): lo que no se mueve.
-// hojas: lo que se abre solo cuando alguien se acerca: { eje, dibujar(B) } gira desde "eje"; { eje, desliza: metros } corre
+// hojas: lo que se abre solo cuando alguien se acerca: { eje, dibujar(B) } gira desde "eje"; { eje, desliza: metros } corre; { eje, sube, pliega: [dónde empieza, cuánto mide, cuánto recorre] } se acuesta abajo del techo
 const sumarAbertura = clase => o => {
   const id = conNombre(o.id);
   ABERTURAS.set(id, { ancho: 1, pasa: clase === 'puerta', colores: ['#f3efe6', '#7a4d30', '#2f3236'], hojas: [], ...o, id, clase });
@@ -576,16 +576,16 @@ sumarPuerta({
   hueco: [0.1, 2.9, 0, 2.4],
   colores: ['#e4e0d4', '#8b8f94', '#7a4d30', '#2f3236'],
   dibujar: B => marco(B, 0.1, 2.9, 0, 2.4, 0.06, false),
-  hojas: [
-    {
-      eje: 0.16,
-      sube: 2.1,
-      dibujar: B => {
-        B(-0.02, 2.7, 0, 2.36, -0.02, 0.01, 'c');
-        for (let i = 0; i < 5; i++) B(0, 2.68, 0.02 + i * 0.466, 0.47 + i * 0.466, -0.03, 0.02, 'c');
-      },
+  // cinco paños que suben por un riel y quedan acostados abajo del techo, como los de verdad
+  hojas: [0, 1, 2, 3, 4].map(i => ({
+    eje: 0.16,
+    sube: 2.1,
+    pliega: [i * 0.472, 0.472, 2.4],
+    dibujar: B => {
+      B(-0.02, 2.7, i * 0.472, (i + 1) * 0.472, -0.02, 0.01, 'c');
+      B(0, 2.68, 0.012 + i * 0.472, 0.46 + i * 0.472, -0.03, 0.02, 'c');
     },
-  ],
+  })),
 });
 const ventana = (id, nombre, ancho, a, b, y0, y1, verticales, horizontales, mas) =>
   sumarVentana({

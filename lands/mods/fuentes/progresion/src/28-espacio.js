@@ -5,7 +5,8 @@
 // Una posición es { x, z } del mundo más la altura de verdad (y). El motor nunca ve más de 12.000 m de altura (TOPE_Y): lo que sobra va en
 // ESPACIO.extra, y con eso el fondo dibuja todo del tamaño que toca.
 const TOPE_Y = 12000,
-  ASTROS = { sol: { D: 912000, R: 24000 }, luna: { D: 61000, R: 2100 } },
+  // la luna mide justo lo que da la vuelta a su mapa: así, de lejos y de cerca, cada cosa tiene el mismo tamaño
+  ASTROS = { sol: { D: 912000, R: 24000 }, luna: { D: 61000, R: 12288 / (2 * Math.PI) } },
   // la luna no está justo enfrente del sol: así, desde ella, el planeta se ve con su borde iluminado
   LADO_LUNA = (25 * Math.PI) / 180,
   ESPACIO = { extra: 0 },
@@ -161,7 +162,7 @@ MUNDO.verDesde = q => {
   if (!MUNDO_P) return null;
   if (enLuna() || enL(q.x)) {
     // las dos cosas en la luna: el mismo lugar, más abajo según lo lejos que esté
-    if (enLuna() && enL(q.x)) return { x: q.x, y: q.y - hundeL(Math.hypot(q.x - CURVA_L.x, q.z - CURVA_L.z)), z: q.z, tapa: false };
+    if (enLuna() && enL(q.x)) return enBolaL(q);
     const [a, b] = aca(),
       yo = enL(a) ? ojoLuna(a, H, b) : { G: marcoEn(a, b), p: lugarEnPlaneta(marcoEn(a, b), H) },
       el = enL(q.x) ? deLuna(marcoLuna(q.x, q.z), q.y) : lugarEnPlaneta(marcoEn(q.x, q.z), q.y),

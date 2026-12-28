@@ -96,16 +96,25 @@ MOTOR.cuando(
 // ---------- la luz: sol blanco, sombras negras, y del lado oscuro, la luz del planeta ----------
 MOTOR.reemplazar('setHour', antes => h => {
   antes(h);
-  if (!MUNDO_P || !enLuna()) return;
-  const k = clamp(SUN[1] / 0.12 + 0.35, 0, 1),
-    mez = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
-  TOP = [0, 0, 0];
-  HOR = [0.01, 0.01, 0.014];
-  HORB = [0.01, 0.01, 0.014];
-  CLC = [0, 0, 0];
-  SUNC = mez([0.13, 0.16, 0.22], [1.02, 0.99, 0.93]);
-  AMB = mez([0.1, 0.115, 0.15], [0.27, 0.275, 0.3]);
-  VB = VF = VS = [0, 0, 0];
+  if (!MUNDO_P) return;
+  // en el espacio la luz es la misma que en la luna, desde lejos del planeta: si no, al llegar cambiaba el tono de golpe
+  const l = enLuna(),
+    e = l ? 1 : suaveR(12000, 22000, altoAca());
+  if (!e) return;
+  const k = l ? clamp(SUN[1] / 0.12 + 0.35, 0, 1) : 1,
+    mez = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k),
+    va = (a, b) => mez(a, b, e);
+  TOP = va(TOP, [0, 0, 0]);
+  HOR = va(HOR, [0.01, 0.01, 0.014]);
+  HORB = va(HORB, [0.01, 0.01, 0.014]);
+  CLC = va(CLC, [0, 0, 0]);
+  SUNC = va(SUNC, mez([0.13, 0.16, 0.22], [1.02, 0.99, 0.93], k));
+  AMB = va(AMB, mez([0.1, 0.115, 0.15], [0.27, 0.275, 0.3], k));
+  // y no es de noche porque abajo lo sea: de noche los brillos lavan la imagen
+  if (!l) NIGHT *= 1 - e;
+  VB = va(VB, [0, 0, 0]);
+  VF = va(VF, [0, 0, 0]);
+  VS = va(VS, [0, 0, 0]);
 });
 // el sol está quieto, pero al llegar o al irse cambia todo de golpe
 let estabaL = false,
@@ -186,44 +195,164 @@ MOTOR.luz(u => {
 // ---------- el suelo ----------
 // De cerca es un terreno de verdad; de lejos, la bola del fondo. A lo lejos se curva, y al subir se deshace en la bola.
 // Se curva todo junto (MOTOR.curva): si no, las casas lejanas y sus marcas quedaban flotando en el cielo (28/12/2026, de Demián)
-const CURVA_L = { libre: 0, x: 0, z: 0, va: false },
+const CURVA_L = { libre: 0, x: 0, y: 0, z: 0, va: false },
   altoDeL = v => v.eye[1] - relieve(v.eye[0] + WR.x, v.eye[2] + WR.z),
   // cuánto baja lo que está a esa distancia
-  hundeL = d => Math.max(0, d - CURVA_L.libre) ** 2 / (2 * LUNA_M.R);
+  hundeL = d => (1 - Math.cos(Math.max(0, d - CURVA_L.libre) / LUNA_M.R)) * (LUNA_M.R + 60),
+  // dónde se ve algo de la luna, estando en ella
+  enBolaL = q => {
+    const d = Math.hypot(q.x - CURVA_L.x, q.z - CURVA_L.z) || 1,
+      A = Math.max(0, d - CURVA_L.libre) / LUNA_M.R,
+      h = LUNA_M.R + q.y,
+      k = A ? (CURVA_L.libre + h * Math.sin(A)) / d : 1;
+    return { x: CURVA_L.x + (q.x - CURVA_L.x) * k, y: h * Math.cos(A) - LUNA_M.R, z: CURVA_L.z + (q.z - CURVA_L.z) * k, tapa: false };
+  };
 MOTOR.pase('', 199, v => {
   CURVA_L.va = !!vistaL(v);
   if (!CURVA_L.va) return;
-  Object.assign(CURVA_L, { libre: 250 * (1 - suaveR(20, 300, altoDeL(v))), x: v.eye[0] + WR.x, z: v.eye[2] + WR.z });
+  Object.assign(CURVA_L, { libre: 250 * (1 - suaveR(20, 300, altoDeL(v))), x: v.eye[0] + WR.x, y: v.eye[1], z: v.eye[2] + WR.z });
   MOTOR.curva?.({ v, R: LUNA_M.R, libre: CURVA_L.libre });
 });
 MOTOR.pase('', 398, () => MOTOR.curva?.(null));
 C.hunde = d => (CURVA_L.va ? hundeL(d) : 0);
-const SUELO_L_VS = SUELO_R_VS,
-  SUELO_L_FS = liv => `#version 300 es
-precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;in highp vec3 vNr;in highp vec4 vRe;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform highp vec2 uCv;uniform highp sampler2DArray uHu;uniform highp vec3 uHc;out vec4 o;
-${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${GLSL.ruido}
+// ---------- una sola luna ----------
+// (28/12/2026, pedido de Demián: "como en No Man's Sky".) Antes, de lejos era una bola con pozos inventados, y al bajar aparecía otra. Ahora la
+// bola se dibuja con el mapa de verdad: las alturas salen de la misma cuenta que el terreno (ALTURA_GL es alturaLuna, para la placa), y la piel es
+// la misma función para los dos (PIEL_L). Al bajar solo se suma detalle. FOTO_G: { inclinación x, inclinación z, altura, cuánto de mar }
+const FOTO_G = { w: 2048, h: 1024, U: 29, fila: 0, de: null, t: null },
+  ALTURA_GL = `uniform highp uint uSem;
+highp float az(highp int i,highp int k,highp int n){highp uint h=uint(i+1013)*374761393u^uint(k+7919)*668265263u^uint(n+3)*2147483629u^uSem;h=(h^(h>>13))*1274126177u;h=(h^(h>>16))*2246822519u;return float((h^(h>>15))>>8)/16777216.;}
+highp float su(highp float a,highp float b,highp float x){highp float k=clamp((x-a)/(b-a),0.,1.);return k*k*(3.-2.*k);}
+highp int mo(highp int a,highp int w){return ((a%w)+w)%w;}
+highp float ru(highp vec2 p,highp float l,int n){highp int w=int(12288./l+.5);highp vec2 q=p/l,f=floor(q),e=q-f;e=e*e*(3.-2.*e);highp int i=int(f.x),k=int(f.y),a=mo(i,w),b=mo(i+1,w);return mix(mix(az(a,k,n),az(b,k,n),e.x),mix(az(a,k+1,n),az(b,k+1,n),e.x),e.y);}
+highp float altura(highp vec2 p){highp float h=max(0.,ru(p,384.,51)*.62+ru(p,96.,52)*.38-.46)*26.+su(.6,.9,ru(p,768.,53))*(14.+40.*ru(p,192.,54)),bo=0.;
+${CRATERES.map(
+  ([c, r0, r1, hay, n]) => ` {const highp float C=${c.toFixed(1)};highp int w=${LUNA_M.VUELTA / c};highp ivec2 o=ivec2(floor(p/C));for(int a=-1;a<2;a++)for(int b=-1;b<2;b++){highp int q=mo(o.x+a,w),k=o.y+b;if(az(q,k,${n})>${hay.toFixed(3)})continue;highp float z=az(q,k,${n + 10}),r=${r0.toFixed(1)}+${(r1 - r0).toFixed(1)}*z*z,d=length(p-(vec2(o+ivec2(a,b))+.25+.5*vec2(az(q,k,${n + 20}),az(q,k,${n + 30})))*C)/r;if(d>1.8)continue;h*=su(.45,1.,d);highp float g=d<1.?(d-1.)/.2:(d-1.)/.36;bo=max(bo,min(15.,r*.13)*exp(-g*g));}}`,
+).join('\n')}
+ return (h+bo)*su(${LUNA_M.POLO}.,${LUNA_M.POLO - 260}.,abs(p.y));}`,
+  // la piel. bp: el lugar, vuelta de 4096 m. px: cuánto mide ahí un punto de la pantalla (lo más chico que eso se empareja). ng: la inclinación
+  // del terreno. mar: de la foto. Devuelve el color, y en n la inclinación con los pozos chicos
+  PIEL_L = `
 vec4 azL(highp vec2 c){highp vec4 p=fract(mod(c,512.).xyxy*vec4(.1031,.1030,.0973,.1099));p+=dot(p,p.wzxy+33.33);return fract((p.xxyz+p.yzzw)*p.zywx);}
 // pozos chicos, uno por casillero: devuelve cuánto se inclina el suelo (xy) y cuánto se oscurece (z)
 vec3 pozos(highp vec2 w,float e){highp vec2 p=w/e,c=floor(p);vec4 z=azL(c);if(z.w>.62)return vec3(0.);vec2 v=p-c-(.34+.32*z.xy);float r=.08+.24*z.z*z.z,l=length(v)/r;if(l>1.5)return vec3(0.);
  float f=l<.9?-smoothstep(.15,.8,l)*(1.-smoothstep(.8,1.,l)*.6):smoothstep(1.5,1.,l)*smoothstep(.88,1.05,l);return vec3(v/r/max(l,.1)*f,l<.95?-.12*(1.-l*.7):.10*smoothstep(1.5,1.,l));}
-void main(){highp float dist=length(vW-uEye);highp vec2 bp=mod(vW.xz,4096.);
- float gr=vn(bp*.75)*.5+vn(bp*3.125)*.5;if(dist>uCv.y*(.86+.14*vn(bp*.171875+dist*.01)))discard;
- vec3 n=normalize(vNr);float f0=vn(bp*.0078125),f1=vn(bp*.03125+7.),f2=vn(bp*.171875+3.),ma=smoothstep(.40,.62,f0*.7+f1*.3);
+float vnP(highp vec2 p,float mide,float px){float k=smoothstep(.3,1.2,px/mide);return k>=1.?.5:mix(vn(p),.5,k);}
+vec3 pielLuna(highp vec2 bp,float dist,float px,vec3 ng,float mar,out vec3 n){
+ float f0=vnP(bp*.015625+11.,64.,px),f1=vnP(bp*.03125+7.,32.,px),f2=vnP(bp*.171875+3.,6.,px),ma=smoothstep(.40,.62,f0*.32+f1*.16+mar*.52);
  vec3 c=mix(vec3(.60,.61,.625),vec3(.41,.425,.455),ma*.8)*(.88+.24*f2);
- vec3 z=pozos(bp,16.)*(1.-smoothstep(260.,600.,dist));if(dist<240.)z+=pozos(bp+5.3,4.)*(1.-smoothstep(90.,240.,dist));if(dist<60.)z+=pozos(bp+1.7,1.)*.8*(1.-smoothstep(25.,60.,dist));
- float k1=1.-smoothstep(20.,70.,dist),k2=1.-smoothstep(4.,16.,dist);
- vec2 g=vec2(vn(bp*3.125+vec2(.25,0.))-vn(bp*3.125),vn(bp*3.125+vec2(0.,.25))-vn(bp*3.125))*k1;
- c*=1.+z.z+(gr-.5)*.22*k1+(vn(bp*17.)-.5)*.20*k2;
+ vec3 z=vec3(0.);if(dist<600.)z+=pozos(bp,16.)*(1.-smoothstep(260.,600.,dist));if(dist<240.)z+=pozos(bp+5.3,4.)*(1.-smoothstep(90.,240.,dist));if(dist<60.)z+=pozos(bp+1.7,1.)*.8*(1.-smoothstep(25.,60.,dist));
+ vec2 g=vec2(0.);if(dist<70.){float gr=vn(bp*.75)*.5+vn(bp*3.125)*.5,k1=1.-smoothstep(20.,70.,dist),k2=1.-smoothstep(4.,16.,dist);
+  g=vec2(vn(bp*3.125+vec2(.25,0.))-vn(bp*3.125),vn(bp*3.125+vec2(0.,.25))-vn(bp*3.125))*k1;c*=1.+(gr-.5)*.22*k1+(vn(bp*17.)-.5)*.20*k2;}
+ c*=1.+z.z;
  // piedritas sueltas
  if(dist<40.){highp vec2 q=bp*2.;vec4 a=azL(floor(q)+77.);float pi=smoothstep(.10+.10*a.z,.05+.08*a.z,length(fract(q)-.2-.6*a.xy))*step(.80,a.w)*(1.-smoothstep(20.,40.,dist));c*=mix(1.,.62,pi);g+=(fract(q)-.2-.6*a.xy)*pi*2.;}
- // la roca de las laderas
- float ro=smoothstep(.25,.75,vRe.z+(f2-.5)*.6);c=mix(c,vec3(.50,.49,.47)*(.7+.6*vn(vec2(vW.y*.9+f2*3.,f1*9.))),ro);
+ // en las laderas asoma la roca
+ c=mix(c,vec3(.50,.49,.475)*(.82+.36*f2),smoothstep(.90,.74,ng.y+(f2-.5)*.10)*.7);
+ n=normalize(ng-vec3(z.x,0.,z.y)*.75-vec3(g.x,0.,g.y)*.5);return c;}
+`,
+  FOTO_FS = [
+    `#version 300 es
+precision highp float;precision highp int;in vec2 vU;out vec4 o;${'${A}'}
+void main(){highp float h=clamp(altura(vec2(gl_FragCoord.x-.5+.5,gl_FragCoord.y)*6.-vec2(0.,3072.))/100.,0.,.9999)*255.;o=vec4(floor(h)/255.,fract(h),0.,1.);}`,
+    `#version 300 es
+precision highp float;precision highp int;in vec2 vU;uniform highp sampler2D uH;out vec4 o;${'${A}'}
+highp float al(ivec2 c){highp vec4 v=texelFetch(uH,ivec2(mo(c.x,2048),clamp(c.y,0,1023)),0);return (v.r*255.+v.g)/2.55;}
+void main(){ivec2 c=ivec2(gl_FragCoord.xy);highp vec2 p=gl_FragCoord.xy*6.-vec2(0.,3072.);vec3 n=normalize(vec3(al(c-ivec2(1,0))-al(c+ivec2(1,0)),12.,al(c-ivec2(0,1))-al(c+ivec2(0,1))));
+ o=vec4(n.xz*.5+.5,al(c)*.01,clamp((ru(p,1536.,71)*.55+ru(p,512.,72)*.3+ru(p,256.,73)*.15-.5)*1.5+.5-al(c)*.004,0.,1.));}`,
+  ].map(t => t.replace('${A}', () => ALTURA_GL)),
+  LADO_L = `highp vec2 uvLuna(highp vec2 w){return vec2(w.x/12288.,w.y/6144.+.5);}
+vec4 fotoL(highp vec2 w,float px){return textureLod(uLh,uvLuna(w),max(log2(px/6.),0.));}
+// de lejos los pozos se promedian y se borrarían: ahí se marcan un poco más
+vec3 inclina(vec4 f,float px){vec2 a=(f.xy*2.-1.)*(1.+.9*smoothstep(5.,40.,px));return vec3(a.x,sqrt(max(1.-dot(a,a),.05)),a.y);}`;
+let P_FOTO_L = null;
+// se hace una sola vez por planeta, de a franjas, apenas se entra
+MOTOR.pase('', 104.2, () => {
+  if (!MUNDO_P) return;
+  semillaP();
+  const F = FOTO_G,
+    F_ALTO = 32;
+  if (F.de !== MUNDO_P) Object.assign(F, { de: MUNDO_P, fila: 0 });
+  if (F.fila >= F.h * 2) return;
+  if (!F.t) {
+    F.t = [0, 1].map(i => {
+      const t = gl.createTexture(),
+        f = gl.createFramebuffer();
+      gl.activeTexture(gl.TEXTURE0 + F.U);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texStorage2D(gl.TEXTURE_2D, i ? 11 : 1, gl.RGBA8, F.w, F.h);
+      for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, i ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST], [gl.TEXTURE_MAG_FILTER, i ? gl.LINEAR : gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      return { t, f };
+    });
+  }
+  const i = F.fila >= F.h ? 1 : 0,
+    y = F.fila % F.h,
+    { p, u } = (P_FOTO_L ||= FOTO_FS.map((fs, i) => prog(VQ, fs, 'foto de la luna ' + i)))[i];
+  gl.activeTexture(gl.TEXTURE0 + F.U);
+  gl.bindTexture(gl.TEXTURE_2D, i ? F.t[0].t : null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, F.t[i].f);
+  gl.viewport(0, 0, F.w, F.h);
+  gl.disable(gl.DEPTH_TEST);
+  gl.enable(gl.SCISSOR_TEST);
+  gl.scissor(0, y, F.w, F_ALTO);
+  gl.useProgram(p);
+  gl.uniform1ui(u.uSem, BOS.sem);
+  if (i) gl.uniform1i(u.uH, F.U);
+  gl.bindVertexArray(VAO_PANTALLA);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.disable(gl.SCISSOR_TEST);
+  F.fila += F_ALTO;
+  gl.bindTexture(gl.TEXTURE_2D, F.t[1].t);
+  if (F.fila >= F.h * 2) gl.generateMipmap(gl.TEXTURE_2D);
+  gl.activeTexture(gl.TEXTURE0);
+});
+MOTOR.luz(u => {
+  if (!u.uLh) return;
+  gl.uniform1i(u.uLh, FOTO_G.U);
+  gl.uniform1i(u.uNz, 2);
+  if (!u.uLe || !BOLA.le) return;
+  const { x, y, z } = BOLA.le;
+  // de cerca, el mapa plano envuelto desde abajo de uno, que es como se camina; de lejos, el globo entero
+  gl.uniform4f(u.uLe, (x - LUNA_M.X) / LUNA_M.RP, z / LUNA_M.RP, suaveR(1000, 12000, y), MUNDO_P && FOTO_G.fila >= FOTO_G.h * 2 ? 1 : 0);
+});
+// la bola del fondo, con ese mapa
+MOTOR.shader('icaro planeta', ({ fs }) => {
+  const a = 'vec3 suelLuna(highp vec3 d,highp float t){';
+  if (!fs.includes(a)) return {};
+  return {
+    fs: fs.replace(
+      a,
+      () => `uniform highp vec4 uLe;uniform highp sampler2D uLh;${GLSL.ruido}${LADO_L}${PIEL_L}
+vec3 unaLuna(highp vec3 d,highp float t){const highp float R=${LUNA_M.RP.toFixed(4)};highp vec3 q=uLm*(d*t-uLu.xyz),P=normalize(vec3(q.x,q.z,-q.y)),s=uLm*normalize(uSo.xyz);s=vec3(s.x,s.z,-s.y);
+ highp float ca=cos(uLe.x),sa=sin(uLe.x),cb=cos(uLe.y),sb=sin(uLe.y);highp vec3 E=vec3(cb*ca,sb,cb*sa),X=vec3(-sa,0.,ca),Z=vec3(-sb*ca,cb,-sb*sa);
+ highp vec2 g=vec2(dot(P,X),dot(P,Z));highp float sn=length(g),A=atan(sn,dot(P,E));vec2 e=sn>1e-6?g/sn:vec2(1.,0.);highp vec2 w=uLe.xy+e*A;
+ highp vec3 r=(X*e.x+Z*e.y)*cos(A)-E*sin(A),v=Z*e.x-X*e.y,ex=r*e.x-v*e.y,ez=r*e.y+v*e.x;
+ if(uLe.z>0.){highp vec2 b=vec2(atan(P.z,P.x),asin(clamp(P.y,-1.,1.)));b.x+=6.2831853*floor((w.x-b.x)/6.2831853+.5);w=mix(w,b,uLe.z);highp vec3 bx=normalize(vec3(-P.z,0.,P.x)+1e-6);ex=normalize(mix(ex,bx,uLe.z));ez=normalize(mix(ez,cross(bx,P),uLe.z));}
+ // del otro lado de un polo se sigue por el meridiano de enfrente
+ float gi=1.;if(abs(w.y)>1.5707963){w.y=sign(w.y)*3.1415927-w.y;w.x+=3.1415927;gi=-1.;}
+ w*=R;float px=t*uA.w*R*1.3,di=t*R;vec4 f=fotoL(w,px);vec3 ng=inclina(f,px),n,c=pielLuna(mod(w,4096.),di,px,ng,f.w,n);
+ vec3 N=P*n.y+(ex*n.x+ez*n.z)*gi,G=P*ng.y+(ex*ng.x+ez*ng.z)*gi;float k=clamp(dot(P,s)/.12+.35,0.,1.),l=pow(max(dot(N,s),0.),.75)*smoothstep(-.02,.10,dot(G,s));
+ return c*(mix(vec3(.1,.115,.15),vec3(.27,.275,.3),k)*.35+mix(vec3(.13,.16,.22),vec3(1.02,.99,.93),k)*1.05*l);}
+${a}if(uLe.w>.5)return unaLuna(d,t);`,
+    ),
+  };
+});
+const SUELO_L_VS = SUELO_R_VS,
+  SUELO_L_FS = liv => `#version 300 es
+precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;in highp vec3 vNr;in highp vec4 vRe;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform highp vec4 uCv;uniform highp sampler2DArray uHu;uniform highp vec3 uHc;uniform highp sampler2D uLh;out vec4 o;
+${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${GLSL.ruido}${LADO_L}${PIEL_L}
+void main(){highp float dist=length(vW-uEye);highp vec2 bp=mod(vW.xz,4096.);
+ if(dist>uCv.x*(.80+.20*vn(bp*.171875+dist*.01)))discard;
+ // lejos, el terreno es más grueso que el mapa: la inclinación sale de él, igual que en la bola
+ float px=dist*uCv.y*1.3;vec4 fo=fotoL(vW.xz+uCv.zw,px);vec3 ng=normalize(mix(normalize(vNr),inclina(fo,px),smoothstep(140.,380.,dist))),n,c=pielLuna(bp,dist,px,ng,fo.w,n);
  // las pisadas y las huellas: el mismo mapa que usa la arena
  highp vec2 hu=vec2(0.);if(uHc.z>.5&&dist<30.){highp vec2 kH=abs(vW.xz-uHc.xy);float bH=(1.-smoothstep(14.,15.8,max(kH.x,kH.y)))*(1.-smoothstep(18.,30.,dist));
   if(bH>0.){highp vec2 qH=vW.xz/32.;const float tH=.0014;vec2 h0=textureLod(uHu,vec3(qH,0.),0.).rb*bH,a=textureLod(uHu,vec3(qH+vec2(tH,0.),0.),0.).rb-textureLod(uHu,vec3(qH-vec2(tH,0.),0.),0.).rb,e=textureLod(uHu,vec3(qH+vec2(0.,tH),0.),0.).rb-textureLod(uHu,vec3(qH-vec2(0.,tH),0.),0.).rb,pH=vec2(-.085,.035)*bH/(2.*tH*32.);
    hu=vec2(dot(a,pH),dot(e,pH));c*=mix(1.,.70,h0.x);}}
- n=normalize(n-vec3(z.x,0.,z.y)*.75-vec3(g.x,0.,g.y)*.5-vec3(hu.x,0.,hu.y));
- float l=pow(max(dot(n,uSun),0.),.75)*smoothstep(-.02,.10,dot(normalize(vNr),uSun)),ch=1.;if(dist<${liv ? 40 : 130}.){ch=chSh(vW);c*=chAo(vW);}
+ n=normalize(n-vec3(hu.x,0.,hu.y));
+ float l=pow(max(dot(n,uSun),0.),.75)*smoothstep(-.02,.10,dot(ng,uSun)),ch=1.;if(dist<${liv ? 40 : 130}.){ch=chSh(vW);c*=chAo(vW);}
  vec3 al=c;c*=uAmb*.35+uSunC*1.05*l*ch;
  /*FOCO c;al;vW*/o=vec4(c,1.);}`,
   P_LUNA = [];
@@ -237,7 +366,8 @@ MOTOR.reemplazar('suelo', antes => v => {
   gl.useProgram(p);
   cargarLuz(u, v);
   gl.uniform1i(u.uNz, 2);
-  gl.uniform2f(u.uCv, 0, 1150 * (1 - 0.45 * suaveR(300, LUNA_M.ENTRA - 60, h)) * (h > LUNA_M.ENTRA - 60 ? 0 : 1));
+  // hasta dónde llega, lo que mide un punto de la pantalla a un metro, y cómo se pasa al mapa. Más allá sigue la bola, que es igual
+  gl.uniform4f(u.uCv, 1200 * (1 - suaveR(360, LUNA_M.ENTRA - 20, h)), (2 * v.ty) / bh, WR.x - LUNA_M.X, WR.z);
   let ant = [0, 0, 0];
   for (let k = 0; k < 6; k++) {
     const s = 2 << k,

@@ -511,6 +511,8 @@ MOTOR.pase('', 102, v => {
     Object.assign(BOLA, { a: o.s.y / PL.R, R: PL.R, neb: 0, H: o.s.y, ojo: [o.s.x, o.s.z] });
   }
   [BOLA.lon, BOLA.lat] = aPlaneta(...BOLA.ojo);
+  // sobre qué lugar de la luna está el ojo, y a qué altura: con eso se dibuja con su mapa
+  BOLA.le = BOLA.luna ? { x: v.eye[0] + WR.x, y: v.eye[1], z: v.eye[2] + WR.z } : aLuna(lugarEnPlaneta(marcoEn(...BOLA.ojo), y));
 });
 MOTOR.luz(u => {
   // hasta dónde bajan las estrellas: con la bruma, hasta el horizonte de siempre

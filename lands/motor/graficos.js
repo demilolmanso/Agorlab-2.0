@@ -13,25 +13,25 @@ function sh(t, s) {
 // Todo se arma en un mapa plano. Con MOTOR.curva({ v, R, libre }) lo que se dibuje desde ahí baja con la distancia, como si estuviera sobre una
 // bola de radio R: el suelo, las casas y las cosas por igual. libre: hasta cuántos metros queda plano. MOTOR.curva(null) lo saca.
 // Vale para todo shader que ponga las cosas con uVP; los que no tienen que bajar (las estrellas) llevan escrito SIN_CURVA
-const CURVA = { n: 0, y: 0, l: 0, x: new Float32Array(3), z: new Float32Array(3), a: new Float32Array(4) },
+const CURVA = { n: 0, q: new Float32Array(3), b: new Float32Array(9), v: new Float32Array(16) }, // q: radio (0: plano), hasta dónde es plano, y la altura del ojo
   CURVOS = new WeakMap(); // programa -> sus uniforms y con qué curva quedó
 const conCurva = vs =>
   !vs.includes('uVP') || vs.includes('SIN_CURVA') || !/void\s+main\s*\(\s*\)/.test(vs)
     ? vs
     : vs.replace(/void\s+main\s*\(\s*\)/, 'void mainPlano()') +
       `
-uniform highp vec3 uCux,uCuz;uniform highp vec4 uCua;uniform highp vec2 uCul;
-void main(){mainPlano();if(uCul.y>0.){highp float d=max(0.,length(vec2(dot(uCux,gl_Position.xyw),dot(uCuz,gl_Position.xyw)))-uCul.x);gl_Position-=uCua*(d*d*uCul.y);}}`;
+uniform highp vec3 uCuq;uniform highp mat3 uCub;uniform highp mat4 uCuv;
+// de dónde quedó en la pantalla sale el punto, visto desde el ojo; se lo apoya en la bola, a la misma distancia por el suelo y a la misma altura (lo que está bien arriba, a la distancia que hay ahí: si no, se agrandaría)
+void main(){mainPlano();if(uCuq.x>0.){highp vec3 r=uCub*gl_Position.xyw;highp float d=length(r.xz),e=d-uCuq.y;if(e>0.){highp float y=r.y+uCuq.z,h=uCuq.x+y,A=e/(uCuq.x+y*smoothstep(80.,200.,y));gl_Position+=uCuv*vec4(vec3(r.xz/d*(uCuq.y+h*sin(A)),h*cos(A)-uCuq.x-uCuq.z).xzy-r,0.);}}}`;
 MOTOR.curva = q => {
-  if (!q && !CURVA.y) return;
+  if (!q && !CURVA.q[0]) return;
   CURVA.n++;
-  CURVA.y = q ? 1 / (2 * q.R) : 0;
+  CURVA.q[0] = 0;
   if (!q) return;
-  const { R, U, F, ty, asp, VP } = q.v;
-  CURVA.l = q.libre;
-  CURVA.x.set([R[0] * ty * asp, U[0] * ty, F[0]]);
-  CURVA.z.set([R[2] * ty * asp, U[2] * ty, F[2]]);
-  CURVA.a.set(VP.subarray(4, 8));
+  const { R, U, F, ty, asp, VP, eye } = q.v;
+  CURVA.q.set([q.R, q.libre, eye[1]]);
+  CURVA.b.set([...R.map(e => e * ty * asp), ...U.map(e => e * ty), ...F]);
+  CURVA.v.set(VP);
 };
 {
   const usar = gl.useProgram;
@@ -40,11 +40,10 @@ MOTOR.curva = q => {
     const c = p && CURVOS.get(p);
     if (!c || c.n === CURVA.n) return;
     c.n = CURVA.n;
-    gl.uniform2f(c.l, CURVA.l, CURVA.y);
-    if (!CURVA.y) return;
-    gl.uniform3fv(c.x, CURVA.x);
-    gl.uniform3fv(c.z, CURVA.z);
-    gl.uniform4fv(c.a, CURVA.a);
+    gl.uniform3fv(c.q, CURVA.q);
+    if (!CURVA.q[0]) return;
+    gl.uniformMatrix3fv(c.b, false, CURVA.b);
+    gl.uniformMatrix4fv(c.v, false, CURVA.v);
   };
 }
 function armarProg(v, f) {
@@ -59,7 +58,7 @@ function armarProg(v, f) {
     const a = gl.getActiveUniform(p, i);
     u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name);
   }
-  if (u.uCul) CURVOS.set(p, { n: 0, l: u.uCul, x: u.uCux, z: u.uCuz, a: u.uCua });
+  if (u.uCuq) CURVOS.set(p, { n: 0, q: u.uCuq, b: u.uCub, v: u.uCuv });
   return { p, u };
 }
 // un shader: { p: programa, u: uniforms }. Se compila recién cuando se usa, con los cambios que hayan pedido (MOTOR.shader)
