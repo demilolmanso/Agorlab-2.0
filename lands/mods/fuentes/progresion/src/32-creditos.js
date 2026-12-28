@@ -14,6 +14,8 @@ const CUENTA = {
   bb: {}, // las que lleva cada barco: clave del barco -> [[clave, cuánto, en qué lugar, pintura], ...]
   mb: {}, // lo que tiene puesto cada barco: [panel, panel, molino]
   tro: {}, // cada montón de troncos o de cosas encontradas: clave -> una letra por cada una (52-talar y 53-hallazgos)
+  hu: {}, // la huerta: 'x|z' -> [qué hay plantado o '', cuántos días creció, qué día se regó, 1 si ya dio y vuelve a dar] (56-huerta)
+  huD: 0, // si ya se dieron la azada y la regadera
   tr: {}, // cada trampa puesta: clave -> cuánto hace que no cae nada, en centésimas de hora
 };
 const creditos = n => Math.round(n).toLocaleString('es-AR') + (Math.round(n) === 1 ? ' crédito' : ' créditos');
@@ -31,6 +33,13 @@ function leerCuenta(q) {
     inv: Object.fromEntries(Object.entries(textos(q.inv)).map(([k, v]) => [k, n(v)])),
     den: Object.fromEntries(Object.entries(textos(q.den)).map(([k, l]) => [k, (Array.isArray(l) ? l : []).filter(v => Number.isFinite(v) || (typeof v === 'string' && /^[pabrcsA-Z]{0,60}$/.test(v))).slice(-300)])),
     cajas: Object.fromEntries(Object.entries(textos(q.cajas)).filter(([, v]) => typeof v === 'string')),
+    hu: Object.fromEntries(
+      Object.entries(q.hu && typeof q.hu === 'object' ? q.hu : {})
+        .filter(([k, v]) => /^-?\d{1,7}\|-?\d{1,7}$/.test(k) && Array.isArray(v) && ['', 'R', 'J'].includes(v[0]))
+        .slice(0, 600)
+        .map(([k, v]) => [k, [v[0], Math.min(40, n(v[1])), n(v[2]), v[3] ? 1 : 0]]),
+    ),
+    huD: q.huD ? 1 : 0,
     tr: Object.fromEntries(Object.entries(textos(q.tr)).map(([k, v]) => [k, n(v)])),
     tro: Object.fromEntries(Object.entries(q.tro && typeof q.tro === 'object' ? q.tro : {}).filter(([, v]) => typeof v === 'string' && /^[pabrcsA-Z]{1,60}$/.test(v)).slice(-1500)),
     // baterías sueltas: cuánto tienen, en diezmilésimos. Y las que lleva cada barco: [[cuál, cuánto], ...]
@@ -468,11 +477,11 @@ function llegaronCajas() {
 }
 
 // ---------- la Tienda, en el celular ----------
-const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!hacha$|conservadora|contenedor|barco$|nave$|dron$|trampa$|panelbarco$|molinobarco$))/;
+const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!hacha$|azada$|regadera$|semilla|conservadora|contenedor|barco$|nave$|dron$|trampa$|panelbarco$|molinobarco$))/;
 // las mejoras del barco cargan sus baterías: sin Electrical no harían nada
 const seVende = f => !!f && !(/^progresion:(panel|molino)barco$/.test(f.id) && !window.ELECTRICAL) && !NO_SE_VENDE.test(f.id) && !enElMomento(f);
 const SECCIONES = [
-  ['Para empezar', ['progresion:hacha', 'progresion:conservadora', 'progresion:trampa', 'electrical:solar', 'electrical:bateria', 'progresion:dron', 'progresion:contenedor', 'progresion:barco', 'progresion:nave', 'progresion:panelbarco', 'progresion:molinobarco', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
+  ['Para empezar', ['progresion:hacha', 'progresion:azada', 'progresion:regadera', 'progresion:semillapapa', 'progresion:semillatomate', 'progresion:conservadora', 'progresion:trampa', 'electrical:solar', 'electrical:bateria', 'progresion:dron', 'progresion:contenedor', 'progresion:barco', 'progresion:nave', 'progresion:panelbarco', 'progresion:molinobarco', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
 ];
 let TI = { sec: 0, ver: null, carro: false };
 function secciones() {

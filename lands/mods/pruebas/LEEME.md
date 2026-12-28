@@ -96,6 +96,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `cristalera.js` | Un cuarto de vidrio medio hundido, con la cámara arriba y abajo del agua |
 | `nave-maciza.js`, `nave-arriba-de-a-dos.js`, `nave-atropella.js` | Tirarse contra la camioneta, subirse y caminar arriba; ir parado en el techo mientras otro maneja; y pasarle por arriba al que está tirado o voltear al que está parado |
 | `cocinar.js [fogon]`, `cocinar-de-a-dos.js` | Cocinar de cerca con la espátula, en la hornalla o en el fogón; y que el otro vea lo mismo |
+| `huerta.js`, `huerta-de-a-dos.js` | Arar, plantar, regar, crecer, la lluvia, cosechar y vender; y que el otro vea lo mismo |
 | `guardar-todo.js`, `guardar-de-a-dos.js` | Levantar, mover y guardar cualquier cosa en el inventario de Construir, y volver a ponerla con lo suyo |
 | `nave-baul.js` | El baúl de la camioneta: abrir, guardar, llevarlo a otro lado y a la luna, y que el otro lo vea |
 | `nave-techo.js` | De a tres: cada lado de la camioneta ofrece su lugar, y los dos del techo no se caen ni dada vuelta (tarda unos 2 minutos) |

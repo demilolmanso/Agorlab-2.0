@@ -186,6 +186,7 @@ function despejar(ya) {
 function amanecer() {
   DIA.n++;
   despejar(true);
+  crecerHuerta();
   // las seis de donde uno está
   const horas = mod24(6 - horaAca());
   pasarDurmiendo(horas);
@@ -305,6 +306,7 @@ function reloj(dt) {
     delDia = hora - 6;
     DIA.n++;
     despejar(false);
+    crecerHuerta();
     traerRamas();
     cobrarElDia();
     enviar(['progresion-dia', DIA.n, 0]);

@@ -42,6 +42,8 @@ const especieDe = (f, x, z) => (/^pin/.test(f) ? (AGUA.relieve(x, z) > 28 ? 'a' 
       l = [1, 0].filter(i => (h[i] ? h[i][0] === 'troncos' && maderaDe(h[i][1]).length < EN_MANO : T.manoLibre()));
     return conCarro() ? undefined : l.sort((a, b) => (h[a] ? maderaDe(h[a][1]).length : 0) - (h[b] ? maderaDe(h[b][1]).length : 0))[0];
   },
+  // la azada se lleva y se mueve como el hacha
+  conMango = j => tieneHacha(j) ?? [1, 0].find(i => (MANOS.get(j) || [])[i] && MANOS.get(j)[i][0] === 'azada'),
   enManoT = () => [1, 0].find(i => manos()[i] && manos()[i][0] === 'troncos'),
   conCarro = () => manos()[0] && manos()[0][0] === 'carretilla',
   valeMadera = s => [...s].reduce((n, c) => n + (MADERAS[c] || HALLAZGOS[c])[1], 0),
@@ -798,7 +800,7 @@ MOTOR.cuando(
   dt => {
     const g = HA.get(casa);
     // se acomoda a la distancia justa: ni encima del tronco ni estirado
-    if (g && g.a && g.t < 1) {
+    if (g && g.a && !g.a.suelo && g.t < 1) {
       const { q, r } = g.a,
         dx = q[1] - P.x - WR.x,
         dz = q[2] - P.z - WR.z,
@@ -838,6 +840,7 @@ const comido = a => (a.toc ? Math.min(1, a.toc.k2 || 0) * a.r : Math.min(1, HERI
 // el filo llegó: astillas, ruido, la boca que se agranda, y si era el último, se cae
 function pegar_(j, g) {
   g.pego = true;
+  if (g.a?.suelo) return pegaAzada(j, g);
   if (!g.a) return j === casa && T.ruido(0.16, 700, 0.05, 0.06);
   const { q, r } = g.a,
     e = especieDe(q[0], q[1], q[2]),
@@ -1052,6 +1055,15 @@ const HACHA_P = {
 // el punto donde tiene que llegar el filo, en los ejes del cuerpo
 function puntoH(j, g) {
   if (!g.a) return [0.02, 0.95, 1];
+  if (g.a.suelo) {
+    // la tierra que se está arando
+    const [X, Y, Z] = g.a.suelo,
+      a = j === casa && CAM.c < 0.75 ? j.P.yaw : j.AC.by,
+      dx = X - j.P.x - j.WR.x,
+      dz = Z - j.P.z - j.WR.z,
+      l = clamp(Math.hypot(dx, dz), 0.55, 1.3) / (Math.hypot(dx, dz) || 1);
+    return [-(dx * l * Math.cos(a) + dz * l * Math.sin(a)), Y - (j.P.g || 0) - j.P.y + 0.03, dx * l * Math.sin(a) - dz * l * Math.cos(a)];
+  }
   const { q, r, toc } = g.a,
     a = j === casa && CAM.c < 0.75 ? j.P.yaw : j.AC.by,
     dx = q[1] - j.P.x - j.WR.x,
@@ -1171,7 +1183,7 @@ MOTOR.cuando('cuadro', dt => {
     if ((h.t += dt) > 240) (h.ast?.quitar(), HERIDOS.delete(k));
   }
   for (const j of JUG) {
-    const con = tieneHacha(j) !== undefined && !(j.AC.roll > 0) && !AGUA.nada(j) && (j.red ? !/Otro$/.test(j.paso?.name || '') : !j.paso);
+    const con = conMango(j) !== undefined && !(j.AC.roll > 0) && !AGUA.nada(j) && (j.red ? !/Otro$/.test(j.paso?.name || '') : !j.paso);
     if (!con) {
       const g = HA.get(j);
       if (g) (g.cosa?.quitar(), HA.delete(j));
@@ -1192,6 +1204,7 @@ MOTOR.pase('', 1.2, v => {
   for (const [j, g] of HA) {
     if (!g.q) continue;
     g.cosa ||= MOTOR.cosa({ malla: mallaHacha(), sombra: false });
+    g.cosa.malla = g.a?.suelo && g.t < 1 ? mallaAzada() : tieneHacha(j) !== undefined ? mallaHacha() : mallaAzada();
     const primera = j === casa && CAM.c < 0.75;
     let [m, dir, filo] = g.q,
       o,

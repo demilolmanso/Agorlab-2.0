@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 47
+// @version 48
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -5648,6 +5648,10 @@ function hacerTapa(C) {
       for (let x = x0 * 2 - 1; x <= x1 * 2; x++) for (const z of [z0, z1]) for (const s of [-1, 0]) marca(x, z * 2 + s, 0, 128);
       for (let z = z0 * 2 - 1; z <= z1 * 2; z++) for (const x of [x0, x1]) for (const s of [-1, 0]) marca(x * 2 + s, z, 0, 128);
     }
+  // la tierra que aró otro mod: CONSTRUIR.sinPasto(x, z, lado) -> [[x, z], ...] de un metro, y medio metro más alrededor
+  if (window.CONSTRUIR?.sinPasto)
+    for (const [x, z] of window.CONSTRUIR.sinPasto(bx * TR - 1, bz * TR - 1, TR + 2))
+      for (let i = 0; i < 16; i++) marca(x * 2 - 1 + (i & 3), z * 2 - 1 + (i >> 2), 0, 128);
   if (!bajo && !enGiro(bx * TR) && (GIRADAS.size || girosViejos) && taparG(X0, Z0, D)) algo = true;
   if (!algo && !C.conTapa) return;
   C.conTapa = algo;
@@ -15720,6 +15724,12 @@ window.CONSTRUIR = {
   },
   abrir: () => construir(true),
   // un mueble que uno tiene levantado en Construir: por dónde lo está llevando, para el mod que lo dibuja. Si no, null
+  // para que otro mod saque el pasto de una celda de un metro: ver hacerTapa. repelar(x, z) avisa que ahí cambió algo
+  sinPasto: null,
+  repelar(x, z) {
+    for (const i of [-1, 1])
+      for (const j of [-1, 1]) casilla(Math.floor((x + 0.5 + i) / TR), Math.floor((z + 0.5 + j) / TR)).tapa = true;
+  },
   // lo mismo con uno nuevo que se está por poner: { mueble, x, y, z, giro }
   poniendo() {
     const v = ED.on && ED.herr === 'mueble' && ED.pone?.ops?.[0]?.[1];

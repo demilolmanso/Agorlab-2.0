@@ -336,6 +336,10 @@ function mundoNuevo() {
     ['m|cana1', ['pesca:cana', 0, X0 + 2.5, 0, Z0 + 2.6, 3, 0, 0, 0]],
     // la misma que se vende en la Tienda (27/12/2026)
     ['m|hacha1', ['progresion:hacha', 0, X0 + 2.7, 0, Z0 + 4.1, 1, 0, 0, 0]],
+    // para la huerta (28/12/2026)
+    ['m|azada1', ['progresion:azada', 0, X0 + 1.5, 0, Z0 + 4.3, 1, 0, 0, 0]],
+    ['m|regadera1', ['progresion:regadera', 0, X0 + 1.1, 0, Z0 + 3.2, 1, 0, 0, 0]],
+    ['m|semillas1', ['progresion:semillapapa', 0, X0 + 0.4, 0, Z0 + 3.6, 1, 0, 0, 0]],
     ['m|balde', ['pesca:balde', 0, X0 + 3.6, 0, Z0 + 3.4, 1, 0, 0, 0]],
     ['m|baul', ['progresion:baul', 0, ...BAUL, 2, 0, 0, 0]],
   ];

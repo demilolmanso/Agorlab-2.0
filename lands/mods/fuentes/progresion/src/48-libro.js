@@ -342,6 +342,15 @@ const CAPITULOS = [
     ],
   },
   {
+    n: 'La huerta',
+    c: '#7a8f3a',
+    d: 'M5 0h1v3h1V2h2V1h2v2h-1v1H9v1H7v1H6v2h4v1h1v2H0V9h1V8h4V6H4V5H2V4H1V3H0V1h2v1h2v1h1z',
+    p: [
+      ['Plantar', () => `${dibs(['progresion:azada', '', 110, 90], ['progresion:regadera', '', 110, 90], ['progresion:semillapapa', '', 80, 90])}${pasos(`Con la <b>azada</b> en la mano, apuntale al <b>pasto</b> y ${USAR()}: queda un cuadrado de tierra.`, 'Con las <b>semillas</b> en la mano, plantás una en cada cuadrado.', 'Con la <b>regadera</b>, regás. Se llena en el mar o en una pileta, y alcanza para 40.')}${MOBILE ? '' : '<p>Con la <kbd>E</kbd> apretada seguís, de cuadrado en cuadrado.</p>'}${nota(`${AGACHADO()} y con la azada se deshace un cuadrado, o se saca una planta.`, 'dato')}`],
+      ['Que crezca', () => `<p>Regá <b>una vez por día</b>. A la mañana, lo que quedó regado creció un día.</p>${tabla(['Qué', 'Tarda', 'Da', 'Se vende'], [['<b>Papa</b>', '3 días', 'Una vez, y a veces más de una', '80'], ['<b>Tomate</b>', '6 días', 'Uno cada 2 días', '60']])}${puntos_('La tierra regada se ve <b>oscura</b>.', 'Si un día no regás, <b>no se muere</b>: ese día no crece.', 'Si <b>llueve</b>, se riega sola.', 'Para vender, dejá la cosecha <b>al lado</b> del baúl o de un contenedor.')}`],
+    ],
+  },
+  {
     n: 'Talar',
     c: '#5f7f3a',
     d: 'M2 1h4v1h1v1h2v3H8v1H6V6H5v1H4v1H3v1H2v1H0V9h1V8h1V7h1V6h1V5H3V4H2z',

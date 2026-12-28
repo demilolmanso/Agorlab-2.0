@@ -748,6 +748,8 @@ function hacerTapa(C) {
       for (let x = x0 * 2 - 1; x <= x1 * 2; x++) for (const z of [z0, z1]) for (const s of [-1, 0]) marca(x, z * 2 + s, 0, 128);
       for (let z = z0 * 2 - 1; z <= z1 * 2; z++) for (const x of [x0, x1]) for (const s of [-1, 0]) marca(x * 2 + s, z, 0, 128);
     }
+  // la tierra que aró otro mod: CONSTRUIR.sinPasto(x, z, lado) -> [[x, z], ...] de un metro, y medio metro más alrededor
+  if (window.CONSTRUIR?.sinPasto) for (const [x, z] of window.CONSTRUIR.sinPasto(bx * TR - 1, bz * TR - 1, TR + 2)) for (let i = 0; i < 16; i++) marca(x * 2 - 1 + (i & 3), z * 2 - 1 + (i >> 2), 0, 128);
   if (!bajo && !enGiro(bx * TR) && (GIRADAS.size || girosViejos) && taparG(X0, Z0, D)) algo = true;
   if (!algo && !C.conTapa) return;
   C.conTapa = algo;

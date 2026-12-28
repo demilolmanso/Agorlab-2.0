@@ -86,6 +86,11 @@ window.CONSTRUIR = {
   },
   abrir: () => construir(true),
   // un mueble que uno tiene levantado en Construir: por dónde lo está llevando, para el mod que lo dibuja. Si no, null
+  // para que otro mod saque el pasto de una celda de un metro: ver hacerTapa. repelar(x, z) avisa que ahí cambió algo
+  sinPasto: null,
+  repelar(x, z) {
+    for (const i of [-1, 1]) for (const j of [-1, 1]) casilla(Math.floor((x + 0.5 + i) / TR), Math.floor((z + 0.5 + j) / TR)).tapa = true;
+  },
   // lo mismo con uno nuevo que se está por poner: { mueble, x, y, z, giro }
   poniendo() {
     const v = ED.on && ED.herr === 'mueble' && ED.pone?.ops?.[0]?.[1];

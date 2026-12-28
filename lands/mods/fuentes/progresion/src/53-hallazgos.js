@@ -14,6 +14,9 @@ const HALLAZGOS = {
     Q: ['Cuarzo', 90, 'cuarzos', 'monte', 4],
     M: ['Amatista', 180, 'amatistas', 'monte', 1.7],
     G: ['Pepita de oro', 400, 'pepitas de oro', 'monte', 0.35],
+    // lo de la huerta, a lo que vale en Stardew Valley
+    R: ['Papa', 80, 'papas', 'huerta', 0],
+    J: ['Tomate', 60, 'tomates', 'huerta', 0],
   },
   CUANTOS_H = { playa: 9, bosque: 9, monte: 7 },
   EN_MANO_H = 8,
@@ -21,7 +24,8 @@ const HALLAZGOS = {
   nombreHallado = s => (s.length === 1 ? HALLAZGOS[s][0] : new Set(s).size === 1 ? s.length + ' ' + HALLAZGOS[s[0]][2] : s.length + ' cosas');
 // ---------- cómo son ----------
 // cada uno, apoyado en y = 0 y mirando para arriba. t(a, b, c, color): una cara
-const FORMA_H = {};
+const FORMA_H = {},
+  HACER_H = {}; // con qué se arman: bola, palo, tono y az
 {
   const { giroDe } = BOS.ik,
     tono = (h, k) => '#' + h.match(/\w\w/g).map(c => Math.max(0, Math.min(255, Math.round(parseInt(c, 16) * k))).toString(16).padStart(2, '0')).join(''),
@@ -67,7 +71,20 @@ const FORMA_H = {};
         (palo(t, A, B, r, r * 0.95, col), palo(t, B, A.map((q, e) => q + d[e] * l), r * 0.95, 0, tono(col, 1.08)));
       }
     };
+  Object.assign(HACER_H, { bola, palo, tono, az });
   Object.assign(FORMA_H, {
+    R(t) {
+      bola(t, [0, 0.034, 0], [0.062, 0.036, 0.044], (i, k) => ['#b88a55', '#c49861', '#a97b48'][(i * 2 + k) % 3], d => 0.9 + 0.16 * az(Math.round(d[0] * 3 + 9) * 7 + Math.round(d[2] * 3)), 9, 6);
+      for (const [x, y, z] of [[0.03, 0.062, 0.012], [-0.025, 0.06, -0.016], [0.004, 0.05, 0.04]]) bola(t, [x, y, z], [0.006, 0.004, 0.006], '#7d5a34', undefined, 4, 3);
+    },
+    J(t) {
+      bola(t, [0, 0.042, 0], [0.05, 0.043, 0.05], (i, k) => ['#c8301f', '#d63d28', '#bb2718'][(i + k * 2) % 3], d => (d[1] > 0.85 ? 0.88 : 1), 10, 7);
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.2566;
+        t([0, 0.084, 0], [Math.cos(a - 0.3) * 0.014, 0.085, Math.sin(a - 0.3) * 0.014], [Math.cos(a) * 0.036, 0.08, Math.sin(a) * 0.036], '#4d7a2c', 1);
+      }
+      palo(t, [0, 0.08, 0], [0.004, 0.1, 0.003], 0.004, 0.003, '#5d8a35', 5);
+    },
     K(t) {
       // una espiral de vueltas cada vez más chicas, acostada
       for (let i = 0; i < 22; i++) {
