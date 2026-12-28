@@ -87,7 +87,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-Nadie está trabajando.
+**28/12/2026, Claude:** Progresión 70, que la camioneta doble más rápido volando.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
