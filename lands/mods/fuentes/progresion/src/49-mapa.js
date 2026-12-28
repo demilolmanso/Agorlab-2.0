@@ -44,7 +44,7 @@ function vistoDe() {
     } catch (_) {}
   MAPA.visto = m || new Uint8Array(PL.AN * PL.AL);
   // una partida de antes del mapa: lo que rodea las bases, los waypoints y los barcos ya se conoce
-  if (!m) for (const p of [...(window.WAYPOINTS?.lista() || []), ...BARCOS.values()]) descubrir(...aPlaneta(p.x, p.z), VE_M);
+  if (!m) for (const p of [...(window.WAYPOINTS?.lista() || []), ...BARCOS.values()]) if (!enL(p.x)) descubrir(...aPlaneta(p.x, p.z), VE_M);
   return MAPA.visto;
 }
 function descubrir(lon, lat, r) {
@@ -73,6 +73,7 @@ MOTOR.cuando('cuadro', dt => {
     MAPA.visto = null;
     vistoEn = '';
   }
+  if (enLuna()) return;
   const [lon, lat] = aPlaneta(casa.P.x + casa.WR.x, casa.P.z + casa.WR.z),
     i = Math.floor(modulo(lon, PL.VUELTA) / PL.C),
     k = Math.floor((lat + PL.POLO) / PL.C),
@@ -173,7 +174,7 @@ function mirarPisos() {
   for (const [k] of C.obras ? C.obras() : JSON.parse(C.exportar())) {
     if (k[0] !== 's') continue;
     const q = k.split('|');
-    if (+q[1] === 0) pisosM.push([+q[2] + 0.5, +q[3] + 0.5]);
+    if (+q[1] === 0 && !enL(+q[2])) pisosM.push([+q[2] + 0.5, +q[3] + 0.5]);
   }
 }
 function pintarMapa() {
@@ -186,6 +187,7 @@ function pintarMapa() {
   g.imageSmoothingEnabled = false;
   g.drawImage(mpT, 0, 0, mpT.width * LADO_PX * e, mpT.height * LADO_PX * e);
   const pon = (x, z, f) => {
+      if (enL(x)) return; // el mapa es el del planeta
       const [lon, lat] = aPlaneta(x, z),
         [a, b] = aPantalla(lon, lat);
       if (a < -40 || b < -40 || a > w + 40 || b > h + 40) return;
@@ -336,7 +338,8 @@ let mapaT = 0,
   terrenoDe = '';
 MOTOR.cuando('cuadro', dt => {
   if (!MUNDO_P || !PANELES.mapa.abierto) return;
-  if (MAPA.sigue) [MAPA.lon, MAPA.lat] = aPlaneta(casa.P.x + casa.WR.x, casa.P.z + casa.WR.z);
+  // desde la luna, lo que queda justo abajo
+  if (MAPA.sigue) [MAPA.lon, MAPA.lat] = enLuna() ? [BOLA.lon, BOLA.lat] : aPlaneta(casa.P.x + casa.WR.x, casa.P.z + casa.WR.z);
   const fijo = v => Math.round(v / (MAPA.mpp * 0.5)),
     como = [fijo(MAPA.lon), fijo(MAPA.lat), MAPA.mpp.toFixed(3), mpC.clientWidth, mpC.clientHeight].join();
   if (MAPA.sucio) pintarBarraM();

@@ -41,7 +41,7 @@ const PARCELAS_B = new Map(), // "i,k" -> lo que hay en 8 x 8 casilleros
   };
 // cuánto bosque hay en un lugar del mundo, de 0 a 1. Con borde: [bosque, cuánto borde], la franja de afuera donde hay arbustos y árboles jóvenes
 function bosqueEn(x, z, borde) {
-  if (!MUNDO_P) return borde ? [0, 0] : 0;
+  if (!MUNDO_P || enL(x)) return borde ? [0, 0] : 0;
   semillaP();
   const d = -AGUA.costa(x, z) - AGUA.anchoEn(x, z); // metros tierra adentro desde donde termina la arena
   if (d < 5) return borde ? [0, 0] : 0;

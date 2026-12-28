@@ -191,7 +191,7 @@ function apoyarN(N, dt) {
     lado = Math.atan2((ai + ti - ad - td) / 2, RUE[0][0] * 2);
   N.cuesta = clamp(cuesta, -0.7, 0.7);
   if (N.y > y + 0.03) {
-    N.vy -= 17 * dt;
+    N.vy -= (enL(N.x) ? 3.4 : 17) * dt;
     N.y += N.vy * dt;
     if (N.y <= y) {
       if (N.vy < -4) {
@@ -283,6 +283,7 @@ function volarN(N, dt) {
   const libre = MUNDO_P && N.y > 2600;
   if (libre) moverEnEspacio(N, dt, girarN);
   else N.hora = HOUR;
+  pasarLuna(N, girarN);
   const x = N.x + N.vx * dt, z = N.z + N.vz * dt;
   // cerca del piso, lo mismo que en tierra: no se atraviesa nada
   if (N.y < 60 && chocaN(x, z, N.giro, N.y, N.clave) > 0.01 && chocaN(x, z, N.giro, N.y, N.clave) >= chocaN(N.x, N.z, N.giro, N.y, N.clave)) {
@@ -902,7 +903,7 @@ function dibujarNave(N, dt) {
   if ((cerca > 0.25 && Math.random() < dt * 30 * cerca) || (patina && Math.random() < dt * 40)) {
     const a = Math.random() * 6.28, [X, Z] = patina ? puntoN(N, Math.random() < 0.5 ? 0.76 : -0.76, -1.2) : [N.x + Math.sin(a) * 1.7, N.z + Math.cos(a) * 2.2],
       agua = AGUA.costa(X, Z) > 0;
-    MOTOR.chispas({ x: X, y: abajoN(X, Z, N.y) + 0.05, z: Z, cuantas: 3, color: agua ? [225, 240, 245] : [196, 174, 132], color2: agua ? [190, 215, 225] : [150, 130, 96], vel: 2.2, dir: [Math.sin(a), 0.4, Math.cos(a)], abre: 0.4, vida: 0.8, tam: 0.055, peso: agua ? 8 : 2, brilla: false });
+    MOTOR.chispas({ x: X, y: abajoN(X, Z, N.y) + 0.05, z: Z, cuantas: 3, color: agua ? [225, 240, 245] : enL(X) ? [176, 174, 168] : [196, 174, 132], color2: agua ? [190, 215, 225] : enL(X) ? [128, 127, 125] : [150, 130, 96], vel: 2.2, dir: [Math.sin(a), 0.4, Math.cos(a)], abre: 0.4, vida: 0.8, tam: 0.055, peso: agua ? 8 : 2, brilla: false });
     MOTOR.aplastar(X - WR.x, Z - WR.z, 1.1, 0.7);
   }
   if (!N.vuela && Math.abs(N.v) > 0.5) for (const lx of [0.76, -0.76]) { const [X, Z] = puntoN(N, lx, -0.98); MOTOR.aplastar(X - WR.x, Z - WR.z, 0.35, 1); }
@@ -943,7 +944,7 @@ function sonarNave(N, cuanto, dt) {
     sigue(E.g.gain, cuanto * tierra * (0.05 + 0.05 * th + E.rpm * 0.03));
     sigue(E.sg.gain, N && !N.vuela && v > 3.5 ? cuanto * Math.min(0.18, (clamp((N.patina - 0.15) * 2.5, 0, 1) + (N.clava ? 0.6 : 0)) * 0.14) : 0, 0.06);
     // en el espacio no hay aire: queda lo que se siente adentro
-    const vacio = N ? sube01(2600, 9000, N.y) : 0, emp = N ? N.empuje : 0;
+    const vacio = N ? (enL(N.x) ? 1 : sube01(2600, 9000, N.y)) : 0, emp = N ? N.empuje : 0;
     sigue(E.ag.gain, cuanto * aire * (0.05 + 0.16 * emp + 0.05 * clamp((N ? Math.hypot(N.vx, N.vy, N.vz) : 0) / 90, 0, 1)) * (1 - 0.65 * vacio));
     sigue(E.af.frequency, (380 + 1500 * emp) * (1 - 0.75 * vacio));
     sigue(E.zg.gain, cuanto * aire * (0.035 + 0.05 * emp));

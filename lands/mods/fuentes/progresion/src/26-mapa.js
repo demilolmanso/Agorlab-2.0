@@ -250,6 +250,12 @@ function tejaEn(n, tx, tz) {
       const x = (tx * LADO_T + i) * p,
         z = (tz * LADO_T + k) * p,
         [lon, lat] = aPlaneta(x, z);
+      if (enL(x)) {
+        // en la luna no hay agua
+        t[o] = -5000;
+        t[o + 1] = 56;
+        continue;
+      }
       let d = pl.en(lon, lat, !n),
         a = pl.arena(lon, lat);
       // alrededor del campamento la orilla es la de siempre, así todo queda bien apoyado
@@ -391,7 +397,7 @@ MOTOR.pase('', 103, v => {
 MOTOR.cuando(
   'paso',
   () => {
-    if (!MUNDO_P) return;
+    if (!MUNDO_P || enLuna()) return;
     const P = casa.P,
       W = casa.WR,
       { d } = MUNDO_P,
@@ -491,6 +497,12 @@ MOTOR.pase('', 102, v => {
   BOLA.k = k * k * (3 - 2 * k);
   BOLA.H = y;
   BOLA.ojo = [v.eye[0] + WR.x, v.eye[2] + WR.z];
+  BOLA.luna = null;
+  if (enL(BOLA.ojo[0])) {
+    // en la luna: el fondo es el del espacio, visto desde ahí
+    const o = (BOLA.luna = ojoLuna(BOLA.ojo[0], v.eye[1], BOLA.ojo[1]));
+    Object.assign(BOLA, { a: o.s.y / PL.R, R: PL.R, k: 1, H: o.s.y, ojo: [o.s.x, o.s.z] });
+  }
   [BOLA.lon, BOLA.lat] = aPlaneta(...BOLA.ojo);
 });
 MOTOR.luz(u => {

@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 61
+// @version 62
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -1009,6 +1009,12 @@ function tejaEn(n, tx, tz) {
       const x = (tx * LADO_T + i) * p,
         z = (tz * LADO_T + k) * p,
         [lon, lat] = aPlaneta(x, z);
+      if (enL(x)) {
+        // en la luna no hay agua
+        t[o] = -5000;
+        t[o + 1] = 56;
+        continue;
+      }
       let d = pl.en(lon, lat, !n),
         a = pl.arena(lon, lat);
       // alrededor del campamento la orilla es la de siempre, así todo queda bien apoyado
@@ -1160,7 +1166,7 @@ MOTOR.pase('', 103, v => {
 MOTOR.cuando(
   'paso',
   () => {
-    if (!MUNDO_P) return;
+    if (!MUNDO_P || enLuna()) return;
     const P = casa.P,
       W = casa.WR,
       { d } = MUNDO_P,
@@ -1271,6 +1277,12 @@ MOTOR.pase('', 102, v => {
   BOLA.k = k * k * (3 - 2 * k);
   BOLA.H = y;
   BOLA.ojo = [v.eye[0] + WR.x, v.eye[2] + WR.z];
+  BOLA.luna = null;
+  if (enL(BOLA.ojo[0])) {
+    // en la luna: el fondo es el del espacio, visto desde ahí
+    const o = (BOLA.luna = ojoLuna(BOLA.ojo[0], v.eye[1], BOLA.ojo[1]));
+    Object.assign(BOLA, { a: o.s.y / PL.R, R: PL.R, k: 1, H: o.s.y, ojo: [o.s.x, o.s.z] });
+  }
   [BOLA.lon, BOLA.lat] = aPlaneta(...BOLA.ojo);
 });
 MOTOR.luz(u => {
@@ -1360,6 +1372,55 @@ const alPlaneta = (F, v) => [0, 1, 2].map(i => F[0][i] * v[0] + F[1][i] * v[1] +
   marcoCampo = () => marcoEn(ANCLA[0], ANCLA[1]),
   aca = () => [casa.P.x + casa.WR.x, casa.P.z + casa.WR.z],
   altoAca = () => casa.P.y + (casa.P.g || 0) + ESPACIO.extra;
+// ---- la luna, para caminarla ----
+// Es otro pedazo del mismo mapa plano, lejísimos para el lado de la x: ahí todo (pisar, construir, la nave) anda igual que en el planeta.
+// Da la vuelta cada 12.288 m en x, y en z llega hasta los polos, a 3072. enL(x): ¿eso queda en la luna?
+const LUNA_M = { X: 204800, VUELTA: 12288, POLO: 3072, RP: 12288 / (2 * Math.PI), R: ASTROS.luna.R, ENTRA: 700, SALE: 900 },
+  enL = x => x > 100000 && x < 900000,
+  enLuna = (j = casa) => MUNDO_P && enL(j.P.x + j.WR.x),
+  LUGAR_L = n => alPlaneta(marcoCampo(), haciaDe[n](HOUR)).map(v => v * ASTROS[n].D);
+// los ejes de la luna: el primero mira al sol, así que siempre le da del mismo lado; el segundo va a los polos
+function ejesLuna() {
+  const C0 = marcoCampo(),
+    A = alPlaneta(C0, solDe(HOUR)),
+    B = alPlaneta(C0, EJE);
+  return [A, B, cruz(A, B)];
+}
+// lo mismo que marcoEn, parado en la luna
+function marcoLuna(x, z) {
+  const [A, B, C] = ejesLuna(),
+    a = (x - LUNA_M.X) / LUNA_M.RP,
+    b = z / LUNA_M.RP,
+    ca = Math.cos(a),
+    sa = Math.sin(a),
+    cb = Math.cos(b),
+    sb = Math.sin(b),
+    q = (u, v, w) => A.map((e, i) => e * u + B[i] * v + C[i] * w);
+  return [q(-sa, 0, ca), q(cb * ca, sb, cb * sa), q(-sb * ca, cb, -sb * sa)];
+}
+// del espacio (metros desde el centro del planeta) a un lugar de cada uno, y al revés
+const deLuna = (G, y) => LUGAR_L('luna').map((v, i) => v + G[1][i] * (LUNA_M.R + y));
+function aLuna(p) {
+  const c = LUGAR_L('luna'),
+    r = p.map((v, i) => v - c[i]),
+    n = Math.hypot(...r),
+    [a, b, d] = ejesLuna().map(e => dot(e, r) / n);
+  return { x: LUNA_M.X + Math.atan2(d, a) * LUNA_M.RP, y: n - LUNA_M.R, z: Math.asin(clamp(b, -1, 1)) * LUNA_M.RP };
+}
+function deEspacio(p) {
+  const n = Math.hypot(...p),
+    lat = Math.asin(clamp(p[1] / n, -1, 1)) * PL.R,
+    lon = Math.atan2(p[2], p[0]) * PL.R - MUNDO_P.d.lon,
+    [dx, dz] = deCorrida(lon - Math.round(lon / PL.VUELTA) * PL.VUELTA, lat - MUNDO_P.d.lat);
+  return { x: dx + ANCLA[0], y: n - PL.R, z: dz + ANCLA[1] };
+}
+// alguien parado en la luna, contado como si flotara en el espacio: { x, y, z } arriba del planeta, y los dos marcos
+function ojoLuna(x, y, z) {
+  const G = marcoLuna(x, z),
+    p = deLuna(G, y),
+    s = deEspacio(p);
+  return { G, p, s, F: marcoEn(s.x, s.z) };
+}
 // el sol y la luna vistos desde un lugar: hacia dónde quedan, y a cuánto (en metros)
 function astrosEn(F, H, h = HOUR) {
   const [s, l] = ['sol', 'luna'].map(n => deAca(F, alPlaneta(marcoCampo(), haciaDe[n](h)))),
@@ -1369,13 +1430,33 @@ function astrosEn(F, H, h = HOUR) {
 }
 MUNDO.astros = s0 => {
   if (!MUNDO_P) return null;
+  if (enLuna()) {
+    // desde la luna: el sol, y en el lugar de ella, el planeta
+    const [x, z] = aca(),
+      { G, p } = ojoLuna(x, altoAca(), z);
+    return [
+      norm(
+        deAca(
+          G,
+          LUGAR_L('sol').map((v, i) => v - p[i]),
+        ),
+      ),
+      norm(
+        deAca(
+          G,
+          p.map(v => -v),
+        ),
+      ),
+    ];
+  }
   const q = astrosEn(marcoEn(...aca()), altoAca());
   return [norm(q.sol), norm(q.luna)];
 };
 // cuánto hay que girar el cielo del campamento para el lugar donde uno está
 MUNDO.marco = () => {
   if (!MUNDO_P) return null;
-  const F = marcoEn(...aca()),
+  const [x, z] = aca(),
+    F = enL(x) ? ojoLuna(x, altoAca(), z).F : marcoEn(x, z),
     C0 = marcoCampo();
   return F.map(f => C0.map(c => dot(f, c)));
 };
@@ -1402,7 +1483,8 @@ MUNDO.cuerpos = () => {
 // ---------- la hora de cada lugar ----------
 // HOUR es la del campamento donde empezó la partida. En otro lado del planeta es más temprano o más tarde, según por dónde le va el sol
 function husoDe(x, z) {
-  if (!MUNDO_P) return 0;
+  // en la luna el sol está quieto: vale la hora del campamento
+  if (!MUNDO_P || enL(x)) return 0;
   const u = deAca(marcoCampo(), marcoEn(x, z)[1]);
   return (-wrap(Math.atan2(dot(u, DOCE), dot(u, SEIS)) - Math.atan2(DOCE[1], SEIS[1])) * 12) / Math.PI;
 }
@@ -1410,7 +1492,7 @@ const horaEn = (x, z) => mod24(HOUR + husoDe(x, z));
 // en el espacio no es ninguna hora: queda la de la última base
 function husoAca() {
   if (!MUNDO_P || !progresion()) return 0;
-  if (altoAca() > 2600) {
+  if (altoAca() > 2600 || enLuna()) {
     const m = camaBase();
     return m ? husoDe(m.x, m.z) : 0;
   }
@@ -1421,7 +1503,19 @@ MUNDO.husos = husoAca;
 // desde el espacio, por dónde se ve un lugar del suelo
 MUNDO.verDesde = q => {
   const H = altoAca();
-  if (!MUNDO_P || H < 2600) return null;
+  if (!MUNDO_P) return null;
+  if (enLuna() || enL(q.x)) {
+    if (enLuna() && enL(q.x)) return null;
+    const [a, b] = aca(),
+      yo = enL(a) ? ojoLuna(a, H, b) : { G: marcoEn(a, b), p: lugarEnPlaneta(marcoEn(a, b), H) },
+      el = enL(q.x) ? deLuna(marcoLuna(q.x, q.z), q.y) : lugarEnPlaneta(marcoEn(q.x, q.z), q.y),
+      d = deAca(
+        yo.G,
+        el.map((v, i) => v - yo.p[i]),
+      );
+    return { x: a + d[0], y: H - ESPACIO.extra + d[1], z: b + d[2], tapa: H < 2600 && d[1] < 0 };
+  }
+  if (H < 2600) return null;
   const [x, y, z] = comoSeVe(q, H).p,
     [a, b] = aca();
   // detrás del planeta no se ve
@@ -1432,7 +1526,12 @@ MUNDO.verDesde = q => {
     tapa: H > ARRIBA && Math.hypot(x - a, y - H + ESPACIO.extra, z - b) > Math.sqrt((PL.R + H) ** 2 - PL.R ** 2) * 1.01,
   };
 };
-MUNDO.alturaSolEn = (x, z) => (MUNDO_P ? deAca(marcoEn(x, z), alPlaneta(marcoCampo(), solDe(HOUR)))[1] : SUN[1]);
+MUNDO.alturaSolEn = (x, z) =>
+  MUNDO_P && enL(x)
+    ? Math.cos((x - LUNA_M.X) / LUNA_M.RP) * Math.cos(z / LUNA_M.RP)
+    : MUNDO_P
+      ? deAca(marcoEn(x, z), alPlaneta(marcoCampo(), solDe(HOUR)))[1]
+      : SUN[1];
 // el sol también cambia de lugar cuando el que se mueve es uno, aunque la hora esté quieta
 let solVisto = null;
 MOTOR.cuando(
@@ -1508,17 +1607,33 @@ function moverEnEspacio(N, dt, girar) {
       p = gira(p);
     }
     p = sinAtravesar(N, F, p, gira);
-    const n = Math.hypot(...p),
-      lat = Math.asin(clamp(p[1] / n, -1, 1)) * R,
-      lon = Math.atan2(p[2], p[0]) * R - MUNDO_P.d.lon,
-      [dx, dz] = deCorrida(lon - Math.round(lon / PL.VUELTA) * PL.VUELTA, lat - MUNDO_P.d.lat);
-    N.x = dx + ANCLA[0];
-    N.z = dz + ANCLA[1];
-    N.y = n - R;
+    Object.assign(N, deEspacio(p));
   }
   const G = marcoEn(N.x, N.z),
     q = parteDe(deMatriz(F.map(e => deAca(G, gira(e)))), k);
   [N.vx, N.vy, N.vz] = qrot(q, N.vx, N.vy, N.vz);
+  girar(N, q);
+}
+// llegar a la luna y salir de ella: cambia de mapa sin que se note, con todo mirando para el mismo lado
+function pasarLuna(N, girar) {
+  if (!MUNDO_P) return;
+  let F, G;
+  if (enL(N.x)) {
+    if (N.y < LUNA_M.SALE) return;
+    const o = ojoLuna(N.x, N.y, N.z);
+    [F, G] = [o.G, o.F];
+    Object.assign(N, o.s);
+  } else {
+    if (N.y < 20000) return;
+    F = marcoEn(N.x, N.z);
+    const l = aLuna(lugarEnPlaneta(F, N.y));
+    if (l.y > LUNA_M.ENTRA) return;
+    Object.assign(N, l);
+    G = marcoLuna(N.x, N.z);
+  }
+  const q = deMatriz(F.map(e => deAca(G, e)));
+  [N.vx, N.vy, N.vz] = qrot(q, N.vx, N.vy, N.vz);
+  N.hora = HOUR;
   girar(N, q);
 }
 const lugarDe_ = n => alPlaneta(marcoCampo(), haciaDe[n](HOUR)).map(v => v * ASTROS[n].D);
@@ -1555,6 +1670,7 @@ function sinAtravesar(N, F, p, gira) {
 }
 // a cuánto está de lo que tenga más cerca. De eso sale la velocidad: lejos de todo se va rapidísimo, y al llegar se frena solo
 function lejosDeTodo(N, orbita) {
+  if (MUNDO_P && enL(N.x)) return Math.max(0, N.y - 100);
   const h = N.y - orbita;
   if (!MUNDO_P || h <= 0) return Math.max(0, h);
   const p = lugarEnPlaneta(marcoEn(N.x, N.z), N.y);
@@ -9405,7 +9521,9 @@ function vistoDe() {
     } catch (_) {}
   MAPA.visto = m || new Uint8Array(PL.AN * PL.AL);
   // una partida de antes del mapa: lo que rodea las bases, los waypoints y los barcos ya se conoce
-  if (!m) for (const p of [...(window.WAYPOINTS?.lista() || []), ...BARCOS.values()]) descubrir(...aPlaneta(p.x, p.z), VE_M);
+  if (!m)
+    for (const p of [...(window.WAYPOINTS?.lista() || []), ...BARCOS.values()])
+      if (!enL(p.x)) descubrir(...aPlaneta(p.x, p.z), VE_M);
   return MAPA.visto;
 }
 function descubrir(lon, lat, r) {
@@ -9434,6 +9552,7 @@ MOTOR.cuando('cuadro', dt => {
     MAPA.visto = null;
     vistoEn = '';
   }
+  if (enLuna()) return;
   const [lon, lat] = aPlaneta(casa.P.x + casa.WR.x, casa.P.z + casa.WR.z),
     i = Math.floor(modulo(lon, PL.VUELTA) / PL.C),
     k = Math.floor((lat + PL.POLO) / PL.C),
@@ -9534,7 +9653,7 @@ function mirarPisos() {
   for (const [k] of C.obras ? C.obras() : JSON.parse(C.exportar())) {
     if (k[0] !== 's') continue;
     const q = k.split('|');
-    if (+q[1] === 0) pisosM.push([+q[2] + 0.5, +q[3] + 0.5]);
+    if (+q[1] === 0 && !enL(+q[2])) pisosM.push([+q[2] + 0.5, +q[3] + 0.5]);
   }
 }
 function pintarMapa() {
@@ -9547,6 +9666,7 @@ function pintarMapa() {
   g.imageSmoothingEnabled = false;
   g.drawImage(mpT, 0, 0, mpT.width * LADO_PX * e, mpT.height * LADO_PX * e);
   const pon = (x, z, f) => {
+      if (enL(x)) return; // el mapa es el del planeta
       const [lon, lat] = aPlaneta(x, z),
         [a, b] = aPantalla(lon, lat);
       if (a < -40 || b < -40 || a > w + 40 || b > h + 40) return;
@@ -9720,7 +9840,8 @@ let mapaT = 0,
   terrenoDe = '';
 MOTOR.cuando('cuadro', dt => {
   if (!MUNDO_P || !PANELES.mapa.abierto) return;
-  if (MAPA.sigue) [MAPA.lon, MAPA.lat] = aPlaneta(casa.P.x + casa.WR.x, casa.P.z + casa.WR.z);
+  // desde la luna, lo que queda justo abajo
+  if (MAPA.sigue) [MAPA.lon, MAPA.lat] = enLuna() ? [BOLA.lon, BOLA.lat] : aPlaneta(casa.P.x + casa.WR.x, casa.P.z + casa.WR.z);
   const fijo = v => Math.round(v / (MAPA.mpp * 0.5)),
     como = [fijo(MAPA.lon), fijo(MAPA.lat), MAPA.mpp.toFixed(3), mpC.clientWidth, mpC.clientHeight].join();
   if (MAPA.sucio) pintarBarraM();
@@ -9876,6 +9997,7 @@ const FILOS_R = [
   [40, 38, 0.055],
 ]; // [tamaño, azar, cuánto]
 function alturaNat(x, z, lejos) {
+  if (enL(x)) return ((hondoR = 0.5), alturaLuna(x, z));
   const D = -costaLejos(x, z) - 56,
     d = lejos ? D : Math.min(D + 30, -AGUA.costa(x, z) - AGUA.anchoEn(x, z));
   if (d < 12) return ((hondoR = 0.5), 0);
@@ -10402,7 +10524,9 @@ MUNDO.alto = (x, z) => (MUNDO_P ? relieve(x + WR.x, z + WR.z) : 0);
   const { piso, natural } = AGUA,
     adentro = (x, z) => MUNDO_P && AGUA.costa(x, z) <= -AGUA.anchoEn(x, z);
   // ¿hay nieve? Es la cuenta del dibujo sin el azar fino, tirando a que sí: lo que no es nieve no muestra la marca
-  AGUA.nieve = (x, z) => MUNDO_P && adentro(x, z) && (relieve(x, z) + (1 - relieve(x, z, 3)) * 80 - 190) / 95 > -0.9;
+  // el polvo de la luna marca las pisadas igual
+  AGUA.nieve = (x, z) =>
+    MUNDO_P && (enL(x) || adentro(x, z)) && (enL(x) || (relieve(x, z) + (1 - relieve(x, z, 3)) * 80 - 190) / 95 > -0.9);
   // ¿está más abajo que la montaña? (en un cuarto metido en la roca)
   const enCueva = () => casa.P.g > 1 && CONSTRUIR.algo() && casa.P.g < relieve(casa.P.x + casa.WR.x, casa.P.z + casa.WR.z) - 0.5;
   MOTOR.cuando('paso', () => (RE.pisaba = casa.P.g), 19.6);
@@ -10568,7 +10692,7 @@ const PARCELAS_B = new Map(), // "i,k" -> lo que hay en 8 x 8 casilleros
   };
 // cuánto bosque hay en un lugar del mundo, de 0 a 1. Con borde: [bosque, cuánto borde], la franja de afuera donde hay arbustos y árboles jóvenes
 function bosqueEn(x, z, borde) {
-  if (!MUNDO_P) return borde ? [0, 0] : 0;
+  if (!MUNDO_P || enL(x)) return borde ? [0, 0] : 0;
   semillaP();
   const d = -AGUA.costa(x, z) - AGUA.anchoEn(x, z); // metros tierra adentro desde donde termina la arena
   if (d < 5) return borde ? [0, 0] : 0;
@@ -14699,7 +14823,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       lado = Math.atan2((ai + ti - ad - td) / 2, RUE[0][0] * 2);
     N.cuesta = clamp(cuesta, -0.7, 0.7);
     if (N.y > y + 0.03) {
-      N.vy -= 17 * dt;
+      N.vy -= (enL(N.x) ? 3.4 : 17) * dt;
       N.y += N.vy * dt;
       if (N.y <= y) {
         if (N.vy < -4) {
@@ -14806,6 +14930,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     const libre = MUNDO_P && N.y > 2600;
     if (libre) moverEnEspacio(N, dt, girarN);
     else N.hora = HOUR;
+    pasarLuna(N, girarN);
     const x = N.x + N.vx * dt,
       z = N.z + N.vz * dt;
     // cerca del piso, lo mismo que en tierra: no se atraviesa nada
@@ -15669,8 +15794,8 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
         y: abajoN(X, Z, N.y) + 0.05,
         z: Z,
         cuantas: 3,
-        color: agua ? [225, 240, 245] : [196, 174, 132],
-        color2: agua ? [190, 215, 225] : [150, 130, 96],
+        color: agua ? [225, 240, 245] : enL(X) ? [176, 174, 168] : [196, 174, 132],
+        color2: agua ? [190, 215, 225] : enL(X) ? [128, 127, 125] : [150, 130, 96],
         vel: 2.2,
         dir: [Math.sin(a), 0.4, Math.cos(a)],
         abre: 0.4,
@@ -15758,7 +15883,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
         0.06,
       );
       // en el espacio no hay aire: queda lo que se siente adentro
-      const vacio = N ? sube01(2600, 9000, N.y) : 0,
+      const vacio = N ? (enL(N.x) ? 1 : sube01(2600, 9000, N.y)) : 0,
         emp = N ? N.empuje : 0;
       sigue(
         E.ag.gain,
@@ -15989,3 +16114,278 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     },
   };
 }
+// ==================== la luna, para bajar, manejar, caminar y construir ====================
+// (27/12/2026, pedido de Demián.) El lugar y la geometría están en 28-espacio.js. Acá, el terreno, cómo se ve, el cielo y la gravedad.
+// No hay oxígeno ni casco: él dijo que ese concepto no exista.
+// ---------- el terreno: llanos, lomas y cráteres ----------
+// un azar que da la vuelta con la luna. lado: divide justo a 12288
+function ruL(x, z, lado, n) {
+  const w = LUNA_M.VUELTA / lado,
+    u = x / lado,
+    v = z / lado,
+    i = Math.floor(u),
+    k = Math.floor(v),
+    s = t => t * t * (3 - 2 * t),
+    a = s(u - i),
+    b = s(v - k),
+    q = t => ((t % w) + w) % w;
+  return (
+    (azB(q(i), k, n) * (1 - a) + azB(q(i + 1), k, n) * a) * (1 - b) +
+    (azB(q(i), k + 1, n) * (1 - a) + azB(q(i + 1), k + 1, n) * a) * b
+  );
+}
+const CRATERES = [
+  [768, 95, 250, 0.62, 61],
+  [256, 26, 78, 0.5, 62],
+  [96, 9, 24, 0.42, 63],
+]; // [casillero, radio de, a, cuántos hay, azar]
+function alturaLuna(x, z) {
+  x -= LUNA_M.X;
+  // el piso de los llanos queda parejo, en cero: ahí se construye cómodo
+  let h =
+    Math.max(0, ruL(x, z, 384, 51) * 0.62 + ruL(x, z, 96, 52) * 0.38 - 0.46) * 26 +
+    suaveR(0.6, 0.9, ruL(x, z, 768, 53)) * (14 + 40 * ruL(x, z, 192, 54));
+  let borde = 0;
+  for (const [c, r0, r1, hay, n] of CRATERES) {
+    const w = LUNA_M.VUELTA / c,
+      i = Math.floor(x / c),
+      k = Math.floor(z / c);
+    for (let a = -1; a < 2; a++)
+      for (let b = -1; b < 2; b++) {
+        const q = (((i + a) % w) + w) % w,
+          e = azB(q, k + b, n);
+        if (e > hay) continue;
+        const r = r0 + (r1 - r0) * azB(q, k + b, n + 10) ** 2,
+          d =
+            Math.hypot(
+              x - (i + a + 0.25 + 0.5 * azB(q, k + b, n + 20)) * c,
+              z - (k + b + 0.25 + 0.5 * azB(q, k + b, n + 30)) * c,
+            ) / r;
+        if (d > 1.8) continue;
+        // adentro, plano y hondo; el borde, levantado, y afuera cae de a poco
+        h *= suaveR(0.45, 1, d);
+        const g = d < 1 ? (d - 1) / 0.2 : (d - 1) / 0.36;
+        borde = Math.max(borde, Math.min(15, r * 0.13) * Math.exp(-g * g));
+      }
+  }
+  // en los polos se empareja, así se puede pasar de un lado al otro
+  return (h + borde) * suaveR(LUNA_M.POLO, LUNA_M.POLO - 260, Math.abs(z));
+}
+// ---------- dar la vuelta ----------
+MOTOR.cuando(
+  'paso',
+  () => {
+    if (!enLuna()) return;
+    const P = casa.P,
+      W = casa.WR,
+      V = LUNA_M.VUELTA;
+    let x = P.x + W.x - LUNA_M.X,
+      z = P.z + W.z,
+      giro = false;
+    if (Math.abs(z) > LUNA_M.POLO) {
+      z = Math.sign(z) * 2 * LUNA_M.POLO - z;
+      x += V / 2;
+      giro = true;
+    }
+    const v = Math.round(x / V);
+    if (!v && !giro) return;
+    x += LUNA_M.X - v * V;
+    W.x = Math.round((x - P.x) / 4096) * 4096;
+    W.z = Math.round((z - P.z) / 4096) * 4096;
+    P.x = x - W.x;
+    P.z = z - W.z;
+    if (!giro) return;
+    P.yaw += Math.PI;
+    P.vx = -P.vx;
+    P.vz = -P.vz;
+    casa.AC.rd += Math.PI;
+    casa.AC.by += Math.PI;
+  },
+  22.5,
+);
+// ---------- la gravedad ----------
+{
+  let era = null;
+  MOTOR.cuando(
+    'paso',
+    () => {
+      for (const j of JUG) {
+        const h = j.AC.L?.human,
+          g = enLuna(j) ? 3.6 : LOCFG.gravity;
+        if (h && h.config.gravity !== g) h.setConfig({ gravity: g });
+      }
+      // el salto es de la casa: más alto y mucho más largo
+      if (enLuna()) {
+        if (era === null) ((era = VEL.salto), (VEL.salto = 3));
+      } else if (era !== null) ((VEL.salto = era), (era = null));
+    },
+    19,
+  );
+}
+// ---------- la luz: sol blanco, sombras negras, y del lado oscuro, la luz del planeta ----------
+MOTOR.reemplazar('setHour', antes => h => {
+  antes(h);
+  if (!MUNDO_P || !enLuna()) return;
+  const k = clamp(SUN[1] / 0.12 + 0.35, 0, 1),
+    mez = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
+  TOP = [0, 0, 0];
+  HOR = [0.01, 0.01, 0.014];
+  HORB = [0.01, 0.01, 0.014];
+  CLC = [0, 0, 0];
+  SUNC = mez([0.13, 0.16, 0.22], [1.02, 0.99, 0.93]);
+  AMB = mez([0.1, 0.115, 0.15], [0.27, 0.275, 0.3]);
+  VB = VF = VS = [0, 0, 0];
+});
+// el sol está quieto, pero al llegar o al irse cambia todo de golpe
+let estabaL = false,
+  blancoL = null;
+MOTOR.cuando(
+  'cuadro',
+  () => {
+    const l = !!enLuna();
+    if (l === estabaL) return;
+    estabaL = l;
+    setHour(HOUR);
+    if (!l) MOTOR.pintar?.('hora');
+  },
+  4,
+);
+// ---------- qué se dibuja ----------
+const vistaL = v => MUNDO_P && enL(v.eye[0] + WR.x),
+  VACIO_Y = 12000, // con esto el motor entiende que está en el espacio
+  // la mirada, girada a como se vería desde arriba del planeta
+  vistaVacio = v => {
+    const o = BOLA.luna;
+    if (!o) return v;
+    const g = w => deAca(o.F, alPlaneta(o.G, w));
+    return { ...v, R: g(v.R), U: g(v.U), F: g(v.F), eye: [o.s.x - WR.x, VACIO_Y, o.s.z - WR.z] };
+  };
+// el cielo, las nubes, el pasto, el mar y la lluvia no van. El orden es el de cada pase en el motor
+{
+  const NO = new Set([
+      'mapa del cielo',
+      'sombra de nubes',
+      'cielo',
+      'nubes',
+      'pasto',
+      'bosque',
+      'sombra del bosque',
+      'ruta',
+      'olitas',
+      'ondas del agua',
+      'playa arena',
+      'playa mar',
+      'playa piletas',
+      'playa telas',
+    ]),
+    LLUVIA = new Set([239, 301, 404, 410.5, 411, 411.4, 411.5, 503.5, 503.9, 504, 504.5]),
+    alto = v => ({ ...v, eye: [v.eye[0], VACIO_Y, v.eye[2]] });
+  for (const p of MOTOR.pases) {
+    const antes = p.fn;
+    if (NO.has(p.nombre) || (!p.nombre && LLUVIA.has(p.orden))) p.fn = v => (vistaL(v) ? undefined : antes(v));
+    // el clima y las nubes creen que se está bien arriba: ni truenos ni bruma
+    else if (p.nombre === 'rayos' || (!p.nombre && (p.orden === 99 || p.orden === 101) && /OJO/.test(antes.toString())))
+      p.fn = v => antes(vistaL(v) ? alto(v) : v);
+    else if (p.nombre === 'planeta') p.fn = v => antes(vistaL(v) ? vistaVacio(v) : v);
+    else if (!p.nombre && p.orden === 303)
+      p.fn = v => {
+        if (!vistaL(v) || !BOLA.luna) return antes(v);
+        // las estrellas se dibujan como puntos lejanos: se gira el lugar de cada una, y no la mirada
+        const { F, G } = BOLA.luna,
+          C = [0, 1, 2].map(i => deAca(G, F[i])), // las columnas: a dónde va a parar cada eje
+          M = new Float32Array(16),
+          ojo = [0, VACIO_Y, 0];
+        for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) M[i * 4 + k] = C[i][k];
+        for (let k = 0; k < 3; k++) M[12 + k] = v.eye[k] - C[1][k] * VACIO_Y;
+        M[15] = 1;
+        const T = new Float32Array(16);
+        for (let i = 0; i < 4; i++)
+          for (let k = 0; k < 4; k++) for (let e = 0; e < 4; e++) T[i * 4 + k] += v.VP[e * 4 + k] * M[i * 4 + e];
+        antes({ ...v, VP: T, eye: ojo });
+      };
+  }
+}
+// las sombras de las nubes: un mapa todo blanco
+MOTOR.pase('', 100.1, v => {
+  const l = vistaL(v);
+  if (l && !blancoL) {
+    blancoL = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, blancoL);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([255]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  }
+  if (!blancoL) return;
+  gl.activeTexture(gl.TEXTURE4);
+  gl.bindTexture(gl.TEXTURE_2D, l ? blancoL : CSM.t);
+  gl.activeTexture(gl.TEXTURE0);
+});
+// sin aire no hay bruma: lo que está lejos se ve igual de nítido
+MOTOR.shader('*', ({ vs, fs }) => {
+  const a = 'clamp((dist-24.)/196.,0.,1.)';
+  if (!fs || !fs.includes(a)) return {};
+  return { vs, fs: fs.replaceAll(a, '(' + a + '*(1.-uLa))').replace(/^(#version 300 es\n)/, '$1uniform highp float uLa;\n') };
+});
+MOTOR.luz(u => {
+  if (u.uLa) gl.uniform1f(u.uLa, enLuna() ? 1 : 0);
+});
+// ---------- el suelo ----------
+// De cerca es un terreno de verdad; de lejos, la bola del fondo. A lo lejos se curva, y al subir se deshace en la bola
+const SUELO_L_VS = SUELO_R_VS.replace(
+    'vW=vec3(w.x,y,w.y);',
+    `highp float cu=max(0.,d-uCv.x);y-=cu*cu/${(2 * LUNA_M.R).toFixed(1)};vW=vec3(w.x,y,w.y);`,
+  ).replace('void main(){', 'uniform highp vec2 uCv;void main(){'),
+  SUELO_L_FS = liv => `#version 300 es
+precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;in highp vec3 vNr;in highp vec4 vRe;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform highp vec2 uCv;uniform highp sampler2DArray uHu;uniform highp vec3 uHc;out vec4 o;
+${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${GLSL.ruido}
+vec4 azL(highp vec2 c){highp vec4 p=fract(mod(c,512.).xyxy*vec4(.1031,.1030,.0973,.1099));p+=dot(p,p.wzxy+33.33);return fract((p.xxyz+p.yzzw)*p.zywx);}
+// pozos chicos, uno por casillero: devuelve cuánto se inclina el suelo (xy) y cuánto se oscurece (z)
+vec3 pozos(highp vec2 w,float e){highp vec2 p=w/e,c=floor(p);vec4 z=azL(c);if(z.w>.62)return vec3(0.);vec2 v=p-c-(.34+.32*z.xy);float r=.08+.24*z.z*z.z,l=length(v)/r;if(l>1.5)return vec3(0.);
+ float f=l<.9?-smoothstep(.15,.8,l)*(1.-smoothstep(.8,1.,l)*.6):smoothstep(1.5,1.,l)*smoothstep(.88,1.05,l);return vec3(v/r/max(l,.1)*f,l<.95?-.12*(1.-l*.7):.10*smoothstep(1.5,1.,l));}
+void main(){highp float dist=length(vW-uEye);highp vec2 bp=mod(vW.xz,4096.);
+ float gr=vn(bp*.75)*.5+vn(bp*3.125)*.5;if(dist>uCv.y*(.86+.14*vn(bp*.171875+dist*.01)))discard;
+ vec3 n=normalize(vNr);float f0=vn(bp*.0078125),f1=vn(bp*.03125+7.),f2=vn(bp*.171875+3.),ma=smoothstep(.40,.62,f0*.7+f1*.3);
+ vec3 c=mix(vec3(.60,.61,.625),vec3(.41,.425,.455),ma*.8)*(.88+.24*f2);
+ vec3 z=pozos(bp,16.)*(1.-smoothstep(260.,600.,dist));if(dist<240.)z+=pozos(bp+5.3,4.)*(1.-smoothstep(90.,240.,dist));if(dist<60.)z+=pozos(bp+1.7,1.)*.8*(1.-smoothstep(25.,60.,dist));
+ float k1=1.-smoothstep(20.,70.,dist),k2=1.-smoothstep(4.,16.,dist);
+ vec2 g=vec2(vn(bp*3.125+vec2(.25,0.))-vn(bp*3.125),vn(bp*3.125+vec2(0.,.25))-vn(bp*3.125))*k1;
+ c*=1.+z.z+(gr-.5)*.22*k1+(vn(bp*17.)-.5)*.20*k2;
+ // piedritas sueltas
+ if(dist<40.){highp vec2 q=bp*2.;vec4 a=azL(floor(q)+77.);float pi=smoothstep(.10+.10*a.z,.05+.08*a.z,length(fract(q)-.2-.6*a.xy))*step(.80,a.w)*(1.-smoothstep(20.,40.,dist));c*=mix(1.,.62,pi);g+=(fract(q)-.2-.6*a.xy)*pi*2.;}
+ // la roca de las laderas
+ float ro=smoothstep(.25,.75,vRe.z+(f2-.5)*.6);c=mix(c,vec3(.50,.49,.47)*(.7+.6*vn(vec2(vW.y*.9+f2*3.,f1*9.))),ro);
+ // las pisadas y las huellas: el mismo mapa que usa la arena
+ highp vec2 hu=vec2(0.);if(uHc.z>.5&&dist<30.){highp vec2 kH=abs(vW.xz-uHc.xy);float bH=(1.-smoothstep(14.,15.8,max(kH.x,kH.y)))*(1.-smoothstep(18.,30.,dist));
+  if(bH>0.){highp vec2 qH=vW.xz/32.;const float tH=.0014;vec2 h0=textureLod(uHu,vec3(qH,0.),0.).rb*bH,a=textureLod(uHu,vec3(qH+vec2(tH,0.),0.),0.).rb-textureLod(uHu,vec3(qH-vec2(tH,0.),0.),0.).rb,e=textureLod(uHu,vec3(qH+vec2(0.,tH),0.),0.).rb-textureLod(uHu,vec3(qH-vec2(0.,tH),0.),0.).rb,pH=vec2(-.085,.035)*bH/(2.*tH*32.);
+   hu=vec2(dot(a,pH),dot(e,pH));c*=mix(1.,.70,h0.x);}}
+ n=normalize(n-vec3(z.x,0.,z.y)*.75-vec3(g.x,0.,g.y)*.5-vec3(hu.x,0.,hu.y));
+ float l=pow(max(dot(n,uSun),0.),.75)*smoothstep(-.02,.10,dot(normalize(vNr),uSun)),ch=1.;if(dist<${liv ? 40 : 130}.){ch=chSh(vW);c*=chAo(vW);}
+ vec3 al=c;c*=uAmb*.35+uSunC*1.05*l*ch;
+ /*FOCO c;al;vW*/o=vec4(c,1.);}`,
+  P_LUNA = [];
+MOTOR.reemplazar('suelo', antes => v => {
+  if (!vistaL(v)) return antes(v);
+  if (!RE.hay[1].size) return;
+  const h = v.eye[1] - relieve(v.eye[0] + WR.x, v.eye[2] + WR.z);
+  if (h > LUNA_M.ENTRA - 20) return;
+  const l = liviano() ? 1 : 0,
+    { p, u } = (P_LUNA[l] ||= prog(SUELO_L_VS, SUELO_L_FS(l), 'suelo de la luna'));
+  gl.useProgram(p);
+  cargarLuz(u, v);
+  gl.uniform1i(u.uNz, 2);
+  const b = suaveR(20, 300, h);
+  gl.uniform2f(u.uCv, 250 * (1 - b), 1150 * (1 - 0.45 * suaveR(300, LUNA_M.ENTRA - 60, h)) * (h > LUNA_M.ENTRA - 60 ? 0 : 1));
+  let ant = [0, 0, 0];
+  for (let k = 0; k < 6; k++) {
+    const s = 2 << k,
+      x = Math.round((v.eye[0] + WR.x) / (s * 2)) * s * 2 - WR.x,
+      z = Math.round((v.eye[2] + WR.z) / (s * 2)) * s * 2 - WR.z,
+      m = MALLA_R[k ? 1 : 0];
+    gl.uniform4f(u.uGr, x, z, s, k < 5 ? 1 : 0);
+    gl.uniform4f(u.uGa, ...ant, 0);
+    gl.bindVertexArray(m.v);
+    gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0);
+    ant = [x, z, s * 24];
+  }
+  gl.bindVertexArray(null);
+});
