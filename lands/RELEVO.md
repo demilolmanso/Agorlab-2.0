@@ -87,7 +87,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-**28/12/2026, Claude:** Progresión 70, que la camioneta doble más rápido volando.
+Nadie está trabajando.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
@@ -154,6 +154,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **28/12/2026** — Progresión 70, pedido por él ("en tierra está perfecto, pero volando gira muy lento"): **la camioneta dobla el doble de rápido volando**. En grados por segundo, con A y D: despacio 70 → 109, a fondo 40 → 83, con turbo 24 → 63; con el mouse a fondo 36 → 63. Son `agil` y `N.gira`, en `volarN` (`54-nave.js`). Se acuesta como mucho 27°, así el que va arriba no se cae por doblar. En tierra no cambió nada. Prueba: `nave-dobla.js`.
 - **28/12/2026** — Construir 49, pedido por él (dos cosas que ya había notado, en la Tierra y en la luna). **Abajo de un techo inclinado no queda entrepiso:** Construir 36 sacó solo la losa automática, y un piso puesto a mano en el nivel de arriba seguía ahí. Se va al poner el techo y, en las casas ya hechas, al salir de construir (`entrepisoDe` en `60-editor.js`). Se queda si tapa solo una parte (altillo) o si tiene escalera, pared o algo apoyado. **La pared de arriba, la que va del cuarto al techo, ahora choca** (`hastiales` en `50-cuerpo.js`): volando se atravesaba. También frena a la cámara. Prueba: `entrepiso.js`.
 - **28/12/2026** — Progresión 69 y Construir 48, pedido por él: **la huerta** (`56-huerta.js`), papas y tomates "copiados directamente de Stardew". Azada sobre el pasto, semilla, regadera (40 cuadrados, se llena en el mar o una pileta). Regada crece a la mañana; sin regar ni crece ni se muere; la lluvia riega. **Los días son la mitad que allá, pedido por él:** papa 3, tomate 6 y después cada 2. Semilla a 50 (bolsita de 5), papa a 80 y tomate a 60; una de cada cinco veces sale otra papa. Con la E apretada se sigue de cuadrado en cuadrado. La cosecha es `progresion:hallado` (letras R y J) y se vende al lado del baúl. Todo vive en `CUENTA.hu`; lo cuenta quien creó la partida, y se dibuja por cuadras de 8 m. La azada usa el movimiento del hacha (`g.a.suelo`). Construir saca el pasto con `CONSTRUIR.sinPasto`. En las partidas de antes, las herramientas y una bolsita aparecen al lado del fogón. No copiado: calidad, fertilizante, cuervos, estaciones. Pruebas: `huerta.js`, `huerta-de-a-dos.js`.
 - **28/12/2026** — Progresión 68, Construir 47 y Pesca 29, pedido por él: **desde Construir se levanta, se mueve y se guarda en el inventario cualquier cosa** (baúles, drones, trampas, baterías, troncos, el fogón, la carpa…). Al levantar algo aparece el botón "Guardar en el inventario"; también con Supr. Lo que trae cada uno viaja con él (`CUENTA.den`: la carga de una batería, las letras de un montón de troncos). Una caja sin abrir se guarda como lo que trae. **Lo que tiene cosas adentro o arriba se puede mover pero no guardar:** si no, el baúl de la camioneta para ir a la luna no serviría de nada; esto lo decidí yo y se lo dije. La camioneta y el barco no se guardan. Un dron que está juntando, tampoco. El catálogo muestra la foto de lo que dibuja Progresión (`C.caja.foto`) y se lo ve mientras se lo lleva (`C.levantado`, `C.poniendo`). Pruebas: `guardar-todo.js`, `guardar-de-a-dos.js`.

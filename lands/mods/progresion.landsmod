@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 69
+// @version 70
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -15550,13 +15550,13 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     const crucero = N.gas * (1 + lejos * 0.0012),
       tope = VUELO.fondo + (VUELO.alto - VUELO.fondo) * sube01(120, 700, N.y) + lejos * 0.14,
       v = (crucero + Math.max(0, tope - crucero) * Math.max(N.empuje, 0.5 * N.pulso)) * (1 + 3 * N.pulso);
-    // frenada dobla cerrado; a fondo, más abierta
-    const agil = clamp(1.2 - (N.gas - VUELO.minimo) / 130 - 0.3 * N.empuje - 0.45 * N.pulso, 0.4, 1.2),
+    // frenada dobla cerrado; a fondo, más abierta. Hasta la versión 69 era casi la mitad, y él la sentía muy lenta
+    const agil = clamp(1.2 - (N.gas - VUELO.minimo) / 230 - 0.22 * N.empuje - 0.45 * N.pulso, 0.4, 1.2),
       kg = suaveN(dt, N.vuelve ? 5 : 9);
     // A y D: doblan para los costados. Con el clic derecho apretado, la ruedan sobre su eje
     const rota = dirige ? s : 0,
       dobla = dirige || quieta ? 0 : s;
-    N.gira += (-clamp(px + dobla * 0.8, -1, 1) * 1.3 * agil - N.gira) * (dobla ? suaveN(dt, 3.5) : kg);
+    N.gira += (-clamp(px + dobla, -1, 1) * 1.6 * agil - N.gira) * (dobla ? suaveN(dt, 4.5) : kg);
     N.pica += (-py * 1.25 * agil - N.pica) * kg;
     N.rueda += ((quieta ? 0 : rota) * 2.1 - N.rueda) * suaveN(dt, 4.5);
     if (quieta) {
@@ -15634,7 +15634,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       ad = Math.sin(N.giro) * N.vx + Math.cos(N.giro) * N.vz;
     N.va = N.giro;
     N.v = ad;
-    N.ladeo += (clamp(-N.gira * (0.2 + 0.3 * Math.min(1, h / 45)), -0.6, 0.6) - N.ladeo) * suaveN(dt, 3.5);
+    N.ladeo += (clamp(-N.gira * (0.2 + 0.3 * Math.min(1, h / 45)), -0.48, 0.48) - N.ladeo) * suaveN(dt, 3.5);
     N.vuelco = N.rollo + N.ladeo;
     N.dobla += (clamp(N.gira * 0.3, -0.5, 0.5) - N.dobla) * suaveN(dt, 5);
     N.patina = 0;
@@ -16545,7 +16545,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
         qmul(qmul(gY(N.giro), qmul(gX(N.cab), gZ(CAM.c < 0.5 ? N.vuelco : N.rollo))), qmul(gY(-N.miraX), gX(-N.miraY))),
       );
       c.pitch = clamp(-e.cabeceo * lado + (N.pica * 0.2 * CAM.c * cc) / (1 + CAM.c) + N.p0 * (1 - N.alas), -1.54, 1.54);
-      c.yaw += wrap(N.giro - e.giro) + (N.gira * 0.3 * CAM.c * cc) / (1 + CAM.c);
+      c.yaw += wrap(N.giro - e.giro) + (N.gira * 0.2 * CAM.c * cc) / (1 + CAM.c);
       c.alabeo += e.vuelco * lado;
     }
     // dónde van los ojos: en el asiento, o atrás de la nave. Se arma acá entero porque la nave puede estar de cualquier manera
