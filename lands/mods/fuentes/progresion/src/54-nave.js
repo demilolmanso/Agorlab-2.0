@@ -299,11 +299,12 @@ function volarN(N, dt) {
   N.vy += (ty - N.vy) * k;
   N.vz += (tz - N.vz) * k;
   if (!MUNDO_P) N.vy = Math.min(N.vy, Math.max(0, (VUELO.techo - N.y) * 0.8));
-  const libre = MUNDO_P && N.y > 2600;
+  const libre = MUNDO_P && N.y > 2600 && !enL(N.x);
   if (libre) moverEnEspacio(N, dt, girarN);
   else N.hora = HOUR;
   pasarLuna(N, girarN);
-  const x = N.x + N.vx * dt, z = N.z + N.vz * dt;
+  // bien arriba de la luna, lo mismo que se anda es menos suelo
+  const es = enL(N.x) ? LUNA_M.R / (LUNA_M.R + Math.max(0, N.y - 150)) : 1, x = N.x + N.vx * dt * es, z = N.z + N.vz * dt * es;
   // cerca del piso, lo mismo que en tierra: no se atraviesa nada
   if (N.y < 60 && chocaN(x, z, N.giro, N.y, N.clave) > 0.01 && chocaN(x, z, N.giro, N.y, N.clave) >= chocaN(N.x, N.z, N.giro, N.y, N.clave)) {
     const h = Math.hypot(N.vx, N.vz);
@@ -1167,6 +1168,81 @@ function dibujarNave(N, dt) {
 // ---------- el sonido ----------
 // en tierra, el motor de proyect: dos ondas con filtro y cambios automáticos, y el chirrido de las cubiertas. Volando, aire y un zumbido grave
 let ENG = null;
+// ---------- las marcas de derrape ----------
+// (28/12/2026, pedido de Demián.) Donde la cubierta patina o frena clavada, queda la marca, y se va borrando sola en un minuto y medio
+const DERRAPE = { MAX: 900, i: 0, n: 0, t: 0, o: null, ant: new Map(), b: null, v: null },
+  P_DERRAPE = prog(
+    `#version 300 es
+precision highp float;layout(location=0) in vec3 aP;layout(location=1) in vec4 aD;uniform mat4 uVP;uniform highp vec4 uO;out vec2 vQ;out float vK;
+void main(){vQ=aD.xy;float e=uO.w-aD.w;vK=aD.z*(1.-smoothstep(55.,90.,e))*step(0.,e);gl_Position=uVP*vec4(aP+uO.xyz,1.);}`,
+    `#version 300 es
+precision highp float;in vec2 vQ;in float vK;out vec4 o;
+void main(){float x=abs(vQ.x),d=.72+.28*step(.35,abs(fract(vQ.x*2.+.5)-.5)*2.);if(vK<.01)discard;o=vec4(0.,0.,0.,.78*vK*d*(1.-smoothstep(.8,1.,x))*(.86+.14*sin(vQ.y*19.)));}`,
+    'marcas de derrape',
+  );
+MOTOR.cuando('cuadro', dt => {
+  const D = DERRAPE;
+  D.t += dt;
+  for (const N of NAVES.values()) {
+    const v = Math.abs(N.v), patina = clamp((N.patina - 0.14) * 3.2, 0, 1);
+    if (N.vuela || v < 2.5 || (!N.clava && !patina) || Math.hypot(N.x - P.x - WR.x, N.z - P.z - WR.z) > 160) {
+      D.ant.delete(N.clave);
+      continue;
+    }
+    const antes = D.ant.get(N.clave),
+      ahora = RUE.map(([lx, , lz], i) => {
+        const [x, z] = puntoN(N, lx, lz), y = sueloN(x, z, N.y);
+        // las de atrás patinan más; en el aire o en el agua no queda nada
+        return [x, y + 0.035, z, N.y - y > 0.35 || AGUA.costa(x, z) > -0.5 ? 0 : Math.max(N.clava ? 0.75 : 0, patina * (i > 1 ? 0.8 : 0.42))];
+      });
+    if (antes && Math.hypot(ahora[0][0] - antes[0][0], ahora[0][2] - antes[0][2]) < 0.3) continue;
+    D.ant.set(N.clave, ahora);
+    if (!antes) continue;
+    ahora.forEach((b, i) => {
+      const a = antes[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]);
+      if (l < 0.05 || l > 6 || a[3] + b[3] < 0.05) return;
+      // los números van contados desde cerca: así no tiemblan
+      if (!D.o || Math.hypot(D.o[0] - b[0], D.o[2] - b[2]) > 3000) Object.assign(D, { o: [Math.round(b[0]), 0, Math.round(b[2])], n: 0, i: 0 });
+      const w = 0.13, nx = (-(b[2] - a[2]) / l) * w, nz = ((b[0] - a[0]) / l) * w, F = [];
+      for (const [q, s, u] of [[a, -1, 0], [a, 1, 0], [b, 1, l], [a, -1, 0], [b, 1, l], [b, -1, l]]) F.push(q[0] + nx * s - D.o[0], q[1], q[2] + nz * s - D.o[2], s, u, q[3], D.t);
+      if (!D.v) {
+        D.v = gl.createVertexArray();
+        D.b = gl.createBuffer();
+        gl.bindVertexArray(D.v);
+        gl.bindBuffer(gl.ARRAY_BUFFER, D.b);
+        gl.bufferData(gl.ARRAY_BUFFER, D.MAX * 6 * 28, gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
+        gl.bindVertexArray(null);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, D.b);
+      gl.bufferSubData(gl.ARRAY_BUFFER, D.i * 6 * 28, new Float32Array(F));
+      D.i = (D.i + 1) % D.MAX;
+      D.n = Math.min(D.MAX, D.n + 1);
+      D.ult = D.t;
+    });
+  }
+});
+MOTOR.pase('marcas de derrape', 235.3, v => {
+  const D = DERRAPE;
+  if (!D.n || D.t - D.ult > 90) return;
+  gl.useProgram(P_DERRAPE.p);
+  gl.uniformMatrix4fv(P_DERRAPE.u.uVP, false, v.VP);
+  gl.uniform4f(P_DERRAPE.u.uO, D.o[0] - WR.x, 0, D.o[2] - WR.z, D.t);
+  gl.enable(gl.BLEND);
+  gl.blendFuncSeparate(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+  gl.depthMask(false);
+  gl.enable(gl.POLYGON_OFFSET_FILL);
+  gl.polygonOffset(-2, -4);
+  gl.bindVertexArray(D.v);
+  gl.drawArrays(gl.TRIANGLES, 0, D.n * 6);
+  gl.bindVertexArray(null);
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+});
 function sonarNave(N, cuanto, dt) {
   if (!ENG && !cuanto) return;
   try {
@@ -1350,11 +1426,14 @@ let horaV = null,
 MUNDO.volarLejos = dt => {
   const y = MUNDO_P ? altoAca() : 0,
     x = casa.P.x + casa.WR.x;
-  if (!MUNDO_P || (enL(x) ? y < LUNA_M.SALE - 40 : y < 2600 && !ESPACIO.extra)) return ((horaV = null), (rolV *= Math.exp(-dt * 1.2)), false);
+  if (!MUNDO_P || (enL(x) ? y < 200 : y < 2600 && !ESPACIO.extra)) return ((horaV = null), (rolV *= Math.exp(-dt * 1.2)), false);
   const W = casa.WR,
     N = { x, y, z: P.z + W.z, vx: P.vx, vy: P.vy, vz: P.vz, giro: Math.PI - P.yaw, cab: -P.pitch, rollo: rolV, hora: horaV ?? HOUR },
     luna = enL(x);
-  if (luna) Object.assign(N, { x: x + P.vx * dt, y: y + P.vy * dt, z: N.z + P.vz * dt });
+  if (luna) {
+    const e = LUNA_M.R / (LUNA_M.R + Math.max(0, y - 150));
+    Object.assign(N, { x: x + P.vx * dt * e, y: y + P.vy * dt, z: N.z + P.vz * dt * e });
+  }
   else moverEnEspacio(N, dt, girarN);
   pasarLuna(N, girarN);
   horaV = N.hora;

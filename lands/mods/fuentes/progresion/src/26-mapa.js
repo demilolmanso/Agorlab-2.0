@@ -493,7 +493,7 @@ void main(){`,
 // El suelo es plano y el planeta es una bola: el cambio pasa adentro de una capa de bruma, y de cada lado se ve lo suyo del tamaño que es.
 // Hasta la versión 71 el suelo se iba curvando entre los 1900 y los 7000 m, y se veía el planeta estirarse o achicarse (28/12/2026, de Demián)
 const BRUMA = [1900, 2250, 3200], // de acá a acá se cierra, tapando el suelo plano; y de ahí a ahí se abre, y aparece la bola
-  BOLA = { a: 0, R: 1, k: 1, lon: 0, lat: 0, H: 0, ojo: null, neb: 0, sube: BRUMA },
+  BOLA = { a: 0, R: 1, k: 1, lon: 0, lat: 0, H: 0, ojo: null, neb: 0, sube: BRUMA, vacio: [2200, 8200] }, // vacio: de acá a acá se apaga el celeste
   ARRIBA = 7000;
 MOTOR.pase('', 102, v => {
   if (!MUNDO_P) return;

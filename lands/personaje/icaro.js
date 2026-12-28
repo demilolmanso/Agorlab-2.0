@@ -186,7 +186,15 @@ MOTOR.pieza('icaro', ['jugadores', 'interfaz', 'ajustes', 'andar', 'animar', 'ca
         tope = (clamp(P.y / 7, 48, 110) + alto * 0.16) * (1 + 0.6 * p);
       P.vx += (sy * f + cy * s) * a * dt - P.vx * 0.25 * dt;
       P.vz += (-cy * f + sy * s) * a * dt - P.vz * 0.25 * dt;
-      P.vy -= (17 + 22 * p + alto * 0.03) * dt;
+      // lejos de todo no hay nada que tire (MUNDO.gravedad): se queda flotando, y el envión se va perdiendo
+      const g = MUNDO.gravedad?.() ?? 1;
+      P.vy -= (17 + 22 * p + alto * 0.03) * g * dt;
+      if (g < 1) {
+        const q = Math.exp(-dt * 0.45 * (1 - g));
+        P.vx *= q;
+        P.vy *= q;
+        P.vz *= q;
+      }
       if (P.vy < -tope) P.vy += (-tope - P.vy) * suave(dt, 2.2);
       contarEstado();
     } else {
@@ -830,7 +838,11 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(uN0,0)-1,b=min(p/2,m);v
       const [a, b] = MUNDO.bola?.()?.sube || [2000, 3800];
       return paso01(a, b, y);
     },
-    vacio = y => paso01(2600, 11000, y), // de 0 (aire) a 1 (espacio)
+    // de 0 (aire) a 1 (espacio). MUNDO.bola().vacio: [desde, hasta], si ese planeta lo hace en otro tramo
+    vacio = y => {
+      const [a, b] = MUNDO.bola?.()?.vacio || [2600, 11000];
+      return paso01(a, b, y);
+    },
     planeta = y => {
       const q = MUNDO.bola?.();
       if (q) return q;
@@ -1055,7 +1067,7 @@ precision mediump float;in vec4 vC;out vec4 o;void main(){float r=length(gl_Poin
 
   // ---------- la reentrada: bajando a toda velocidad, el aire se prende fuego ----------
   const quema = q =>
-    q.y < 1300 || q.vy > -60
+    q.y < 1300 || q.vy > -60 || MUNDO.sinAire?.()
       ? 0
       : paso01(260, 620, Math.hypot(q.vx, q.vy, q.vz)) * paso01(1900, 2900, q.y) * paso01(10500, 7000, q.y);
   const FUEGO = prog(

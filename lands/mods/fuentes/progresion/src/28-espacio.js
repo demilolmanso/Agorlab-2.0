@@ -44,7 +44,7 @@ const alPlaneta = (F, v) => [0, 1, 2].map(i => F[0][i] * v[0] + F[1][i] * v[1] +
 // ---- la luna, para caminarla ----
 // Es otro pedazo del mismo mapa plano, lejísimos para el lado de la x: ahí todo (pisar, construir, la nave) anda igual que en el planeta.
 // Da la vuelta cada 12.288 m en x, y en z llega hasta los polos, a 3072. enL(x): ¿eso queda en la luna?
-const LUNA_M = { X: 204800, VUELTA: 12288, POLO: 3072, RP: 12288 / (2 * Math.PI), R: ASTROS.luna.R, ENTRA: 700, SALE: 900 },
+const LUNA_M = { X: 204800, VUELTA: 12288, POLO: 3072, RP: 12288 / (2 * Math.PI), R: ASTROS.luna.R, ENTRA: 2600, SALE: 3200 }, // hasta esa altura se la sobrevuela siguiendo su curva
   enL = x => x > 100000 && x < 900000,
   enLuna = (j = casa) => MUNDO_P && enL(j.P.x + j.WR.x),
   LUGAR_L = n => alPlaneta(marcoCampo(), haciaDe[n](HOUR)).map(v => v * ASTROS[n].D);
@@ -254,7 +254,8 @@ function moverEnEspacio(N, dt, girar) {
     Object.assign(N, deEspacio(p));
   }
   const G = marcoEn(N.x, N.z),
-    q = parteDe(deMatriz(F.map(e => deAca(G, gira(e)))), k);
+    // sobrevolándolo, derecho es siguiendo la curva: recién bien lejos se va en línea recta (28/12/2026, de Demián)
+    q = parteDe(deMatriz(F.map(e => deAca(G, gira(e)))), sube_(9000, 17000, N.y));
   [N.vx, N.vy, N.vz] = qrot(q, N.vx, N.vy, N.vz);
   girar(N, q);
 }
@@ -326,7 +327,7 @@ function lejosDeTodo(N, orbita) {
 function comoSeVe(N, cuanto = N.y) {
   const H = altoAca(),
     [x, z] = aca(),
-    k = MUNDO_P ? sube_(BRUMA[1], BRUMA[2], Math.min(cuanto, H)) : 0,
+    k = MUNDO_P && !enL(x) && !enL(N.x) ? sube_(BRUMA[1], BRUMA[2], Math.min(cuanto, H)) : 0,
     p = [N.x, N.y - ESPACIO.extra, N.z];
   if (k <= 0) return { p, q: null };
   const F = marcoEn(x, z),

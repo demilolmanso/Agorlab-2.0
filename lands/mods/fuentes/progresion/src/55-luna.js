@@ -360,14 +360,14 @@ MOTOR.reemplazar('suelo', antes => v => {
   if (!vistaL(v)) return antes(v);
   if (!RE.hay[1].size) return;
   const h = altoDeL(v);
-  if (h > LUNA_M.ENTRA - 20) return;
+  if (h > 680) return;
   const l = liviano() ? 1 : 0,
     { p, u } = (P_LUNA[l] ||= prog(SUELO_L_VS, SUELO_L_FS(l), 'suelo de la luna'));
   gl.useProgram(p);
   cargarLuz(u, v);
   gl.uniform1i(u.uNz, 2);
   // hasta dónde llega, lo que mide un punto de la pantalla a un metro, y cómo se pasa al mapa. Más allá sigue la bola, que es igual
-  gl.uniform4f(u.uCv, 1200 * (1 - suaveR(360, LUNA_M.ENTRA - 20, h)), (2 * v.ty) / bh, WR.x - LUNA_M.X, WR.z);
+  gl.uniform4f(u.uCv, 1200 * (1 - suaveR(360, 680, h)), (2 * v.ty) / bh, WR.x - LUNA_M.X, WR.z);
   let ant = [0, 0, 0];
   for (let k = 0; k < 6; k++) {
     const s = 2 << k,
@@ -381,4 +381,64 @@ MOTOR.reemplazar('suelo', antes => v => {
     ant = [x, z, s * 24];
   }
   gl.bindVertexArray(null);
+});
+// ---------- la gravedad de cada lugar, para el que vuela y se suelta ----------
+// (28/12/2026, pedido de Demián: "debería haber toda una zona intermedia en la que directamente quede flotando".) 1 es la del planeta.
+// Cerca de cada uno tira ese; en el medio, nada
+MUNDO.gravedad = () => {
+  if (!MUNDO_P) return 1;
+  const y = altoAca();
+  return enLuna() ? 0.3 * (1 - suaveR(900, 2400, y)) : 1 - suaveR(3500, 8000, y);
+};
+MUNDO.sinAire = () => !!enLuna();
+// ---------- el fondo del celular: la luna, o el espacio ----------
+MOTOR.reemplazar('fondo', antes => () => {
+  const l = MUNDO_P && enLuna();
+  if (!MUNDO_P || (!l && altoAca() < 6000)) return antes();
+  const c = $('fo'),
+    g = c.getContext('2d'),
+    W = c.width,
+    A = c.height,
+    im = g.createImageData(W, A),
+    // en la luna, el planeta chico arriba; en el espacio, enorme y abajo
+    [px, py, r] = l ? [W * 0.15, A * 0.2, A * 0.12] : [W * 0.5, A * 1.55, A * 0.95],
+    s = [-0.55, -0.5, 0.67], // de dónde le da el sol
+    pozos = Array.from({ length: 16 }, (_, i) => {
+      const k = azar(i, 7) ** 1.5;
+      return [azar(i, 3) * W, A * (0.72 + 0.3 * k), 3 + 15 * k * (0.4 + azar(i, 5))];
+    });
+  for (let y = 0; y < A; y++)
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4,
+        n = azar(x, y);
+      let q = [0.012, 0.014, 0.03];
+      if (n > 0.991) q = [0.55, 0.55, 0.6].map(v => v * (0.5 + azar(y, x)));
+      const u = (x - px) / r,
+        v = (y - py) / r,
+        d = u * u + v * v;
+      if (d < 1) {
+        const z = Math.sqrt(1 - d),
+          m = Math.sin(u * 5 + v * 3) + Math.sin(v * 7 - u * 2 + 1) + Math.sin(u * 11 + 2) * 0.5,
+          nu = Math.sin(u * 4 - v * 9 + Math.sin(u * 6) * 1.5) + n * 0.4,
+          b = nu > 0.95 ? [0.86, 0.9, 0.94] : m > 0.55 ? [0.3, 0.46, 0.22] : [0.1, 0.28, 0.52],
+          k = clamp(u * s[0] + v * s[1] + z * s[2] + 0.12, 0.03, 1),
+          a = (1 - z) ** 3;
+        q = b.map((e, f) => (e * (1 - a) + [0.45, 0.68, 1][f] * a) * k);
+      } else if (d < 1.12) q = q.map((e, f) => e + [0.1, 0.2, 0.42][f] * (1 - (d - 1) / 0.12) ** 2 * clamp(0.5 - u * 0.5 - v * 0.5, 0, 1));
+      const y0 = A * 0.68 + Math.sin(x * 0.021 + 1) * 5 + Math.sin(x * 0.057) * 2;
+      if (l && y > y0) {
+        let k = 0.52 + 0.1 * Math.sin(x * 0.05 + y * 0.09) * Math.sin(x * 0.023 - y * 0.05) + (n - 0.5) * 0.09;
+        for (const [a, b, R] of pozos) {
+          const e = (x - a) / R,
+            f = ((y - b) / R) * 2.4,
+            t = Math.hypot(e, f);
+          if (t < 1.15) k += t < 0.9 ? 0.13 * clamp(e * 0.7 + f * 0.7, -1, 1) - 0.07 : 0.13 * clamp(-e - f * 0.4, -0.6, 1);
+        }
+        k = clamp(Math.floor(k * 14 + n * 0.8) / 14, 0.1, 0.9);
+        q = [k, k * 0.985, k * 0.95];
+      }
+      for (let k = 0; k < 3; k++) im.data[i + k] = clamp(q[k], 0, 1) * 255;
+      im.data[i + 3] = 255;
+    }
+  g.putImageData(im, 0, 0);
 });
