@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 48
+// @version 49
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -7580,6 +7580,42 @@ function chocarPostes(q, pie) {
     if (p && pie + 1.6 > pieDe(n, X, Z)) correrDe(q, X + p.dx, Z + p.dz, X + p.dx, Z + p.dz, CUERPO + 0.13);
   }
 }
+// La pared que sigue para arriba, de la altura del cuarto al techo inclinado: los mismos tramos que dibuja techo().
+// f(x, z, d, desde, alto, w): desde qué altura, y alto(u) hasta cuál, con u de 0 a 1 a lo largo. Corta si f devuelve true
+function hastiales(cx, cz, f) {
+  for (const t of TECHOS_C.get(tc(cx) + '|' + tc(cz)) || []) {
+    if (t.def.plano) continue;
+    const F = (t.forma ||= formaTecho(t)),
+      casa = esCasaT(t),
+      y0 = (t.n + 1) * H;
+    for (let x = Math.max(t.x0, cx - 1); x <= Math.min(t.x1, cx + 2); x++)
+      for (let z = Math.max(t.z0, cz - 1); z <= Math.min(t.z1, cz + 2); z++)
+        for (let d = 0; d < 2; d++) {
+          if (d ? z >= t.z1 : x >= t.x1) continue;
+          const borde = d ? x === t.x0 || x === t.x1 : z === t.z0 || z === t.z1;
+          if (borde && !t.def.hastiales) continue;
+          const w = NIV[t.n].pared.get(claveP(x, z, d)),
+            propia = !!w && cierraDe(w);
+          if (!propia && (!borde || casa)) continue;
+          const alto = u => F.alto(d ? x : x + u, d ? z + u : z) ?? y0;
+          if (Math.max(alto(0), alto(0.5), alto(1)) < y0 + SUBE_MIN) continue;
+          let desde = () => y0;
+          // sin pared abajo y con otro techo que pasa por ahí, queda abierto hasta el otro
+          if (!propia)
+            desde = u => {
+              const X = d ? x : x + u,
+                Z = d ? z + u : z;
+              let y = y0;
+              for (const o of TECHOS_C.get(tc(X) + '|' + tc(Z)) || [])
+                if (o.k !== t.k && o.n === t.n && !o.def.plano && X >= o.x0 && X <= o.x1 && Z >= o.z0 && Z <= o.z1)
+                  y = Math.max(y, (o.forma ||= formaTecho(o)).alto(X, Z) ?? 0);
+              return y;
+            };
+          if (f(x, z, d, desde, alto, w)) return true;
+        }
+  }
+  return false;
+}
 // nada: va acostado, así que pasa por lugares más bajos
 function chocar_(q, pie, nada) {
   const cabe = nada ? 1.2 : 1.7;
@@ -7643,6 +7679,12 @@ function chocar_(q, pie, nada) {
           if (aca !== maciza(n, x, z - 1)) correrDe(q, x, z, x + 1, z, CUERPO);
         }
   }
+  if (pie + cabe > H)
+    hastiales(cx, cz, (x, z, d, desde, alto, w) => {
+      const u = clamp(d ? q.z - z : q.x - x, 0, 1);
+      if (pie < alto(u) - 0.12 && pie + cabe > desde(u))
+        correrDe(q, x, z, d ? x : x + 1, d ? z + 1 : z, CUERPO + (w && PAREDES.get(w[0])?.dibujar ? 0.04 : GRUESO / 2));
+    });
   for (let n = Math.max(MINN, nPie - 1); n <= Math.min(NIVELES, nPie + 1); n++)
     for (const m of mueblesEn(n, q.x - 4, q.z - 4, q.x + 4, q.z + 4)) {
       const def = m.def;
@@ -7989,6 +8031,14 @@ function hayAlgo_(x, y, z) {
     if (h > H - LOSA - 0.12 && !NIV[n + 1].agujero.has(c)) return true;
   } else if (h > H - LOSA - 0.12 && NIV[n + 1]?.piso.has(c)) return true;
   if (h < 0.12 && n && N.piso.has(c)) return true;
+  if (
+    n > 0 &&
+    hastiales(cx, cz, (X, Z, d, desde, alto) => {
+      const u = d ? z - Z : x - X;
+      return Math.abs(d ? x - X : z - Z) < r && u >= 0 && u <= 1 && y < alto(u) && y > desde(u);
+    })
+  )
+    return true;
   if (n >= 0)
     for (const t of TECHOS_C.get(tc(x) + '|' + tc(z)) || []) {
       if (t.def.plano) continue;
@@ -11238,7 +11288,10 @@ const TOOLS = {
       if (q.toca) return elegirTecho(q.toca === SEL.techoK ? null : q.toca);
       if (q.suelta || q.ops) SEL.techoK = null;
       if (q.suelta) return pintarBarra();
-      ponerlo(q);
+      // con un techo inclinado, el cuarto llega hasta arriba: el piso que hubiera en el medio se va
+      const te = q.ops && !q.mal && q.ops[0],
+        [, n, x0, z0, x1, z1] = te ? partir(te[0]) : [];
+      ponerlo(te && !TECHOS.get(te[1][0])?.plano ? { ...q, ops: [...q.ops, ...entrepisoDe({ n, x0, z0, x1, z1 })] } : q);
     },
   },
   mueble: {
@@ -12154,6 +12207,55 @@ function sonar(que) {
     suena('pesado', 0.7, IMP[IMP.length - 1].dura);
   } else suena(que === 'pone' ? 'pesado' : 'madera', que === 'pone' ? 0.9 : 0.6);
 }
+
+// El entrepiso de un techo inclinado: un piso puesto a mano que tapa todo el cuarto por abajo del techo y que nadie usa.
+// Si tiene una escalera, una pared o algo apoyado, o si tapa solo una parte (un altillo), es a propósito y se queda. Devuelve los cambios que lo sacan
+function entrepisoDe({ n, x0, z0, x1, z1 }) {
+  const A = NIV[n + 1],
+    cuartos = new Map(), // cuarto -> sus metros abajo de este techo
+    l = [];
+  if (n < 0 || !A) return l;
+  for (let x = x0; x < x1; x++)
+    for (let z = z0; z < z1; z++) {
+      const h = habitacion(n, x, z);
+      if (h) (cuartos.get(h) || cuartos.set(h, []).get(h)).push([x, z]);
+    }
+  if (!cuartos.size) return l;
+  const usadas = new Set();
+  for (const m of mueblesEn(n + 1, x0, z0, x1, z1)) usadas.add(claveC(Math.floor(m.x), Math.floor(m.z)));
+  for (const cel of cuartos.values()) {
+    const sobra = cel.every(([x, z]) => {
+      const c = claveC(x, z);
+      return (
+        A.suelo.has(c) &&
+        !A.agujero.has(c) &&
+        !A.tubo.has(c) &&
+        !A.escC.has(c) &&
+        !usadas.has(c) &&
+        ![
+          [x, z, 0],
+          [x, z, 1],
+          [x + 1, z, 1],
+          [x, z + 1, 0],
+        ].some(e => A.pared.has(claveP(...e)))
+      );
+    });
+    if (sobra) for (const [x, z] of cel) l.push([kS(x, z, n + 1), null]);
+  }
+  return l;
+}
+// los que ya estaban, al salir de construir
+let entreT = 0,
+  entreV = -1;
+MOTOR.cuando('cuadro', dt => {
+  if ((entreT -= dt) > 0 || ED.on || sucio || !HAY || !admin() || entreV === version) return;
+  entreT = 2;
+  entreV = version;
+  const ops = new Map();
+  for (const l of TECHOS_C.values()) for (const w of l) if (!w.def.plano) for (const o of entrepisoDe(w)) ops.set(...o);
+  if (ops.size && hacer([...ops], { recordar: false, callado: true, gratis: true }))
+    aviso('Se fue el entrepiso que había abajo del techo. Si querés un altillo, ponele una escalera o algo arriba y se queda');
+});
 
 // Antes, para tener un techo al ras del piso había que ponerlo desde el subsuelo, sin nada abajo. Al salir de construir pasa a ser una casa de verdad
 let casaT = 0;

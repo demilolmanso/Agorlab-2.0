@@ -246,6 +246,40 @@ function chocarPostes(q, pie) {
     if (p && pie + 1.6 > pieDe(n, X, Z)) correrDe(q, X + p.dx, Z + p.dz, X + p.dx, Z + p.dz, CUERPO + 0.13);
   }
 }
+// La pared que sigue para arriba, de la altura del cuarto al techo inclinado: los mismos tramos que dibuja techo().
+// f(x, z, d, desde, alto, w): desde qué altura, y alto(u) hasta cuál, con u de 0 a 1 a lo largo. Corta si f devuelve true
+function hastiales(cx, cz, f) {
+  for (const t of TECHOS_C.get(tc(cx) + '|' + tc(cz)) || []) {
+    if (t.def.plano) continue;
+    const F = (t.forma ||= formaTecho(t)),
+      casa = esCasaT(t),
+      y0 = (t.n + 1) * H;
+    for (let x = Math.max(t.x0, cx - 1); x <= Math.min(t.x1, cx + 2); x++)
+      for (let z = Math.max(t.z0, cz - 1); z <= Math.min(t.z1, cz + 2); z++)
+        for (let d = 0; d < 2; d++) {
+          if (d ? z >= t.z1 : x >= t.x1) continue;
+          const borde = d ? x === t.x0 || x === t.x1 : z === t.z0 || z === t.z1;
+          if (borde && !t.def.hastiales) continue;
+          const w = NIV[t.n].pared.get(claveP(x, z, d)),
+            propia = !!w && cierraDe(w);
+          if (!propia && (!borde || casa)) continue;
+          const alto = u => F.alto(d ? x : x + u, d ? z + u : z) ?? y0;
+          if (Math.max(alto(0), alto(0.5), alto(1)) < y0 + SUBE_MIN) continue;
+          let desde = () => y0;
+          // sin pared abajo y con otro techo que pasa por ahí, queda abierto hasta el otro
+          if (!propia)
+            desde = u => {
+              const X = d ? x : x + u,
+                Z = d ? z + u : z;
+              let y = y0;
+              for (const o of TECHOS_C.get(tc(X) + '|' + tc(Z)) || []) if (o.k !== t.k && o.n === t.n && !o.def.plano && X >= o.x0 && X <= o.x1 && Z >= o.z0 && Z <= o.z1) y = Math.max(y, (o.forma ||= formaTecho(o)).alto(X, Z) ?? 0);
+              return y;
+            };
+          if (f(x, z, d, desde, alto, w)) return true;
+        }
+  }
+  return false;
+}
 // nada: va acostado, así que pasa por lugares más bajos
 function chocar_(q, pie, nada) {
   const cabe = nada ? 1.2 : 1.7;
@@ -305,6 +339,11 @@ function chocar_(q, pie, nada) {
           if (aca !== maciza(n, x, z - 1)) correrDe(q, x, z, x + 1, z, CUERPO);
         }
   }
+  if (pie + cabe > H)
+    hastiales(cx, cz, (x, z, d, desde, alto, w) => {
+      const u = clamp(d ? q.z - z : q.x - x, 0, 1);
+      if (pie < alto(u) - 0.12 && pie + cabe > desde(u)) correrDe(q, x, z, d ? x : x + 1, d ? z + 1 : z, CUERPO + (w && PAREDES.get(w[0])?.dibujar ? 0.04 : GRUESO / 2));
+    });
   for (let n = Math.max(MINN, nPie - 1); n <= Math.min(NIVELES, nPie + 1); n++) for (const m of mueblesEn(n, q.x - 4, q.z - 4, q.x + 4, q.z + 4)) {
     const def = m.def;
     if (!def || def.en === 'a' || def.pasa || Math.abs(m.x - q.x) > 4 || Math.abs(m.z - q.z) > 4) continue;
@@ -605,6 +644,14 @@ function hayAlgo_(x, y, z) {
     if (h > H - LOSA - 0.12 && !NIV[n + 1].agujero.has(c)) return true;
   } else if (h > H - LOSA - 0.12 && NIV[n + 1]?.piso.has(c)) return true;
   if (h < 0.12 && n && N.piso.has(c)) return true;
+  if (
+    n > 0 &&
+    hastiales(cx, cz, (X, Z, d, desde, alto) => {
+      const u = d ? z - Z : x - X;
+      return Math.abs(d ? x - X : z - Z) < r && u >= 0 && u <= 1 && y < alto(u) && y > desde(u);
+    })
+  )
+    return true;
   if (n >= 0)
     for (const t of TECHOS_C.get(tc(x) + '|' + tc(z)) || []) {
       if (t.def.plano) continue;

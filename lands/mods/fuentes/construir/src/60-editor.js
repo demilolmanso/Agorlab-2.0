@@ -945,7 +945,10 @@ const TOOLS = {
       if (q.toca) return elegirTecho(q.toca === SEL.techoK ? null : q.toca);
       if (q.suelta || q.ops) SEL.techoK = null;
       if (q.suelta) return pintarBarra();
-      ponerlo(q);
+      // con un techo inclinado, el cuarto llega hasta arriba: el piso que hubiera en el medio se va
+      const te = q.ops && !q.mal && q.ops[0],
+        [, n, x0, z0, x1, z1] = te ? partir(te[0]) : [];
+      ponerlo(te && !TECHOS.get(te[1][0])?.plano ? { ...q, ops: [...q.ops, ...entrepisoDe({ n, x0, z0, x1, z1 })] } : q);
     },
   },
   mueble: {
@@ -1753,6 +1756,42 @@ function sonar(que) {
     suena('pesado', 0.7, IMP[IMP.length - 1].dura);
   } else suena(que === 'pone' ? 'pesado' : 'madera', que === 'pone' ? 0.9 : 0.6);
 }
+
+// El entrepiso de un techo inclinado: un piso puesto a mano que tapa todo el cuarto por abajo del techo y que nadie usa.
+// Si tiene una escalera, una pared o algo apoyado, o si tapa solo una parte (un altillo), es a propósito y se queda. Devuelve los cambios que lo sacan
+function entrepisoDe({ n, x0, z0, x1, z1 }) {
+  const A = NIV[n + 1],
+    cuartos = new Map(), // cuarto -> sus metros abajo de este techo
+    l = [];
+  if (n < 0 || !A) return l;
+  for (let x = x0; x < x1; x++)
+    for (let z = z0; z < z1; z++) {
+      const h = habitacion(n, x, z);
+      if (h) (cuartos.get(h) || cuartos.set(h, []).get(h)).push([x, z]);
+    }
+  if (!cuartos.size) return l;
+  const usadas = new Set();
+  for (const m of mueblesEn(n + 1, x0, z0, x1, z1)) usadas.add(claveC(Math.floor(m.x), Math.floor(m.z)));
+  for (const cel of cuartos.values()) {
+    const sobra = cel.every(([x, z]) => {
+      const c = claveC(x, z);
+      return A.suelo.has(c) && !A.agujero.has(c) && !A.tubo.has(c) && !A.escC.has(c) && !usadas.has(c) && ![[x, z, 0], [x, z, 1], [x + 1, z, 1], [x, z + 1, 0]].some(e => A.pared.has(claveP(...e)));
+    });
+    if (sobra) for (const [x, z] of cel) l.push([kS(x, z, n + 1), null]);
+  }
+  return l;
+}
+// los que ya estaban, al salir de construir
+let entreT = 0,
+  entreV = -1;
+MOTOR.cuando('cuadro', dt => {
+  if ((entreT -= dt) > 0 || ED.on || sucio || !HAY || !admin() || entreV === version) return;
+  entreT = 2;
+  entreV = version;
+  const ops = new Map();
+  for (const l of TECHOS_C.values()) for (const w of l) if (!w.def.plano) for (const o of entrepisoDe(w)) ops.set(...o);
+  if (ops.size && hacer([...ops], { recordar: false, callado: true, gratis: true })) aviso('Se fue el entrepiso que había abajo del techo. Si querés un altillo, ponele una escalera o algo arriba y se queda');
+});
 
 // Antes, para tener un techo al ras del piso había que ponerlo desde el subsuelo, sin nada abajo. Al salir de construir pasa a ser una casa de verdad
 let casaT = 0;

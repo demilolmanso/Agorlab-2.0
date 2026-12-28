@@ -49,6 +49,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `pisada.js` | **Que una partida no se pierda**: dormir, vaciar el navegador, vaciar la copia, crear otra, volver y borrar |
 | `casat.js [cel]` | La casa que es todo techo: hacerla con el mouse, entrar, chocar, y convertir la del subsuelo |
 | `aguas.js` | Una casa en ele con dos techos: sin cielorraso, lámparas, tabique y pintar por adentro |
+| `entrepiso.js` | Abajo de un techo inclinado no queda entrepiso (salvo altillo o algo arriba), y la pared de arriba choca. También en la luna |
 | `techos.js` | Techos sobre vidrio, pared negra, ladrillo y mezclas |
 | `filos.js` | Una casa negra: que no quede ningún filo blanco |
 | `mejoras.js [cel]`, `mejoras-de-a-dos.js`, `mejoras-sacar.js` | Paneles y molino del barco: comprarlos, ponerlos, lo que cargan, sacarlos, y que queden guardados |
