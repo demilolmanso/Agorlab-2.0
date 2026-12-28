@@ -178,13 +178,13 @@ function llevarGirada(p) {
     x = +(Math.round(p.x * 10) / 10).toFixed(1),
     z = +(Math.round(p.z * 10) / 10).toFixed(1),
     a = +(C.ang || 0).toFixed(5),
-    k = ['g', C.id, x, z, a, version, SEL.copia].join();
+    k = ['g', C.id, x, z, a, version, copiando()].join();
   if (C.k === k) return C.va;
   let mal = '';
   const de = C.q.G ? C.q.G.s : null;
   // el lugar apartado: el que ya tenía, si se va entera
   let s = de;
-  if (de === null || SEL.copia || C.queda) {
+  if (de === null || copiando() || C.queda) {
     if (C.nuevo === undefined || DATOS.has('g|' + C.nuevo)) do C.nuevo = Math.floor(Math.random() * GIRO_MAX); while (DATOS.has('g|' + C.nuevo));
     s = C.nuevo;
   }
@@ -193,7 +193,7 @@ function llevarGirada(p) {
     ops = new Map([['g|' + s, [x, z, a]]]),
     ids = new Map();
   if (Math.max(c[2] - c[0], c[3] - c[1]) > 110) mal = 'Es demasiado grande para girarla: hasta 110 metros';
-  if (!SEL.copia) {
+  if (!copiando()) {
     if (de !== null && de !== s && !C.queda) ops.set('g|' + de, null);
     for (const o of C.q.claves) ops.set(o, null);
   }
@@ -203,7 +203,7 @@ function llevarGirada(p) {
     for (const o of C.ops) {
       let [q, v] = correr(...o, bx, GIRO_C);
       if (q[0] === 'm' || q[0] === 'd') {
-        if (SEL.copia) q = q[0] + '|' + (ids.get(q) || ids.set(q, nuevoId()).get(q));
+        if (copiando()) q = q[0] + '|' + (ids.get(q) || ids.set(q, nuevoId()).get(q));
       } else {
         const w = partir(q);
         if (w[1] < 0 || q[0] === 'q' || q[0] === 'u') mal ||= 'Con sótano o pileta no se puede girar: dejala derecha';

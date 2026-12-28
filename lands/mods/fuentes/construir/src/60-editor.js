@@ -1405,7 +1405,7 @@ addEventListener(
     else if (c === 'Enter' && MANOJO) borrarManojo();
     else if (c === 'Delete' || c === 'Backspace') {
       if (MANOJO) borrarManojo();
-      else if (CARGA && !SEL.copia) {
+      else if (CARGA && !copiando()) {
         const l = CARGA.q.claves;
         soltarManojo();
         hacer(l.map(k => [k, null]));

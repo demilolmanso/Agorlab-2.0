@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 45
+// @version 46
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -11739,7 +11739,7 @@ addEventListener(
     else if (c === 'Enter' && MANOJO) borrarManojo();
     else if (c === 'Delete' || c === 'Backspace') {
       if (MANOJO) borrarManojo();
-      else if (CARGA && !SEL.copia) {
+      else if (CARGA && !copiando()) {
         const l = CARGA.q.claves;
         soltarManojo();
         hacer(l.map(k => [k, null]));
@@ -14287,9 +14287,12 @@ function correr(k, v, dx, dz) {
   if (t === 't') ((c[4] += dx), (c[5] += dz));
   return [c.join('|'), v];
 }
+// ¿se pone otra igual, o se mueve la que está? Lo de un archivo siempre se pone de nuevo
+const copiando = () => SEL.copia || !!CARGA?.q.piezas;
 function cargar_(q, giro = 0) {
-  const eje = [Math.round((q.caja[0] + q.caja[2]) / 2), Math.round((q.caja[1] + q.caja[3]) / 2)];
-  let ops = q.claves.map(k => correr(k, DATOS.get(k), -eje[0], -eje[1]));
+  const eje = q.piezas ? [0, 0] : [Math.round((q.caja[0] + q.caja[2]) / 2), Math.round((q.caja[1] + q.caja[3]) / 2)];
+  // lo que sale de un archivo no está en el mundo todavía: trae sus piezas
+  let ops = q.piezas || q.claves.map(k => correr(k, DATOS.get(k), -eje[0], -eje[1]));
   for (let i = 0; i < giro; i++) ops = ops.map(o => girar1(...o));
   // una que ya estaba girada se levanta con su ángulo
   const G = q.claves.length && enGiro(q.caja[0]) ? giradas().get(lugarGiro(q.caja[0])) : null;
@@ -14313,24 +14316,24 @@ function llevar_(p) {
     return (cargar_(C.q, (C.giro + n) & 3), llevar_(p));
   }
   const [x, z] = nudo(p),
-    k = [C.id, x, z, version, SEL.copia, SEL.apoyo].join();
+    k = [C.id, x, z, version, copiando(), SEL.apoyo].join();
   if (C.k === k) return C.va;
   const suyas = new Set(C.q.claves),
     pone = new Map(),
     ids = new Map();
   let mal = '';
-  if (!SEL.copia) for (const o of C.q.claves) pone.set(o, null);
-  if (!SEL.copia && C.q.G && !C.queda) pone.set('g|' + C.q.G.s, null);
+  if (!copiando()) for (const o of C.q.claves) pone.set(o, null);
+  if (!copiando() && C.q.G && !C.queda) pone.set('g|' + C.q.G.s, null);
   for (const o of C.ops) {
     let [c, v] = correr(...o, x, z);
     if (c[0] === 'm' || c[0] === 'd') {
-      if (SEL.copia) c = c[0] + '|' + (ids.get(c) || ids.set(c, nuevoId()).get(c));
+      if (copiando()) c = c[0] + '|' + (ids.get(c) || ids.set(c, nuevoId()).get(c));
     } else {
       const q = partir(c);
-      if (DATOS.has(c) && (SEL.copia || !suyas.has(c)) && c[0] !== 'h') mal = 'Ahí se encima con algo construido';
+      if (DATOS.has(c) && (copiando() || !suyas.has(c)) && c[0] !== 'h') mal = 'Ahí se encima con algo construido';
       if (c[0] === 's') {
         const s = claveC(q[2], q[3]);
-        if (!q[1] && NIV[0].pil.has(s) && (SEL.copia || !suyas.has(kQ(q[2], q[3])))) mal = 'Ahí hay una pileta';
+        if (!q[1] && NIV[0].pil.has(s) && (copiando() || !suyas.has(kQ(q[2], q[3])))) mal = 'Ahí hay una pileta';
         // al pasar del pasto a la arena hay que sostenerla con algo
         if (!q[1] && !v[2]) v = conApoyo(v, q[2], q[3], 0);
       }
@@ -14355,7 +14358,7 @@ function llevar_(p) {
     SEL.lleva === 'mueble'
       ? pista0() + (ED.oculto ? '' : ' · con Q copiás cualquier cosa que señales')
       : CARGA
-        ? `Clic para dejarla${SEL.copia ? ', y otra vez para poner otra igual' : ''} · R la gira, y con Alt y la rueda, de a poco · Alt la saca de la grilla · Esc la suelta`
+        ? `Clic para dejarla${copiando() ? ', y otra vez para poner otra igual' : ''} · R la gira, y con Alt y la rueda, de a poco · Alt la saca de la grilla · Esc la suelta`
         : SEL.lleva === 'casa'
           ? 'Tocá una casa para levantarla entera'
           : 'Arrastrá un rectángulo: se levanta todo lo que quede adentro';
@@ -14375,7 +14378,7 @@ function llevar_(p) {
       if (!hacer(q.ops)) return;
       sonar('pone');
       era.k = '';
-      if (!SEL.copia) soltarManojo();
+      if (!copiando()) soltarManojo();
       return;
     }
     const m = q.zona ? agarrar({ zona: q.zona }) : q.manojo;
@@ -14409,7 +14412,7 @@ function llevar_(p) {
         el('button', 'b', '↻ 5°', () => torcerCarga(-1)),
         el('button', 'b', 'Soltar', soltarManojo),
       );
-    return [f, ...(CARGA ? [] : filasDe(SEL.lleva))];
+    return [f, ...(CARGA ? [] : filasDe(SEL.lleva)), ...filaTaller()];
   };
 }
 function girarCarga(n = 1) {
@@ -14699,13 +14702,13 @@ function llevarGirada(p) {
     x = +(Math.round(p.x * 10) / 10).toFixed(1),
     z = +(Math.round(p.z * 10) / 10).toFixed(1),
     a = +(C.ang || 0).toFixed(5),
-    k = ['g', C.id, x, z, a, version, SEL.copia].join();
+    k = ['g', C.id, x, z, a, version, copiando()].join();
   if (C.k === k) return C.va;
   let mal = '';
   const de = C.q.G ? C.q.G.s : null;
   // el lugar apartado: el que ya tenía, si se va entera
   let s = de;
-  if (de === null || SEL.copia || C.queda) {
+  if (de === null || copiando() || C.queda) {
     if (C.nuevo === undefined || DATOS.has('g|' + C.nuevo))
       do C.nuevo = Math.floor(Math.random() * GIRO_MAX);
       while (DATOS.has('g|' + C.nuevo));
@@ -14716,7 +14719,7 @@ function llevarGirada(p) {
     ops = new Map([['g|' + s, [x, z, a]]]),
     ids = new Map();
   if (Math.max(c[2] - c[0], c[3] - c[1]) > 110) mal = 'Es demasiado grande para girarla: hasta 110 metros';
-  if (!SEL.copia) {
+  if (!copiando()) {
     if (de !== null && de !== s && !C.queda) ops.set('g|' + de, null);
     for (const o of C.q.claves) ops.set(o, null);
   }
@@ -14726,7 +14729,7 @@ function llevarGirada(p) {
     for (const o of C.ops) {
       let [q, v] = correr(...o, bx, GIRO_C);
       if (q[0] === 'm' || q[0] === 'd') {
-        if (SEL.copia) q = q[0] + '|' + (ids.get(q) || ids.set(q, nuevoId()).get(q));
+        if (copiando()) q = q[0] + '|' + (ids.get(q) || ids.set(q, nuevoId()).get(q));
       } else {
         const w = partir(q);
         if (w[1] < 0 || q[0] === 'q' || q[0] === 'u') mal ||= 'Con sótano o pileta no se puede girar: dejala derecha';
@@ -15242,6 +15245,144 @@ addEventListener(
   },
   true,
 );
+
+// ==================== guardar lo construido en un archivo ====================
+// (28/12/2026, pedido de Demián.) Para hacer el juego: él y su novia arman casas en el modo libre, las guardan en un archivo, y de ahí salen las
+// de los pueblos y las que aparecen por el mundo. En progresión no está.
+// El archivo: { estructura: 1, nombre, autor, medida: [ancho, fondo, pisos], piezas: [[clave, valor], ...] }. Las piezas son las mismas claves
+// de siempre, contadas desde el medio (x, z = 0) y con el primer piso en el nivel 0. Si estaba girada, va derecha.
+const enTaller = () => !document.body.classList.contains('progre');
+// lo que es de una partida y no de una casa
+const NO_VA_T = /^progresion:(nave|barco|cuaderno|leno|atado|troncos|hallado|hacha|caja|trampapuesta)$/;
+const TALLER = { nombre: '' };
+// de claves del mundo a piezas contadas desde el medio
+function piezasDeObra(claves) {
+  const L = claves.filter(
+      k => 'pashetmdquj'.includes(k[0]) && DATOS.has(k) && !(k[0] === 'm' && NO_VA_T.test(DATOS.get(k)[0])),
+    ),
+    c = [1e9, 1e9, -1e9, -1e9];
+  if (!L.length) return null;
+  let n0 = 1e9,
+    n1 = -1e9;
+  for (const k of L) {
+    const v = DATOS.get(k),
+      r = lugarDe(k, v),
+      n = k[0] === 'm' ? v[1] : k[0] === 'd' ? v[0] : partir(k)[1];
+    n0 = Math.min(n0, n);
+    n1 = Math.max(n1, n);
+    if (r) for (const i of [0, 1]) ((c[i] = Math.min(c[i], r[i])), (c[i + 2] = Math.max(c[i + 2], r[i + 2])));
+  }
+  // hecha arriba de una loma: baja al suelo. Con sótano queda como está
+  const baja = Math.max(0, n0),
+    x = Math.round((c[0] + c[2]) / 2),
+    z = Math.round((c[1] + c[3]) / 2);
+  let m = 0;
+  const piezas = L.map(k => {
+    let [q, v] = correr(k, structuredClone(DATOS.get(k)), -x, -z);
+    if (q[0] === 'm' || q[0] === 'd') q = q[0] + '|' + (q[0] === 'm' ? 'mueble' : 'dibujo') + m++;
+    if (baja) [q, v] = subirPieza(q, v, -baja);
+    return [q, v];
+  });
+  return { piezas, medida: [Math.ceil(c[2] - c[0]), Math.ceil(c[3] - c[1]), n1 - n0 + 1] };
+}
+// la misma pieza, tantos pisos más arriba
+function subirPieza(k, v, n) {
+  const c = partir(k);
+  if (c[0] === 'm') {
+    v = v.slice();
+    v[1] += n;
+    v[3] = +(v[3] + n * H).toFixed(3);
+    return [k, v];
+  }
+  if (c[0] === 'd') return ((v = v.slice()), (v[0] += n), [k, v]);
+  c[1] += n;
+  return [c.join('|'), v];
+}
+function bajarArchivo(nombre, texto) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([texto], { type: 'application/json' }));
+  a.download = nombre;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function guardarObra() {
+  const q = piezasDeObra(
+    CARGA && !CARGA.q.piezas ? CARGA.q.claves : [...DATOS.keys()].filter(k => k[0] !== 'g' && k[0] !== 'l' && k[0] !== 'c'),
+  );
+  if (q && q.medida[0] > 5000) return aviso('Hay casas giradas: guardalas de a una, levantándola primero', 5000);
+  if (!q) return aviso('Todavía no hay nada construido para guardar');
+  if (Math.max(q.medida[0], q.medida[1]) > 400)
+    return aviso('Hay cosas muy lejos unas de otras: elegí una casa o una zona, y guardá esa', 5000);
+  const nombre = TALLER.nombre.trim().slice(0, 40) || 'Casa';
+  bajarArchivo(
+    (nombre
+      .normalize('NFD')
+      .replace(/[^\w -]/g, '')
+      .trim() || 'casa') + '.json',
+    JSON.stringify({ estructura: 1, nombre, autor: miNombre(), medida: q.medida, piezas: q.piezas }),
+  );
+  aviso(`Guardada: ${nombre}. Está en tus descargas`, 4500);
+  // la que se había levantado queda donde estaba
+  soltarManojo();
+}
+// lee un archivo de esos. Devuelve la estructura, o null si no lo es
+function leerObra(t) {
+  try {
+    const q = JSON.parse(t);
+    if (q?.estructura !== 1 || !Array.isArray(q.piezas) || !q.piezas.length || q.piezas.length > 60000) return null;
+    if (!q.piezas.every(o => vale(o) && o[1] && 'pashetmdquj'.includes(o[0][0]))) return null;
+    const caja = [1e9, 1e9, -1e9, -1e9];
+    for (const o of q.piezas) {
+      const r = lugarDe(...o);
+      if (r) for (const i of [0, 1]) ((caja[i] = Math.min(caja[i], r[i])), (caja[i + 2] = Math.max(caja[i + 2], r[i + 2])));
+    }
+    return { nombre: String(q.nombre || 'Casa').slice(0, 40), piezas: q.piezas, caja };
+  } catch (_) {
+    return null;
+  }
+}
+const ARCHIVO_T = document.createElement('input');
+ARCHIVO_T.type = 'file';
+ARCHIVO_T.accept = '.json,application/json';
+ARCHIVO_T.addEventListener('change', async () => {
+  const a = ARCHIVO_T.files[0];
+  ARCHIVO_T.value = '';
+  if (a) abrirObra(await a.text());
+});
+function abrirObra(t) {
+  const q = leerObra(t);
+  if (!q) return aviso('Ese archivo no es una construcción guardada, o le falta algún mod', 4500);
+  if (!ED.on) return;
+  elegir('mano');
+  if (SEL.lleva === 'mueble') SEL.lleva = 'casa';
+  TALLER.nombre = q.nombre;
+  // en el piso que se está mirando, así también va arriba de una loma
+  const n = q.piezas.some(([k]) => k[0] !== 'm' && k[0] !== 'd' && partir(k)[1] < 0) ? 0 : Math.max(0, ED.nivel);
+  cargar_({ claves: [], piezas: n ? q.piezas.map(o => subirPieza(...o, n)) : q.piezas, caja: q.caja, id: ++manojos });
+  pintarBarra();
+}
+function filaTaller() {
+  if (!enTaller()) return [];
+  const f = el('div', 'obF'),
+    i = el('input', 'b');
+  if (CARGA?.q.piezas) return [];
+  i.type = 'text';
+  i.maxLength = 40;
+  i.placeholder = 'Nombre';
+  i.value = TALLER.nombre;
+  i.style.width = '170px';
+  i.setAttribute('aria-label', 'Nombre de la construcción');
+  i.addEventListener('input', () => (TALLER.nombre = i.value));
+  f.append(
+    el('span', 't', 'Archivo'),
+    i,
+    el('button', 'b g', CARGA ? 'Guardar esta' : 'Guardar todo lo construido', guardarObra),
+    el('button', 'b', 'Abrir archivo', () => ARCHIVO_T.click()),
+  );
+  return [f];
+}
 
 // ==================== 8. la casa de ejemplo ====================
 // Se escribe con un dibujante chiquito, en metros desde su esquina. Se apoya en el pasto, del lado para donde se mira, con el frente a la ruta

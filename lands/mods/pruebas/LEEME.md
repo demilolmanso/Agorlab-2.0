@@ -94,6 +94,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `trepar.js` | La escalada cuadro por cuadro, de atrás y de costado |
 | `trabado.js` | Tirarse 48 veces contra paredes y bordes de pileta: nunca del otro lado ni trabado |
 | `cristalera.js` | Un cuarto de vidrio medio hundido, con la cámara arriba y abajo del agua |
+| `archivo.js` | Guardar una casa en un archivo desde el modo libre y ponerla en otro lado, derecha y girada; en progresión no aparece |
 | `mapa-espacio.js` | El mapa por capas: plano, la bola, el espacio entero y el de la luna; y la marca que dice para dónde volar. `cel` para el celular |
 | `luna.js`, `luna-de-a-dos.js` | Ir a la luna, bajar, manejar, saltar, construir, dar la vuelta y despegar; dos allá, y dormir en la camioneta y volver a abrir la partida |
 | `casa-girada.js`, `casa-girada-de-a-dos.js` | Una casa a 30 grados: chocar, entrar, adentro es adentro, moverla y torcerla con el mouse, volverla a la grilla, una pared y un mueble adentro; y la visita la ve igual |
