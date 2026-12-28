@@ -339,6 +339,11 @@ MOTOR.cuando(
       casa.WR.z = 4096 * Math.floor(Z0 / 4096);
       casa.P.yaw = Math.PI / 2;
     }
+    if (!PRESTADO && ACTUAL?.modo === 'libre')
+      try {
+        const d = JSON.parse(leer('progresion-libre') || 'null');
+        if (d) leerCuenta(d);
+      } catch (_) {}
     if (!PRESTADO && ACTUAL?.modo === 'progresion') {
       let d = {};
       try {

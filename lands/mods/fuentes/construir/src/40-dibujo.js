@@ -1137,7 +1137,8 @@ function listar(VP, ox, oz, ex, ey, ez) {
       if (!abajo && n < 0 && !T.mar && (d > 26 || n < -2)) continue;
       if (abajo && (n > nOjo + 2 || n < nOjo - 2 || (n >= 0 && d > 26))) continue;
     } else if (ED.nivel < 0 && n < ED.nivel - 1) continue;
-    if (!entra_(a0, b0, c0, a1, b1, c1)) continue;
+    // en la luna, lo que está lejos se ve más abajo
+    if (!entra_(a0, b0 - (window.CONSTRUIR?.hunde?.(Math.hypot(dx, dz) + 26) || 0), c0, a1, b1, c1)) continue;
     VISTOS.push([T, d]);
   }
   VISTOS.sort((a, b) => a[1] - b[1]);

@@ -52,6 +52,8 @@ function leerCuenta(q) {
   MOTOR.pintar('tienda');
 }
 const contarCuenta = () => {
+  // en libre lo único que hay que recordar son las baterías y las mejoras de los barcos
+  if (!progresion() && !visita() && ACTUAL) poner('progresion-libre', JSON.stringify({ bat: CUENTA.bat, bb: CUENTA.bb, mb: CUENTA.mb }));
   enviar(['progresion-cuenta', CUENTA]);
   MOTOR.pintar('tienda');
 };
@@ -180,7 +182,8 @@ C.caja = {
   cobrar: cobrarObra,
   muestra(id) {
     const f = ficha(id);
-    if (!progresion()) return !f?.escondido;
+    // en libre, todo lo de la Tienda que se pone. La camioneta y el barco se piden desde ella
+    if (!progresion()) return !f?.escondido || (seVende(f) && !/^progresion:(nave|barco)$/.test(id));
     return enElMomento(f) || (CUENTA.inv[id] || 0) > 0;
   },
   rotulo(que, id) {
@@ -630,12 +633,12 @@ MOTOR.seccion('tienda', 10, '<div id="tiCab"><div><b id="tiC"></b><button id="ti
   q.setAttribute('aria-pressed', String(TI.carro));
   const v = CUENTA.ventas.reduce((s, q) => [s[0] + q[0], s[1] + q[1]], [0, 0]),
     t = [];
-  $('tiC').textContent = progresion() ? 'Tenés ' + creditos(CUENTA.cred) : 'La tienda es del modo progresión';
+  $('tiC').textContent = progresion() ? 'Tenés ' + creditos(CUENTA.cred) : 'Todo gratis';
   if (progresion()) {
     if (v[0]) t.push(`Hoy vendiste ${v[0]} ${v[0] > 1 ? 'cosas' : 'cosa'}: mañana cobrás ${creditos(v[1])}.`);
     else if (CUENTA.ayer[0]) t.push(`Ayer vendiste ${CUENTA.ayer[0]} ${CUENTA.ayer[0] > 1 ? 'cosas' : 'cosa'} y cobraste ${creditos(CUENTA.ayer[1])}.`);
     else t.push('Dejá pescado fresco en el baúl, o troncos al lado. La camioneta pasa al mediodía y a las ocho de la noche.');
-  } else t.push('En una partida libre ponés lo que quieras desde Construir, sin pagar.');
+  } else t.push('En el modo libre agarrás lo que quieras y lo tenés en el momento.');
   $('tiP').textContent = t.join(' ');
 });
 MOTOR.seccion('tienda', 20, '<div id="tiSec"></div><div id="tiV" hidden></div><div id="tiL"></div>', () => {
@@ -644,9 +647,9 @@ MOTOR.seccion('tienda', 20, '<div id="tiSec"></div><div id="tiV" hidden></div><d
     V = $('tiV'),
     p = progresion();
   const ve = !!TI.ver || TI.carro;
-  S.hidden = L.hidden = !p || ve;
-  V.hidden = !p || !ve;
-  if (!p) return;
+  S.hidden = L.hidden = ve;
+  V.hidden = !ve;
+  if (!p) TI.carro = false;
   if (TI.carro) return verCarro(V);
   if (TI.ver) return verCosa(V, TI.ver);
   const s = secciones();
@@ -663,11 +666,11 @@ MOTOR.seccion('tienda', 20, '<div id="tiSec"></div><div id="tiV" hidden></div><d
   fotosFaltan = 0;
   L.replaceChildren(
     ...s[TI.sec][1].map(id => {
-      const b = nodo('button', precio(id) > CUENTA.cred ? 'caro' : '', '', () => ((TI.ver = id), MOTOR.pintar('tienda'))),
+      const b = nodo('button', p && precio(id) > CUENTA.cred ? 'caro' : '', '', () => ((TI.ver = id), MOTOR.pintar('tienda'))),
         i = nodo('i'),
         f = fotoDe(id);
       if (f) i.style.backgroundImage = `url(${f.src || f})`;
-      b.append(i, nodo('span', '', ficha(id).nombre), nodo('small', '', creditos(precio(id))));
+      b.append(i, nodo('span', '', ficha(id).nombre), ...(p ? [nodo('small', '', creditos(precio(id)))] : []));
       return b;
     }),
   );
@@ -710,13 +713,51 @@ $('tiCar').addEventListener('click', () => {
   MOTOR.pintar('tienda');
 });
 MOTOR.estilo('#tiCab>div{display:flex;align-items:center;justify-content:space-between;gap:10px}#tiCar{flex:none;white-space:nowrap}#tiV .q>.b{flex:none;align-self:center;margin-left:auto}#tiV .q>.b+*{min-width:0}');
+// lo que en libre no hace nada, porque no pasan los días
+const CON_DIAS = /^progresion:(azada|regadera|semilla|trampa$|dron$)/;
+// en el modo libre (28/12/2026, pedido de Demián): lo de la Tienda, gratis y en el momento
+function traerGratis(id) {
+  const tipo = DE_MANO[id],
+    f = ficha(id),
+    yo = { x: casa.P.x + casa.WR.x, z: casa.P.z + casa.WR.z },
+    listo = t => {
+      suena('interruptor', 0.7);
+      TI.ver = null;
+      MOTOR.menu(true);
+      aviso(t, 6000);
+    };
+  if (id === 'progresion:nave') {
+    if (!window.NAVE.traer(yo)) return aviso('Acá no hay lugar para la camioneta: probá en un sitio más parejo');
+    return listo('La camioneta está a unos pasos. Apuntale a la puerta y ' + (MOBILE ? 'tocá el cartel' : 'apretá la E'));
+  }
+  if (id === 'progresion:barco') {
+    const q = enL(yo.x) ? null : window.BARCO_TRAER(yo);
+    if (!q) return aviso('No hay agua cerca para el barco: andá a la costa');
+    return listo('El barco está en el agua, a ' + Math.round(Math.hypot(q[0] - yo.x, q[1] - yo.z)) + ' metros');
+  }
+  if (tipo) {
+    if (!T.manoLibre()) return aviso('Necesitás una mano libre');
+    const [a = 0, d = 0] = manos(),
+      q = [tipo, claveNueva()];
+    if (id === BATE) ((CUENTA.bat[q[1]] = 1e4), contarCuenta());
+    T.cambiarManos(casa, tipo === 'cana' ? (d ? [d, q] : [a, q]) : d ? [q, d] : [a, q]);
+    return listo(f.nombre + ': en la mano');
+  }
+  suena('interruptor', 0.7);
+  TI.ver = null;
+  MOTOR.menu(true);
+  C.porUbicar = id;
+  C.abrir();
+}
 function verCosa(V, id) {
   const f = ficha(id),
     i = nodo('i'),
     s = fotoDe(id),
     q = nodo('div', 'f'),
-    alcanza = precio(id) <= CUENTA.cred,
-    b = nodo('button', 'b g', alcanza ? 'Comprar por ' + creditos(precio(id)) : 'Te faltan ' + creditos(precio(id) - CUENTA.cred), () => {
+    libre = !progresion(),
+    alcanza = libre || precio(id) <= CUENTA.cred,
+    b = nodo('button', 'b g', libre ? (DE_MANO[id] ? 'Agarrar' : /^progresion:(nave|barco)$/.test(id) ? 'Traer' : 'Poner') : alcanza ? 'Comprar por ' + creditos(precio(id)) : 'Te faltan ' + creditos(precio(id) - CUENTA.cred), () => {
+      if (libre) return traerGratis(id);
       pedir('compra', id);
       suena('interruptor', 0.7);
       TI.ver = null;
@@ -730,7 +771,7 @@ function verCosa(V, id) {
   c.append(i, d);
   d.append(
     nodo('b', '', f.nombre),
-    nodo('p', '', (QUE_HACE[id] || '') + (/^progresion:(contenedor|barco|nave)$/.test(id) ? '' : 'Llega mañana en una caja, al lado del contenedor donde dormiste. ' + (DE_MANO[id] ? 'Al abrirla la tenés en la mano.' : 'Al abrirla la ponés desde Construir.'))),
+    nodo('p', '', (QUE_HACE[id] || '').replace(libre ? /(Mañana está|Reemplaza al baúl|Llegan? mañana)[^]*$/ : /^$/, '') + (libre ? (CON_DIAS.test(id) ? 'En el modo libre no trabaja: necesita que pasen los días.' : '') : /^progresion:(contenedor|barco|nave)$/.test(id) ? '' : 'Llega mañana en una caja, al lado del contenedor donde dormiste. ' + (DE_MANO[id] ? 'Al abrirla la tenés en la mano.' : 'Al abrirla la ponés desde Construir.'))),
   );
   V.replaceChildren(c, q);
 }

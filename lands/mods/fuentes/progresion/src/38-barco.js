@@ -205,6 +205,12 @@ function dondeAmarrar(b, otros) {
   return null;
 }
 const dato = (x, z, giro) => [BA, 0, num(x), AGUA.nivel, num(z), 0, 0, Math.round((((giro * 1800) / Math.PI) % 3600) + 3600) % 3600, 0];
+// en el modo libre se trae desde la Tienda. Devuelve dónde quedó, o null
+window.BARCO_TRAER = yo => {
+  const q = dondeAmarrar(yo, C.muebles().filter(m => m.mueble === BA).map(m => [m.x, m.z]));
+  if (q) C.cambiar([[claveNueva(), dato(...q)]]);
+  return q;
+};
 // los que se compraron: los pone en el agua, y devuelve los que no tuvieron dónde
 function amarrarBarcos() {
   const n = CUENTA.pide.filter(id => id === BA).length,

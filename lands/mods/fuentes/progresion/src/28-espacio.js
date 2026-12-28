@@ -1,7 +1,7 @@
 // ==================== el espacio de verdad ====================
 // (27/12/2026, pedido de Demián: como en No Man's Sky, que el espacio deje de ser un fondo pintado)
 // El planeta, la luna y el sol son tres bolas con lugar. Todo se cuenta en metros desde el centro del planeta. El suelo sigue siendo
-// plano para caminar: arriba de los 2600 m se va curvando, y a los 7000 ya es la bola.
+// plano para caminar: el cambio a la bola se hace adentro de la bruma (BRUMA, en 26-mapa.js).
 // Una posición es { x, z } del mundo más la altura de verdad (y). El motor nunca ve más de 12.000 m de altura (TOPE_Y): lo que sobra va en
 // ESPACIO.extra, y con eso el fondo dibuja todo del tamaño que toca.
 const TOPE_Y = 12000,
@@ -160,18 +160,19 @@ MUNDO.verDesde = q => {
   const H = altoAca();
   if (!MUNDO_P) return null;
   if (enLuna() || enL(q.x)) {
-    if (enLuna() && enL(q.x)) return null;
+    // las dos cosas en la luna: el mismo lugar, más abajo según lo lejos que esté
+    if (enLuna() && enL(q.x)) return { x: q.x, y: q.y - hundeL(Math.hypot(q.x - CURVA_L.x, q.z - CURVA_L.z)), z: q.z, tapa: false };
     const [a, b] = aca(),
       yo = enL(a) ? ojoLuna(a, H, b) : { G: marcoEn(a, b), p: lugarEnPlaneta(marcoEn(a, b), H) },
       el = enL(q.x) ? deLuna(marcoLuna(q.x, q.z), q.y) : lugarEnPlaneta(marcoEn(q.x, q.z), q.y),
       d = deAca(yo.G, el.map((v, i) => v - yo.p[i]));
-    return { x: a + d[0], y: H - ESPACIO.extra + d[1], z: b + d[2], tapa: H < 2600 && d[1] < 0 };
+    return { x: a + d[0], y: H - ESPACIO.extra + d[1], z: b + d[2], tapa: H < BRUMA[1] && d[1] < 0 };
   }
-  if (H < 2600) return null;
+  if (H < BRUMA[1]) return null;
   const [x, y, z] = comoSeVe(q, H).p,
     [a, b] = aca();
   // detrás del planeta no se ve
-  return { x, y, z, tapa: H > ARRIBA && Math.hypot(x - a, y - H + ESPACIO.extra, z - b) > Math.sqrt((PL.R + H) ** 2 - PL.R ** 2) * 1.01 };
+  return { x, y, z, tapa: H > BRUMA[2] && Math.hypot(x - a, y - H + ESPACIO.extra, z - b) > Math.sqrt((PL.R + H) ** 2 - PL.R ** 2) * 1.01 };
 };
 MUNDO.alturaSolEn = (x, z) => (MUNDO_P && enL(x) ? Math.cos((x - LUNA_M.X) / LUNA_M.RP) * Math.cos(z / LUNA_M.RP) : MUNDO_P ? deAca(marcoEn(x, z), alPlaneta(marcoCampo(), solDe(HOUR)))[1] : SUN[1]);
 // el sol también cambia de lugar cuando el que se mueve es uno, aunque la hora esté quieta
@@ -214,7 +215,7 @@ const deMatriz = m => {
 // N: { x, y, z, vx, vy, vz, giro, cab, rollo, hora }. Lo mueve dt segundos derecho en el espacio, y le corrige para dónde mira:
 // abajo suyo el planeta es redondo, así que ir derecho es alejarse. Bien arriba deja de girar con el planeta, y lo ve girar
 function moverEnEspacio(N, dt, girar) {
-  const k = sube_(2600, ARRIBA, N.y),
+  const k = sube_(2600, 4200, N.y),
     R = PL.R,
     pasa = (wrap(((HOUR - (N.hora ?? HOUR)) * Math.PI) / 12) * 12) / Math.PI;
   N.hora = HOUR;
@@ -324,7 +325,7 @@ function lejosDeTodo(N, orbita) {
 function comoSeVe(N, cuanto = N.y) {
   const H = altoAca(),
     [x, z] = aca(),
-    k = MUNDO_P ? sube_(2600, ARRIBA, Math.min(cuanto, H)) : 0,
+    k = MUNDO_P ? sube_(BRUMA[1], BRUMA[2], Math.min(cuanto, H)) : 0,
     p = [N.x, N.y - ESPACIO.extra, N.z];
   if (k <= 0) return { p, q: null };
   const F = marcoEn(x, z),

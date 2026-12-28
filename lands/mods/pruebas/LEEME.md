@@ -49,6 +49,8 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `pisada.js` | **Que una partida no se pierda**: dormir, vaciar el navegador, vaciar la copia, crear otra, volver y borrar |
 | `casat.js [cel]` | La casa que es todo techo: hacerla con el mouse, entrar, chocar, y convertir la del subsuelo |
 | `aguas.js` | Una casa en ele con dos techos: sin cielorraso, lámparas, tabique y pintar por adentro |
+| `subida.js <nombre> <tierra o luna> alturas…` | Fotos a cada altura: que el planeta no se estire, y que en la luna nada flote |
+| `libre-luna.js [tienda o luna]` | El modo libre: la Tienda gratis, y volar uno mismo hasta la luna, bajar y volver |
 | `porton.js` | El portón se abre solo con la camioneta: despacio, a fondo, marcha atrás, en una casa torcida |
 | `nave-dobla.js` | Cuánto dobla la camioneta volando: despacio, a fondo, con turbo y con el mouse |
 | `entrepiso.js` | Abajo de un techo inclinado no queda entrepiso (salvo altillo o algo arriba), y la pared de arriba choca. También en la luna |

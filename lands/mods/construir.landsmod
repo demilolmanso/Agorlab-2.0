@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 50
+// @version 51
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -6067,7 +6067,8 @@ function listar(VP, ox, oz, ex, ey, ez) {
       if (!abajo && n < 0 && !T.mar && (d > 26 || n < -2)) continue;
       if (abajo && (n > nOjo + 2 || n < nOjo - 2 || (n >= 0 && d > 26))) continue;
     } else if (ED.nivel < 0 && n < ED.nivel - 1) continue;
-    if (!entra_(a0, b0, c0, a1, b1, c1)) continue;
+    // en la luna, lo que está lejos se ve más abajo
+    if (!entra_(a0, b0 - (window.CONSTRUIR?.hunde?.(Math.hypot(dx, dz) + 26) || 0), c0, a1, b1, c1)) continue;
     VISTOS.push([T, d]);
   }
   VISTOS.sort((a, b) => a[1] - b[1]);
@@ -15921,6 +15922,8 @@ window.CONSTRUIR = {
   // lo que se maneja y abre los portones al acercarse: funciones que devuelven los puntos [x, y, z] por donde está y por donde va a pasar
   // enseguida, cada 2 metros o menos. Se abre lo que tenga más de 2,2 m de paso
   manejan: [],
+  // en un mundo que se ve redondo: cuántos metros baja lo que está a esa distancia. Lo pone otro mod
+  hunde: null,
 };
 CONSTRUIR.guia = String.raw`GUÍA PARA HACER UN PACK DE CONSTRUCCIÓN (mod de Lands que suma piezas al mod "construir")
 

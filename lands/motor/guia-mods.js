@@ -136,6 +136,7 @@ MOTOR.reemplazar('ruta', antes => v => { ... })
 MOTOR.pase('mio', 250, v => { ... })    dibujar algo propio con WebGL2 (gl). Entre 200 y 300 es la escena, con profundidad. v.VP es la matriz, v.eye el ojo, v.R, v.U, v.F los ejes. const S = prog(vs, fs) da S.p (programa) y S.u (uniforms); cargarLuz(S.u, v) carga cámara y luz. Las posiciones que se dibujan son x - WR.x, z - WR.z. Dejar BLEND apagado y depthMask(true) al terminar.
 MOTOR.shader('cielo', ({ vs, fs }) => ({ fs: fs.replace('...', '...') }))
   cambia el texto de un shader. Nombres: cielo, mapa del cielo, suelo, carretera, pasto, personaje (también las cosas), sombra de nubes, rayos, mezcla, resplandor, desenfoque, cine. En gráficos livianos (casi todos los teléfonos) se usa el que se llama igual más " liviano", salvo mapa del cielo, sombra de nubes y desenfoque: hay que cambiar los dos. Para escribir el replace hace falta ver el shader: pedirle a la persona ese archivo.
+MOTOR.curva({ v, R: 2100, libre: 100 })    desde ahí, todo lo que se dibuje con uVP baja con la distancia, como sobre una bola de radio R; MOTOR.curva(null) lo saca. Un shader que no tenga que bajar lleva SIN_CURVA escrito en un comentario.
 MOTOR.luz(u => { if (u.uMio) gl.uniform1f(u.uMio, valor); })    carga un uniform propio en los shaders que lo tengan.
 liviano() dice si está usando los gráficos livianos (solo en celulares).
 

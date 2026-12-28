@@ -1,6 +1,6 @@
 // @mod waypoints
 // @nombre Waypoints
-// @version 6
+// @version 7
 // @autor Demián
 // @descripcion Marcás lugares con la tecla P o desde el celular, con nombre y color. Con la L los escondés o los mostrás. Se ven desde lejos con un haz de luz y la distancia, y desde el espacio como un puntito.
 // @motor 2
@@ -185,7 +185,7 @@ function rumbo(p, v) {
 // ==================== el haz de luz ====================
 const HAZ = prog(
     `#version 300 es
-precision highp float;layout(location=0) in vec2 aP;uniform mat4 uVP;uniform vec3 uB,uL;uniform vec2 uT;out vec2 vP;
+precision highp float;/*SIN_CURVA: seVe ya dice dónde queda*/layout(location=0) in vec2 aP;uniform mat4 uVP;uniform vec3 uB,uL;uniform vec2 uT;out vec2 vP;
 void main(){vP=aP;gl_Position=uVP*vec4(uB+uL*aP.x*uT.x+vec3(0.,aP.y*uT.y,0.),1.);}`,
     `#version 300 es
 precision highp float;in vec2 vP;uniform vec3 uC;uniform float uA,uS;out vec4 o;

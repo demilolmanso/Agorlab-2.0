@@ -151,6 +151,8 @@ window.CONSTRUIR = {
   // lo que se maneja y abre los portones al acercarse: funciones que devuelven los puntos [x, y, z] por donde está y por donde va a pasar
   // enseguida, cada 2 metros o menos. Se abre lo que tenga más de 2,2 m de paso
   manejan: [],
+  // en un mundo que se ve redondo: cuántos metros baja lo que está a esa distancia. Lo pone otro mod
+  hunde: null,
 };
 CONSTRUIR.guia = String.raw`GUÍA PARA HACER UN PACK DE CONSTRUCCIÓN (mod de Lands que suma piezas al mod "construir")
 

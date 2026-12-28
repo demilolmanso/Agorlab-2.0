@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 71
+// @version 72
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -21,7 +21,7 @@ const C = window.CONSTRUIR,
 // El mundo son varias cosas guardadas por varios mods, cada una con su nombre. La partida que se juega está en su lugar de siempre;
 // las demás esperan enteras en la base del navegador. Para cambiar de una a otra se guarda esta, se pone la otra y se abre el juego de nuevo.
 const ES_MUNDO =
-    /^(construir-mundo|construir-teles|pesca-.+|cocina-.+|electrical|waypoints|plata-.+|playa-cfg|planeta|mapa|progresion-mundo)$/,
+    /^(construir-mundo|construir-teles|pesca-.+|cocina-.+|electrical|waypoints|plata-.+|playa-cfg|planeta|mapa|progresion-mundo|progresion-libre)$/,
   PRE = JUEGO.clave + '-',
   claveMundo = k => typeof k === 'string' && k.startsWith(PRE) && ES_MUNDO.test(k.slice(PRE.length));
 const LS = Storage.prototype,
@@ -1236,7 +1236,7 @@ MOTOR.cuando(
     vs.includes(CORTE) || fs.includes(CORTE) ? { vs: vs.replace(CORTE, ''), fs: fs.replace(CORTE, '') } : {},
   );
 
-  // desde el espacio: uPz es { 1 si hay planeta pintado, lon, lat, para dónde está girado }, uPw { altura en radios, radio, cuánto es ya una bola }
+  // desde el espacio: uPz es { 1 si hay planeta pintado, lon, lat, para dónde está girado }, uPw { altura en radios, radio, cuánto es ya una bola, cuánta bruma }
   const DE = [
     ['float a=uA.x,R=uA.y,', 'highp float a=uPz.x>.5?uPw.x:uA.x,R=uPz.x>.5?uPw.y:uA.y;float '],
     // lo que se ve es chico: los colores de los campos y las nubes, también
@@ -1262,6 +1262,21 @@ MOTOR.cuando(
       t = t.split(a).join('(uPz.x>.5?' + b.replace(/;.*/, '') + ':' + a.replace(/;.*/, '') + ')' + (/;.*/.exec(a)?.[0] || ''));
     t = t.replace(DE[0][0], () => DE[0][1]).replace(mar, q => 'plD=uPz.x>.5?plBola(ra,s):' + q.slice(4, -1) + ',');
     t = t.replace('smoothstep(100.,9000.,plD)', '(uPz.x>.5?smoothstep(20.,1500.,plD):smoothstep(100.,9000.,plD))');
+    // la bruma: abajo del horizonte, del color del horizonte, y se abre de a manchones, como las nubes
+    for (const [a, b] of [
+      // el cielo también se funde en el lugar: si el horizonte bajara de a poco, la bruma parecería achicarse. Y el sol es el mismo que se ve desde abajo
+      [
+        'k=mix(hr,uTop,max(pow(sin(min(el,1.5707)),.45)-.06,0.));',
+        'k=mix(hr,uTop,max(pow(sin(min(el,1.5707)),.45)-.06,0.));if(uPz.x>.5&&uPw.w>0.)k=mix(k,mix(hr,uTop,max(pow(max(d.y,0.),.45)-.06,0.)),smoothstep(0.,1.,uPw.w));if(uPz.x>.5){float sq=acos(clamp(dot(d,uSun),-1.,1.));k=mix(k,mix(vec3(1.,.62,.38),vec3(1.,.95,.82),smoothstep(0.,.25,uSun.y))*vec3(1.,.985,.95)+.03,clamp(exp(-sq*sq/.012)*.55+exp(-sq/.16)*.45,0.,1.)*smoothstep(-.06,.04,uSun.y));}',
+      ],
+      [
+        'k=mix(k,mix(hr,az,smoothstep(0.,.45,e)),ai);',
+        'k=mix(k,mix(hr,az,smoothstep(0.,.45,e)),ai);if(uPz.x>.5&&uPw.w>0.){float nb=(tx(mc,9000.,0)*.6+tx(mc+700.,2600.,0)*.4)*.65;k=mix(k,hr,smoothstep(nb,nb+.35,uPw.w));}',
+      ],
+    ]) {
+      if (!t.includes(a)) throw new Error('la bruma no encontró: ' + a);
+      t = t.replace(a, () => b);
+    }
     return {
       fs: t.replace(
         'void main(){',
@@ -1292,36 +1307,35 @@ void main(){`,
       : {};
   });
 }
-// Al salir del aire se arranca viendo casi plano, como siempre, y a los 7000 m ya es la bola de verdad
-const BOLA = { a: 0, R: 1, k: 0, lon: 0, lat: 0, H: 0, ojo: null },
-  ARRIBA = 7000,
-  // cuánto está el horizonte por debajo de derecho al empezar. De ahí baja parejo, así el planeta no se achica de golpe
-  HORIZ_0 = Math.acos(1 / 1.0006);
+// El suelo es plano y el planeta es una bola: el cambio pasa adentro de una capa de bruma, y de cada lado se ve lo suyo del tamaño que es.
+// Hasta la versión 71 el suelo se iba curvando entre los 1900 y los 7000 m, y se veía el planeta estirarse o achicarse (28/12/2026, de Demián)
+const BRUMA = [1900, 2250, 3200], // de acá a acá se cierra, tapando el suelo plano; y de ahí a ahí se abre, y aparece la bola
+  BOLA = { a: 0, R: 1, k: 1, lon: 0, lat: 0, H: 0, ojo: null, neb: 0, sube: BRUMA },
+  ARRIBA = 7000;
 MOTOR.pase('', 102, v => {
   if (!MUNDO_P) return;
   // lo que el motor no ve: con la nave se llega hasta el sol
-  const y = Math.max(1, v.eye[1] + ESPACIO.extra),
-    s = clamp((y - 1900) / (ARRIBA - 1900), 0, 1);
-  BOLA.a = y >= ARRIBA ? y / PL.R : 1 / Math.cos(HORIZ_0 + (Math.acos(PL.R / (PL.R + ARRIBA)) - HORIZ_0) * s ** 1.5) - 1;
-  BOLA.R = y / BOLA.a;
-  const k = clamp((y - 2600) / (ARRIBA - 2600), 0, 1);
-  BOLA.k = k * k * (3 - 2 * k);
+  const y = Math.max(1, v.eye[1] + ESPACIO.extra);
+  BOLA.a = y / PL.R;
+  BOLA.R = PL.R;
+  BOLA.neb = 1 - sube_(BRUMA[1], BRUMA[2], y);
   BOLA.H = y;
   BOLA.ojo = [v.eye[0] + WR.x, v.eye[2] + WR.z];
   BOLA.luna = null;
   if (enL(BOLA.ojo[0])) {
     // en la luna: el fondo es el del espacio, visto desde ahí
     const o = (BOLA.luna = ojoLuna(BOLA.ojo[0], v.eye[1], BOLA.ojo[1]));
-    Object.assign(BOLA, { a: o.s.y / PL.R, R: PL.R, k: 1, H: o.s.y, ojo: [o.s.x, o.s.z] });
+    Object.assign(BOLA, { a: o.s.y / PL.R, R: PL.R, neb: 0, H: o.s.y, ojo: [o.s.x, o.s.z] });
   }
   [BOLA.lon, BOLA.lat] = aPlaneta(...BOLA.ojo);
 });
 MOTOR.luz(u => {
-  if (u.uPa) gl.uniform1f(u.uPa, MUNDO_P ? BOLA.a : 0);
+  // hasta dónde bajan las estrellas: con la bruma, hasta el horizonte de siempre
+  if (u.uPa) gl.uniform1f(u.uPa, MUNDO_P ? Math.max(0.0006, 1 / Math.cos(Math.acos(1 / (1 + BOLA.a)) * (1 - BOLA.neb)) - 1) : 0);
   if (!u.uPz) return;
   gl.uniform1i(u.uPt, 10);
   gl.uniform4f(u.uPz, MUNDO_P ? 1 : 0, ((BOLA.lon % PL.VUELTA) + PL.VUELTA) % PL.VUELTA, BOLA.lat, MUNDO_P ? MUNDO_P.d.k : 0);
-  gl.uniform4f(u.uPw, BOLA.a, BOLA.R, BOLA.k, 0);
+  gl.uniform4f(u.uPw, BOLA.a, BOLA.R, BOLA.k, BOLA.neb);
 });
 
 // ---- cuál toca: el de esta partida, o el de quien la creó ----
@@ -1364,7 +1378,7 @@ MOTOR.cuando('red', () => {
 // ==================== el espacio de verdad ====================
 // (27/12/2026, pedido de Demián: como en No Man's Sky, que el espacio deje de ser un fondo pintado)
 // El planeta, la luna y el sol son tres bolas con lugar. Todo se cuenta en metros desde el centro del planeta. El suelo sigue siendo
-// plano para caminar: arriba de los 2600 m se va curvando, y a los 7000 ya es la bola.
+// plano para caminar: el cambio a la bola se hace adentro de la bruma (BRUMA, en 26-mapa.js).
 // Una posición es { x, z } del mundo más la altura de verdad (y). El motor nunca ve más de 12.000 m de altura (TOPE_Y): lo que sobra va en
 // ESPACIO.extra, y con eso el fondo dibuja todo del tamaño que toca.
 const TOPE_Y = 12000,
@@ -1536,7 +1550,9 @@ MUNDO.verDesde = q => {
   const H = altoAca();
   if (!MUNDO_P) return null;
   if (enLuna() || enL(q.x)) {
-    if (enLuna() && enL(q.x)) return null;
+    // las dos cosas en la luna: el mismo lugar, más abajo según lo lejos que esté
+    if (enLuna() && enL(q.x))
+      return { x: q.x, y: q.y - hundeL(Math.hypot(q.x - CURVA_L.x, q.z - CURVA_L.z)), z: q.z, tapa: false };
     const [a, b] = aca(),
       yo = enL(a) ? ojoLuna(a, H, b) : { G: marcoEn(a, b), p: lugarEnPlaneta(marcoEn(a, b), H) },
       el = enL(q.x) ? deLuna(marcoLuna(q.x, q.z), q.y) : lugarEnPlaneta(marcoEn(q.x, q.z), q.y),
@@ -1544,9 +1560,9 @@ MUNDO.verDesde = q => {
         yo.G,
         el.map((v, i) => v - yo.p[i]),
       );
-    return { x: a + d[0], y: H - ESPACIO.extra + d[1], z: b + d[2], tapa: H < 2600 && d[1] < 0 };
+    return { x: a + d[0], y: H - ESPACIO.extra + d[1], z: b + d[2], tapa: H < BRUMA[1] && d[1] < 0 };
   }
-  if (H < 2600) return null;
+  if (H < BRUMA[1]) return null;
   const [x, y, z] = comoSeVe(q, H).p,
     [a, b] = aca();
   // detrás del planeta no se ve
@@ -1554,7 +1570,7 @@ MUNDO.verDesde = q => {
     x,
     y,
     z,
-    tapa: H > ARRIBA && Math.hypot(x - a, y - H + ESPACIO.extra, z - b) > Math.sqrt((PL.R + H) ** 2 - PL.R ** 2) * 1.01,
+    tapa: H > BRUMA[2] && Math.hypot(x - a, y - H + ESPACIO.extra, z - b) > Math.sqrt((PL.R + H) ** 2 - PL.R ** 2) * 1.01,
   };
 };
 MUNDO.alturaSolEn = (x, z) =>
@@ -1603,7 +1619,7 @@ const deMatriz = m => {
 // N: { x, y, z, vx, vy, vz, giro, cab, rollo, hora }. Lo mueve dt segundos derecho en el espacio, y le corrige para dónde mira:
 // abajo suyo el planeta es redondo, así que ir derecho es alejarse. Bien arriba deja de girar con el planeta, y lo ve girar
 function moverEnEspacio(N, dt, girar) {
-  const k = sube_(2600, ARRIBA, N.y),
+  const k = sube_(2600, 4200, N.y),
     R = PL.R,
     pasa = (wrap(((HOUR - (N.hora ?? HOUR)) * Math.PI) / 12) * 12) / Math.PI;
   N.hora = HOUR;
@@ -1716,7 +1732,7 @@ function lejosDeTodo(N, orbita) {
 function comoSeVe(N, cuanto = N.y) {
   const H = altoAca(),
     [x, z] = aca(),
-    k = MUNDO_P ? sube_(2600, ARRIBA, Math.min(cuanto, H)) : 0,
+    k = MUNDO_P ? sube_(BRUMA[1], BRUMA[2], Math.min(cuanto, H)) : 0,
     p = [N.x, N.y - ESPACIO.extra, N.z];
   if (k <= 0) return { p, q: null };
   const F = marcoEn(x, z),
@@ -2283,6 +2299,9 @@ function leerCuenta(q) {
   MOTOR.pintar('tienda');
 }
 const contarCuenta = () => {
+  // en libre lo único que hay que recordar son las baterías y las mejoras de los barcos
+  if (!progresion() && !visita() && ACTUAL)
+    poner('progresion-libre', JSON.stringify({ bat: CUENTA.bat, bb: CUENTA.bb, mb: CUENTA.mb }));
   enviar(['progresion-cuenta', CUENTA]);
   MOTOR.pintar('tienda');
 };
@@ -2413,7 +2432,8 @@ C.caja = {
   cobrar: cobrarObra,
   muestra(id) {
     const f = ficha(id);
-    if (!progresion()) return !f?.escondido;
+    // en libre, todo lo de la Tienda que se pone. La camioneta y el barco se piden desde ella
+    if (!progresion()) return !f?.escondido || (seVende(f) && !/^progresion:(nave|barco)$/.test(id));
     return enElMomento(f) || (CUENTA.inv[id] || 0) > 0;
   },
   rotulo(que, id) {
@@ -2966,7 +2986,7 @@ MOTOR.seccion(
     q.setAttribute('aria-pressed', String(TI.carro));
     const v = CUENTA.ventas.reduce((s, q) => [s[0] + q[0], s[1] + q[1]], [0, 0]),
       t = [];
-    $('tiC').textContent = progresion() ? 'Tenés ' + creditos(CUENTA.cred) : 'La tienda es del modo progresión';
+    $('tiC').textContent = progresion() ? 'Tenés ' + creditos(CUENTA.cred) : 'Todo gratis';
     if (progresion()) {
       if (v[0]) t.push(`Hoy vendiste ${v[0]} ${v[0] > 1 ? 'cosas' : 'cosa'}: mañana cobrás ${creditos(v[1])}.`);
       else if (CUENTA.ayer[0])
@@ -2974,7 +2994,7 @@ MOTOR.seccion(
           `Ayer vendiste ${CUENTA.ayer[0]} ${CUENTA.ayer[0] > 1 ? 'cosas' : 'cosa'} y cobraste ${creditos(CUENTA.ayer[1])}.`,
         );
       else t.push('Dejá pescado fresco en el baúl, o troncos al lado. La camioneta pasa al mediodía y a las ocho de la noche.');
-    } else t.push('En una partida libre ponés lo que quieras desde Construir, sin pagar.');
+    } else t.push('En el modo libre agarrás lo que quieras y lo tenés en el momento.');
     $('tiP').textContent = t.join(' ');
   },
 );
@@ -2984,9 +3004,9 @@ MOTOR.seccion('tienda', 20, '<div id="tiSec"></div><div id="tiV" hidden></div><d
     V = $('tiV'),
     p = progresion();
   const ve = !!TI.ver || TI.carro;
-  S.hidden = L.hidden = !p || ve;
-  V.hidden = !p || !ve;
-  if (!p) return;
+  S.hidden = L.hidden = ve;
+  V.hidden = !ve;
+  if (!p) TI.carro = false;
   if (TI.carro) return verCarro(V);
   if (TI.ver) return verCosa(V, TI.ver);
   const s = secciones();
@@ -3003,11 +3023,11 @@ MOTOR.seccion('tienda', 20, '<div id="tiSec"></div><div id="tiV" hidden></div><d
   fotosFaltan = 0;
   L.replaceChildren(
     ...s[TI.sec][1].map(id => {
-      const b = nodo('button', precio(id) > CUENTA.cred ? 'caro' : '', '', () => ((TI.ver = id), MOTOR.pintar('tienda'))),
+      const b = nodo('button', p && precio(id) > CUENTA.cred ? 'caro' : '', '', () => ((TI.ver = id), MOTOR.pintar('tienda'))),
         i = nodo('i'),
         f = fotoDe(id);
       if (f) i.style.backgroundImage = `url(${f.src || f})`;
-      b.append(i, nodo('span', '', ficha(id).nombre), nodo('small', '', creditos(precio(id))));
+      b.append(i, nodo('span', '', ficha(id).nombre), ...(p ? [nodo('small', '', creditos(precio(id)))] : []));
       return b;
     }),
   );
@@ -3061,17 +3081,63 @@ $('tiCar').addEventListener('click', () => {
 MOTOR.estilo(
   '#tiCab>div{display:flex;align-items:center;justify-content:space-between;gap:10px}#tiCar{flex:none;white-space:nowrap}#tiV .q>.b{flex:none;align-self:center;margin-left:auto}#tiV .q>.b+*{min-width:0}',
 );
+// lo que en libre no hace nada, porque no pasan los días
+const CON_DIAS = /^progresion:(azada|regadera|semilla|trampa$|dron$)/;
+// en el modo libre (28/12/2026, pedido de Demián): lo de la Tienda, gratis y en el momento
+function traerGratis(id) {
+  const tipo = DE_MANO[id],
+    f = ficha(id),
+    yo = { x: casa.P.x + casa.WR.x, z: casa.P.z + casa.WR.z },
+    listo = t => {
+      suena('interruptor', 0.7);
+      TI.ver = null;
+      MOTOR.menu(true);
+      aviso(t, 6000);
+    };
+  if (id === 'progresion:nave') {
+    if (!window.NAVE.traer(yo)) return aviso('Acá no hay lugar para la camioneta: probá en un sitio más parejo');
+    return listo('La camioneta está a unos pasos. Apuntale a la puerta y ' + (MOBILE ? 'tocá el cartel' : 'apretá la E'));
+  }
+  if (id === 'progresion:barco') {
+    const q = enL(yo.x) ? null : window.BARCO_TRAER(yo);
+    if (!q) return aviso('No hay agua cerca para el barco: andá a la costa');
+    return listo('El barco está en el agua, a ' + Math.round(Math.hypot(q[0] - yo.x, q[1] - yo.z)) + ' metros');
+  }
+  if (tipo) {
+    if (!T.manoLibre()) return aviso('Necesitás una mano libre');
+    const [a = 0, d = 0] = manos(),
+      q = [tipo, claveNueva()];
+    if (id === BATE) ((CUENTA.bat[q[1]] = 1e4), contarCuenta());
+    T.cambiarManos(casa, tipo === 'cana' ? (d ? [d, q] : [a, q]) : d ? [q, d] : [a, q]);
+    return listo(f.nombre + ': en la mano');
+  }
+  suena('interruptor', 0.7);
+  TI.ver = null;
+  MOTOR.menu(true);
+  C.porUbicar = id;
+  C.abrir();
+}
 function verCosa(V, id) {
   const f = ficha(id),
     i = nodo('i'),
     s = fotoDe(id),
     q = nodo('div', 'f'),
-    alcanza = precio(id) <= CUENTA.cred,
+    libre = !progresion(),
+    alcanza = libre || precio(id) <= CUENTA.cred,
     b = nodo(
       'button',
       'b g',
-      alcanza ? 'Comprar por ' + creditos(precio(id)) : 'Te faltan ' + creditos(precio(id) - CUENTA.cred),
+      libre
+        ? DE_MANO[id]
+          ? 'Agarrar'
+          : /^progresion:(nave|barco)$/.test(id)
+            ? 'Traer'
+            : 'Poner'
+        : alcanza
+          ? 'Comprar por ' + creditos(precio(id))
+          : 'Te faltan ' + creditos(precio(id) - CUENTA.cred),
       () => {
+        if (libre) return traerGratis(id);
         pedir('compra', id);
         suena('interruptor', 0.7);
         TI.ver = null;
@@ -3092,11 +3158,15 @@ function verCosa(V, id) {
     nodo(
       'p',
       '',
-      (QUE_HACE[id] || '') +
-        (/^progresion:(contenedor|barco|nave)$/.test(id)
-          ? ''
-          : 'Llega mañana en una caja, al lado del contenedor donde dormiste. ' +
-            (DE_MANO[id] ? 'Al abrirla la tenés en la mano.' : 'Al abrirla la ponés desde Construir.')),
+      (QUE_HACE[id] || '').replace(libre ? /(Mañana está|Reemplaza al baúl|Llegan? mañana)[^]*$/ : /^$/, '') +
+        (libre
+          ? CON_DIAS.test(id)
+            ? 'En el modo libre no trabaja: necesita que pasen los días.'
+            : ''
+          : /^progresion:(contenedor|barco|nave)$/.test(id)
+            ? ''
+            : 'Llega mañana en una caja, al lado del contenedor donde dormiste. ' +
+              (DE_MANO[id] ? 'Al abrirla la tenés en la mano.' : 'Al abrirla la ponés desde Construir.')),
     ),
   );
   V.replaceChildren(c, q);
@@ -5137,6 +5207,17 @@ const dato = (x, z, giro) => [
   Math.round((((giro * 1800) / Math.PI) % 3600) + 3600) % 3600,
   0,
 ];
+// en el modo libre se trae desde la Tienda. Devuelve dónde quedó, o null
+window.BARCO_TRAER = yo => {
+  const q = dondeAmarrar(
+    yo,
+    C.muebles()
+      .filter(m => m.mueble === BA)
+      .map(m => [m.x, m.z]),
+  );
+  if (q) C.cambiar([[claveNueva(), dato(...q)]]);
+  return q;
+};
 // los que se compraron: los pone en el agua, y devuelve los que no tuvieron dónde
 function amarrarBarcos() {
   const n = CUENTA.pide.filter(id => id === BA).length,
@@ -7081,6 +7162,11 @@ MOTOR.cuando(
       casa.WR.z = 4096 * Math.floor(Z0 / 4096);
       casa.P.yaw = Math.PI / 2;
     }
+    if (!PRESTADO && ACTUAL?.modo === 'libre')
+      try {
+        const d = JSON.parse(leer('progresion-libre') || 'null');
+        if (d) leerCuenta(d);
+      } catch (_) {}
     if (!PRESTADO && ACTUAL?.modo === 'progresion') {
       let d = {};
       try {
@@ -15990,7 +16076,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
         verN = 0.5;
         verNaves();
       }
-      if (!pilotando() && casa.paso !== acompaña) ESPACIO.extra = 0;
+      if (!pilotando() && casa.paso !== acompaña && !window.ICARO?.volando) ESPACIO.extra = 0;
       for (const N of NAVES.values()) {
         N.t += dt;
         N.alas = clamp(
@@ -17076,6 +17162,68 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       P.pitch = 0;
     },
   };
+  // en el modo libre se trae desde la Tienda: una cerca de quien la pide. Devuelve si hubo lugar
+  window.NAVE.traer = yo => {
+    const q = dondeDejar(
+      yo,
+      C.muebles()
+        .filter(m => m.mueble === NA)
+        .map(m => [m.x, m.y, m.z]),
+    );
+    if (q) C.cambiar([[claveNueva(), datoN({ x: q[0], y: q[1], z: q[2], giro: q[3] })]]);
+    return !!q;
+  };
+  // ==================== volar uno mismo hasta la luna ====================
+  // (28/12/2026, pedido de Demián: en el modo libre había un techo a los 14.000 m.) Con Ícaro se va por el mismo espacio que la camioneta:
+  // la posición y la mirada se cuentan como las de una nave, se mueven, y se devuelven. Solo donde se puede volar, y si hay planeta.
+  // a cuánto está de lo que tenga más cerca: de eso sale la velocidad. null: este mundo termina en el techo de siempre
+  MUNDO.lejos = () =>
+    MUNDO_P ? lejosDeTodo({ x: casa.P.x + casa.WR.x, y: altoAca(), z: casa.P.z + casa.WR.z }, VUELO.orbita) : null;
+  let horaV = null,
+    rolV = 0; // al cambiar de bola cambia lo que es derecho: la vista llega girada, y se acomoda de a poco
+  MUNDO.volarLejos = dt => {
+    const y = MUNDO_P ? altoAca() : 0,
+      x = casa.P.x + casa.WR.x;
+    if (!MUNDO_P || (enL(x) ? y < LUNA_M.SALE - 40 : y < 2600 && !ESPACIO.extra))
+      return ((horaV = null), (rolV *= Math.exp(-dt * 1.2)), false);
+    const W = casa.WR,
+      N = {
+        x,
+        y,
+        z: P.z + W.z,
+        vx: P.vx,
+        vy: P.vy,
+        vz: P.vz,
+        giro: Math.PI - P.yaw,
+        cab: -P.pitch,
+        rollo: rolV,
+        hora: horaV ?? HOUR,
+      },
+      luna = enL(x);
+    if (luna) Object.assign(N, { x: x + P.vx * dt, y: y + P.vy * dt, z: N.z + P.vz * dt });
+    else moverEnEspacio(N, dt, girarN);
+    pasarLuna(N, girarN);
+    horaV = N.hora;
+    ESPACIO.extra = Math.max(0, N.y - TOPE_Y);
+    // el mundo se repite cada 4096 m: el origen se corre de a múltiplos
+    if (enL(N.x) !== luna || Math.abs(N.x - W.x) > 8192 || Math.abs(N.z - W.z) > 8192) {
+      W.x = Math.round(N.x / 4096) * 4096;
+      W.z = Math.round(N.z / 4096) * 4096;
+    }
+    P.x = N.x - W.x;
+    P.z = N.z - W.z;
+    P.y = Math.max(0.01, N.y - ESPACIO.extra - (P.g || 0));
+    [P.vx, P.vy, P.vz] = [N.vx, N.vy, N.vz];
+    const g = wrap(Math.PI - N.giro - P.yaw);
+    P.yaw += g;
+    AC.by = wrap(AC.by + g);
+    P.pitch = clamp(-N.cab, -1.45, 1.45);
+    rolV = wrap(N.rollo) * Math.exp(-dt * 1.2);
+    return true;
+  };
+  MOTOR.vista(c => {
+    if (c.j === casa && window.ICARO?.volando && Math.abs(rolV) > 1e-3) c.alabeo += rolV;
+  });
 }
 // ==================== la luna, para bajar, manejar, caminar y construir ====================
 // (27/12/2026, pedido de Demián.) El lugar y la geometría están en 28-espacio.js. Acá, el terreno, cómo se ve, el cielo y la gravedad.
@@ -17293,11 +17441,21 @@ MOTOR.luz(u => {
   if (u.uLa) gl.uniform1f(u.uLa, enLuna() ? 1 : 0);
 });
 // ---------- el suelo ----------
-// De cerca es un terreno de verdad; de lejos, la bola del fondo. A lo lejos se curva, y al subir se deshace en la bola
-const SUELO_L_VS = SUELO_R_VS.replace(
-    'vW=vec3(w.x,y,w.y);',
-    `highp float cu=max(0.,d-uCv.x);y-=cu*cu/${(2 * LUNA_M.R).toFixed(1)};vW=vec3(w.x,y,w.y);`,
-  ).replace('void main(){', 'uniform highp vec2 uCv;void main(){'),
+// De cerca es un terreno de verdad; de lejos, la bola del fondo. A lo lejos se curva, y al subir se deshace en la bola.
+// Se curva todo junto (MOTOR.curva): si no, las casas lejanas y sus marcas quedaban flotando en el cielo (28/12/2026, de Demián)
+const CURVA_L = { libre: 0, x: 0, z: 0, va: false },
+  altoDeL = v => v.eye[1] - relieve(v.eye[0] + WR.x, v.eye[2] + WR.z),
+  // cuánto baja lo que está a esa distancia
+  hundeL = d => Math.max(0, d - CURVA_L.libre) ** 2 / (2 * LUNA_M.R);
+MOTOR.pase('', 199, v => {
+  CURVA_L.va = !!vistaL(v);
+  if (!CURVA_L.va) return;
+  Object.assign(CURVA_L, { libre: 250 * (1 - suaveR(20, 300, altoDeL(v))), x: v.eye[0] + WR.x, z: v.eye[2] + WR.z });
+  MOTOR.curva?.({ v, R: LUNA_M.R, libre: CURVA_L.libre });
+});
+MOTOR.pase('', 398, () => MOTOR.curva?.(null));
+C.hunde = d => (CURVA_L.va ? hundeL(d) : 0);
+const SUELO_L_VS = SUELO_R_VS,
   SUELO_L_FS = liv => `#version 300 es
 precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;in highp vec3 vNr;in highp vec4 vRe;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform highp vec2 uCv;uniform highp sampler2DArray uHu;uniform highp vec3 uHc;out vec4 o;
 ${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${GLSL.ruido}
@@ -17329,15 +17487,14 @@ void main(){highp float dist=length(vW-uEye);highp vec2 bp=mod(vW.xz,4096.);
 MOTOR.reemplazar('suelo', antes => v => {
   if (!vistaL(v)) return antes(v);
   if (!RE.hay[1].size) return;
-  const h = v.eye[1] - relieve(v.eye[0] + WR.x, v.eye[2] + WR.z);
+  const h = altoDeL(v);
   if (h > LUNA_M.ENTRA - 20) return;
   const l = liviano() ? 1 : 0,
     { p, u } = (P_LUNA[l] ||= prog(SUELO_L_VS, SUELO_L_FS(l), 'suelo de la luna'));
   gl.useProgram(p);
   cargarLuz(u, v);
   gl.uniform1i(u.uNz, 2);
-  const b = suaveR(20, 300, h);
-  gl.uniform2f(u.uCv, 250 * (1 - b), 1150 * (1 - 0.45 * suaveR(300, LUNA_M.ENTRA - 60, h)) * (h > LUNA_M.ENTRA - 60 ? 0 : 1));
+  gl.uniform2f(u.uCv, 0, 1150 * (1 - 0.45 * suaveR(300, LUNA_M.ENTRA - 60, h)) * (h > LUNA_M.ENTRA - 60 ? 0 : 1));
   let ant = [0, 0, 0];
   for (let k = 0; k < 6; k++) {
     const s = 2 << k,

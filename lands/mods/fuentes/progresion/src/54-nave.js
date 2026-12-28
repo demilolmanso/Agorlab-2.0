@@ -622,7 +622,7 @@ MOTOR.cuando('paso', dt => {
     verN = 0.5;
     verNaves();
   }
-  if (!pilotando() && casa.paso !== acompaña) ESPACIO.extra = 0;
+  if (!pilotando() && casa.paso !== acompaña && !window.ICARO?.volando) ESPACIO.extra = 0;
   for (const N of NAVES.values()) {
     N.t += dt;
     N.alas = clamp(N.alas + (N.vuela && !N.baja ? dt / 0.9 : N.vuela ? (alturaDeN(N) < 1.6 ? -dt / 0.7 : 0) : -dt / 0.7), 0, 1);
@@ -1334,4 +1334,48 @@ window.NAVE = { todas: () => [...NAVES.values()], de: naveDe, acompañar, subirs
     P.pitch = 0;
   },
 };
+// en el modo libre se trae desde la Tienda: una cerca de quien la pide. Devuelve si hubo lugar
+window.NAVE.traer = yo => {
+  const q = dondeDejar(yo, C.muebles().filter(m => m.mueble === NA).map(m => [m.x, m.y, m.z]));
+  if (q) C.cambiar([[claveNueva(), datoN({ x: q[0], y: q[1], z: q[2], giro: q[3] })]]);
+  return !!q;
+};
+// ==================== volar uno mismo hasta la luna ====================
+// (28/12/2026, pedido de Demián: en el modo libre había un techo a los 14.000 m.) Con Ícaro se va por el mismo espacio que la camioneta:
+// la posición y la mirada se cuentan como las de una nave, se mueven, y se devuelven. Solo donde se puede volar, y si hay planeta.
+// a cuánto está de lo que tenga más cerca: de eso sale la velocidad. null: este mundo termina en el techo de siempre
+MUNDO.lejos = () => (MUNDO_P ? lejosDeTodo({ x: casa.P.x + casa.WR.x, y: altoAca(), z: casa.P.z + casa.WR.z }, VUELO.orbita) : null);
+let horaV = null,
+  rolV = 0; // al cambiar de bola cambia lo que es derecho: la vista llega girada, y se acomoda de a poco
+MUNDO.volarLejos = dt => {
+  const y = MUNDO_P ? altoAca() : 0,
+    x = casa.P.x + casa.WR.x;
+  if (!MUNDO_P || (enL(x) ? y < LUNA_M.SALE - 40 : y < 2600 && !ESPACIO.extra)) return ((horaV = null), (rolV *= Math.exp(-dt * 1.2)), false);
+  const W = casa.WR,
+    N = { x, y, z: P.z + W.z, vx: P.vx, vy: P.vy, vz: P.vz, giro: Math.PI - P.yaw, cab: -P.pitch, rollo: rolV, hora: horaV ?? HOUR },
+    luna = enL(x);
+  if (luna) Object.assign(N, { x: x + P.vx * dt, y: y + P.vy * dt, z: N.z + P.vz * dt });
+  else moverEnEspacio(N, dt, girarN);
+  pasarLuna(N, girarN);
+  horaV = N.hora;
+  ESPACIO.extra = Math.max(0, N.y - TOPE_Y);
+  // el mundo se repite cada 4096 m: el origen se corre de a múltiplos
+  if (enL(N.x) !== luna || Math.abs(N.x - W.x) > 8192 || Math.abs(N.z - W.z) > 8192) {
+    W.x = Math.round(N.x / 4096) * 4096;
+    W.z = Math.round(N.z / 4096) * 4096;
+  }
+  P.x = N.x - W.x;
+  P.z = N.z - W.z;
+  P.y = Math.max(0.01, N.y - ESPACIO.extra - (P.g || 0));
+  [P.vx, P.vy, P.vz] = [N.vx, N.vy, N.vz];
+  const g = wrap(Math.PI - N.giro - P.yaw);
+  P.yaw += g;
+  AC.by = wrap(AC.by + g);
+  P.pitch = clamp(-N.cab, -1.45, 1.45);
+  rolV = wrap(N.rollo) * Math.exp(-dt * 1.2);
+  return true;
+};
+MOTOR.vista(c => {
+  if (c.j === casa && window.ICARO?.volando && Math.abs(rolV) > 1e-3) c.alabeo += rolV;
+});
 }

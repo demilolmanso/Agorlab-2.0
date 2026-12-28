@@ -184,8 +184,21 @@ MOTOR.luz(u => {
   if (u.uLa) gl.uniform1f(u.uLa, enLuna() ? 1 : 0);
 });
 // ---------- el suelo ----------
-// De cerca es un terreno de verdad; de lejos, la bola del fondo. A lo lejos se curva, y al subir se deshace en la bola
-const SUELO_L_VS = SUELO_R_VS.replace('vW=vec3(w.x,y,w.y);', `highp float cu=max(0.,d-uCv.x);y-=cu*cu/${(2 * LUNA_M.R).toFixed(1)};vW=vec3(w.x,y,w.y);`).replace('void main(){', 'uniform highp vec2 uCv;void main(){'),
+// De cerca es un terreno de verdad; de lejos, la bola del fondo. A lo lejos se curva, y al subir se deshace en la bola.
+// Se curva todo junto (MOTOR.curva): si no, las casas lejanas y sus marcas quedaban flotando en el cielo (28/12/2026, de Demián)
+const CURVA_L = { libre: 0, x: 0, z: 0, va: false },
+  altoDeL = v => v.eye[1] - relieve(v.eye[0] + WR.x, v.eye[2] + WR.z),
+  // cuánto baja lo que está a esa distancia
+  hundeL = d => Math.max(0, d - CURVA_L.libre) ** 2 / (2 * LUNA_M.R);
+MOTOR.pase('', 199, v => {
+  CURVA_L.va = !!vistaL(v);
+  if (!CURVA_L.va) return;
+  Object.assign(CURVA_L, { libre: 250 * (1 - suaveR(20, 300, altoDeL(v))), x: v.eye[0] + WR.x, z: v.eye[2] + WR.z });
+  MOTOR.curva?.({ v, R: LUNA_M.R, libre: CURVA_L.libre });
+});
+MOTOR.pase('', 398, () => MOTOR.curva?.(null));
+C.hunde = d => (CURVA_L.va ? hundeL(d) : 0);
+const SUELO_L_VS = SUELO_R_VS,
   SUELO_L_FS = liv => `#version 300 es
 precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;in highp vec3 vNr;in highp vec4 vRe;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform highp vec2 uCv;uniform highp sampler2DArray uHu;uniform highp vec3 uHc;out vec4 o;
 ${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${GLSL.ruido}
@@ -217,15 +230,14 @@ void main(){highp float dist=length(vW-uEye);highp vec2 bp=mod(vW.xz,4096.);
 MOTOR.reemplazar('suelo', antes => v => {
   if (!vistaL(v)) return antes(v);
   if (!RE.hay[1].size) return;
-  const h = v.eye[1] - relieve(v.eye[0] + WR.x, v.eye[2] + WR.z);
+  const h = altoDeL(v);
   if (h > LUNA_M.ENTRA - 20) return;
   const l = liviano() ? 1 : 0,
     { p, u } = (P_LUNA[l] ||= prog(SUELO_L_VS, SUELO_L_FS(l), 'suelo de la luna'));
   gl.useProgram(p);
   cargarLuz(u, v);
   gl.uniform1i(u.uNz, 2);
-  const b = suaveR(20, 300, h);
-  gl.uniform2f(u.uCv, 250 * (1 - b), 1150 * (1 - 0.45 * suaveR(300, LUNA_M.ENTRA - 60, h)) * (h > LUNA_M.ENTRA - 60 ? 0 : 1));
+  gl.uniform2f(u.uCv, 0, 1150 * (1 - 0.45 * suaveR(300, LUNA_M.ENTRA - 60, h)) * (h > LUNA_M.ENTRA - 60 ? 0 : 1));
   let ant = [0, 0, 0];
   for (let k = 0; k < 6; k++) {
     const s = 2 << k,

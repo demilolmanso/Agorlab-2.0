@@ -9,9 +9,47 @@ function sh(t, s) {
   if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x));
   return x;
 }
+// ---------- un mundo que se ve redondo ----------
+// Todo se arma en un mapa plano. Con MOTOR.curva({ v, R, libre }) lo que se dibuje desde ahí baja con la distancia, como si estuviera sobre una
+// bola de radio R: el suelo, las casas y las cosas por igual. libre: hasta cuántos metros queda plano. MOTOR.curva(null) lo saca.
+// Vale para todo shader que ponga las cosas con uVP; los que no tienen que bajar (las estrellas) llevan escrito SIN_CURVA
+const CURVA = { n: 0, y: 0, l: 0, x: new Float32Array(3), z: new Float32Array(3), a: new Float32Array(4) },
+  CURVOS = new WeakMap(); // programa -> sus uniforms y con qué curva quedó
+const conCurva = vs =>
+  !vs.includes('uVP') || vs.includes('SIN_CURVA') || !/void\s+main\s*\(\s*\)/.test(vs)
+    ? vs
+    : vs.replace(/void\s+main\s*\(\s*\)/, 'void mainPlano()') +
+      `
+uniform highp vec3 uCux,uCuz;uniform highp vec4 uCua;uniform highp vec2 uCul;
+void main(){mainPlano();if(uCul.y>0.){highp float d=max(0.,length(vec2(dot(uCux,gl_Position.xyw),dot(uCuz,gl_Position.xyw)))-uCul.x);gl_Position-=uCua*(d*d*uCul.y);}}`;
+MOTOR.curva = q => {
+  if (!q && !CURVA.y) return;
+  CURVA.n++;
+  CURVA.y = q ? 1 / (2 * q.R) : 0;
+  if (!q) return;
+  const { R, U, F, ty, asp, VP } = q.v;
+  CURVA.l = q.libre;
+  CURVA.x.set([R[0] * ty * asp, U[0] * ty, F[0]]);
+  CURVA.z.set([R[2] * ty * asp, U[2] * ty, F[2]]);
+  CURVA.a.set(VP.subarray(4, 8));
+};
+{
+  const usar = gl.useProgram;
+  gl.useProgram = function (p) {
+    usar.call(gl, p);
+    const c = p && CURVOS.get(p);
+    if (!c || c.n === CURVA.n) return;
+    c.n = CURVA.n;
+    gl.uniform2f(c.l, CURVA.l, CURVA.y);
+    if (!CURVA.y) return;
+    gl.uniform3fv(c.x, CURVA.x);
+    gl.uniform3fv(c.z, CURVA.z);
+    gl.uniform4fv(c.a, CURVA.a);
+  };
+}
 function armarProg(v, f) {
   const p = gl.createProgram();
-  gl.attachShader(p, sh(gl.VERTEX_SHADER, v));
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, conCurva(v)));
   gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f));
   gl.bindAttribLocation(p, 0, 'aP');
   gl.linkProgram(p);
@@ -21,6 +59,7 @@ function armarProg(v, f) {
     const a = gl.getActiveUniform(p, i);
     u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name);
   }
+  if (u.uCul) CURVOS.set(p, { n: 0, l: u.uCul, x: u.uCux, z: u.uCuz, a: u.uCua });
   return { p, u };
 }
 // un shader: { p: programa, u: uniforms }. Se compila recién cuando se usa, con los cambios que hayan pedido (MOTOR.shader)

@@ -196,7 +196,7 @@ MOTOR.pieza('icaro', ['jugadores', 'interfaz', 'ajustes', 'andar', 'animar', 'ca
       // a fondo no llega de golpe: el envión se va juntando
       E.turbo += ((fondo && va ? 1 : 0) - E.turbo) * suave(dt, fondo ? 1.1 : 2.2);
       const paso = o.vel && !fondo ? clamp(o.vel / (VEL.caminar + 2.1), 0, 1) : 1,
-        lejos = Math.max(0, P.y - ORBITA),
+        lejos = MUNDO.lejos?.() ?? Math.max(0, P.y - ORBITA),
         v =
           LENTO * paso * (1 + lejos * 0.0008) +
           (RAPIDO + (ALTO - RAPIDO) * paso01(120, 700, P.y) + lejos * 0.14 - LENTO) * E.turbo,
@@ -205,11 +205,15 @@ MOTOR.pieza('icaro', ['jugadores', 'interfaz', 'ajustes', 'andar', 'animar', 'ca
       P.vz += (d[2] * v - P.vz) * k;
       P.vy += (d[1] * v + sube * (6 + 26 * E.turbo) * (1 + lejos * 0.002) + E.sube - P.vy) * k;
       E.sube *= 1 - suave(dt, 2.5);
-      P.vy = Math.min(P.vy, Math.max(0, (TECHO - P.y) * 0.8)); // cerca del techo, afloja
+      // cerca del techo, afloja. Si el mundo tiene a dónde ir (MUNDO.lejos), no hay techo
+      if (MUNDO.lejos?.() == null) P.vy = Math.min(P.vy, Math.max(0, (TECHO - P.y) * 0.8));
     }
-    P.x += P.vx * dt;
-    P.z += P.vz * dt;
-    P.y += P.vy * dt;
+    // arriba de todo lo mueve el espacio, si lo hay: ir derecho es alejarse de una bola
+    if (!MUNDO.volarLejos?.(dt)) {
+      P.x += P.vx * dt;
+      P.z += P.vz * dt;
+      P.y += P.vy * dt;
+    }
     const h = Math.hypot(P.vx, P.vz);
     if (!E.cae && h > LENTO * 0.9 && P.y < APENAS && P.vy > -h * 0.9) {
       // rozando: se apoya en el aire y sigue
@@ -809,7 +813,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(uN0,0)-1,b=min(p/2,m);v
     gl.uniform2i(uj.uOf, ...of);
     gl.uniform2i(uj.uTa, N.w, N.h);
     gl.uniform1f(uj.uHay, cuadroN - N.cuadro < 3 ? 1 : 0);
-    gl.uniform1f(uj.uVol, mezclaNubes(v.eye[1]) * (1 - paso01(2450, 3800, v.eye[1])));
+    gl.uniform1f(uj.uVol, mezclaNubes(v.eye[1]) * (1 - (MUNDO.bola?.() ? enEspacio(v.eye[1]) : paso01(2450, 3800, v.eye[1]))));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     unir(16, N.fin);
     N.VP.set(v.VP);
@@ -821,7 +825,11 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(uN0,0)-1,b=min(p/2,m);v
   // Pasando los 2000 m el suelo plano le deja el lugar a un planeta de verdad: se va curvando a medida que subís,
   // el cielo se pone negro y salen las estrellas. Es todo un solo dibujo de fondo; lo de cerca se ve como siempre.
   // La carretera se ve al subir y se pierde de vista antes de llegar al espacio.
-  const enEspacio = y => paso01(2000, 3800, y), // cuánto reemplaza el planeta al mundo plano
+  // cuánto reemplaza el planeta al mundo plano. MUNDO.bola().sube: [desde, hasta], si ese planeta lo hace en otro tramo
+  const enEspacio = y => {
+      const [a, b] = MUNDO.bola?.()?.sube || [2000, 3800];
+      return paso01(a, b, y);
+    },
     vacio = y => paso01(2600, 11000, y), // de 0 (aire) a 1 (espacio)
     planeta = y => {
       const q = MUNDO.bola?.();
@@ -970,7 +978,7 @@ void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);flo
   // las estrellas: miles de puntos sueltos, parejos en todo el cielo y más juntos en la Vía Láctea
   const ESTRELLAS = prog(
       `#version 300 es
-precision highp float;layout(location=0) in vec4 aE;layout(location=1) in vec4 aC;uniform mat4 uVP;uniform mat3 uGi;uniform vec3 uE,uSun,uMl;uniform vec2 uAs;uniform float uA,uZ,uK,uPx,uTi,uT;out vec4 vC;
+precision highp float;/*SIN_CURVA*/layout(location=0) in vec4 aE;layout(location=1) in vec4 aC;uniform mat4 uVP;uniform mat3 uGi;uniform vec3 uE,uSun,uMl;uniform vec2 uAs;uniform float uA,uZ,uK,uPx,uTi,uT;out vec4 vC;
 void main(){vec3 d=aE.xyz;d=uGi*d;vec4 p=uVP*vec4(uE+d*900.,1.);float c=2.*uA+uA*uA,b=-d.y*(1.+uA),el=asin(d.y)+asin(sqrt(c)/(1.+uA)),s=dot(d,uSun);
  bool no=(b>0.&&b*b>c)||p.w<0.||s>uAs.x||dot(d,uMl)>uAs.y;gl_Position=no?vec4(2.,2.,2.,1.):vec4(p.xy,p.w*uZ,p.w);
  gl_PointSize=max(1.,aE.w*uPx);// desde el suelo titilan, más cuanto más bajas, y cerca del horizonte se las come el aire
