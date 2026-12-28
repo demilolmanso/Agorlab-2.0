@@ -87,7 +87,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-Nadie está trabajando.
+Claude, en Progresión 65 (`54-nave.js`): que la camioneta voltee al que está parado, dos asientos fijos en el techo, y subirse al lugar que se señala.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
