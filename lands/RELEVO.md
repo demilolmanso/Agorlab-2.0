@@ -85,7 +85,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-27/12/2026, 21:40, Claude: Progresión 60 y motor. Acompañante en la nave, acelerador que queda puesto, HUD mínimo, temblor con el turbo, volar al ras del agua, y que quien visita vea fluido lo que sale de la hora. Toco `hora.js`, `54-nave.js` y quizás `playa.js`.
+Nadie está trabajando.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
@@ -119,6 +119,7 @@ Lo que Demián ya dijo que quiere. El orden lo dice él.
 4. **Pasarse cosas de mano en mano** entre jugadores.
 5. **Rutas y calles** en el mod Construir.
 6. **Espacio:** la primera nave habilita jugar en línea en progresión, se viaja a los planetas de otros, y portales.
+6b. **Un juego más libre, charlado el 27/12/2026, sin arrancar** (no empezar sin su sí): menos progresión y más *immersive sim*. En el planeta principal, un pueblito habitado tipo Hawkins, con sheriff y gente; uno es alguien cualquiera que anda dando vueltas y viajando por el espacio, como en Cowboy Bebop. Muchas formas de hacer plata y ninguna obligatoria. Ejemplos suyos: ir a un bar, charlar con alguien random, jugar al pool; pasar por la luna y tomarse un café. "El pueblo no es el corazón": no exagerarlo. El HUD de todo el juego, minimalista.
 7. **Al final de todo, empaquetar el juego en Tauri**, que ande sin internet. Internet solo para actualizar mods y jugar con otros.
 
 Descartado, no volver a proponer: la verdulería atendida por un amigo; y el 25/12/2026, el ahumador, juntar cosas en la playa (almejas, caracoles) y arrancar en una balsa en los planetas de puro agua; el 26/12/2026, tesoros o restos hundidos (uno es el primero en el planeta), y plataformas de aterrizaje para la camioneta. Bucear por perlas o corales y una app del Gremio con cada base se charlaron, sin confirmar.
@@ -145,6 +146,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **27/12/2026** — Progresión 60 y motor, pedido por él: **acompañante en la nave** (E al lado cuando otro ya maneja; mira y no maneja; duermen los dos; `N.acomp`, mensaje `progresion-nave-lado`). **W y S son un acelerador que queda puesto** (`N.mando`), y en cero flota quieta. **HUD mínimo** al volar: velocidad y una raya. **A y D solas doblan; con el clic derecho apretado, ruedan.** Lo del clic derecho pidió sacarlo y enseguida dejarlo: queda. Sacado el temblor del turbo. Vuela al ras y **el agua reacciona como con Ícaro** (`j.rasante = { vx, vz, y, ancho }`, en `playa.js`). **La camioneta del Gremio se veía entrecortada para la visita**: la hora le llegaba una vez por segundo y no corría sola; ahora corre y se corrige de a poco (`FALTA`, en `hora.js`), y con ella drones, sol y viento.
 - **27/12/2026** — Progresión 59, pedido por él: volando, **el mouse solo gira la vista alrededor de la nave**, y **con el clic derecho apretado la dirige** (la vista vuelve atrás; un toque la centra). Reemplaza al Alt. En el celular y con control la dirigen siempre, como antes. Lo demás de los controles le gusta: no cambiarlo. Dice que todavía hay detalles distintos de No Man's Sky, sin precisar cuáles.
 - **27/12/2026** — Progresión 58, Electrical 11, Waypoints 6 y motor, pedido por él: **el espacio de verdad** (`28-espacio.js`). La posición sigue siendo x, z del mapa más la altura real (`N.y`); el motor ve como mucho 12.000 m y lo que sobra va en `ESPACIO.extra`. Arriba de 7000 m la nave se mueve en 3D alrededor del centro del planeta, y de 7000 a 20.000 deja de girar con él. Luna: radio 2100 m, a 61 km. Sol: radio 24 km, a 912 km. No se atraviesan; todavía no se baja en la luna. El motor suma ganchos que solo usa este mod: `MUNDO.astros`, `cuerpos`, `marco`, `bola`, `husos`; sin ellos queda como antes. **`HOUR` sigue siendo la hora del campamento original**: para la de un lugar, `horaAca()` u `horaEn(x, z)`. Camioneta, drones y paneles usan la de su base. El día se cuenta por horas pasadas (`delDia`), para que viajando no se cobre dos veces. Partidas de antes: la hora guardada se toma como la de su cama. Dormir en la nave: `DUERMEN` con `nave`, y `progresion-mundo` guarda `nave`. En el celular falta un botón para el pulso y para rodar.
 - **27/12/2026** — Progresión 57, pedido por él: **el vuelo de la nave, de nuevo** ("incomodísimo"; quiere el manejo de vuelo de No Man's Sky, su favorito: solo los controles). El mouse mueve una palanca que se suelta sola; W acelera, S frena, A y D ruedan, Shift la de auxilio, Espacio el pulso (arriba de 1900 m), Alt mira a los costados, E o R aterriza sola. Nunca queda quieta en el aire ni se estrella. **La conducción en tierra le parece perfecta: no tocarla.** El que maneja se dibuja al 80 % y fluido (`CUADROS.subido`, en el motor), y el pasto no crece adentro (`uNv`). Prueba: `nave-vuelo.js`.

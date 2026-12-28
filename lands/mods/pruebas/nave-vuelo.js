@@ -21,7 +21,7 @@ const B = require('./base.js');
   await T('KeyS', 1); await W(2500); await est('S'); await T('KeyS', 0);
   await mouse(600, 0, 1.2); await est('derecha'); await foto('2-derecha'); await W(1800); await est('suelta');
   await mouse(0, -400, 1); await est('arriba'); await foto('3-arriba'); await W(1500);
-  await T('KeyD', 1); await W(700); await est('rueda D'); await foto('4-rueda'); await W(900); await T('KeyD', 0); await est('suelta D'); await W(4000); await est('derecha sola');
+  const clic = q => p.evaluate(q => dispatchEvent(new MouseEvent(q, { button: 2 })), q); await clic('mousedown'); await T('KeyD', 1); await W(700); await est('rueda D'); await foto('4-rueda'); await W(900); await T('KeyD', 0); await clic('mouseup'); await est('suelta D'); await W(4000); await est('derecha sola');
   // una vuelta entera para arriba
   await p.evaluate(() => { NAVE.todas()[0].y += 200; window.C_ = []; MOTOR.cuando('paso', () => { const N = NAVE.todas()[0]; C_.push(+N.cab.toFixed(2)); }, 99); });
   await mouse(0, -700, 6); await est('vuelta'); console.log('trompa entre', await p.evaluate(() => [Math.min(...C_), Math.max(...C_)]));

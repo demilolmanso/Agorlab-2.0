@@ -2490,22 +2490,27 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
         q.ex = undefined;
         continue;
       }
-      const vu = vuela(j),
+      // rasante: { vx, vz, y, ancho }, algo que lo lleva volando (la nave). Se ve igual que volar uno, más ancho
+      const R_ = j.rasante,
+        vu = !!R_ || vuela(j),
+        pvx = R_ ? R_.vx : p.vx,
+        pvz = R_ ? R_.vz : p.vz,
+        an = R_ ? R_.ancho : 1,
         x0 = q.ex ?? w.x,
         z0 = q.ez ?? w.z,
         l = Math.hypot(w.x - x0, w.z - z0),
-        v = Math.hypot(p.vx, p.vz),
-        pie = p.y + p.g,
+        v = Math.hypot(pvx, pvz),
+        pie = R_ ? R_.y : p.y + p.g,
         T = performance.now() / 1000,
         n = dt * 60;
       q.ex = w.x;
       q.ez = w.z;
-      if (l > 12) continue;
+      if (l > (R_ ? 40 : 12)) continue;
       if (vu) {
         const h = Math.max(0, pie - w.s);
         q.va = q.va || 0;
         // cuánto dobla, para que salpique más de ese lado
-        const a = Math.atan2(p.vx, -p.vz),
+        const a = Math.atan2(pvx, -pvz),
           dobla = v > 8 ? clamp(wrap(a - (q.rumbo ?? a)) / Math.max(dt, 1e-3), -2, 2) : 0;
         q.rumbo = a;
         q.dobla = (q.dobla || 0) + (dobla - (q.dobla || 0)) * Math.min(1, dt * 5);
@@ -2513,7 +2518,7 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
           // el viento de abajo aplasta el agua; quieto, la hace temblar en anillos
           const k = (1 - h / 9) ** 2,
             quieto = 1 - sua(4, 16, v),
-            r = 0.7 + h * 0.28;
+            r = (0.7 + h * 0.28) * an;
           empujar(
             x0,
             z0,
@@ -2536,8 +2541,8 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
         }
         const F = (1 - sua(0.7, 3.4, h)) * sua(9, 70, v) * (q.sale ? 0 : 1);
         if (F > 0.02) {
-          const lx = -p.vz / v,
-            lz = p.vx / v, // a la derecha de para dónde va
+          const lx = -pvz / v,
+            lz = pvx / v, // a la derecha de para dónde va
             S = SURCOS.get(j) || SURCOS.set(j, []).get(j),
             i = clamp(1 - q.dobla * 0.75, 0.25, 1.9),
             d = clamp(1 + q.dobla * 0.75, 0.25, 1.9);
@@ -2548,8 +2553,8 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
             z: w.z,
             lx,
             lz,
-            vx: p.vx,
-            vz: p.vz,
+            vx: pvx,
+            vz: pvz,
             t: 0,
             f: F,
             a: q.va,
@@ -2558,7 +2563,7 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
             corta: !S.length || S.at(-1).t > 0.15,
           });
           if (S.length > 130) S.shift();
-          empujar(x0, z0, w.x, w.z, 0.55 + 0.7 * F, -0.1 * F, -0.05 * F, 0.55 + 1.5 * F, 0.55 + 1.5 * F);
+          empujar(x0, z0, w.x, w.z, (0.55 + 0.7 * F) * an, -0.1 * F, -0.05 * F, 0.55 + 1.5 * F, (0.55 + 1.5 * F) * an);
           // rocío: se levanta atrás
           q.rocio = (q.rocio || 0) + l;
           if (q.rocio > 1.1) {
@@ -2568,13 +2573,13 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
               [-1, i],
             ])
               gotas(
-                w.x + lx * s * 0.5,
+                w.x + lx * s * 0.5 * an,
                 w.s + 0.1,
-                w.z + lz * s * 0.5,
+                w.z + lz * s * 0.5 * an,
                 3 + 11 * F * m,
                 1.6 + 7 * F * m,
                 0.3,
-                [p.vx * 0.12 + lx * s * (1.5 + 4 * F * m), p.vz * 0.12 + lz * s * (1.5 + 4 * F * m)],
+                [pvx * 0.12 + lx * s * (1.5 + 4 * F * m), pvz * 0.12 + lz * s * (1.5 + 4 * F * m)],
                 0.3,
               );
           }

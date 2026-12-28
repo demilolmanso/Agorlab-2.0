@@ -128,7 +128,8 @@ function setHour(h) {
 }
 
 // ---------- quién puede tocarla: en línea, los invitados solo si el que creó la partida lo permite ----------
-let horaMia = 0,
+let FALTA = [0, 0], // de visita: cuánto le falta a la hora y al viento para ser los de quien creó la partida
+  horaMia = 0,
   horaTodos = false,
   avH = 0,
   tw = 0;
@@ -165,7 +166,16 @@ MOTOR.cuando(
   'paso',
   dt => {
     CT += dt;
-    if (RUN && !(NET.on && !NET.host)) setHour(HOUR + dt / 60);
+    if (!RUN) return;
+    const h = dt / 60;
+    if (!(NET.on && !NET.host)) return setHour(HOUR + h);
+    // de visita la hora también corre sola, y lo que diga quien creó la partida se corrige de a poco. Antes cambiaba solo cuando llegaba
+    // el mensaje, una vez por segundo, y todo lo que se mueve según la hora se veía a los saltos
+    const a = clamp(FALTA[0], -h / 2, h / 2),
+      b = clamp(FALTA[1], -dt / 2, dt / 2);
+    FALTA = [FALTA[0] - a, FALTA[1] - b];
+    setHour(HOUR + h + a);
+    CT += b - a * 40;
   },
   10,
 );
@@ -187,6 +197,10 @@ MOTOR.mensaje(
   'w',
   m => {
     if (m.length !== 4 || !m.slice(1).every(Number.isFinite) || performance.now() - horaMia < 700) return;
+    const d = ((((m[1] - HOUR + 12) % 24) + 24) % 24) - 12,
+      c = m[2] - CT;
+    if (!NET.host && RUN && m[3] && Math.abs(d) < 0.06 && Math.abs(c) < 6) return void (FALTA = [d, c]);
+    FALTA = [0, 0];
     setHour(clamp(m[1], 0, 24));
     if (!NET.host) CT = m[2];
     if (!!m[3] !== RUN) togg(true);

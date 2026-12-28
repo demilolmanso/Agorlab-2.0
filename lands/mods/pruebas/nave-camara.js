@@ -18,6 +18,11 @@ const B = require('./base.js');
   await mueve(500, 0); await est('y el mouse la dobla'); await foto('4-dobla'); await p.mouse.up({ button: 'right' }); await W(1500); await est('suelto');
   await mueve(400, 0); await W(200); await est('mouse otra vez');
   await p.mouse.down({ button: 'right' }); await p.mouse.up({ button: 'right' }); await W(1200); await est('un toque: se centra');
+  // A y D solas doblan; con el clic derecho, ruedan
+  const T = (c, on) => p.evaluate(([c, on]) => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: c })), [c, on]);
+  await est('antes de la D'); await T('KeyD', 1); await W(900); await est('D sola: dobla'); await foto('9-d-sola'); await T('KeyD', 0); await W(1200); await est('la suelto');
+  await T('KeyA', 1); await W(900); await T('KeyA', 0); await W(1200); await est('A sola: para el otro');
+  await p.mouse.down({ button: 'right' }); await T('KeyD', 1); await W(500); await est('D con clic: rueda'); await foto('10-d-clic'); await T('KeyD', 0); await p.mouse.up({ button: 'right' }); await W(5000); await est('se endereza');
   // de costado y de cabeza, la vista da la vuelta alrededor de la nave y no del piso
   await p.evaluate(() => { window.FIJA = null; MOTOR.cuando('paso', () => { if (FIJA) Object.assign(NAVE.todas()[0], FIJA); }, 98); FIJA = { rollo: 1.2, cab: -0.4 }; });
   await W(500); await foto('5-rolada'); await mueve(500, 0); await W(200); await foto('6-rolada-costado');
