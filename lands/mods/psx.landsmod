@@ -1,6 +1,6 @@
 // @mod psx
 // @nombre PSX Style
-// @version 1
+// @version 2
 // @autor Demián
 // @descripcion El juego como en una PlayStation 1 o 2: píxeles grandes, pocos colores con punteado, dibujos que tiemblan un poco y rayos de luz falsos. Mucho más fácil de correr. Lo sacás y todo vuelve a ser como siempre.
 // @motor 6
@@ -116,26 +116,8 @@ const PS_CIELO = f => {
  if(d.y<0.)c=hr;oC=vec4(c,CL);}`,
   );
 };
-// ---------- el pasto: puntas cuadradas ----------
-// (Pedido suyo: "que las puntas sean un poquito más cuadradas, que estén como truncadas".) Las matas terminaban en un solo punto; ahora, en dos
-for (const [k, d] of Object.entries({
-  near: [-1, 0, 1, 0, -1, 0.5, 1, 0.5, -1, 1, 1, 1, 1, 1],
-  far: [-1, 0, 1, 0, -1, 1, 1, 1, 1, 1],
-  punta: [-1, 0, 1, 0, -1, 1, 1, 1],
-})) {
-  gl.bindBuffer(gl.ARRAY_BUFFER, FORMAS[k]);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW);
-}
-MOTOR.reemplazar('pasto', antes => v => {
-  // el motor dibuja las de lejos con tres puntas: acá son cuatro
-  const de = WebGL2RenderingContext.prototype.drawArraysInstanced;
-  gl.drawArraysInstanced = (m, i, n, c) => de.call(gl, m, i, n === 3 ? 4 : n, c);
-  try {
-    antes(v);
-  } finally {
-    delete gl.drawArraysInstanced;
-  }
-});
+// ---------- el pasto ----------
+// Las puntas, finas como en el juego: las truncadas se probaron y no gustaron ("se ve horrible así", 28/12/2026)
 // al caminar queda un caminito pisado, que se levanta solo en unos segundos. El del juego casi no se veía
 const PISO = new WeakMap();
 MOTOR.cuando(
@@ -152,15 +134,12 @@ MOTOR.cuando(
   },
   41,
 );
-const PUNTA = 0.42; // cuánto se afina hacia arriba: 0 es un palito derecho, 1 es una punta
 // y sigue vivo ("el pasto debería seguir siendo reactivo y dinámico"): el viento es el de siempre; lo que uno abre al pasar y lo que queda pisado se notan más
 const VIVO = [
-  ['(1. - t * .85)', `(1. - t * ${PUNTA})`],
-  ['(1.-t*.85)', `(1.-t*${PUNTA})`],
   ['*tr*.55*h*t;p.y-=tr*.6*h*t*t;', '*tr*.7*h*t;p.y-=tr*.86*h*t*t;'],
   ['if(dl<1.15&&uPl.y<1.2){float pr=1.-dl/1.15;', 'if(dl<1.5&&uPl.y<1.2){float pr=1.-dl/1.5;'],
 ];
-const truncar = v => VIVO.reduce((t, [de, a]) => t.replaceAll(de, a), v);
+const avivar = v => VIVO.reduce((t, [de, a]) => t.replaceAll(de, a), v);
 // los puntos de cada dibujo caen en un punto justo de la pantalla: por eso temblaban los de la PlayStation
 const temblar = v => {
   if (!AJ.psxt || !v.includes('uVP') || /SIN_CURVA|gl_PointSize/.test(v) || !/void\s+main\s*\(\s*\)/.test(v)) return v;
@@ -194,7 +173,7 @@ MOTOR.reemplazar('armarProg', antes => (v, f) => {
   let v2 = v,
     f2 = f;
   try {
-    v2 = temblar(truncar(recortar(v)));
+    v2 = temblar(avivar(recortar(v)));
     f2 = cambiarFs(f);
     return antes(v2, f2);
   } catch (e) {
