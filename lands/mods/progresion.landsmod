@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 57
+// @version 58
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -1256,24 +1256,25 @@ void main(){`,
   });
 }
 // Al salir del aire se arranca viendo casi plano, como siempre, y a los 7000 m ya es la bola de verdad
-const BOLA = { a: 0, R: 1, k: 0, lon: 0, lat: 0 },
-  ARRIBA = 7000;
+const BOLA = { a: 0, R: 1, k: 0, lon: 0, lat: 0, H: 0, ojo: null },
+  ARRIBA = 7000,
+  // cuánto está el horizonte por debajo de derecho al empezar. De ahí baja parejo, así el planeta no se achica de golpe
+  HORIZ_0 = Math.acos(1 / 1.0006);
 MOTOR.pase('', 102, v => {
-  const e = PROGS.find(p => p.nombre === 'icaro estrellas');
-  if (e && v.eye[1] > 1900 && e.u.uPa) {
-    gl.useProgram(e.p);
-    gl.uniform1f(e.u.uPa, MUNDO_P ? BOLA.a : 0);
-  }
   if (!MUNDO_P) return;
-  const y = Math.max(1, v.eye[1]),
+  // lo que el motor no ve: con la nave se llega hasta el sol
+  const y = Math.max(1, v.eye[1] + ESPACIO.extra),
     s = clamp((y - 1900) / (ARRIBA - 1900), 0, 1);
-  BOLA.a = y >= ARRIBA ? y / PL.R : Math.exp(Math.log(0.0006) * (1 - s) + Math.log(ARRIBA / PL.R) * s);
+  BOLA.a = y >= ARRIBA ? y / PL.R : 1 / Math.cos(HORIZ_0 + (Math.acos(PL.R / (PL.R + ARRIBA)) - HORIZ_0) * s ** 1.5) - 1;
   BOLA.R = y / BOLA.a;
   const k = clamp((y - 2600) / (ARRIBA - 2600), 0, 1);
   BOLA.k = k * k * (3 - 2 * k);
-  [BOLA.lon, BOLA.lat] = aPlaneta(v.eye[0] + WR.x, v.eye[2] + WR.z);
+  BOLA.H = y;
+  BOLA.ojo = [v.eye[0] + WR.x, v.eye[2] + WR.z];
+  [BOLA.lon, BOLA.lat] = aPlaneta(...BOLA.ojo);
 });
 MOTOR.luz(u => {
+  if (u.uPa) gl.uniform1f(u.uPa, MUNDO_P ? BOLA.a : 0);
   if (!u.uPz) return;
   gl.uniform1i(u.uPt, 10);
   gl.uniform4f(u.uPz, MUNDO_P ? 1 : 0, ((BOLA.lon % PL.VUELTA) + PL.VUELTA) % PL.VUELTA, BOLA.lat, MUNDO_P ? MUNDO_P.d.k : 0);
@@ -1317,10 +1318,275 @@ MOTOR.mensaje(
 MOTOR.cuando('red', () => {
   if (!NET.on && MUNDO_P?.d !== MI_PLANETA) ponerPlaneta(MI_PLANETA);
 });
+// ==================== el espacio de verdad ====================
+// (27/12/2026, pedido de Demián: como en No Man's Sky, que el espacio deje de ser un fondo pintado)
+// El planeta, la luna y el sol son tres bolas con lugar. Todo se cuenta en metros desde el centro del planeta. El suelo sigue siendo
+// plano para caminar: arriba de los 2600 m se va curvando, y a los 7000 ya es la bola.
+// Una posición es { x, z } del mundo más la altura de verdad (y). El motor nunca ve más de 12.000 m de altura (TOPE_Y): lo que sobra va en
+// ESPACIO.extra, y con eso el fondo dibuja todo del tamaño que toca.
+const TOPE_Y = 12000,
+  ASTROS = { sol: { D: 912000, R: 24000 }, luna: { D: 61000, R: 2100 } },
+  // la luna no está justo enfrente del sol: así, desde ella, el planeta se ve con su borde iluminado
+  LADO_LUNA = (25 * Math.PI) / 180,
+  ESPACIO = { extra: 0 },
+  sube_ = (a, b, x) => {
+    const k = clamp((x - a) / (b - a), 0, 1);
+    return k * k * (3 - 2 * k);
+  },
+  cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  mod24 = h => ((h % 24) + 24) % 24,
+  // alrededor de qué gira el cielo, y el sol a las seis y a las doce, vistos desde el campamento
+  EJE = norm(cruz(solDe(6), solDe(12))),
+  SEIS = solDe(6),
+  DOCE = cruz(EJE, SEIS),
+  // hacia dónde queda cada uno, visto desde el campamento
+  haciaDe = { sol: h => solDe(h), luna: h => solDe(h).map((v, i) => EJE[i] * Math.sin(LADO_LUNA) - v * Math.cos(LADO_LUNA)) };
+// para dónde quedan la x, el arriba y la z de un lugar, en el planeta
+function marcoEn(x, z) {
+  const [lon, lat] = aPlaneta(x, z),
+    [c, s] = RUMBOS[MUNDO_P.d.k],
+    a = lon / PL.R,
+    b = lat / PL.R,
+    ca = Math.cos(a),
+    sa = Math.sin(a),
+    cb = Math.cos(b),
+    sb = Math.sin(b),
+    E = [-sa, 0, ca],
+    S = [-sb * ca, cb, -sb * sa];
+  return [E.map((v, i) => v * c + S[i] * s), [cb * ca, sb, cb * sa], S.map((v, i) => v * c - E[i] * s)];
+}
+const alPlaneta = (F, v) => [0, 1, 2].map(i => F[0][i] * v[0] + F[1][i] * v[1] + F[2][i] * v[2]),
+  deAca = (F, v) => F.map(e => dot(e, v)),
+  marcoCampo = () => marcoEn(ANCLA[0], ANCLA[1]),
+  aca = () => [casa.P.x + casa.WR.x, casa.P.z + casa.WR.z],
+  altoAca = () => casa.P.y + (casa.P.g || 0) + ESPACIO.extra;
+// el sol y la luna vistos desde un lugar: hacia dónde quedan, y a cuánto (en metros)
+function astrosEn(F, H, h = HOUR) {
+  const [s, l] = ['sol', 'luna'].map(n => deAca(F, alPlaneta(marcoCampo(), haciaDe[n](h)))),
+    alto = (PL.R + H) * sube_(1900, ARRIBA, H),
+    ver = (d, D) => [d[0] * D, d[1] * D - alto, d[2] * D];
+  return { s, sol: ver(s, ASTROS.sol.D), luna: ver(l, ASTROS.luna.D) };
+}
+MUNDO.astros = s0 => {
+  if (!MUNDO_P) return null;
+  const q = astrosEn(marcoEn(...aca()), altoAca());
+  return [norm(q.sol), norm(q.luna)];
+};
+// cuánto hay que girar el cielo del campamento para el lugar donde uno está
+MUNDO.marco = () => {
+  if (!MUNDO_P) return null;
+  const F = marcoEn(...aca()),
+    C0 = marcoCampo();
+  return F.map(f => C0.map(c => dot(f, c)));
+};
+MUNDO.bola = () => (MUNDO_P && BOLA.R > 1 ? BOLA : null);
+MUNDO.cuerpos = () => {
+  if (!MUNDO_P || !BOLA.ojo) return null;
+  const F = marcoEn(...BOLA.ojo),
+    C0 = marcoCampo(),
+    q = astrosEn(F, BOLA.H),
+    { sol, luna } = ASTROS,
+    e1 = deAca(F, alPlaneta(C0, solDe(HOUR))),
+    e3 = deAca(F, alPlaneta(C0, EJE)),
+    e2 = cruz(e3, e1);
+  return {
+    sol: q.s,
+    haciaSol: norm(q.sol),
+    haciaLuna: norm(q.luna),
+    uSol: [...q.sol.map(v => v / sol.R), sol.R / PL.R],
+    uLuna: [...q.luna.map(v => v / luna.R), luna.R / PL.R],
+    giroLuna: [0, 1, 2].flatMap(i => [e1[i], e2[i], e3[i]]),
+  };
+};
+
+// ---------- la hora de cada lugar ----------
+// HOUR es la del campamento donde empezó la partida. En otro lado del planeta es más temprano o más tarde, según por dónde le va el sol
+function husoDe(x, z) {
+  if (!MUNDO_P) return 0;
+  const u = deAca(marcoCampo(), marcoEn(x, z)[1]);
+  return (-wrap(Math.atan2(dot(u, DOCE), dot(u, SEIS)) - Math.atan2(DOCE[1], SEIS[1])) * 12) / Math.PI;
+}
+const horaEn = (x, z) => mod24(HOUR + husoDe(x, z));
+// en el espacio no es ninguna hora: queda la de la última base
+function husoAca() {
+  if (!MUNDO_P || !progresion()) return 0;
+  if (altoAca() > 2600) {
+    const m = camaBase();
+    return m ? husoDe(m.x, m.z) : 0;
+  }
+  return husoDe(...aca());
+}
+const horaAca = () => mod24(HOUR + husoAca());
+MUNDO.husos = husoAca;
+// desde el espacio, por dónde se ve un lugar del suelo
+MUNDO.verDesde = q => {
+  const H = altoAca();
+  if (!MUNDO_P || H < 2600) return null;
+  const [x, y, z] = comoSeVe(q, H).p,
+    [a, b] = aca();
+  // detrás del planeta no se ve
+  return {
+    x,
+    y,
+    z,
+    tapa: H > ARRIBA && Math.hypot(x - a, y - H + ESPACIO.extra, z - b) > Math.sqrt((PL.R + H) ** 2 - PL.R ** 2) * 1.01,
+  };
+};
+MUNDO.alturaSolEn = (x, z) => (MUNDO_P ? deAca(marcoEn(x, z), alPlaneta(marcoCampo(), solDe(HOUR)))[1] : SUN[1]);
+// el sol también cambia de lugar cuando el que se mueve es uno, aunque la hora esté quieta
+let solVisto = null;
+MOTOR.cuando(
+  'cuadro',
+  () => {
+    if (!MUNDO_P) return;
+    const q = [...aca(), altoAca()];
+    if (solVisto && Math.hypot(...q.map((v, i) => v - solVisto[i])) < 1) return;
+    solVisto = q;
+    setHour(HOUR);
+  },
+  5,
+);
+
+// ---------- moverse por el espacio ----------
+const deMatriz = m => {
+    // m: las tres columnas de un giro
+    const [[a, d, g], [b, e, h], [c, f, i]] = m,
+      t = a + e + i;
+    let q;
+    if (t > 0) q = [h - f, c - g, d - b, 1 + t];
+    else if (a > e && a > i) q = [1 + a - e - i, b + d, c + g, h - f];
+    else if (e > i) q = [b + d, 1 + e - a - i, f + h, c - g];
+    else q = [c + g, f + h, 1 + i - a - e, d - b];
+    const l = Math.hypot(...q);
+    return q.map(v => v / l);
+  },
+  // una parte de un giro
+  parteDe = (q, k) => {
+    if (k >= 1) return q;
+    const s = q[3] < 0 ? -1 : 1,
+      a = Math.acos(clamp(q[3] * s, -1, 1)) * k,
+      l = Math.hypot(q[0], q[1], q[2]) || 1,
+      n = (Math.sin(a) * s) / l;
+    return [q[0] * n, q[1] * n, q[2] * n, Math.cos(a)];
+  },
+  lugarEnPlaneta = (F, H) => F[1].map(v => v * (PL.R + H));
+// N: { x, y, z, vx, vy, vz, giro, cab, rollo, hora }. Lo mueve dt segundos derecho en el espacio, y le corrige para dónde mira:
+// abajo suyo el planeta es redondo, así que ir derecho es alejarse. Bien arriba deja de girar con el planeta, y lo ve girar
+function moverEnEspacio(N, dt, girar) {
+  const k = sube_(2600, ARRIBA, N.y),
+    R = PL.R,
+    pasa = (wrap(((HOUR - (N.hora ?? HOUR)) * Math.PI) / 12) * 12) / Math.PI;
+  N.hora = HOUR;
+  if (k <= 0) {
+    N.x += N.vx * dt;
+    N.y += N.vy * dt;
+    N.z += N.vz * dt;
+    return;
+  }
+  const F = marcoEn(N.x, N.z),
+    v = [N.vx, N.vy, N.vz];
+  let gira = e => e;
+  if (k < 1) {
+    const [c, s] = RUMBOS[MUNDO_P.d.k],
+      lat = aPlaneta(N.x, N.z)[1],
+      g = (1 + (R / (R + N.y) - 1) * k) * dt,
+      e = 1 + (1 / Math.max(0.2, Math.cos(lat / R)) - 1) * k,
+      [dx, dz] = deCorrida((v[0] * c - v[2] * s) * g * e, (v[0] * s + v[2] * c) * g);
+    N.x += dx;
+    N.z += dz;
+    N.y += v[1] * dt;
+  } else {
+    let p = lugarEnPlaneta(F, N.y);
+    const d = alPlaneta(F, v);
+    p = p.map((q, i) => q + d[i] * dt);
+    // gira con el cielo y no con el planeta
+    const a = (pasa * Math.PI * sube_(ARRIBA, 20000, N.y)) / 12;
+    if (a) {
+      const e = alPlaneta(marcoCampo(), EJE),
+        q = [...e.map(w => w * Math.sin(a / 2)), Math.cos(a / 2)];
+      gira = w => qrot(q, ...w);
+      p = gira(p);
+    }
+    p = sinAtravesar(N, F, p, gira);
+    const n = Math.hypot(...p),
+      lat = Math.asin(clamp(p[1] / n, -1, 1)) * R,
+      lon = Math.atan2(p[2], p[0]) * R - MUNDO_P.d.lon,
+      [dx, dz] = deCorrida(lon - Math.round(lon / PL.VUELTA) * PL.VUELTA, lat - MUNDO_P.d.lat);
+    N.x = dx + ANCLA[0];
+    N.z = dz + ANCLA[1];
+    N.y = n - R;
+  }
+  const G = marcoEn(N.x, N.z),
+    q = parteDe(deMatriz(F.map(e => deAca(G, gira(e)))), k);
+  [N.vx, N.vy, N.vz] = qrot(q, N.vx, N.vy, N.vz);
+  girar(N, q);
+}
+const lugarDe_ = n => alPlaneta(marcoCampo(), haciaDe[n](HOUR)).map(v => v * ASTROS[n].D);
+// ni la luna ni el sol se atraviesan: se los rodea
+const PISO_ASTRO = { sol: ASTROS.sol.R * 1.2, luna: ASTROS.luna.R + 45 };
+function sinAtravesar(N, F, p, gira) {
+  for (const n of ['sol', 'luna']) {
+    const c = lugarDe_(n),
+      r = p.map((v, i) => v - c[i]),
+      l = Math.hypot(...r),
+      m = PISO_ASTRO[n];
+    if (l > m * 3) continue;
+    const e = r.map(v => v / l),
+      v = gira(alPlaneta(F, [N.vx, N.vy, N.vz])),
+      // cuanto más cerca, más despacio se le puede ir encima
+      va = -dot(v, e),
+      tope = Math.max(0, l - m) * 1.2;
+    if (va > tope) {
+      const w = v.map((q, i) => q + e[i] * (va - tope)),
+        u = Math.hypot(...v),
+        s = Math.min(1, u / (Math.hypot(...w) || 1));
+      // lo que venía de frente se convierte en pasarle por al lado. Se guarda como se ve desde la nave
+      const G = F.map(gira);
+      [N.vx, N.vy, N.vz] = deAca(
+        G,
+        w.map(q => q * s),
+      );
+    }
+    if (l < m) p = c.map((q, i) => q + e[i] * m);
+  }
+  const n = Math.hypot(...p),
+    fin = ASTROS.sol.D * 1.5;
+  return n > fin ? p.map(v => (v * fin) / n) : p;
+}
+// a cuánto está de lo que tenga más cerca. De eso sale la velocidad: lejos de todo se va rapidísimo, y al llegar se frena solo
+function lejosDeTodo(N, orbita) {
+  const h = N.y - orbita;
+  if (!MUNDO_P || h <= 0) return Math.max(0, h);
+  const p = lugarEnPlaneta(marcoEn(N.x, N.z), N.y);
+  let l = h;
+  for (const n of ['sol', 'luna']) {
+    const c = lugarDe_(n);
+    l = Math.min(l, Math.max(0, Math.hypot(...p.map((v, i) => v - c[i])) - PISO_ASTRO[n]));
+  }
+  return Math.min(l, 150000);
+}
+// dónde se ve a otro que también anda por el espacio: { p, q }, su lugar en el mundo y cuánto se lo ve girado. Cerca del suelo, tal cual
+function comoSeVe(N, cuanto = N.y) {
+  const H = altoAca(),
+    [x, z] = aca(),
+    k = MUNDO_P ? sube_(2600, ARRIBA, Math.min(cuanto, H)) : 0,
+    p = [N.x, N.y - ESPACIO.extra, N.z];
+  if (k <= 0) return { p, q: null };
+  const F = marcoEn(x, z),
+    G = marcoEn(N.x, N.z),
+    yo = lugarEnPlaneta(F, H),
+    r = deAca(
+      F,
+      lugarEnPlaneta(G, N.y).map((v, i) => v - yo[i]),
+    ),
+    w = [x + r[0], H - ESPACIO.extra + r[1], z + r[2]];
+  return { p: p.map((v, i) => v + (w[i] - v) * k), q: parteDe(deMatriz(G.map(e => deAca(F, e))), k) };
+}
 
 // ==================== 3. los días, y dormir ====================
 // cama: la última donde se durmió. base: la última en tierra, que es a donde llegan las compras si se durmió en el barco
-const DIA = { n: 1, cama: 'm|carpa', base: 'm|carpa', gente: 1 };
+// nave: la última vez se durmió arriba de la nave, y es ahí donde se despierta
+const DIA = { n: 1, cama: 'm|carpa', base: 'm|carpa', gente: 1, nave: false };
 // lo que pasó mientras uno dormía se le cuenta a los demás; despierto, cada uno lleva la misma cuenta
 let vive = 0;
 function pasarElTiempo(h) {
@@ -1330,7 +1596,8 @@ function pasarElTiempo(h) {
   if (NET.host && paso_) enviar(['progresion-horas', num(h)]);
 }
 MOTOR.mensaje('progresion-horas', m => m[1] > 0 && m[1] < 25 && window.PESCA.pasarHoras(m[1]), { permiso: () => false });
-let antesH = 7; // la hora del cuadro anterior, para saber cuándo se hacen las seis
+let antesH = 7, // la hora del cuadro anterior
+  delDia = null; // cuántas horas pasaron desde las seis de la mañana: viajando por el planeta la hora del lugar va y viene, y el día no se cobra dos veces
 const camaDe = k => C.muebles().find(m => m.clave === k) || C.muebles().find(m => m.mueble === 'progresion:carpa');
 // la cama de tierra: durmiendo en el barco, lo de la base sigue donde estaba
 const camaBase = () => camaDe(DIA.base);
@@ -1396,7 +1663,7 @@ const oscuro = v => (NOCHE.style.opacity = v);
 // Hasta la mañana se duerme desde las ocho de la noche, para que los días no pasen volando. La siesta, a cualquier hora: dos horas, y también guarda.
 // De noche se elige: parado, dormir; agachado, siesta
 const SIESTA = 2,
-  esDeNoche = () => HOUR >= 20 || HOUR < 6,
+  esDeNoche = () => horaAca() >= 20 || horaAca() < 6,
   siestaYa = () => !esDeNoche() || agachado(),
   queDormir = () =>
     !progresion()
@@ -1434,6 +1701,7 @@ function acostarse(m) {
   if (B) saliDe = desdeElBarco(B);
   if (!visita()) {
     DIA.cama = m.clave;
+    DIA.nave = false;
     if (!B) DIA.base = m.clave;
   }
   desde = performance.now();
@@ -1478,7 +1746,7 @@ MOTOR.cuando(
   'paso',
   () => {
     const d = DUERMEN.get(casa);
-    if (!d) return;
+    if (!d || d.nave) return;
     d.sigue?.();
     casa.P.x = d.x - casa.WR.x;
     casa.P.z = d.z - casa.WR.z;
@@ -1503,7 +1771,8 @@ for (const h of [
 ])
   ACOSTADO[h] = [-90, 0, 0];
 MOTOR.cuando('pose', (j, t) => {
-  if (DUERMEN.has(j)) MOTOR.posar(t, ACOSTADO, 1);
+  // en la nave se duerme sentado, con el asiento para atrás
+  if (DUERMEN.has(j) && ![...(window.NAVE?.todas() || [])].some(N => N.piloto === j)) MOTOR.posar(t, ACOSTADO, 1);
 });
 // quien creó la partida: cuando están todos acostados, pasa la noche
 function verSiDuermen() {
@@ -1514,7 +1783,7 @@ function verSiDuermen() {
   enviar(['progresion-noche']);
   setTimeout(() => {
     // con que uno haya elegido la siesta, es siesta. Si ya está por amanecer, se despiertan a la mañana
-    const corta = (!esDeNoche() || [...DUERMEN.values()].some(d => d.siesta)) && !(HOUR < 6 && HOUR + SIESTA >= 6);
+    const corta = (!esDeNoche() || [...DUERMEN.values()].some(d => d.siesta)) && !(horaAca() < 6 && horaAca() + SIESTA >= 6);
     corta ? dormirSiesta() : amanecer();
     enviar(['progresion-dia', DIA.n, corta ? 2 : 1]);
     despertar();
@@ -1540,9 +1809,12 @@ function despejar(ya) {
 function amanecer() {
   DIA.n++;
   despejar(true);
-  pasarDurmiendo((((6 - HOUR) % 24) + 24) % 24);
-  setHour(6);
-  antesH = 6;
+  // las seis de donde uno está
+  const horas = mod24(6 - horaAca());
+  pasarDurmiendo(horas);
+  setHour(HOUR + horas);
+  antesH = HOUR;
+  delDia = 0;
   cobrarElDia();
   traerRamas();
   guardarDia();
@@ -1551,18 +1823,22 @@ function dormirSiesta() {
   pasarDurmiendo(SIESTA);
   setHour((HOUR + SIESTA) % 24);
   antesH = HOUR;
+  if (delDia !== null) delDia += SIESTA;
   guardarDia();
 }
 // todo lo que sigue andando mientras se duerme
 function pasarDurmiendo(horas) {
-  const pasa = []; // [en cuántas horas, qué]
+  const pasa = [], // [en cuántas horas, qué]
+    b_ = camaBase(),
+    // el sol de los paneles es el de la base
+    alla = b_ ? husoDe(b_.x, b_.z) : 0;
   // y los paneles cargan las baterías
   const pasar = h => {
     // de a una hora, para que la heladera se corte cuando se acaba la batería y no antes
     for (let t = 0; t < h - 1e-6; t += 1) {
       const d = Math.min(1, h - t);
-      window.ELECTRICAL?.pasarHoras(HOUR + ya + t, d);
-      cargarDurmiendo(HOUR + ya + t, d);
+      window.ELECTRICAL?.pasarHoras(HOUR + alla + ya + t, d);
+      cargarDurmiendo(HOUR + alla + ya + t, d);
       gastarFrio(d);
       pasarElTiempo(d);
     }
@@ -1571,21 +1847,21 @@ function pasarDurmiendo(horas) {
   let ya = 0;
   for (const p of PASADAS) {
     // los que ya cargó mientras uno estaba despierto, no
-    const l = cargas(p).filter(([h]) => h > HOUR && h <= HOUR + horas);
-    if (HOUR < 6 || !l.length) continue;
-    pasa.push([
-      l[0][0] - HOUR,
-      () =>
-        vender(
-          l.map(q => q[1]),
-          p,
-        ),
-    ]);
+    const l = cargasEntre(p, HOUR, horas);
+    if (l.length)
+      pasa.push([
+        l[0][0],
+        () =>
+          vender(
+            l.map(q => q[1]),
+            p,
+          ),
+      ]);
   }
   // y los drones hacen sus viajes
   terminarViajes();
   for (const h of SALE) {
-    const en = (((h - HOUR) % 24) + 24) % 24;
+    const en = mod24(h - horaDron());
     if (en > 0 && en <= horas) pasa.push([en, () => viajesDormido(h)]);
   }
   for (const [en, hacer] of pasa.sort((a, b) => a[0] - b[0])) {
@@ -1603,10 +1879,13 @@ function pasarDurmiendo(horas) {
 }
 function despertar() {
   paso_ = 0;
+  const enNave = DUERMEN.get(casa)?.nave;
   DUERMEN.clear();
   if (casa.paso === acostado) casa.paso = undefined;
   C.ocupado = false;
-  if (saliDe) volverAlPiso();
+  // el que durmió en la nave sigue sentado ahí
+  if (enNave) window.NAVE.despierta();
+  else if (saliDe) volverAlPiso();
   else {
     const m = camaDe(DIA.cama);
     if (m) pararEn(m);
@@ -1627,6 +1906,9 @@ function guardarDia() {
     JSON.stringify({
       dia: DIA.n,
       hora: num(HOUR),
+      local: 1,
+      va: num(delDia ?? 0),
+      nave: DIA.nave ? window.NAVE.guardada() : null,
       cama: DIA.cama,
       base: DIA.base,
       gente: DIA.gente,
@@ -1663,7 +1945,11 @@ function reloj(dt) {
     enviar(['h', 0]);
   }
   // si uno se queda despierto, a las seis también empieza otro día, pero no se guarda
-  if (JUGANDO && antesH < 6 && HOUR >= 6 && HOUR < 12) {
+  const paso = mod24(HOUR - antesH),
+    hora = horaAca();
+  if (JUGANDO) delDia = delDia === null ? (hora > 5.9 ? Math.max(0, hora - 6) : mod24(hora - 6)) : delDia + (paso < 1 ? paso : 0);
+  if (JUGANDO && delDia >= 12 && hora >= 6 && hora < 12) {
+    delDia = hora - 6;
     DIA.n++;
     despejar(false);
     traerRamas();
@@ -1672,16 +1958,15 @@ function reloj(dt) {
     MOTOR.pintar('partidas');
   }
   // la camioneta ya cargó
-  if (JUGANDO && !paso_)
-    for (const p of PASADAS)
-      if (HOUR >= p && HOUR < p + 6 && HOUR - antesH < 1 && HOUR > antesH) {
-        const l = cargas(p).filter(([h]) => antesH < h && HOUR >= h);
-        if (l.length)
-          vender(
-            l.map(q => q[1]),
-            p,
-          );
-      }
+  if (JUGANDO && !paso_ && paso > 0 && paso < 1)
+    for (const p of PASADAS) {
+      const l = cargasEntre(p, antesH, paso);
+      if (l.length)
+        vender(
+          l.map(q => q[1]),
+          p,
+        );
+    }
   antesH = HOUR;
   if ((relojT += dt) > 5) {
     relojT = 0;
@@ -2976,9 +3261,14 @@ function dondeVa(s, fila) {
     cerca: Math.max(0, 1 - (p[1] - y) / 7),
   };
 }
+// a cada fila baja al mediodía y a las ocho de ahí
+const horaFila = f => horaEn(f[0].x, f[0].z);
 const segundosDe = (h, n) => PASADAS.map(q => (h - q) * 60).find(s => s >= -15 && s <= abajoS(n) + 16);
 function moverCamionetas(dt) {
-  const hoy = progresion() && (JUGANDO || visita()) && segundosDe(HOUR, 400) !== undefined,
+  const hoy =
+      progresion() &&
+      (JUGANDO || visita()) &&
+      [-0.6, 0, 0.6].some(d => segundosDe(horaEn(...lugarDe(casa)) + (MUNDO_P ? d : 0), 400) !== undefined),
     [x, z] = lugarDe(casa),
     // las que están del otro lado del mar cargan igual, pero no hace falta dibujarlas
     filas = hoy ? filasDe(DE_ACA).filter(f => f.some(m => Math.hypot(m.x - x, m.z - z) < 700)) : [];
@@ -2996,7 +3286,7 @@ function moverCamionetas(dt) {
   if (sopla || (AIRE && AIRE.v)) soplar(sopla);
 }
 function moverCamioneta(dt, fila, VAN) {
-  const s = fila.length ? segundosDe(HOUR, fila.length) : undefined,
+  const s = fila.length ? segundosDe(horaFila(fila), fila.length) : undefined,
     w = s !== undefined && dondeVa(s, fila);
   if (!w) {
     if (VAN.cosas) {
@@ -3145,12 +3435,16 @@ window.PESCA.total = m => {
   const n = window.PESCA.adentro(m.clave).reduce((n, p) => n + (sirveVender(p) ? valeCred(p) : 0), 0);
   return n ? ` · se vende en ${n.toLocaleString('es-AR')}` : '';
 };
-// cuando ya cargó de cada uno, en horas del juego: [[a qué hora, el contenedor], ...]
-const cargas = p => {
-  return filasDe(C.muebles())
-    .flatMap(f => f.map((b, i) => [p + (i * cadaUno(f.length) + Math.min(CARGA_S, cadaUno(f.length) * 0.66)) / 60, b]))
+// lo que carga en una pasada desde tal hora y durante tantas: [[dentro de cuántas horas, el contenedor], ...]
+// Cada fila tiene la hora de donde está: h es la de HOUR
+const cargasEntre = (p, h, horas) =>
+  filasDe(C.muebles())
+    .flatMap(f => {
+      const aca_ = h + husoDe(f[0].x, f[0].z);
+      return f.map((b, i) => [mod24(p + (i * cadaUno(f.length) + Math.min(CARGA_S, cadaUno(f.length) * 0.66)) / 60 - aca_), b]);
+    })
+    .filter(([en]) => en > 0 && en <= horas)
     .sort((a, b) => a[0] - b[0]);
-};
 // p: en qué pasada. Lo de una misma pasada se anota junto
 let anotada = '';
 function vender(lista, p) {
@@ -4060,7 +4354,7 @@ MOTOR.mensaje(
   m => {
     const [, k, ini, van, a, lleva, hizo] = m;
     if (typeof k !== 'string') return;
-    if (!ini) return (VIAJES.has(k) && VOLVIO.set(k, [HOUR, performance.now()]), void VIAJES.delete(k));
+    if (!ini) return (VIAJES.has(k) && VOLVIO.set(k, [horaDron(), performance.now()]), void VIAJES.delete(k));
     if (
       ![ini, hizo].every(Number.isFinite) ||
       !Array.isArray(van) ||
@@ -4253,7 +4547,18 @@ function zumbar(v) {
     ZUMBA.g.gain.setTargetAtTime(v * 0.05, ZUMBA.a.currentTime, 0.1);
   } catch (_) {}
 }
-let antesD = null;
+let antesD = null,
+  dronAca = null,
+  dronT = -1e9;
+// los drones trabajan con la hora de donde están enchufados
+function horaDron() {
+  if (!MUNDO_P) return HOUR;
+  if (performance.now() - dronT > 2000) {
+    dronT = performance.now();
+    dronAca = C.muebles().find(m => m.mueble === 'progresion:dron');
+  }
+  return dronAca ? horaEn(dronAca.x, dronAca.z) : HOUR;
+}
 MOTOR.cuando('cuadro', dt => {
   if (!progresion()) {
     for (const k of [...VUELO.keys()]) sacarDron(k);
@@ -4261,21 +4566,22 @@ MOTOR.cuando('cuadro', dt => {
     antesD = null;
     return zumbar(0);
   }
-  const mando = !visita() && JUGANDO && !paso_;
+  const h_ = horaDron(),
+    mando = !visita() && JUGANDO && !paso_;
   if (mando) {
-    if (antesD !== null && HOUR > antesD && HOUR - antesD < 1) {
-      const h = SALE.find(h => antesD < h && HOUR >= h);
+    if (antesD !== null && h_ > antesD && h_ - antesD < 1) {
+      const h = SALE.find(h => antesD < h && h_ >= h);
       if (h !== undefined) salenDrones(h);
       // y cada cuarto de hora, el que ya volvió sale otra vez si quedó para juntar
-      else if (finTurno(HOUR) && Math.floor(HOUR * 4) > Math.floor(antesD * 4)) salenDrones(HOUR, OTRO);
+      else if (finTurno(h_) && Math.floor(h_ * 4) > Math.floor(antesD * 4)) salenDrones(h_, OTRO);
     }
-    antesD = HOUR;
+    antesD = h_;
   } else if (paso_) antesD = null;
   let cerca = 1e9,
     luz = null;
   for (const [k, v] of VIAJES) {
     const P = ruta(k, v),
-      s = (HOUR - v.ini) * 60;
+      s = (h_ - v.ini) * 60;
     // todavía no salió
     if (P && s < 0 && s > -60) {
       const w = { p: P[0].p, i: 0, en: -1, anda: 0 };
@@ -4299,7 +4605,7 @@ MOTOR.cuando('cuadro', dt => {
     }
     if (!w) {
       sacarDron(k);
-      if (VIAJES.has(k)) VOLVIO.set(k, [HOUR, performance.now()]);
+      if (VIAJES.has(k)) VOLVIO.set(k, [horaDron(), performance.now()]);
       if (mando && VIAJES.has(k)) {
         VIAJES.delete(k);
         enviar(['progresion-dron', k, 0]);
@@ -6585,6 +6891,7 @@ MOTOR.cuando(
       DIA.n = Math.max(1, d.dia | 0);
       DIA.gente = Math.max(1, d.gente | 0);
       if (typeof d.cama === 'string') DIA.cama = d.cama;
+      DIA.nave = !!d.nave;
       DIA.base = typeof d.base === 'string' ? d.base : DIA.cama;
       leerCuenta(d.cuenta);
       leerTala(d.tala);
@@ -6621,7 +6928,12 @@ MOTOR.cuando(
           C.cambiar([
             [b[0], ['progresion:baul', 0, BAUL[0], +AGUA.piso(BAUL[0], BAUL[2]).toFixed(3), BAUL[2], ...b[1].slice(5)]],
           ]);
+        // las partidas de antes guardaban la hora sin decir de dónde: es la de la cama
+        if (MUNDO_P && Number.isFinite(d.hora) && !d.local) setHour(d.hora - husoDe(m.x, m.z));
+        antesH = HOUR;
         pararEn(m);
+        if (d.nave) window.NAVE.volver(d.nave);
+        delDia = d.local && Number.isFinite(d.va) ? d.va : null;
         if (!C.muebles().some(q => q.mueble === 'progresion:atado') || !C.muebles().some(q => q.mueble === 'progresion:hallado'))
           traerRamas();
       };
@@ -14126,19 +14438,36 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       pitch: 0.4,
     },
     // volando: frenada, de paseo, acelerada, con la de auxilio, y con ella bien arriba. Igual que Ícaro, pasando los 1900 m todo va cada vez más rápido
-    VUELO = { minimo: 10, paseo: 36, rapido: 78, fondo: 105, alto: 150, orbita: 1900, techo: 14000 },
+    VUELO = { minimo: 10, paseo: 36, rapido: 78, fondo: 105, alto: 150, orbita: 1900, techo: 14000 }, // el techo es solo para los mundos sin planeta: en los demás se llega hasta el sol,
     mia = N => N.piloto === casa,
     suaveN = (dt, k) => 1 - Math.exp(-dt * k),
     sube01 = (a, b, x) => {
       const k = clamp((x - a) / (b - a), 0, 1);
       return k * k * (3 - 2 * k);
     };
+  // el respaldo del que maneja va aparte, para poder acostarlo
+  // en el modelo estaba adelante de donde va la espalda (va)
+  const RESPALDO = {
+    eje: [0.66, -0.14],
+    va: [0.66, -0.53],
+    es: (x, y, z) => x > 0.15 && x < 0.78 && y > 0.6 && y < 1.25 && z > -0.32 && z < -0.05,
+  };
   const mallaNave = (n, e = 1) =>
     malla('nave-' + n, () => {
-      const I = new Int16Array(Uint8Array.from(atob(NAVE.t[n]), c => c.charCodeAt(0)).buffer),
+      const resp = n === 'respaldo',
+        I = new Int16Array(Uint8Array.from(atob(NAVE.t[resp ? 'caja' : n]), c => c.charCodeAt(0)).buffer),
         puntos = [],
         uv = [];
       for (let i = 0; i < I.length; i += 5) {
+        if (resp || n === 'caja') {
+          const t = i - (i % 15);
+          if ([0, 5, 10].every(o => RESPALDO.es(I[t + o] / 8000, I[t + o + 1] / 8000, I[t + o + 2] / 8000)) !== resp) continue;
+        }
+        if (resp) {
+          puntos.push(I[i] / 8000, I[i + 1] / 8000 - RESPALDO.eje[0], I[i + 2] / 8000 - RESPALDO.eje[1]);
+          uv.push(I[i + 3] / 30000, I[i + 4] / 30000);
+          continue;
+        }
         puntos.push(I[i] / 8000 / e, I[i + 1] / 8000 / e, I[i + 2] / 8000 / e);
         uv.push(I[i + 3] / 30000, I[i + 4] / 30000);
       }
@@ -14149,7 +14478,8 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
   // ---------- dónde está ----------
   const alN = (N, x, y, z) => {
       const [a, b, c] = qrot(N.q, x, y, z);
-      return [N.x + a, N.y + b, N.z + c];
+      const o = N.ve || [N.x, N.y, N.z];
+      return [o[0] + a, o[1] + b, o[2] + c];
     },
     // el suelo de verdad: la tierra, o un piso construido que esté a mano
     sueloN = (x, z, y) => Math.max(AGUA.piso(x, z), C.algo() ? C.suelo(x, z, y + 0.7) : -99),
@@ -14386,23 +14716,27 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
   // de auxilio; Espacio, el pulso, solo en el espacio. Todo gira desde la nave, así que puede dar vueltas enteras
   function volarN(N, dt) {
     const { th, s, turbo, mx, my } = M_,
-      lejos = Math.max(0, N.y - VUELO.orbita),
+      arriba = N.y > VUELO.orbita,
+      lejos = lejosDeTodo(N, VUELO.orbita),
       r0 = Math.hypot((N.px += mx * 2.2), (N.py += my * 2.2));
     if (r0 > 1) ((N.px /= r0), (N.py /= r0));
     N.despega = Math.max(0, N.despega - dt);
+    // después de dormir en el espacio queda flotando, hasta que se la toca
+    if (N.flota && (th || s || turbo || M_.pulso)) N.flota = false;
     const quieta = N.baja || N.despega > 0.5;
     if (quieta) N.px = N.py = 0;
     const { px, py } = N;
     N.px *= Math.exp(-dt * 2);
     N.py *= Math.exp(-dt * 2);
     N.empuje += ((turbo && !quieta ? 1 : 0) - N.empuje) * suaveN(dt, turbo ? 1.4 : 2);
-    N.pulso += ((M_.pulso && lejos > 0 && !quieta ? 1 : 0) - N.pulso) * suaveN(dt, M_.pulso ? 0.8 : 1.6);
+    N.pulso += ((M_.pulso && arriba && !quieta ? 1 : 0) - N.pulso) * suaveN(dt, M_.pulso ? 0.8 : 1.6);
     // la velocidad: de paseo, y a los dos lados lo que piden W y S
-    const quiere = quieta
-      ? 0
-      : th > 0
-        ? VUELO.paseo + (VUELO.rapido - VUELO.paseo) * th
-        : VUELO.paseo + (VUELO.paseo - VUELO.minimo) * th;
+    const quiere =
+      quieta || N.flota
+        ? 0
+        : th > 0
+          ? VUELO.paseo + (VUELO.rapido - VUELO.paseo) * th
+          : VUELO.paseo + (VUELO.paseo - VUELO.minimo) * th;
     N.gas += (quiere - N.gas) * suaveN(dt, quiere > N.gas ? 0.9 : 1.3);
     const crucero = N.gas * (1 + lejos * 0.0012),
       tope = VUELO.fondo + (VUELO.alto - VUELO.fondo) * sube01(120, 700, N.y) + lejos * 0.14,
@@ -14424,7 +14758,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
         e = enTres(g);
       [N.giro, N.cab, N.rollo] = [e.giro, e.cabeceo, e.vuelco];
       // con aire abajo se endereza sola, si no la están rodando
-      if (!lejos && Math.abs(s) < 0.1) N.rollo -= clamp(N.rollo, -1, 1) * Math.cos(N.cab) ** 2 * suaveN(dt, 0.9);
+      if (!arriba && Math.abs(s) < 0.1) N.rollo -= clamp(N.rollo, -1, 1) * Math.cos(N.cab) ** 2 * suaveN(dt, 0.9);
     }
     const cf = Math.cos(N.cab),
       F = [Math.sin(N.giro) * cf, -Math.sin(N.cab), Math.cos(N.giro) * cf];
@@ -14454,7 +14788,10 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     N.vx += (tx - N.vx) * k;
     N.vy += (ty - N.vy) * k;
     N.vz += (tz - N.vz) * k;
-    N.vy = Math.min(N.vy, Math.max(0, (VUELO.techo - N.y) * 0.8));
+    if (!MUNDO_P) N.vy = Math.min(N.vy, Math.max(0, (VUELO.techo - N.y) * 0.8));
+    const libre = MUNDO_P && N.y > 2600;
+    if (libre) moverEnEspacio(N, dt, girarN);
+    else N.hora = HOUR;
     const x = N.x + N.vx * dt,
       z = N.z + N.vz * dt;
     // cerca del piso, lo mismo que en tierra: no se atraviesa nada
@@ -14469,8 +14806,8 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       N.vx *= 0.1;
       N.vz *= 0.1;
       N.vy = Math.max(N.vy, 9);
-    } else [N.x, N.z] = [x, z];
-    N.y += N.vy * dt;
+    } else if (!libre) [N.x, N.z] = [x, z];
+    if (!libre) N.y += N.vy * dt;
     // el colchón de aire: abajo de eso, empuja para arriba. Mirando adelante también, así no se come una loma
     const T_ = 0.35,
       g = N.y < 400 ? Math.max(abajoN(N.x, N.z, N.y), abajoN(N.x + N.vx * T_, N.z + N.vz * T_, N.y)) : -99;
@@ -14500,6 +14837,11 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       suena('chapa', 0.35);
       contarN(N);
     }
+  }
+  // el lugar cambió de orientación (el planeta es redondo): la nave sigue mirando para el mismo lado del espacio
+  function girarN(N, q) {
+    const e = enTres(qmul(q, qmul(gY(N.giro), qmul(gX(N.cab), gZ(N.rollo)))));
+    [N.giro, N.cab, N.rollo] = [e.giro, e.cabeceo, e.vuelco];
   }
   // dónde van los pies: la cadera queda en el asiento aunque la nave esté muy inclinada
   const enAsiento = N => {
@@ -14583,6 +14925,8 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     enviar(['progresion-nave-sube', N.clave, 1]);
   }
   function bajarse(aLaFuerza) {
+    if (DUERMEN.has(casa) && aLaFuerza !== 1) return;
+    if (DUERMEN.has(casa)) destaparse();
     const N = [...NAVES.values()].find(mia);
     // en el aire no se abre la puerta: aterriza
     if (N && aLaFuerza !== 1 && N.vuela) return void (N.baja || cambiarModo());
@@ -14619,6 +14963,9 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     const N = [...NAVES.values()].find(mia),
       o = mandos(0, dt);
     if (!N) return void bajarse(1);
+    const d = DUERMEN.get(casa);
+    // para levantarse alcanza con moverse
+    if (d && !paso_ && performance.now() - desde > 1300 && (Math.hypot(o.f, o.s) > 0.3 || P.jq)) destaparse();
     // al dar la vuelta al planeta el motor lo pasa a uno a la otra punta del mapa: la nave va con él
     let salto = false;
     if (puestaN) {
@@ -14638,10 +14985,12 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     // lo que se movió el mouse (o el dedo) desde el paso anterior
     const mx = puestaN && !salto ? wrap(P.yaw - puestaN[2]) : 0,
       my = puestaN && !salto ? P.pitch - puestaN[3] : 0;
+    if (d) o.f = o.s = 0;
     const f = clamp(o.f, -1, 1),
       s = clamp(o.s, -1, 1),
-      fondo = !!o.run || o.vel >= VEL.correr;
-    Object.assign(M_, { mx, my, th: f, st: -s, s, turbo: fondo, hb: !N.vuela && !!K.Space, pulso: N.vuela && !!K.Space });
+      fondo = !d && (!!o.run || o.vel >= VEL.correr);
+    Object.assign(M_, { mx, my, th: f, st: -s, s, turbo: fondo, hb: !N.vuela && !!K.Space, pulso: N.vuela && !!K.Space && !d });
+    if (d) M_.mx = M_.my = 0;
     P.jq = false;
     if (N.para && !N.vuela) {
       if (f || Math.abs(N.v) <= 2.5) {
@@ -14677,6 +15026,43 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     sentarN(N);
     CAM.c += ((CAM.fp ? 0 : CAM.d) - CAM.c) * suaveN(dt, 9);
   }
+  // ---------- dormir en la nave ----------
+  // Parada en tierra, o en el espacio: el asiento se acuesta, y es lo mismo que una cama. Se guarda, y se despierta ahí. Las compras siguen llegando a la última base
+  const enOrbita = N => !!N.vuela && N.y > 2600;
+  function acostarseN() {
+    const N = [...NAVES.values()].find(mia);
+    if (!N || !progresion() || paso_) return;
+    if (DUERMEN.has(casa)) return void (performance.now() - desde > 600 && destaparse());
+    if (!enOrbita(N) && (N.vuela || Math.abs(N.v) > 1)) {
+      suena('sordo', 0.5);
+      return void aviso('Para dormir, estacioná o salí al espacio', 3500);
+    }
+    const d = { x: num(N.x), z: num(N.z), yaw: num(P.yaw), lado: 0, alto: 0, siesta: siestaYa(), nave: true };
+    DUERMEN.set(casa, d);
+    saliDe = null;
+    if (!visita()) DIA.nave = true;
+    if (N.vuela) N.flota = true;
+    else ((N.v = 0), guardarNave(N));
+    desde = performance.now();
+    suena('tela', 0.9);
+    enviar(['progresion-duerme', 1, d.x, d.z, d.yaw, 0, d.siesta ? 1 : 0]);
+    oscuro(gente() > 1 ? 0.72 : 1);
+  }
+  function destaparse() {
+    if (!DUERMEN.delete(casa)) return;
+    enviar(['progresion-duerme', 0]);
+    oscuro(0);
+  }
+  // de noche se avisa una vez que se puede
+  let avisoN = null;
+  MOTOR.cuando('cuadro', () => {
+    const N = casa.paso === pilotear && progresion() && [...NAVES.values()].find(mia),
+      puede = !!N && !DUERMEN.has(casa) && !paso_ && (enOrbita(N) || (!N.vuela && Math.abs(N.v) < 1));
+    document.body.classList.toggle('duermeNave', puede);
+    if (!puede || !esDeNoche() || avisoN === DIA.n) return;
+    avisoN = DIA.n;
+    if (!MOBILE) aviso('Z: dormir en la nave', 4000);
+  });
   // la inclinación, en un solo giro
   const armarQ = N =>
     (N.q = qmul(qmul([0, Math.sin(N.giro / 2), 0, Math.cos(N.giro / 2)], [Math.sin(N.cab / 2), 0, 0, Math.cos(N.cab / 2)]), [
@@ -14687,6 +15073,9 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     ]));
   function sentarN(N) {
     armarQ(N);
+    // el motor no ve más allá de los 12.000 m: lo que sobra lo sabe el fondo
+    ESPACIO.extra = Math.max(0, N.y - TOPE_Y);
+    N.ve = [N.x, N.y - ESPACIO.extra, N.z];
     const [x, y, z] = enAsiento(N);
     P.x = x - WR.x;
     P.z = z - WR.z;
@@ -14714,6 +15103,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
         verN = 0.5;
         verNaves();
       }
+      if (!pilotando()) ESPACIO.extra = 0;
       for (const N of NAVES.values()) {
         N.t += dt;
         N.alas = clamp(
@@ -14724,18 +15114,26 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
         if (N.R && !mia(N)) {
           // la lleva otro: hacia donde dice que está, más lo que avanzó desde entonces
           const R = N.R,
-            e = Math.min(0.5, (performance.now() - R.t) / 1000),
-            k = suaveN(dt, 8),
-            X = R.x + R.vx * e,
-            Y = R.y + R.vy * e,
-            Z = R.z + R.vz * e;
-          if (Math.hypot(X - N.x, Y - N.y, Z - N.z) > 120) [N.x, N.y, N.z] = [X, Y, Z];
+            e = (performance.now() - R.t) / 1000,
+            k = suaveN(dt, 8);
+          // los dos siguen de largo igual que la de verdad, y la de acá se va acomodando a la que dijeron
+          [N.vx, N.vy, N.vz, N.rollo] = [R.vx, R.vy, R.vz, N.vuelco];
+          if (e < 0.5)
+            for (const q of [R, N]) {
+              if (MUNDO_P) moverEnEspacio(q, dt, girarN);
+              else for (const i of ['x', 'y', 'z']) q[i] += q['v' + i] * dt;
+            }
+          N.vuelco = N.rollo;
+          const X = R.x,
+            Y = R.y,
+            Z = R.z;
+          if (Math.hypot(X - N.x, Y - N.y, Z - N.z) > 120 + e * Math.hypot(R.vx, R.vy, R.vz)) [N.x, N.y, N.z] = [X, Y, Z];
           N.x += (X - N.x) * k;
           N.y += (Y - N.y) * k;
           N.z += (Z - N.z) * k;
           N.giro += wrap(R.giro - N.giro) * k;
           N.cab += (R.cab - N.cab) * k;
-          N.vuelco += (R.vuelco - N.vuelco) * k;
+          N.vuelco += wrap(R.rollo - N.vuelco) * k;
           N.dobla += (R.dobla - N.dobla) * k;
           [N.v, N.empuje, N.patina] = [R.v, R.empuje, R.patina];
           if (!N.piloto && e >= 0.5) N.R = null;
@@ -14752,7 +15150,18 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
         }
         N.gira_ = (N.gira_ || 0) + (N.v * dt) / RADIO;
         armarQ(N);
-        C.mover(N.clave, N.x, N.y, N.z, N.giro);
+        N.angV = null;
+        if (mia(N)) N.ve = [N.x, N.y - ESPACIO.extra, N.z];
+        else {
+          // la de otro, en el espacio, se ve desde donde uno está
+          const { p, q } = comoSeVe(N);
+          N.ve = p;
+          if (q) {
+            N.q = qmul(q, N.q);
+            N.angV = enTres(N.q);
+          }
+        }
+        C.mover(N.clave, N.ve[0], Math.min(N.ve[1], TOPE_Y), N.ve[2], N.giro);
       }
     },
     18.2,
@@ -14808,11 +15217,12 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
   });
   const pilotando = () => casa.paso === pilotear;
   MOTOR.tecla('KeyE', e => (pilotando() ? ((e && e.repeat) || bajarse(), 'alto') : undefined), 0);
-  MOTOR.tecla('KeyR', e => (pilotando() ? ((e && e.repeat) || cambiarModo(), 'alto') : undefined), 0);
+  MOTOR.tecla('KeyR', e => (pilotando() ? ((e && e.repeat) || DUERMEN.has(casa) || cambiarModo(), 'alto') : undefined), 0);
+  MOTOR.tecla('KeyZ', e => (pilotando() ? ((e && e.repeat) || acostarseN(), 'alto') : undefined), 0);
   for (const k of ['KeyC', 'KeyX', 'KeyQ', 'AltLeft']) MOTOR.tecla(k, () => (pilotando() ? 'alto' : undefined), 0);
   MOTOR.ayuda(
     131,
-    'En la camioneta: R despega o aterriza, E baja. Volando, el mouse la dirige, W acelera, S frena, A y D la ruedan, Shift acelera a fondo, Espacio es el pulso (en el espacio) y E aterriza',
+    'En la camioneta: R despega o aterriza, E baja y Z duerme (parada, o en el espacio). Volando, el mouse la dirige, W acelera, S frena, A y D la ruedan, Shift acelera a fondo, Espacio es el pulso (en el espacio) y E aterriza',
     'En la camioneta: el botón de arriba despega o aterriza. Volando, el dedo la dirige y la palanca cambia la velocidad',
   );
   if (MOTOR.tiene('tactil')) {
@@ -14834,11 +15244,45 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       'Andar o volar',
       cambiarModo,
     );
+    botonTactil(
+      'btSueno',
+      [
+        '...........',
+        '....###....',
+        '...##......',
+        '..##.......',
+        '..##.......',
+        '..##.......',
+        '..###...#..',
+        '...######..',
+        '....####...',
+        '...........',
+        '...........',
+      ],
+      'Dormir en la nave',
+      acostarseN,
+    );
+    MOTOR.estilo('#bt #btSueno{display:none}body.duermeNave #bt #btSueno{display:block;right:14px;bottom:246px}');
     MOTOR.estilo('#bt #btNave{display:none}body.enNave #bt #btNave{display:block;right:14px;bottom:182px}');
   }
 
   // ---------- sentado, y la cámara ----------
   const EN_N = new WeakMap(),
+    // acostado en el asiento
+    POSE_D = {
+      baja: 0.44,
+      cadera: [-52, 0, 0],
+      pecho: [-54, 0, 0],
+      cabeza: [-40, 0, 0],
+      piernaI: [-80, 0, 7],
+      pantorrillaI: [-108, 0, 0],
+      piernaD: [-80, 0, -7],
+      pantorrillaD: [-108, 0, 0],
+      brazoI: [-34, 0, 6],
+      brazoD: [-34, 0, -6],
+      antebrazoI: [-88, 0, -26],
+      antebrazoD: [-88, 0, 26],
+    },
     POSE_N = {
       baja: 0.44,
       cadera: [-6, 0, 0],
@@ -14857,13 +15301,13 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     EN_N.set(j, k);
     if (!k) return;
     const t = clamp((N?.dobla || 0) * 40, -22, 22);
-    const pose = { ...POSE_N, brazoI: [-50 + t, 0, -9], brazoD: [-50 - t, 0, 9] };
+    const pose = N && DUERMEN.has(j) ? { ...POSE_D } : { ...POSE_N, brazoI: [-50 + t, 0, -9], brazoD: [-50 - t, 0, 9] };
     // la altura de la cadera es siempre la misma, y todo el cuerpo se inclina con la nave, cada hueso en su lugar
     T_[44] *= 1 - k;
     T_[46] *= 1 - k;
     T_[45] += (PARADO - T_[45]) * k;
     if (N) {
-      const I_ = qmul(gX(N.cab), gZ(N.vuelco));
+      const I_ = N.angV ? qmul(gX(N.angV.cabeceo), gZ(N.angV.vuelco)) : qmul(gX(N.cab), gZ(N.vuelco));
       for (const h in pose)
         if (h !== 'baja') pose[h] = enYZX(qmul(I_, qmul(gZ((pose[h][2] * Math.PI) / 180), gX((pose[h][0] * Math.PI) / 180))));
       pose.pieI = pose.pieD = enYZX(I_);
@@ -15024,7 +15468,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     N.cosas = N.foco = N.faro = null;
   }
   function dibujarNave(N, dt) {
-    const lejos = Math.hypot(N.x - P.x - WR.x, N.y - P.y, N.z - P.z - WR.z);
+    const lejos = Math.hypot(...[P.x + WR.x, P.y, P.z + WR.z].map((v, i) => v - (N.ve || [N.x, N.y, N.z])[i]));
     if (lejos > 220) return void quitarNave(N);
     N.cosas ||= [
       MOTOR.cosa({ malla: mallaNave('caja', 2), escala: 2, sombra: true, proyecta: true }),
@@ -15034,6 +15478,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       ...RUE.map(() => MOTOR.cosa({ malla: mallaChorro(), sombra: false })),
       ...[0, 1, 2].map(() => MOTOR.cosa({ malla: mallaChorro(), sombra: false })),
       ...RELOJES.map(() => MOTOR.cosa({ malla: mallaAguja(), sombra: false })),
+      MOTOR.cosa({ malla: mallaNave('respaldo'), sombra: true }),
     ];
     N.foco ||= MOTOR.foco({ color: [0.45, 0.8, 1], alcance: 12, fuerza: 0 });
     N.faro ||= MOTOR.foco({ color: [1, 0.93, 0.78], alcance: 20, fuerza: 0 });
@@ -15041,7 +15486,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       R = L.slice(0, 4),
       J = L.slice(4, 8),
       CH = L.slice(8, 11),
-      AG = L.slice(11),
+      AG = L.slice(11, 13),
       e = N.alas * N.alas * (3 - 2 * N.alas),
       quieta = N.vuela && Math.hypot(N.vx, N.vy, N.vz) < 3 ? 1 : 0,
       menea = Math.sin(N.t * 1.9) * 0.04 * e * quieta,
@@ -15051,6 +15496,8 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       },
       titila = i => 1 + Math.sin(N.t * 23 + i * 2) * 0.05;
     pone(caja, 0, 0, 0);
+    N.acuesta = (N.acuesta || 0) + ((N.piloto && DUERMEN.has(N.piloto) ? 1 : 0) - (N.acuesta || 0)) * suaveN(dt, 5);
+    pone(L[13], 0, ...RESPALDO.va, gX(-0.95 * N.acuesta));
     pone(volante, ...NAVE.volante, qmul(qmul(gX(EJE_V), gZ(-N.dobla * 2.2)), gX(-EJE_V)));
     // la de auxilio: en tierra, quieta; volando sale un poco para atrás y gira
     const [ax, ay, az] = NAVE.aux;
@@ -15083,9 +15530,12 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     });
     const adentro = mia(N) && CAM.c < 1.2;
     // la aguja va de -130° a 130°: la izquierda del que maneja es +x
+    // en el espacio las dos pasan a contar de a saltos cada vez más grandes: la altura llega hasta el sol
+    const va_ = Math.hypot(N.vx, N.vy, N.vz),
+      alla = N.y > VUELO.orbita;
     [
-      Math.abs(N.vuela ? Math.hypot(N.vx, N.vy, N.vz) / (N.y > VUELO.orbita ? 1800 : 160) : N.v / 45),
-      N.y < 2000 ? N.y / 2000 : N.y / VUELO.techo,
+      N.vuela ? (alla ? Math.log(Math.max(1, va_ / 30)) / Math.log(2500) : va_ / 160) : Math.abs(N.v / 45),
+      N.y < 2000 ? N.y / 4000 : 0.5 + Math.log(N.y / 2000) / Math.log(460) / 2,
     ].forEach((q, i) => {
       AG[i].visible = adentro;
       if (adentro) pone(AG[i], ...RELOJES[i], qmul(gX(EJE_T), gZ(((-130 + 260 * clamp(q, 0, 1)) * Math.PI) / 180)));
@@ -15245,22 +15695,23 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       num(N.dobla),
       num(N.empuje),
       num(N.patina),
+      +HOUR.toFixed(6),
     ]);
   }
   MOTOR.mensaje('progresion-nave', (m, de) => {
     const N = NAVES.get(m[1]);
-    if (!N || mia(N) || m.length < 17 || !sonNum(m.slice(2, 17))) return;
+    if (!N || mia(N) || m.length < 18 || !sonNum(m.slice(2, 18))) return;
     N.piloto = porId(de) || N.piloto;
     N.vuela = m[2] ? 1 : 0;
     N.baja = !!m[3];
-    const vel = q => clamp(q, -4000, 4000);
+    const vel = q => clamp(q, -2e5, 2e5);
     N.R = {
       x: m[4],
-      y: clamp(m[5], -50, 15000),
+      y: clamp(m[5], -50, 1.6e6),
       z: m[6],
       giro: m[7],
       cab: clamp(m[8], -1.6, 1.6),
-      vuelco: clamp(m[9], -1.6, 1.6),
+      rollo: clamp(m[9], -4, 4),
       vx: vel(m[10]),
       vy: vel(m[11]),
       vz: vel(m[12]),
@@ -15268,6 +15719,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       dobla: clamp(m[14], -1, 1),
       empuje: clamp(m[15], 0, 1),
       patina: clamp(m[16], 0, 3),
+      hora: m[17],
       t: performance.now(),
     };
     [N.vx, N.vy, N.vz] = [N.R.vx, N.R.vy, N.R.vz];
@@ -15301,7 +15753,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
         j.P.z = z - j.WR.z;
         j.P.y = y;
         j.P.g = 0;
-        j.AC.by = wrap(Math.PI - N.giro);
+        j.AC.by = wrap(Math.PI - (N.angV ? N.angV.giro : N.giro));
       }
     },
     60.1,
@@ -15319,5 +15771,71 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
   MOTOR.cuando('bienvenida', mandarle => {
     for (const N of NAVES.values()) if (N.piloto) mandarle(['progresion-nave-sube', N.clave, 1]);
   });
-  window.NAVE = { todas: () => [...NAVES.values()], subirse, bajarse, cambiarModo, pilotando, mandos: M_ };
+  window.NAVE = {
+    todas: () => [...NAVES.values()],
+    subirse,
+    bajarse,
+    cambiarModo,
+    pilotando,
+    mandos: M_,
+    dormir: acostarseN,
+    despierta() {
+      const N = [...NAVES.values()].find(mia);
+      if (N && N.vuela) Object.assign(N, { vx: 0, vy: 0, vz: 0, gas: 0, flota: true });
+    },
+    // la nave en la que se durmió, para despertar arriba de ella al volver a abrir la partida
+    guardada() {
+      const N = [...NAVES.values()].find(mia);
+      return N
+        ? {
+            k: N.clave,
+            x: num(N.x),
+            y: +N.y.toFixed(2),
+            z: num(N.z),
+            giro: N.giro,
+            cab: N.cab,
+            rollo: N.vuela ? N.rollo : N.vuelco,
+            vuela: enOrbita(N) ? 1 : 0,
+            hora: N.hora ?? HOUR,
+          }
+        : null;
+    },
+    volver(g) {
+      // el cuerpo recién se arma con el primer paso a pie
+      if (!casa.AC.L) return void requestAnimationFrame(() => this.volver(g));
+      if (casa.paso) return;
+      verNaves();
+      const N = g && NAVES.get(g.k);
+      if (!N || !sonNum([g.x, g.y, g.z, g.giro, g.cab, g.rollo, g.hora])) return;
+      if (g.vuela && MUNDO_P)
+        Object.assign(N, {
+          x: g.x,
+          y: g.y,
+          z: g.z,
+          giro: g.giro,
+          cab: g.cab,
+          rollo: g.rollo,
+          vuelco: g.rollo,
+          hora: g.hora,
+          vuela: 1,
+          alas: 1,
+          despega: 0,
+          ladeo: 0,
+          gas: 0,
+          flota: true,
+          baja: false,
+          px: 0,
+          py: 0,
+          pica: 0,
+          gira: 0,
+          rueda: 0,
+          pulso: 0,
+          miraX: 0,
+          miraY: 0,
+          p0: 0,
+        });
+      subirse(N);
+      P.pitch = 0;
+    },
+  };
 }

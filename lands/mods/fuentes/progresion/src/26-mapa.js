@@ -476,24 +476,25 @@ void main(){`,
   });
 }
 // Al salir del aire se arranca viendo casi plano, como siempre, y a los 7000 m ya es la bola de verdad
-const BOLA = { a: 0, R: 1, k: 0, lon: 0, lat: 0 },
-  ARRIBA = 7000;
+const BOLA = { a: 0, R: 1, k: 0, lon: 0, lat: 0, H: 0, ojo: null },
+  ARRIBA = 7000,
+  // cuánto está el horizonte por debajo de derecho al empezar. De ahí baja parejo, así el planeta no se achica de golpe
+  HORIZ_0 = Math.acos(1 / 1.0006);
 MOTOR.pase('', 102, v => {
-  const e = PROGS.find(p => p.nombre === 'icaro estrellas');
-  if (e && v.eye[1] > 1900 && e.u.uPa) {
-    gl.useProgram(e.p);
-    gl.uniform1f(e.u.uPa, MUNDO_P ? BOLA.a : 0);
-  }
   if (!MUNDO_P) return;
-  const y = Math.max(1, v.eye[1]),
+  // lo que el motor no ve: con la nave se llega hasta el sol
+  const y = Math.max(1, v.eye[1] + ESPACIO.extra),
     s = clamp((y - 1900) / (ARRIBA - 1900), 0, 1);
-  BOLA.a = y >= ARRIBA ? y / PL.R : Math.exp(Math.log(0.0006) * (1 - s) + Math.log(ARRIBA / PL.R) * s);
+  BOLA.a = y >= ARRIBA ? y / PL.R : 1 / Math.cos(HORIZ_0 + (Math.acos(PL.R / (PL.R + ARRIBA)) - HORIZ_0) * s ** 1.5) - 1;
   BOLA.R = y / BOLA.a;
   const k = clamp((y - 2600) / (ARRIBA - 2600), 0, 1);
   BOLA.k = k * k * (3 - 2 * k);
-  [BOLA.lon, BOLA.lat] = aPlaneta(v.eye[0] + WR.x, v.eye[2] + WR.z);
+  BOLA.H = y;
+  BOLA.ojo = [v.eye[0] + WR.x, v.eye[2] + WR.z];
+  [BOLA.lon, BOLA.lat] = aPlaneta(...BOLA.ojo);
 });
 MOTOR.luz(u => {
+  if (u.uPa) gl.uniform1f(u.uPa, MUNDO_P ? BOLA.a : 0);
   if (!u.uPz) return;
   gl.uniform1i(u.uPt, 10);
   gl.uniform4f(u.uPz, MUNDO_P ? 1 : 0, ((BOLA.lon % PL.VUELTA) + PL.VUELTA) % PL.VUELTA, BOLA.lat, MUNDO_P ? MUNDO_P.d.k : 0);

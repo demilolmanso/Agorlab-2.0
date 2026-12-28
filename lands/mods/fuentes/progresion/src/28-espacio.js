@@ -1,0 +1,253 @@
+// ==================== el espacio de verdad ====================
+// (27/12/2026, pedido de Demián: como en No Man's Sky, que el espacio deje de ser un fondo pintado)
+// El planeta, la luna y el sol son tres bolas con lugar. Todo se cuenta en metros desde el centro del planeta. El suelo sigue siendo
+// plano para caminar: arriba de los 2600 m se va curvando, y a los 7000 ya es la bola.
+// Una posición es { x, z } del mundo más la altura de verdad (y). El motor nunca ve más de 12.000 m de altura (TOPE_Y): lo que sobra va en
+// ESPACIO.extra, y con eso el fondo dibuja todo del tamaño que toca.
+const TOPE_Y = 12000,
+  ASTROS = { sol: { D: 912000, R: 24000 }, luna: { D: 61000, R: 2100 } },
+  // la luna no está justo enfrente del sol: así, desde ella, el planeta se ve con su borde iluminado
+  LADO_LUNA = (25 * Math.PI) / 180,
+  ESPACIO = { extra: 0 },
+  sube_ = (a, b, x) => {
+    const k = clamp((x - a) / (b - a), 0, 1);
+    return k * k * (3 - 2 * k);
+  },
+  cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  mod24 = h => ((h % 24) + 24) % 24,
+  // alrededor de qué gira el cielo, y el sol a las seis y a las doce, vistos desde el campamento
+  EJE = norm(cruz(solDe(6), solDe(12))),
+  SEIS = solDe(6),
+  DOCE = cruz(EJE, SEIS),
+  // hacia dónde queda cada uno, visto desde el campamento
+  haciaDe = { sol: h => solDe(h), luna: h => solDe(h).map((v, i) => EJE[i] * Math.sin(LADO_LUNA) - v * Math.cos(LADO_LUNA)) };
+// para dónde quedan la x, el arriba y la z de un lugar, en el planeta
+function marcoEn(x, z) {
+  const [lon, lat] = aPlaneta(x, z),
+    [c, s] = RUMBOS[MUNDO_P.d.k],
+    a = lon / PL.R,
+    b = lat / PL.R,
+    ca = Math.cos(a),
+    sa = Math.sin(a),
+    cb = Math.cos(b),
+    sb = Math.sin(b),
+    E = [-sa, 0, ca],
+    S = [-sb * ca, cb, -sb * sa];
+  return [E.map((v, i) => v * c + S[i] * s), [cb * ca, sb, cb * sa], S.map((v, i) => v * c - E[i] * s)];
+}
+const alPlaneta = (F, v) => [0, 1, 2].map(i => F[0][i] * v[0] + F[1][i] * v[1] + F[2][i] * v[2]),
+  deAca = (F, v) => F.map(e => dot(e, v)),
+  marcoCampo = () => marcoEn(ANCLA[0], ANCLA[1]),
+  aca = () => [casa.P.x + casa.WR.x, casa.P.z + casa.WR.z],
+  altoAca = () => casa.P.y + (casa.P.g || 0) + ESPACIO.extra;
+// el sol y la luna vistos desde un lugar: hacia dónde quedan, y a cuánto (en metros)
+function astrosEn(F, H, h = HOUR) {
+  const [s, l] = ['sol', 'luna'].map(n => deAca(F, alPlaneta(marcoCampo(), haciaDe[n](h)))),
+    alto = (PL.R + H) * sube_(1900, ARRIBA, H),
+    ver = (d, D) => [d[0] * D, d[1] * D - alto, d[2] * D];
+  return { s, sol: ver(s, ASTROS.sol.D), luna: ver(l, ASTROS.luna.D) };
+}
+MUNDO.astros = s0 => {
+  if (!MUNDO_P) return null;
+  const q = astrosEn(marcoEn(...aca()), altoAca());
+  return [norm(q.sol), norm(q.luna)];
+};
+// cuánto hay que girar el cielo del campamento para el lugar donde uno está
+MUNDO.marco = () => {
+  if (!MUNDO_P) return null;
+  const F = marcoEn(...aca()),
+    C0 = marcoCampo();
+  return F.map(f => C0.map(c => dot(f, c)));
+};
+MUNDO.bola = () => (MUNDO_P && BOLA.R > 1 ? BOLA : null);
+MUNDO.cuerpos = () => {
+  if (!MUNDO_P || !BOLA.ojo) return null;
+  const F = marcoEn(...BOLA.ojo),
+    C0 = marcoCampo(),
+    q = astrosEn(F, BOLA.H),
+    { sol, luna } = ASTROS,
+    e1 = deAca(F, alPlaneta(C0, solDe(HOUR))),
+    e3 = deAca(F, alPlaneta(C0, EJE)),
+    e2 = cruz(e3, e1);
+  return {
+    sol: q.s,
+    haciaSol: norm(q.sol),
+    haciaLuna: norm(q.luna),
+    uSol: [...q.sol.map(v => v / sol.R), sol.R / PL.R],
+    uLuna: [...q.luna.map(v => v / luna.R), luna.R / PL.R],
+    giroLuna: [0, 1, 2].flatMap(i => [e1[i], e2[i], e3[i]]),
+  };
+};
+
+// ---------- la hora de cada lugar ----------
+// HOUR es la del campamento donde empezó la partida. En otro lado del planeta es más temprano o más tarde, según por dónde le va el sol
+function husoDe(x, z) {
+  if (!MUNDO_P) return 0;
+  const u = deAca(marcoCampo(), marcoEn(x, z)[1]);
+  return (-wrap(Math.atan2(dot(u, DOCE), dot(u, SEIS)) - Math.atan2(DOCE[1], SEIS[1])) * 12) / Math.PI;
+}
+const horaEn = (x, z) => mod24(HOUR + husoDe(x, z));
+// en el espacio no es ninguna hora: queda la de la última base
+function husoAca() {
+  if (!MUNDO_P || !progresion()) return 0;
+  if (altoAca() > 2600) {
+    const m = camaBase();
+    return m ? husoDe(m.x, m.z) : 0;
+  }
+  return husoDe(...aca());
+}
+const horaAca = () => mod24(HOUR + husoAca());
+MUNDO.husos = husoAca;
+// desde el espacio, por dónde se ve un lugar del suelo
+MUNDO.verDesde = q => {
+  const H = altoAca();
+  if (!MUNDO_P || H < 2600) return null;
+  const [x, y, z] = comoSeVe(q, H).p,
+    [a, b] = aca();
+  // detrás del planeta no se ve
+  return { x, y, z, tapa: H > ARRIBA && Math.hypot(x - a, y - H + ESPACIO.extra, z - b) > Math.sqrt((PL.R + H) ** 2 - PL.R ** 2) * 1.01 };
+};
+MUNDO.alturaSolEn = (x, z) => (MUNDO_P ? deAca(marcoEn(x, z), alPlaneta(marcoCampo(), solDe(HOUR)))[1] : SUN[1]);
+// el sol también cambia de lugar cuando el que se mueve es uno, aunque la hora esté quieta
+let solVisto = null;
+MOTOR.cuando(
+  'cuadro',
+  () => {
+    if (!MUNDO_P) return;
+    const q = [...aca(), altoAca()];
+    if (solVisto && Math.hypot(...q.map((v, i) => v - solVisto[i])) < 1) return;
+    solVisto = q;
+    setHour(HOUR);
+  },
+  5,
+);
+
+// ---------- moverse por el espacio ----------
+const deMatriz = m => {
+    // m: las tres columnas de un giro
+    const [[a, d, g], [b, e, h], [c, f, i]] = m,
+      t = a + e + i;
+    let q;
+    if (t > 0) q = [h - f, c - g, d - b, 1 + t];
+    else if (a > e && a > i) q = [1 + a - e - i, b + d, c + g, h - f];
+    else if (e > i) q = [b + d, 1 + e - a - i, f + h, c - g];
+    else q = [c + g, f + h, 1 + i - a - e, d - b];
+    const l = Math.hypot(...q);
+    return q.map(v => v / l);
+  },
+  // una parte de un giro
+  parteDe = (q, k) => {
+    if (k >= 1) return q;
+    const s = q[3] < 0 ? -1 : 1,
+      a = Math.acos(clamp(q[3] * s, -1, 1)) * k,
+      l = Math.hypot(q[0], q[1], q[2]) || 1,
+      n = (Math.sin(a) * s) / l;
+    return [q[0] * n, q[1] * n, q[2] * n, Math.cos(a)];
+  },
+  lugarEnPlaneta = (F, H) => F[1].map(v => v * (PL.R + H));
+// N: { x, y, z, vx, vy, vz, giro, cab, rollo, hora }. Lo mueve dt segundos derecho en el espacio, y le corrige para dónde mira:
+// abajo suyo el planeta es redondo, así que ir derecho es alejarse. Bien arriba deja de girar con el planeta, y lo ve girar
+function moverEnEspacio(N, dt, girar) {
+  const k = sube_(2600, ARRIBA, N.y),
+    R = PL.R,
+    pasa = (wrap(((HOUR - (N.hora ?? HOUR)) * Math.PI) / 12) * 12) / Math.PI;
+  N.hora = HOUR;
+  if (k <= 0) {
+    N.x += N.vx * dt;
+    N.y += N.vy * dt;
+    N.z += N.vz * dt;
+    return;
+  }
+  const F = marcoEn(N.x, N.z),
+    v = [N.vx, N.vy, N.vz];
+  let gira = e => e;
+  if (k < 1) {
+    const [c, s] = RUMBOS[MUNDO_P.d.k],
+      lat = aPlaneta(N.x, N.z)[1],
+      g = (1 + (R / (R + N.y) - 1) * k) * dt,
+      e = 1 + (1 / Math.max(0.2, Math.cos(lat / R)) - 1) * k,
+      [dx, dz] = deCorrida((v[0] * c - v[2] * s) * g * e, (v[0] * s + v[2] * c) * g);
+    N.x += dx;
+    N.z += dz;
+    N.y += v[1] * dt;
+  } else {
+    let p = lugarEnPlaneta(F, N.y);
+    const d = alPlaneta(F, v);
+    p = p.map((q, i) => q + d[i] * dt);
+    // gira con el cielo y no con el planeta
+    const a = (pasa * Math.PI * sube_(ARRIBA, 20000, N.y)) / 12;
+    if (a) {
+      const e = alPlaneta(marcoCampo(), EJE),
+        q = [...e.map(w => w * Math.sin(a / 2)), Math.cos(a / 2)];
+      gira = w => qrot(q, ...w);
+      p = gira(p);
+    }
+    p = sinAtravesar(N, F, p, gira);
+    const n = Math.hypot(...p),
+      lat = Math.asin(clamp(p[1] / n, -1, 1)) * R,
+      lon = Math.atan2(p[2], p[0]) * R - MUNDO_P.d.lon,
+      [dx, dz] = deCorrida(lon - Math.round(lon / PL.VUELTA) * PL.VUELTA, lat - MUNDO_P.d.lat);
+    N.x = dx + ANCLA[0];
+    N.z = dz + ANCLA[1];
+    N.y = n - R;
+  }
+  const G = marcoEn(N.x, N.z),
+    q = parteDe(deMatriz(F.map(e => deAca(G, gira(e)))), k);
+  [N.vx, N.vy, N.vz] = qrot(q, N.vx, N.vy, N.vz);
+  girar(N, q);
+}
+const lugarDe_ = n => alPlaneta(marcoCampo(), haciaDe[n](HOUR)).map(v => v * ASTROS[n].D);
+// ni la luna ni el sol se atraviesan: se los rodea
+const PISO_ASTRO = { sol: ASTROS.sol.R * 1.2, luna: ASTROS.luna.R + 45 };
+function sinAtravesar(N, F, p, gira) {
+  for (const n of ['sol', 'luna']) {
+    const c = lugarDe_(n),
+      r = p.map((v, i) => v - c[i]),
+      l = Math.hypot(...r),
+      m = PISO_ASTRO[n];
+    if (l > m * 3) continue;
+    const e = r.map(v => v / l),
+      v = gira(alPlaneta(F, [N.vx, N.vy, N.vz])),
+      // cuanto más cerca, más despacio se le puede ir encima
+      va = -dot(v, e),
+      tope = Math.max(0, l - m) * 1.2;
+    if (va > tope) {
+      const w = v.map((q, i) => q + e[i] * (va - tope)),
+        u = Math.hypot(...v),
+        s = Math.min(1, u / (Math.hypot(...w) || 1));
+      // lo que venía de frente se convierte en pasarle por al lado. Se guarda como se ve desde la nave
+      const G = F.map(gira);
+      [N.vx, N.vy, N.vz] = deAca(G, w.map(q => q * s));
+    }
+    if (l < m) p = c.map((q, i) => q + e[i] * m);
+  }
+  const n = Math.hypot(...p),
+    fin = ASTROS.sol.D * 1.5;
+  return n > fin ? p.map(v => (v * fin) / n) : p;
+}
+// a cuánto está de lo que tenga más cerca. De eso sale la velocidad: lejos de todo se va rapidísimo, y al llegar se frena solo
+function lejosDeTodo(N, orbita) {
+  const h = N.y - orbita;
+  if (!MUNDO_P || h <= 0) return Math.max(0, h);
+  const p = lugarEnPlaneta(marcoEn(N.x, N.z), N.y);
+  let l = h;
+  for (const n of ['sol', 'luna']) {
+    const c = lugarDe_(n);
+    l = Math.min(l, Math.max(0, Math.hypot(...p.map((v, i) => v - c[i])) - PISO_ASTRO[n]));
+  }
+  return Math.min(l, 150000);
+}
+// dónde se ve a otro que también anda por el espacio: { p, q }, su lugar en el mundo y cuánto se lo ve girado. Cerca del suelo, tal cual
+function comoSeVe(N, cuanto = N.y) {
+  const H = altoAca(),
+    [x, z] = aca(),
+    k = MUNDO_P ? sube_(2600, ARRIBA, Math.min(cuanto, H)) : 0,
+    p = [N.x, N.y - ESPACIO.extra, N.z];
+  if (k <= 0) return { p, q: null };
+  const F = marcoEn(x, z),
+    G = marcoEn(N.x, N.z),
+    yo = lugarEnPlaneta(F, H),
+    r = deAca(F, lugarEnPlaneta(G, N.y).map((v, i) => v - yo[i])),
+    w = [x + r[0], H - ESPACIO.extra + r[1], z + r[2]];
+  return { p: p.map((v, i) => v + (w[i] - v) * k), q: parteDe(deMatriz(G.map(e => deAca(F, e))), k) };
+}

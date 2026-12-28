@@ -77,6 +77,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - **Dormir** (26/12/2026): hasta la mañana se puede desde las 20, para que nadie haga pasar los días volando. A cualquier hora, siesta de 2 horas, que guarda. De noche se elige entre las dos. Dormir es siempre opcional.
 - **El menú principal es lo primero que se ve.** Nada antes: solo la pantalla de carga con el título.
 - **La nave es una camioneta con dos modos** (27/12/2026, idea suya): en tierra, camioneta común "para conducir tranqui", con la conducción que tenía en `proyect` ("estaba genial": no cambiarle los números sin preguntarle); volando, las ruedas acostadas para abajo como la del Gremio, y **la de auxilio como propulsor fuerte**. En progresión se llega al espacio con ella; a pie sigue sin volarse.
+- **El espacio es un lugar, no un fondo** (27/12/2026, "como lo haga No Man's Sky"): planeta, luna y sol son bolas con lugar y tamaño, y se va hasta ellas. El planeta queda chico (13 km): del otro lado es de noche, y no se lo disimula. **Un solo reloj, el del lugar donde uno está**; dos relojes a la vista le pareció raro. Cada base vive en su hora, y la plata llega a la mañana de donde uno esté. En la nave se duerme (Z), estacionada o en el espacio, y se despierta ahí.
 - El juego nuevo se va a llamar **Astrágora** (26/12/2026). Por ahora es solo el nombre: no renombrar nada en el juego ni en el motor hasta que él lo pida.
 
 - **Biomas** (charlado el 26/12/2026). Cinco para empezar: costa, pradera con lomas, bosque, montaña con nieve arriba y desierto. Primero solo el paisaje; recursos y vida, después. **De a uno, rápido, para que él los vaya probando.** En progresión el planeta sale al azar y la costa donde se arranca la elige uno; en libre se pinta. El relieve es como en The Forest: el terreno sube y baja, no se cava, y las cuevas van aparte, hechas a mano. Que nada quede parejo: "poco natural" fue su queja del primer bosque. Los modelos son de Quaternius (Stylized Nature MegaKit, CC0), que mandó él.
@@ -84,7 +85,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-27/12/2026, 20:25, Claude: Progresión 58 y motor. El espacio de verdad (planeta, luna y sol con lugar propio), el sol según dónde se esté parado, y dormir en la nave. Toco `icaro.js`, `hora.js`, `cielo.js`, `26-mapa.js`, `30-dias.js`, `34-camioneta.js` y `54-nave.js`.
+Nadie está trabajando.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
@@ -132,7 +133,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Sin comprobar
 
-- La nave: nadie escuchó su sonido, no se probó dar la vuelta al planeta con ella ni cuánto pesa en la compu de Demián, y falta saber la licencia del modelo de la SUV.
+- La nave: nadie escuchó su sonido, ni se sabe cuánto pesa en la compu de Demián (tampoco los dibujos nuevos de la luna y el sol), y falta saber la licencia del modelo de la SUV.
 - Nada de lo último se probó en un teléfono de verdad: solo con la pantalla de uno simulada.
 - No se escuchó ningún sonido: se sabe que suenan, no cómo.
 - Cuánto gasta el barco sale de cuentas hechas con el juego, no de jugar días enteros: hay que ver cómo se siente.
@@ -144,6 +145,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **27/12/2026** — Progresión 58, Electrical 11, Waypoints 6 y motor, pedido por él: **el espacio de verdad** (`28-espacio.js`). La posición sigue siendo x, z del mapa más la altura real (`N.y`); el motor ve como mucho 12.000 m y lo que sobra va en `ESPACIO.extra`. Arriba de 7000 m la nave se mueve en 3D alrededor del centro del planeta, y de 7000 a 20.000 deja de girar con él. Luna: radio 2100 m, a 61 km. Sol: radio 24 km, a 912 km. No se atraviesan; todavía no se baja en la luna. El motor suma ganchos que solo usa este mod: `MUNDO.astros`, `cuerpos`, `marco`, `bola`, `husos`; sin ellos queda como antes. **`HOUR` sigue siendo la hora del campamento original**: para la de un lugar, `horaAca()` u `horaEn(x, z)`. Camioneta, drones y paneles usan la de su base. El día se cuenta por horas pasadas (`delDia`), para que viajando no se cobre dos veces. Partidas de antes: la hora guardada se toma como la de su cama. Dormir en la nave: `DUERMEN` con `nave`, y `progresion-mundo` guarda `nave`. En el celular falta un botón para el pulso y para rodar.
 - **27/12/2026** — Progresión 57, pedido por él: **el vuelo de la nave, de nuevo** ("incomodísimo"; quiere el manejo de vuelo de No Man's Sky, su favorito: solo los controles). El mouse mueve una palanca que se suelta sola; W acelera, S frena, A y D ruedan, Shift la de auxilio, Espacio el pulso (arriba de 1900 m), Alt mira a los costados, E o R aterriza sola. Nunca queda quieta en el aire ni se estrella. **La conducción en tierra le parece perfecta: no tocarla.** El que maneja se dibuja al 80 % y fluido (`CUADROS.subido`, en el motor), y el pasto no crece adentro (`uNv`). Prueba: `nave-vuelo.js`.
 - **27/12/2026** — Progresión 56, pedido por él: **la nave** (`54-nave.js`). Se compra en la Tienda (100.000: precio elegido por mí, de lo charlado antes) y amanece cerca. E sube y baja, R cambia de modo, Shift es la de auxilio, Espacio sube (en tierra, freno de mano) y C baja. No gasta nada: la batería del tablero es un dibujo, falta que él decida. El modelo es la SUV con cabina de `proyect` (borrada el 16/12, recuperada del historial), con la franja, la cola, los espejos y el tablero arreglados: `horno/nave.py`. Lleva a uno solo. Falta: a dónde ir allá afuera, acompañante, vidrios.
 - **27/12/2026** — Progresión 55, pedido por él con prioridad: **las partidas en la cuenta de Google** de cada uno, opcional, desde la pantalla de inicio. **Falta publicar las reglas nuevas de `firestore.rules` en la consola de Firebase** (con su permiso): hasta entonces dice que la cuenta no tiene permiso, y todo sigue guardándose en el navegador. Probado solo con un Firebase de mentira.

@@ -1,6 +1,6 @@
 // @mod waypoints
 // @nombre Waypoints
-// @version 5
+// @version 6
 // @autor Demián
 // @descripcion Marcás lugares con la tecla P o desde el celular, con nombre y color. Con la L los escondés o los mostrás. Se ven desde lejos con un haz de luz y la distancia, y desde el espacio como un puntito.
 // @motor 2
@@ -24,10 +24,13 @@ let otroId = PUNTOS.length + 1;
 const guardar = () => poner('waypoints', JSON.stringify(PUNTOS.map(({ n, c, x, y, z, v, b }) => (b ? { n, c, x, y, z, v, b } : { n, c, x, y, z, v }))));
 MOTOR.ajuste({ id: 'wpVer', orden: 150, texto: 'Ver los waypoints', tipo: 'si', original: true });
 
+// en el espacio el planeta es redondo: los lugares se ven por otro lado
+const seVe = p => MUNDO.verDesde?.(p) || p;
 const donde = () => [casa.P.x + casa.WR.x, casa.P.y + (casa.P.g || 0), casa.P.z + casa.WR.z],
   lejos = p => {
     const [x, y, z] = donde();
-    return Math.hypot(p.x - x, p.y - y, p.z - z);
+    const q = seVe(p);
+    return Math.hypot(q.x - x, q.y - y, q.z - z);
   },
   metros = d => (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(d < 10000 ? 1 : 0).replace('.', ',') + ' km');
 
@@ -160,6 +163,10 @@ function rumbo(p, v) {
     z = p.z - casa.WR.z - v.eye[2],
     k = enEspacio(v.eye[1]);
   if (k <= 0) return { d: [x, y, z], tapa: false };
+  if (p.tapa !== undefined) {
+    const l = 1000 / (Math.hypot(x, y, z) || 1);
+    return { d: [x * l, y * l, z * l], tapa: p.tapa };
+  }
   const s = clamp((v.eye[1] - 1900) / (TECHO - 1900), 0, 1),
     a = Math.exp(Math.log(0.0006) * (1 - s) + Math.log(1.45) * s),
     R = (1900 * 46 ** s) / a,
@@ -198,9 +205,10 @@ MOTOR.pase('waypoints', 304.5, v => {
   let listo = false;
   for (const p of PUNTOS) {
     if (!p.v || enSuBase(p)) continue;
-    let x = p.x - WR.x - v.eye[0],
-      y = p.y - v.eye[1],
-      z = p.z - WR.z - v.eye[2];
+    const l = seVe(p);
+    let x = l.x - WR.x - v.eye[0],
+      y = l.y - v.eye[1],
+      z = l.z - WR.z - v.eye[2];
     const d = Math.hypot(x, z),
       // al lado no molesta
       cerca = clamp((Math.hypot(d, y) - 3) / 9, 0, 1);
@@ -272,7 +280,7 @@ function dibujarCarteles() {
       if (!p.v || enSuBase(p)) continue;
       const l = lejos(p);
       if (l < 4) continue;
-      const { d, tapa } = rumbo(p, v);
+      const { d, tapa } = rumbo(seVe(p), v);
       if (tapa) continue;
       const e = MOTOR.enPantalla(v.eye[0] + casa.WR.x + d[0], v.eye[1] + d[1], v.eye[2] + casa.WR.z + d[2]);
       if (e && e.x > -40 && e.x < innerWidth + 40 && e.y > -40 && e.y < innerHeight + 40)

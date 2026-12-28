@@ -1,8 +1,10 @@
 // HORA: posición del sol y la luna, colores del día y reloj de las nubes. Se cambia con la barra del celular; T la hace correr.
-// Da: SUN, LD (de dónde viene la luz), SUNC, AMB, HOR... , NIGHT, HOUR, CT, setHour(h), cargarLuz(u, vista).
+// Un mod puede decir dónde quedan el sol y la luna según el lugar: MUNDO.astros(sol de siempre) => [sol, luna], y MUNDO.husos() => cuántas horas corre el reloj.
+// Da: SUN, MOON, LD (de dónde viene la luz), SUNC, AMB, HOR... , NIGHT, HOUR, CT, setHour(h), cargarLuz(u, vista).
 MOTOR.pieza('hora', ['graficos', 'interfaz']);
 
 let SUN = [0, 1, 0],
+  MOON = [0, -1, 0],
   LD = [0, 1, 0],
   SUNC,
   AMB,
@@ -90,13 +92,18 @@ const hv = MOTOR.enBarra(MOTOR.html('<span id="hv"></span>'), 10);
 const hr = MOTOR.enBarra(MOTOR.html('<input id="hr" type="range" min="0" max="24" step="0.05" aria-label="Hora del día">'), 20);
 const hp = MOTOR.enBarra(MOTOR.html('<button id="hp" class="b" type="button" aria-pressed="false">Que corra</button>'), 30);
 
+// el sol de siempre, a cada hora
+const solDe = h => {
+  const a = ((h - 6) / 12) * Math.PI,
+    c = Math.cos(a),
+    n = Math.sin(a);
+  return norm([-c * 0.35 + n * 0.45, n * 0.87, c * 0.94]);
+};
 function setHour(h) {
   CT += (h - HOUR) * 40;
   HOUR = ((h % 24) + 24) % 24;
-  const a = ((HOUR - 6) / 12) * Math.PI,
-    c = Math.cos(a),
-    n = Math.sin(a);
-  SUN = norm([-c * 0.35 + n * 0.45, n * 0.87, c * 0.94]);
+  const s0 = solDe(HOUR);
+  [SUN, MOON] = (typeof MUNDO !== 'undefined' && MUNDO.astros?.(s0)) || [s0, s0.map(v => -v)];
   const e = SUN[1];
   let i = 0;
   while (i < PAL.length - 2 && e > PAL[i + 1][0]) i++;
@@ -106,16 +113,16 @@ function setHour(h) {
   const m = j => A[j].map((v, q) => v + (B[j][q] - v) * k);
   [TOP, HOR, HORB, CLC, SUNC, AMB, VB, VF, VS] = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(m);
   NIGHT = clamp((-e - 0.03) / 0.2, 0, 1);
-  LD = e > -0.06 ? SUN : SUN.map(v => -v); // de noche alumbra la luna
+  LD = e > -0.06 ? SUN : MOON[1] < 0.06 ? norm([MOON[0], 0.06, MOON[2]]) : MOON; // de noche alumbra la luna
   const y = Math.max(LD[1], 0.13),
     l = Math.hypot(LD[0], LD[2]) || 1,
     w = Math.sqrt(1 - y * y);
   SUNK = [((LD[0] / l) * w) / y, 0, ((LD[2] / l) * w) / y];
-  const M = Math.floor(HOUR * 60 + 1e-6) % 1440,
+  const M = Math.floor((((HOUR + ((typeof MUNDO !== 'undefined' && MUNDO.husos?.()) || 0)) % 24) + 24) * 60 + 1e-6) % 1440,
     tx = String((M / 60) | 0).padStart(2, '0') + ':' + String(M % 60).padStart(2, '0');
   if (hv.textContent !== tx) {
     hv.textContent = tx;
-    if (document.activeElement !== hr || RUN) hr.value = HOUR;
+    if (document.activeElement !== hr || RUN) hr.value = M / 60;
     hr.setAttribute('aria-valuetext', tx);
   }
 }
@@ -146,7 +153,7 @@ const togg = q => {
 };
 hr.addEventListener('input', () => {
   horaMia = performance.now();
-  setHour(Math.min(+hr.value, 23.99));
+  setHour(Math.min(+hr.value, 23.99) - ((typeof MUNDO !== 'undefined' && MUNDO.husos?.()) || 0));
 });
 hr.addEventListener('change', () => hr.blur());
 hp.addEventListener('click', () => {

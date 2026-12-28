@@ -1,6 +1,6 @@
 // @mod electrical
 // @nombre Electrical
-// @version 10
+// @version 11
 // @autor Demián
 // @necesita construir
 // @motor 5
@@ -536,7 +536,7 @@ function viento() {
   return clamp(w * (1 + 0.14 * Math.sin(CT / 17) + 0.08 * Math.sin(CT / 6.3 + 1)), 0.1, 1);
 }
 const ventea = m => (techado(m) ? 0 : viento());
-const soleado = m => (techado(m) ? 0 : alSol_());
+const soleado = m => (techado(m) ? 0 : alSol_(m));
 // lo mismo que hace el juego con el sol de cada hora
 function altoSol(h) {
   const a = ((h - 6) / 12) * Math.PI,
@@ -544,9 +544,10 @@ function altoSol(h) {
     n = Math.sin(a);
   return (n * 0.87) / Math.hypot(-c * 0.35 + n * 0.45, n * 0.87, c * 0.94);
 }
-function alSol_() {
+function alSol_(m) {
   const nubes = window.CLIMA ? Math.max(CLIMA.tormenta || 0, (CLIMA.lluvia || 0) * 0.8) : 0;
-  return clamp(SUN[1] * 1.7, 0, 1) * (1 - 0.8 * nubes);
+  // en un planeta, cada panel tiene el sol de donde está
+  return clamp(((m && MUNDO.alturaSolEn?.(m.x, m.z)) ?? SUN[1]) * 1.7, 0, 1) * (1 - 0.8 * nubes);
 }
 const brilloDe = m => intensidad(pinturaDe(m.clave));
 const gasta = m => lampara(m.mueble)[1] * brilloDe(m);

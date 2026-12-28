@@ -116,9 +116,11 @@ function dondeVa(s, fila) {
   const abajo = s >= 0 && s <= queda;
   return { p, i, b, corre: k > 0 && k < 1, abajo, va: s - i * T_, giro: abajo ? a : Math.atan2(d[0], d[2]), cab: abajo ? Math.sin(k * Math.PI * 2) * 0.05 : -Math.atan2(d[1], h) * 0.45, cerca: Math.max(0, 1 - (p[1] - y) / 7) };
 }
+// a cada fila baja al mediodía y a las ocho de ahí
+const horaFila = f => horaEn(f[0].x, f[0].z);
 const segundosDe = (h, n) => PASADAS.map(q => (h - q) * 60).find(s => s >= -15 && s <= abajoS(n) + 16);
 function moverCamionetas(dt) {
-  const hoy = progresion() && (JUGANDO || visita()) && segundosDe(HOUR, 400) !== undefined,
+  const hoy = progresion() && (JUGANDO || visita()) && [-0.6, 0, 0.6].some(d => segundosDe(horaEn(...lugarDe(casa)) + (MUNDO_P ? d : 0), 400) !== undefined),
     [x, z] = lugarDe(casa),
     // las que están del otro lado del mar cargan igual, pero no hace falta dibujarlas
     filas = hoy ? filasDe(DE_ACA).filter(f => f.some(m => Math.hypot(m.x - x, m.z - z) < 700)) : [];
@@ -136,7 +138,7 @@ function moverCamionetas(dt) {
   if (sopla || (AIRE && AIRE.v)) soplar(sopla);
 }
 function moverCamioneta(dt, fila, VAN) {
-  const s = fila.length ? segundosDe(HOUR, fila.length) : undefined,
+  const s = fila.length ? segundosDe(horaFila(fila), fila.length) : undefined,
     w = s !== undefined && dondeVa(s, fila);
   if (!w) {
     if (VAN.cosas) {
@@ -250,12 +252,16 @@ window.PESCA.total = m => {
   const n = window.PESCA.adentro(m.clave).reduce((n, p) => n + (sirveVender(p) ? valeCred(p) : 0), 0);
   return n ? ` · se vende en ${n.toLocaleString('es-AR')}` : '';
 };
-// cuando ya cargó de cada uno, en horas del juego: [[a qué hora, el contenedor], ...]
-const cargas = p => {
-  return filasDe(C.muebles())
-    .flatMap(f => f.map((b, i) => [p + (i * cadaUno(f.length) + Math.min(CARGA_S, cadaUno(f.length) * 0.66)) / 60, b]))
+// lo que carga en una pasada desde tal hora y durante tantas: [[dentro de cuántas horas, el contenedor], ...]
+// Cada fila tiene la hora de donde está: h es la de HOUR
+const cargasEntre = (p, h, horas) =>
+  filasDe(C.muebles())
+    .flatMap(f => {
+      const aca_ = h + husoDe(f[0].x, f[0].z);
+      return f.map((b, i) => [mod24(p + (i * cadaUno(f.length) + Math.min(CARGA_S, cadaUno(f.length) * 0.66)) / 60 - aca_), b]);
+    })
+    .filter(([en]) => en > 0 && en <= horas)
     .sort((a, b) => a[0] - b[0]);
-};
 // p: en qué pasada. Lo de una misma pasada se anota junto
 let anotada = '';
 function vender(lista, p) {

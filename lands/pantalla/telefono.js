@@ -135,7 +135,7 @@ function fondo() {
     p = im.data,
     noche = NIGHT,
     el = Math.asin(clamp(LD[1], -1, 1)),
-    sx = W * (0.5 - 0.42 * Math.cos(((HOUR + (SUN[1] > -0.06 ? 0 : 12) - 6) / 12) * Math.PI)),
+    sx = W * (0.5 - 0.42 * Math.cos(((HOUR + (MUNDO.husos?.() || 0) + (SUN[1] > -0.06 ? 0 : 12) - 6) / 12) * Math.PI)),
     sy = y0 - 6 - (Math.max(el, 0) / 1.1) * (y0 - 20),
     luz = [0, 1, 2].map(i => Math.min(1.1, AMB[i] + SUNC[i] * 0.8));
   const pinta = (i, r, v, b) => {

@@ -347,6 +347,7 @@ MOTOR.cuando(
       DIA.n = Math.max(1, d.dia | 0);
       DIA.gente = Math.max(1, d.gente | 0);
       if (typeof d.cama === 'string') DIA.cama = d.cama;
+      DIA.nave = !!d.nave;
       DIA.base = typeof d.base === 'string' ? d.base : DIA.cama;
       leerCuenta(d.cuenta);
       leerTala(d.tala);
@@ -377,7 +378,12 @@ MOTOR.cuando(
         // en las primeras, el baúl estaba al costado de la ruta
         const b = JSON.parse(C.exportar()).find(([k, v]) => k === 'm|baul' && v[2] === 8.6);
         if (b) C.cambiar([[b[0], ['progresion:baul', 0, BAUL[0], +AGUA.piso(BAUL[0], BAUL[2]).toFixed(3), BAUL[2], ...b[1].slice(5)]]]);
+        // las partidas de antes guardaban la hora sin decir de dónde: es la de la cama
+        if (MUNDO_P && Number.isFinite(d.hora) && !d.local) setHour(d.hora - husoDe(m.x, m.z));
+        antesH = HOUR;
         pararEn(m);
+        if (d.nave) window.NAVE.volver(d.nave);
+        delDia = d.local && Number.isFinite(d.va) ? d.va : null;
         if (!C.muebles().some(q => q.mueble === 'progresion:atado') || !C.muebles().some(q => q.mueble === 'progresion:hallado')) traerRamas();
       };
       MOTOR.cuando('cuadro', poner);

@@ -360,7 +360,7 @@ MOTOR.mensaje(
   m => {
     const [, k, ini, van, a, lleva, hizo] = m;
     if (typeof k !== 'string') return;
-    if (!ini) return VIAJES.has(k) && VOLVIO.set(k, [HOUR, performance.now()]), void VIAJES.delete(k);
+    if (!ini) return VIAJES.has(k) && VOLVIO.set(k, [horaDron(), performance.now()]), void VIAJES.delete(k);
     if (![ini, hizo].every(Number.isFinite) || !Array.isArray(van) || van.length > 400 || !Array.isArray(lleva) || lleva.length > 200) return;
     const v = VIAJES.get(k);
     if (v && v.ini === ini) Object.assign(v, { lleva, hizo });
@@ -514,7 +514,18 @@ function zumbar(v) {
     ZUMBA.g.gain.setTargetAtTime(v * 0.05, ZUMBA.a.currentTime, 0.1);
   } catch (_) {}
 }
-let antesD = null;
+let antesD = null,
+  dronAca = null,
+  dronT = -1e9;
+// los drones trabajan con la hora de donde están enchufados
+function horaDron() {
+  if (!MUNDO_P) return HOUR;
+  if (performance.now() - dronT > 2000) {
+    dronT = performance.now();
+    dronAca = C.muebles().find(m => m.mueble === 'progresion:dron');
+  }
+  return dronAca ? horaEn(dronAca.x, dronAca.z) : HOUR;
+}
 MOTOR.cuando('cuadro', dt => {
   if (!progresion()) {
     for (const k of [...VUELO.keys()]) sacarDron(k);
@@ -522,21 +533,22 @@ MOTOR.cuando('cuadro', dt => {
     antesD = null;
     return zumbar(0);
   }
-  const mando = !visita() && JUGANDO && !paso_;
+  const h_ = horaDron(),
+    mando = !visita() && JUGANDO && !paso_;
   if (mando) {
-    if (antesD !== null && HOUR > antesD && HOUR - antesD < 1) {
-      const h = SALE.find(h => antesD < h && HOUR >= h);
+    if (antesD !== null && h_ > antesD && h_ - antesD < 1) {
+      const h = SALE.find(h => antesD < h && h_ >= h);
       if (h !== undefined) salenDrones(h);
       // y cada cuarto de hora, el que ya volvió sale otra vez si quedó para juntar
-      else if (finTurno(HOUR) && Math.floor(HOUR * 4) > Math.floor(antesD * 4)) salenDrones(HOUR, OTRO);
+      else if (finTurno(h_) && Math.floor(h_ * 4) > Math.floor(antesD * 4)) salenDrones(h_, OTRO);
     }
-    antesD = HOUR;
+    antesD = h_;
   } else if (paso_) antesD = null;
   let cerca = 1e9,
     luz = null;
   for (const [k, v] of VIAJES) {
     const P = ruta(k, v),
-      s = (HOUR - v.ini) * 60;
+      s = (h_ - v.ini) * 60;
     // todavía no salió
     if (P && s < 0 && s > -60) {
       const w = { p: P[0].p, i: 0, en: -1, anda: 0 };
@@ -560,7 +572,7 @@ MOTOR.cuando('cuadro', dt => {
     }
     if (!w) {
       sacarDron(k);
-      if (VIAJES.has(k)) VOLVIO.set(k, [HOUR, performance.now()]);
+      if (VIAJES.has(k)) VOLVIO.set(k, [horaDron(), performance.now()]);
       if (mando && VIAJES.has(k)) {
         VIAJES.delete(k);
         enviar(['progresion-dron', k, 0]);

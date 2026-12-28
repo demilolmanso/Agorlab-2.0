@@ -15,16 +15,29 @@ const NA = 'progresion:nave',
   // el perfil de la SUV de proyect, tal cual
   CARP = { vmax: 30, acc: 5.4, brake: 9, rev: 7, lock: 0.55, vs: 20, srate: 1.7, mu: 0.88, align: 7, hbAlign: 1.3, drift: 0.15, scrub: 0.8, roll: 0.5, pitch: 0.4 },
   // volando: frenada, de paseo, acelerada, con la de auxilio, y con ella bien arriba. Igual que Ícaro, pasando los 1900 m todo va cada vez más rápido
-  VUELO = { minimo: 10, paseo: 36, rapido: 78, fondo: 105, alto: 150, orbita: 1900, techo: 14000 },
+  VUELO = { minimo: 10, paseo: 36, rapido: 78, fondo: 105, alto: 150, orbita: 1900, techo: 14000 }, // el techo es solo para los mundos sin planeta: en los demás se llega hasta el sol,
   mia = N => N.piloto === casa,
   suaveN = (dt, k) => 1 - Math.exp(-dt * k),
   sube01 = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+// el respaldo del que maneja va aparte, para poder acostarlo
+// en el modelo estaba adelante de donde va la espalda (va)
+const RESPALDO = { eje: [0.66, -0.14], va: [0.66, -0.53], es: (x, y, z) => x > 0.15 && x < 0.78 && y > 0.6 && y < 1.25 && z > -0.32 && z < -0.05 };
 const mallaNave = (n, e = 1) =>
   malla('nave-' + n, () => {
-    const I = new Int16Array(Uint8Array.from(atob(NAVE.t[n]), c => c.charCodeAt(0)).buffer),
+    const resp = n === 'respaldo',
+      I = new Int16Array(Uint8Array.from(atob(NAVE.t[resp ? 'caja' : n]), c => c.charCodeAt(0)).buffer),
       puntos = [],
       uv = [];
     for (let i = 0; i < I.length; i += 5) {
+      if (resp || n === 'caja') {
+        const t = i - (i % 15);
+        if ([0, 5, 10].every(o => RESPALDO.es(I[t + o] / 8000, I[t + o + 1] / 8000, I[t + o + 2] / 8000)) !== resp) continue;
+      }
+      if (resp) {
+        puntos.push(I[i] / 8000, I[i + 1] / 8000 - RESPALDO.eje[0], I[i + 2] / 8000 - RESPALDO.eje[1]);
+        uv.push(I[i + 3] / 30000, I[i + 4] / 30000);
+        continue;
+      }
       puntos.push(I[i] / 8000 / e, I[i + 1] / 8000 / e, I[i + 2] / 8000 / e);
       uv.push(I[i + 3] / 30000, I[i + 4] / 30000);
     }
@@ -33,7 +46,7 @@ const mallaNave = (n, e = 1) =>
 mueble({ id: 'nave', nombre: 'Camioneta voladora', suelto: true, pasa: true, caja: [-0.5, 0.5, 0.3, 0.8, -0.5, 0.5] });
 
 // ---------- dónde está ----------
-const alN = (N, x, y, z) => { const [a, b, c] = qrot(N.q, x, y, z); return [N.x + a, N.y + b, N.z + c]; },
+const alN = (N, x, y, z) => { const [a, b, c] = qrot(N.q, x, y, z); const o = N.ve || [N.x, N.y, N.z]; return [o[0] + a, o[1] + b, o[2] + c]; },
   // el suelo de verdad: la tierra, o un piso construido que esté a mano
   sueloN = (x, z, y) => Math.max(AGUA.piso(x, z), C.algo() ? C.suelo(x, z, y + 0.7) : -99),
   // lo que hay abajo para no meterse: el agua también frena
@@ -201,19 +214,22 @@ function apoyarN(N, dt) {
 // de auxilio; Espacio, el pulso, solo en el espacio. Todo gira desde la nave, así que puede dar vueltas enteras
 function volarN(N, dt) {
   const { th, s, turbo, mx, my } = M_,
-    lejos = Math.max(0, N.y - VUELO.orbita),
+    arriba = N.y > VUELO.orbita,
+    lejos = lejosDeTodo(N, VUELO.orbita),
     r0 = Math.hypot((N.px += mx * 2.2), (N.py += my * 2.2));
   if (r0 > 1) ((N.px /= r0), (N.py /= r0));
   N.despega = Math.max(0, N.despega - dt);
+  // después de dormir en el espacio queda flotando, hasta que se la toca
+  if (N.flota && (th || s || turbo || M_.pulso)) N.flota = false;
   const quieta = N.baja || N.despega > 0.5;
   if (quieta) N.px = N.py = 0;
   const { px, py } = N;
   N.px *= Math.exp(-dt * 2);
   N.py *= Math.exp(-dt * 2);
   N.empuje += ((turbo && !quieta ? 1 : 0) - N.empuje) * suaveN(dt, turbo ? 1.4 : 2);
-  N.pulso += ((M_.pulso && lejos > 0 && !quieta ? 1 : 0) - N.pulso) * suaveN(dt, M_.pulso ? 0.8 : 1.6);
+  N.pulso += ((M_.pulso && arriba && !quieta ? 1 : 0) - N.pulso) * suaveN(dt, M_.pulso ? 0.8 : 1.6);
   // la velocidad: de paseo, y a los dos lados lo que piden W y S
-  const quiere = quieta ? 0 : th > 0 ? VUELO.paseo + (VUELO.rapido - VUELO.paseo) * th : VUELO.paseo + (VUELO.paseo - VUELO.minimo) * th;
+  const quiere = quieta || N.flota ? 0 : th > 0 ? VUELO.paseo + (VUELO.rapido - VUELO.paseo) * th : VUELO.paseo + (VUELO.paseo - VUELO.minimo) * th;
   N.gas += (quiere - N.gas) * suaveN(dt, quiere > N.gas ? 0.9 : 1.3);
   const crucero = N.gas * (1 + lejos * 0.0012),
     tope = VUELO.fondo + (VUELO.alto - VUELO.fondo) * sube01(120, 700, N.y) + lejos * 0.14,
@@ -230,7 +246,7 @@ function volarN(N, dt) {
     const g = qmul(qmul(gY(N.giro), qmul(gX(N.cab), gZ(N.rollo))), qmul(gY(N.gira * dt), qmul(gX(N.pica * dt), gZ(N.rueda * dt)))), e = enTres(g);
     [N.giro, N.cab, N.rollo] = [e.giro, e.cabeceo, e.vuelco];
     // con aire abajo se endereza sola, si no la están rodando
-    if (!lejos && Math.abs(s) < 0.1) N.rollo -= clamp(N.rollo, -1, 1) * Math.cos(N.cab) ** 2 * suaveN(dt, 0.9);
+    if (!arriba && Math.abs(s) < 0.1) N.rollo -= clamp(N.rollo, -1, 1) * Math.cos(N.cab) ** 2 * suaveN(dt, 0.9);
   }
   const cf = Math.cos(N.cab), F = [Math.sin(N.giro) * cf, -Math.sin(N.cab), Math.cos(N.giro) * cf];
   // nunca se estrella: si viene contra el piso, levanta la trompa antes de llegar
@@ -251,7 +267,10 @@ function volarN(N, dt) {
   N.vx += (tx - N.vx) * k;
   N.vy += (ty - N.vy) * k;
   N.vz += (tz - N.vz) * k;
-  N.vy = Math.min(N.vy, Math.max(0, (VUELO.techo - N.y) * 0.8));
+  if (!MUNDO_P) N.vy = Math.min(N.vy, Math.max(0, (VUELO.techo - N.y) * 0.8));
+  const libre = MUNDO_P && N.y > 2600;
+  if (libre) moverEnEspacio(N, dt, girarN);
+  else N.hora = HOUR;
   const x = N.x + N.vx * dt, z = N.z + N.vz * dt;
   // cerca del piso, lo mismo que en tierra: no se atraviesa nada
   if (N.y < 60 && chocaN(x, z, N.giro, N.y, N.clave) > 0.01 && chocaN(x, z, N.giro, N.y, N.clave) >= chocaN(N.x, N.z, N.giro, N.y, N.clave)) {
@@ -261,8 +280,8 @@ function volarN(N, dt) {
     N.vx *= 0.1;
     N.vz *= 0.1;
     N.vy = Math.max(N.vy, 9);
-  } else [N.x, N.z] = [x, z];
-  N.y += N.vy * dt;
+  } else if (!libre) [N.x, N.z] = [x, z];
+  if (!libre) N.y += N.vy * dt;
   // el colchón de aire: abajo de eso, empuja para arriba. Mirando adelante también, así no se come una loma
   const T_ = 0.35, g = N.y < 400 ? Math.max(abajoN(N.x, N.z, N.y), abajoN(N.x + N.vx * T_, N.z + N.vz * T_, N.y)) : -99;
   if (!N.baja && N.y < g + FLOTA) {
@@ -290,6 +309,11 @@ function volarN(N, dt) {
     suena('chapa', 0.35);
     contarN(N);
   }
+}
+// el lugar cambió de orientación (el planeta es redondo): la nave sigue mirando para el mismo lado del espacio
+function girarN(N, q) {
+  const e = enTres(qmul(q, qmul(gY(N.giro), qmul(gX(N.cab), gZ(N.rollo)))));
+  [N.giro, N.cab, N.rollo] = [e.giro, e.cabeceo, e.vuelco];
 }
 // dónde van los pies: la cadera queda en el asiento aunque la nave esté muy inclinada
 const enAsiento = N => { const q = alN(N, ASIENTO[0], 0.68, ASIENTO[1]); return [q[0], q[1] - 0.23, q[2]]; };
@@ -345,6 +369,8 @@ function subirse(N) {
   enviar(['progresion-nave-sube', N.clave, 1]);
 }
 function bajarse(aLaFuerza) {
+  if (DUERMEN.has(casa) && aLaFuerza !== 1) return;
+  if (DUERMEN.has(casa)) destaparse();
   const N = [...NAVES.values()].find(mia);
   // en el aire no se abre la puerta: aterriza
   if (N && aLaFuerza !== 1 && N.vuela) return void (N.baja || cambiarModo());
@@ -373,6 +399,9 @@ function pilotear(j, dt) {
   const N = [...NAVES.values()].find(mia),
     o = mandos(0, dt);
   if (!N) return void bajarse(1);
+  const d = DUERMEN.get(casa);
+  // para levantarse alcanza con moverse
+  if (d && !paso_ && performance.now() - desde > 1300 && (Math.hypot(o.f, o.s) > 0.3 || P.jq)) destaparse();
   // al dar la vuelta al planeta el motor lo pasa a uno a la otra punta del mapa: la nave va con él
   let salto = false;
   if (puestaN) {
@@ -388,8 +417,10 @@ function pilotear(j, dt) {
   }
   // lo que se movió el mouse (o el dedo) desde el paso anterior
   const mx = puestaN && !salto ? wrap(P.yaw - puestaN[2]) : 0, my = puestaN && !salto ? P.pitch - puestaN[3] : 0;
-  const f = clamp(o.f, -1, 1), s = clamp(o.s, -1, 1), fondo = !!o.run || o.vel >= VEL.correr;
-  Object.assign(M_, { mx, my, th: f, st: -s, s, turbo: fondo, hb: !N.vuela && !!K.Space, pulso: N.vuela && !!K.Space });
+  if (d) o.f = o.s = 0;
+  const f = clamp(o.f, -1, 1), s = clamp(o.s, -1, 1), fondo = !d && (!!o.run || o.vel >= VEL.correr);
+  Object.assign(M_, { mx, my, th: f, st: -s, s, turbo: fondo, hb: !N.vuela && !!K.Space, pulso: N.vuela && !!K.Space && !d });
+  if (d) M_.mx = M_.my = 0;
   P.jq = false;
   if (N.para && !N.vuela) {
     if (f || Math.abs(N.v) <= 2.5) {
@@ -425,10 +456,50 @@ function pilotear(j, dt) {
   sentarN(N);
   CAM.c += ((CAM.fp ? 0 : CAM.d) - CAM.c) * suaveN(dt, 9);
 }
+// ---------- dormir en la nave ----------
+// Parada en tierra, o en el espacio: el asiento se acuesta, y es lo mismo que una cama. Se guarda, y se despierta ahí. Las compras siguen llegando a la última base
+const enOrbita = N => !!N.vuela && N.y > 2600;
+function acostarseN() {
+  const N = [...NAVES.values()].find(mia);
+  if (!N || !progresion() || paso_) return;
+  if (DUERMEN.has(casa)) return void (performance.now() - desde > 600 && destaparse());
+  if (!enOrbita(N) && (N.vuela || Math.abs(N.v) > 1)) {
+    suena('sordo', 0.5);
+    return void aviso('Para dormir, estacioná o salí al espacio', 3500);
+  }
+  const d = { x: num(N.x), z: num(N.z), yaw: num(P.yaw), lado: 0, alto: 0, siesta: siestaYa(), nave: true };
+  DUERMEN.set(casa, d);
+  saliDe = null;
+  if (!visita()) DIA.nave = true;
+  if (N.vuela) N.flota = true;
+  else ((N.v = 0), guardarNave(N));
+  desde = performance.now();
+  suena('tela', 0.9);
+  enviar(['progresion-duerme', 1, d.x, d.z, d.yaw, 0, d.siesta ? 1 : 0]);
+  oscuro(gente() > 1 ? 0.72 : 1);
+}
+function destaparse() {
+  if (!DUERMEN.delete(casa)) return;
+  enviar(['progresion-duerme', 0]);
+  oscuro(0);
+}
+// de noche se avisa una vez que se puede
+let avisoN = null;
+MOTOR.cuando('cuadro', () => {
+  const N = casa.paso === pilotear && progresion() && [...NAVES.values()].find(mia),
+    puede = !!N && !DUERMEN.has(casa) && !paso_ && (enOrbita(N) || (!N.vuela && Math.abs(N.v) < 1));
+  document.body.classList.toggle('duermeNave', puede);
+  if (!puede || !esDeNoche() || avisoN === DIA.n) return;
+  avisoN = DIA.n;
+  if (!MOBILE) aviso('Z: dormir en la nave', 4000);
+});
 // la inclinación, en un solo giro
 const armarQ = N => (N.q = qmul(qmul([0, Math.sin(N.giro / 2), 0, Math.cos(N.giro / 2)], [Math.sin(N.cab / 2), 0, 0, Math.cos(N.cab / 2)]), [0, 0, Math.sin(N.vuelco / 2), Math.cos(N.vuelco / 2)]));
 function sentarN(N) {
   armarQ(N);
+  // el motor no ve más allá de los 12.000 m: lo que sobra lo sabe el fondo
+  ESPACIO.extra = Math.max(0, N.y - TOPE_Y);
+  N.ve = [N.x, N.y - ESPACIO.extra, N.z];
   const [x, y, z] = enAsiento(N);
   P.x = x - WR.x;
   P.z = z - WR.z;
@@ -450,19 +521,28 @@ MOTOR.cuando('paso', dt => {
     verN = 0.5;
     verNaves();
   }
+  if (!pilotando()) ESPACIO.extra = 0;
   for (const N of NAVES.values()) {
     N.t += dt;
     N.alas = clamp(N.alas + (N.vuela && !N.baja ? dt / 0.9 : N.vuela ? (alturaDeN(N) < 1.6 ? -dt / 0.7 : 0) : -dt / 0.7), 0, 1);
     if (N.R && !mia(N)) {
       // la lleva otro: hacia donde dice que está, más lo que avanzó desde entonces
-      const R = N.R, e = Math.min(0.5, (performance.now() - R.t) / 1000), k = suaveN(dt, 8), X = R.x + R.vx * e, Y = R.y + R.vy * e, Z = R.z + R.vz * e;
-      if (Math.hypot(X - N.x, Y - N.y, Z - N.z) > 120) [N.x, N.y, N.z] = [X, Y, Z];
+      const R = N.R, e = (performance.now() - R.t) / 1000, k = suaveN(dt, 8);
+      // los dos siguen de largo igual que la de verdad, y la de acá se va acomodando a la que dijeron
+      [N.vx, N.vy, N.vz, N.rollo] = [R.vx, R.vy, R.vz, N.vuelco];
+      if (e < 0.5) for (const q of [R, N]) {
+        if (MUNDO_P) moverEnEspacio(q, dt, girarN);
+        else for (const i of ['x', 'y', 'z']) q[i] += q['v' + i] * dt;
+      }
+      N.vuelco = N.rollo;
+      const X = R.x, Y = R.y, Z = R.z;
+      if (Math.hypot(X - N.x, Y - N.y, Z - N.z) > 120 + e * Math.hypot(R.vx, R.vy, R.vz)) [N.x, N.y, N.z] = [X, Y, Z];
       N.x += (X - N.x) * k;
       N.y += (Y - N.y) * k;
       N.z += (Z - N.z) * k;
       N.giro += wrap(R.giro - N.giro) * k;
       N.cab += (R.cab - N.cab) * k;
-      N.vuelco += (R.vuelco - N.vuelco) * k;
+      N.vuelco += wrap(R.rollo - N.vuelco) * k;
       N.dobla += (R.dobla - N.dobla) * k;
       [N.v, N.empuje, N.patina] = [R.v, R.empuje, R.patina];
       if (!N.piloto && e >= 0.5) N.R = null;
@@ -479,7 +559,18 @@ MOTOR.cuando('paso', dt => {
     }
     N.gira_ = (N.gira_ || 0) + (N.v * dt) / RADIO;
     armarQ(N);
-    C.mover(N.clave, N.x, N.y, N.z, N.giro);
+    N.angV = null;
+    if (mia(N)) N.ve = [N.x, N.y - ESPACIO.extra, N.z];
+    else {
+      // la de otro, en el espacio, se ve desde donde uno está
+      const { p, q } = comoSeVe(N);
+      N.ve = p;
+      if (q) {
+        N.q = qmul(q, N.q);
+        N.angV = enTres(N.q);
+      }
+    }
+    C.mover(N.clave, N.ve[0], Math.min(N.ve[1], TOPE_Y), N.ve[2], N.giro);
   }
 }, 18.2);
 // parada no se la atraviesa
@@ -519,16 +610,21 @@ C.blancos.push(r => {
 });
 const pilotando = () => casa.paso === pilotear;
 MOTOR.tecla('KeyE', e => (pilotando() ? ((e && e.repeat) || bajarse(), 'alto') : undefined), 0);
-MOTOR.tecla('KeyR', e => (pilotando() ? ((e && e.repeat) || cambiarModo(), 'alto') : undefined), 0);
+MOTOR.tecla('KeyR', e => (pilotando() ? ((e && e.repeat) || DUERMEN.has(casa) || cambiarModo(), 'alto') : undefined), 0);
+MOTOR.tecla('KeyZ', e => (pilotando() ? ((e && e.repeat) || acostarseN(), 'alto') : undefined), 0);
 for (const k of ['KeyC', 'KeyX', 'KeyQ', 'AltLeft']) MOTOR.tecla(k, () => (pilotando() ? 'alto' : undefined), 0);
-MOTOR.ayuda(131, 'En la camioneta: R despega o aterriza, E baja. Volando, el mouse la dirige, W acelera, S frena, A y D la ruedan, Shift acelera a fondo, Espacio es el pulso (en el espacio) y E aterriza', 'En la camioneta: el botón de arriba despega o aterriza. Volando, el dedo la dirige y la palanca cambia la velocidad');
+MOTOR.ayuda(131, 'En la camioneta: R despega o aterriza, E baja y Z duerme (parada, o en el espacio). Volando, el mouse la dirige, W acelera, S frena, A y D la ruedan, Shift acelera a fondo, Espacio es el pulso (en el espacio) y E aterriza', 'En la camioneta: el botón de arriba despega o aterriza. Volando, el dedo la dirige y la palanca cambia la velocidad');
 if (MOTOR.tiene('tactil')) {
   botonTactil('btNave', ['...........', '.....#.....', '....###....', '...#####...', '.....#.....', '.....#.....', '.....#.....', '...#####...', '....###....', '.....#.....', '...........'], 'Andar o volar', cambiarModo);
+  botonTactil('btSueno', ['...........', '....###....', '...##......', '..##.......', '..##.......', '..##.......', '..###...#..', '...######..', '....####...', '...........', '...........'], 'Dormir en la nave', acostarseN);
+  MOTOR.estilo('#bt #btSueno{display:none}body.duermeNave #bt #btSueno{display:block;right:14px;bottom:246px}');
   MOTOR.estilo('#bt #btNave{display:none}body.enNave #bt #btNave{display:block;right:14px;bottom:182px}');
 }
 
 // ---------- sentado, y la cámara ----------
 const EN_N = new WeakMap(),
+  // acostado en el asiento
+  POSE_D = { baja: 0.44, cadera: [-52, 0, 0], pecho: [-54, 0, 0], cabeza: [-40, 0, 0], piernaI: [-80, 0, 7], pantorrillaI: [-108, 0, 0], piernaD: [-80, 0, -7], pantorrillaD: [-108, 0, 0], brazoI: [-34, 0, 6], brazoD: [-34, 0, -6], antebrazoI: [-88, 0, -26], antebrazoD: [-88, 0, 26] },
   POSE_N = { baja: 0.44, cadera: [-6, 0, 0], pecho: [-6, 0, 0], piernaI: [-78, 0, 5], pantorrillaI: [-82, 0, 0], piernaD: [-78, 0, -5], pantorrillaD: [-82, 0, 0], antebrazoI: [-78, 0, -8], antebrazoD: [-78, 0, 8] };
 MOTOR.cuando('pose', (j, T_) => {
   const N = NAVES.size && [...NAVES.values()].find(n => n.piloto === j),
@@ -537,13 +633,13 @@ MOTOR.cuando('pose', (j, T_) => {
   EN_N.set(j, k);
   if (!k) return;
   const t = clamp((N?.dobla || 0) * 40, -22, 22);
-  const pose = { ...POSE_N, brazoI: [-50 + t, 0, -9], brazoD: [-50 - t, 0, 9] };
+  const pose = N && DUERMEN.has(j) ? { ...POSE_D } : { ...POSE_N, brazoI: [-50 + t, 0, -9], brazoD: [-50 - t, 0, 9] };
   // la altura de la cadera es siempre la misma, y todo el cuerpo se inclina con la nave, cada hueso en su lugar
   T_[44] *= 1 - k;
   T_[46] *= 1 - k;
   T_[45] += (PARADO - T_[45]) * k;
   if (N) {
-    const I_ = qmul(gX(N.cab), gZ(N.vuelco));
+    const I_ = N.angV ? qmul(gX(N.angV.cabeceo), gZ(N.angV.vuelco)) : qmul(gX(N.cab), gZ(N.vuelco));
     for (const h in pose) if (h !== 'baja') pose[h] = enYZX(qmul(I_, qmul(gZ((pose[h][2] * Math.PI) / 180), gX((pose[h][0] * Math.PI) / 180))));
     pose.pieI = pose.pieD = enYZX(I_);
   }
@@ -658,7 +754,7 @@ function quitarNave(N) {
   N.cosas = N.foco = N.faro = null;
 }
 function dibujarNave(N, dt) {
-  const lejos = Math.hypot(N.x - P.x - WR.x, N.y - P.y, N.z - P.z - WR.z);
+  const lejos = Math.hypot(...[P.x + WR.x, P.y, P.z + WR.z].map((v, i) => v - (N.ve || [N.x, N.y, N.z])[i]));
   if (lejos > 220) return void quitarNave(N);
   N.cosas ||= [
     MOTOR.cosa({ malla: mallaNave('caja', 2), escala: 2, sombra: true, proyecta: true }),
@@ -668,10 +764,11 @@ function dibujarNave(N, dt) {
     ...RUE.map(() => MOTOR.cosa({ malla: mallaChorro(), sombra: false })),
     ...[0, 1, 2].map(() => MOTOR.cosa({ malla: mallaChorro(), sombra: false })),
     ...RELOJES.map(() => MOTOR.cosa({ malla: mallaAguja(), sombra: false })),
+    MOTOR.cosa({ malla: mallaNave('respaldo'), sombra: true }),
   ];
   N.foco ||= MOTOR.foco({ color: [0.45, 0.8, 1], alcance: 12, fuerza: 0 });
   N.faro ||= MOTOR.foco({ color: [1, 0.93, 0.78], alcance: 20, fuerza: 0 });
-  const [caja, volante, aux, ...L] = N.cosas, R = L.slice(0, 4), J = L.slice(4, 8), CH = L.slice(8, 11), AG = L.slice(11),
+  const [caja, volante, aux, ...L] = N.cosas, R = L.slice(0, 4), J = L.slice(4, 8), CH = L.slice(8, 11), AG = L.slice(11, 13),
     e = N.alas * N.alas * (3 - 2 * N.alas),
     quieta = N.vuela && Math.hypot(N.vx, N.vy, N.vz) < 3 ? 1 : 0,
     menea = Math.sin(N.t * 1.9) * 0.04 * e * quieta,
@@ -681,6 +778,8 @@ function dibujarNave(N, dt) {
     },
     titila = i => 1 + Math.sin(N.t * 23 + i * 2) * 0.05;
   pone(caja, 0, 0, 0);
+  N.acuesta = (N.acuesta || 0) + ((N.piloto && DUERMEN.has(N.piloto) ? 1 : 0) - (N.acuesta || 0)) * suaveN(dt, 5);
+  pone(L[13], 0, ...RESPALDO.va, gX(-0.95 * N.acuesta));
   pone(volante, ...NAVE.volante, qmul(qmul(gX(EJE_V), gZ(-N.dobla * 2.2)), gX(-EJE_V)));
   // la de auxilio: en tierra, quieta; volando sale un poco para atrás y gira
   const [ax, ay, az] = NAVE.aux;
@@ -703,7 +802,9 @@ function dibujarNave(N, dt) {
   });
   const adentro = mia(N) && CAM.c < 1.2;
   // la aguja va de -130° a 130°: la izquierda del que maneja es +x
-  [Math.abs(N.vuela ? Math.hypot(N.vx, N.vy, N.vz) / (N.y > VUELO.orbita ? 1800 : 160) : N.v / 45), N.y < 2000 ? N.y / 2000 : N.y / VUELO.techo].forEach((q, i) => {
+  // en el espacio las dos pasan a contar de a saltos cada vez más grandes: la altura llega hasta el sol
+  const va_ = Math.hypot(N.vx, N.vy, N.vz), alla = N.y > VUELO.orbita;
+  [N.vuela ? (alla ? Math.log(Math.max(1, va_ / 30)) / Math.log(2500) : va_ / 160) : Math.abs(N.v / 45), N.y < 2000 ? N.y / 4000 : 0.5 + Math.log(N.y / 2000) / Math.log(460) / 2].forEach((q, i) => {
     AG[i].visible = adentro;
     if (adentro) pone(AG[i], ...RELOJES[i], qmul(gX(EJE_T), gZ(((-130 + 260 * clamp(q, 0, 1)) * Math.PI) / 180)));
   });
@@ -783,16 +884,16 @@ MOTOR.cuando('cuadro', dt => {
 // ---------- con otros ----------
 function contarN(N) {
   const v = N.vuela ? [N.vx, N.vy, N.vz] : [Math.sin(N.va) * N.v, 0, Math.cos(N.va) * N.v];
-  enviar(['progresion-nave', N.clave, N.vuela, N.baja ? 1 : 0, ...[N.x, N.y, N.z].map(num), +wrap(N.giro).toFixed(3), +N.cab.toFixed(3), +N.vuelco.toFixed(3), ...v.map(num), num(N.v), num(N.dobla), num(N.empuje), num(N.patina)]);
+  enviar(['progresion-nave', N.clave, N.vuela, N.baja ? 1 : 0, ...[N.x, N.y, N.z].map(num), +wrap(N.giro).toFixed(3), +N.cab.toFixed(3), +N.vuelco.toFixed(3), ...v.map(num), num(N.v), num(N.dobla), num(N.empuje), num(N.patina), +HOUR.toFixed(6)]);
 }
 MOTOR.mensaje('progresion-nave', (m, de) => {
   const N = NAVES.get(m[1]);
-  if (!N || mia(N) || m.length < 17 || !sonNum(m.slice(2, 17))) return;
+  if (!N || mia(N) || m.length < 18 || !sonNum(m.slice(2, 18))) return;
   N.piloto = porId(de) || N.piloto;
   N.vuela = m[2] ? 1 : 0;
   N.baja = !!m[3];
-  const vel = q => clamp(q, -4000, 4000);
-  N.R = { x: m[4], y: clamp(m[5], -50, 15000), z: m[6], giro: m[7], cab: clamp(m[8], -1.6, 1.6), vuelco: clamp(m[9], -1.6, 1.6), vx: vel(m[10]), vy: vel(m[11]), vz: vel(m[12]), v: vel(m[13]), dobla: clamp(m[14], -1, 1), empuje: clamp(m[15], 0, 1), patina: clamp(m[16], 0, 3), t: performance.now() };
+  const vel = q => clamp(q, -2e5, 2e5);
+  N.R = { x: m[4], y: clamp(m[5], -50, 1.6e6), z: m[6], giro: m[7], cab: clamp(m[8], -1.6, 1.6), rollo: clamp(m[9], -4, 4), vx: vel(m[10]), vy: vel(m[11]), vz: vel(m[12]), v: vel(m[13]), dobla: clamp(m[14], -1, 1), empuje: clamp(m[15], 0, 1), patina: clamp(m[16], 0, 3), hora: m[17], t: performance.now() };
   [N.vx, N.vy, N.vz] = [N.R.vx, N.R.vy, N.R.vz];
 });
 MOTOR.mensaje('progresion-nave-sube', (m, de) => {
@@ -821,7 +922,7 @@ MOTOR.cuando('paso', () => {
     j.P.z = z - j.WR.z;
     j.P.y = y;
     j.P.g = 0;
-    j.AC.by = wrap(Math.PI - N.giro);
+    j.AC.by = wrap(Math.PI - (N.angV ? N.angV.giro : N.giro));
   }
 }, 60.1);
 MOTOR.cuando('saleJugador', j => {
@@ -836,5 +937,27 @@ MOTOR.cuando('saleJugador', j => {
 MOTOR.cuando('bienvenida', mandarle => {
   for (const N of NAVES.values()) if (N.piloto) mandarle(['progresion-nave-sube', N.clave, 1]);
 });
-window.NAVE = { todas: () => [...NAVES.values()], subirse, bajarse, cambiarModo, pilotando, mandos: M_ };
+window.NAVE = { todas: () => [...NAVES.values()], subirse, bajarse, cambiarModo, pilotando, mandos: M_,
+  dormir: acostarseN,
+  despierta() {
+    const N = [...NAVES.values()].find(mia);
+    if (N && N.vuela) Object.assign(N, { vx: 0, vy: 0, vz: 0, gas: 0, flota: true });
+  },
+  // la nave en la que se durmió, para despertar arriba de ella al volver a abrir la partida
+  guardada() {
+    const N = [...NAVES.values()].find(mia);
+    return N ? { k: N.clave, x: num(N.x), y: +N.y.toFixed(2), z: num(N.z), giro: N.giro, cab: N.cab, rollo: N.vuela ? N.rollo : N.vuelco, vuela: enOrbita(N) ? 1 : 0, hora: N.hora ?? HOUR } : null;
+  },
+  volver(g) {
+    // el cuerpo recién se arma con el primer paso a pie
+    if (!casa.AC.L) return void requestAnimationFrame(() => this.volver(g));
+    if (casa.paso) return;
+    verNaves();
+    const N = g && NAVES.get(g.k);
+    if (!N || !sonNum([g.x, g.y, g.z, g.giro, g.cab, g.rollo, g.hora])) return;
+    if (g.vuela && MUNDO_P) Object.assign(N, { x: g.x, y: g.y, z: g.z, giro: g.giro, cab: g.cab, rollo: g.rollo, vuelco: g.rollo, hora: g.hora, vuela: 1, alas: 1, despega: 0, ladeo: 0, gas: 0, flota: true, baja: false, px: 0, py: 0, pica: 0, gira: 0, rueda: 0, pulso: 0, miraX: 0, miraY: 0, p0: 0 });
+    subirse(N);
+    P.pitch = 0;
+  },
+};
 }

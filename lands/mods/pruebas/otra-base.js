@@ -7,7 +7,7 @@ fs.readFileSync = (f, ...a) => {
   let t = r(f, 'utf8');
   t = t.replace(
     'function viajesDormido(',
-    'window.__D={am:()=>amanecer(),c:CUENTA,vender,DIA,filasDe,get B(){return BARCOS},cargas};function viajesDormido(',
+    'window.__D={am:()=>amanecer(),c:CUENTA,vender,DIA,filasDe,get B(){return BARCOS},cargas:p=>cargasEntre(p,HOUR,24)};function viajesDormido(',
   );
   return a[0] ? t : Buffer.from(t);
 };

@@ -18,6 +18,12 @@ MOTOR.luz(u => {
     s = Math.sin(a),
     k = 1 - c;
   GIRO.set([c + x * x * k, y * x * k + z * s, z * x * k - y * s, x * y * k - z * s, c + y * y * k, z * y * k + x * s, x * z * k + y * s, y * z * k - x * s, c + z * z * k]);
+  // en otro lado del planeta, el cielo está girado
+  const m = MUNDO.marco?.();
+  if (m) {
+    const g = GIRO.slice();
+    for (let q = 0; q < 3; q++) for (let i = 0; i < 3; i++) GIRO[q * 3 + i] = m[i][0] * g[q * 3] + m[i][1] * g[q * 3 + 1] + m[i][2] * g[q * 3 + 2];
+  }
   gl.uniformMatrix3fv(u.uGi, false, GIRO);
 });
 const FS_SKY = `#version 300 es
@@ -174,7 +180,7 @@ MOTOR.pase('cielo', 300, ({ t, eye, R, U, F, ty, asp }) => {
   gl.uniform3fv(u.uU, U);
   gl.uniform3fv(u.uF, F);
   gl.uniform3fv(u.uSun, SUN);
-  gl.uniform3f(u.uMoon, -SUN[0], -SUN[1], -SUN[2]);
+  gl.uniform3fv(u.uMoon, MOON);
   gl.uniform1f(u.uNight, NIGHT);
   gl.uniform1f(u.uPh, 0.45);
   gl.uniform3fv(u.uClC, CLC);

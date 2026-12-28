@@ -1,7 +1,8 @@
 
 // ==================== 3. los días, y dormir ====================
 // cama: la última donde se durmió. base: la última en tierra, que es a donde llegan las compras si se durmió en el barco
-const DIA = { n: 1, cama: 'm|carpa', base: 'm|carpa', gente: 1 };
+// nave: la última vez se durmió arriba de la nave, y es ahí donde se despierta
+const DIA = { n: 1, cama: 'm|carpa', base: 'm|carpa', gente: 1, nave: false };
 // lo que pasó mientras uno dormía se le cuenta a los demás; despierto, cada uno lleva la misma cuenta
 let vive = 0;
 function pasarElTiempo(h) {
@@ -11,7 +12,8 @@ function pasarElTiempo(h) {
   if (NET.host && paso_) enviar(['progresion-horas', num(h)]);
 }
 MOTOR.mensaje('progresion-horas', m => m[1] > 0 && m[1] < 25 && window.PESCA.pasarHoras(m[1]), { permiso: () => false });
-let antesH = 7; // la hora del cuadro anterior, para saber cuándo se hacen las seis
+let antesH = 7, // la hora del cuadro anterior
+  delDia = null; // cuántas horas pasaron desde las seis de la mañana: viajando por el planeta la hora del lugar va y viene, y el día no se cobra dos veces
 const camaDe = k => C.muebles().find(m => m.clave === k) || C.muebles().find(m => m.mueble === 'progresion:carpa');
 // la cama de tierra: durmiendo en el barco, lo de la base sigue donde estaba
 const camaBase = () => camaDe(DIA.base);
@@ -69,7 +71,7 @@ const oscuro = v => (NOCHE.style.opacity = v);
 // Hasta la mañana se duerme desde las ocho de la noche, para que los días no pasen volando. La siesta, a cualquier hora: dos horas, y también guarda.
 // De noche se elige: parado, dormir; agachado, siesta
 const SIESTA = 2,
-  esDeNoche = () => HOUR >= 20 || HOUR < 6,
+  esDeNoche = () => horaAca() >= 20 || horaAca() < 6,
   siestaYa = () => !esDeNoche() || agachado(),
   queDormir = () => (!progresion() ? '' : !esDeNoche() ? 'Siesta de 2 horas' : agachado() ? 'Siesta de 2 horas' : 'Dormir hasta mañana (agachado, siesta)');
 function acostarse(m) {
@@ -90,6 +92,7 @@ function acostarse(m) {
   if (B) saliDe = desdeElBarco(B);
   if (!visita()) {
     DIA.cama = m.clave;
+    DIA.nave = false;
     if (!B) DIA.base = m.clave;
   }
   desde = performance.now();
@@ -134,7 +137,7 @@ MOTOR.cuando(
   'paso',
   () => {
     const d = DUERMEN.get(casa);
-    if (!d) return;
+    if (!d || d.nave) return;
     d.sigue?.();
     casa.P.x = d.x - casa.WR.x;
     casa.P.z = d.z - casa.WR.z;
@@ -145,7 +148,8 @@ const ACOSTADO = { baja: 0.6 };
 for (const h of ['cadera', 'pecho', 'cabeza', 'brazoI', 'antebrazoI', 'brazoD', 'antebrazoD', 'piernaI', 'pantorrillaI', 'piernaD', 'pantorrillaD', 'pieI', 'pieD'])
   ACOSTADO[h] = [-90, 0, 0];
 MOTOR.cuando('pose', (j, t) => {
-  if (DUERMEN.has(j)) MOTOR.posar(t, ACOSTADO, 1);
+  // en la nave se duerme sentado, con el asiento para atrás
+  if (DUERMEN.has(j) && ![...(window.NAVE?.todas() || [])].some(N => N.piloto === j)) MOTOR.posar(t, ACOSTADO, 1);
 });
 // quien creó la partida: cuando están todos acostados, pasa la noche
 function verSiDuermen() {
@@ -156,7 +160,7 @@ function verSiDuermen() {
   enviar(['progresion-noche']);
   setTimeout(() => {
     // con que uno haya elegido la siesta, es siesta. Si ya está por amanecer, se despiertan a la mañana
-    const corta = (!esDeNoche() || [...DUERMEN.values()].some(d => d.siesta)) && !(HOUR < 6 && HOUR + SIESTA >= 6);
+    const corta = (!esDeNoche() || [...DUERMEN.values()].some(d => d.siesta)) && !(horaAca() < 6 && horaAca() + SIESTA >= 6);
     corta ? dormirSiesta() : amanecer();
     enviar(['progresion-dia', DIA.n, corta ? 2 : 1]);
     despertar();
@@ -182,9 +186,12 @@ function despejar(ya) {
 function amanecer() {
   DIA.n++;
   despejar(true);
-  pasarDurmiendo((((6 - HOUR) % 24) + 24) % 24);
-  setHour(6);
-  antesH = 6;
+  // las seis de donde uno está
+  const horas = mod24(6 - horaAca());
+  pasarDurmiendo(horas);
+  setHour(HOUR + horas);
+  antesH = HOUR;
+  delDia = 0;
   cobrarElDia();
   traerRamas();
   guardarDia();
@@ -193,18 +200,22 @@ function dormirSiesta() {
   pasarDurmiendo(SIESTA);
   setHour((HOUR + SIESTA) % 24);
   antesH = HOUR;
+  if (delDia !== null) delDia += SIESTA;
   guardarDia();
 }
 // todo lo que sigue andando mientras se duerme
 function pasarDurmiendo(horas) {
-  const pasa = []; // [en cuántas horas, qué]
+  const pasa = [], // [en cuántas horas, qué]
+    b_ = camaBase(),
+    // el sol de los paneles es el de la base
+    alla = b_ ? husoDe(b_.x, b_.z) : 0;
   // y los paneles cargan las baterías
   const pasar = h => {
     // de a una hora, para que la heladera se corte cuando se acaba la batería y no antes
     for (let t = 0; t < h - 1e-6; t += 1) {
       const d = Math.min(1, h - t);
-      window.ELECTRICAL?.pasarHoras(HOUR + ya + t, d);
-      cargarDurmiendo(HOUR + ya + t, d);
+      window.ELECTRICAL?.pasarHoras(HOUR + alla + ya + t, d);
+      cargarDurmiendo(HOUR + alla + ya + t, d);
       gastarFrio(d);
       pasarElTiempo(d);
     }
@@ -213,14 +224,13 @@ function pasarDurmiendo(horas) {
   let ya = 0;
   for (const p of PASADAS) {
     // los que ya cargó mientras uno estaba despierto, no
-    const l = cargas(p).filter(([h]) => h > HOUR && h <= HOUR + horas);
-    if (HOUR < 6 || !l.length) continue;
-    pasa.push([l[0][0] - HOUR, () => vender(l.map(q => q[1]), p)]);
+    const l = cargasEntre(p, HOUR, horas);
+    if (l.length) pasa.push([l[0][0], () => vender(l.map(q => q[1]), p)]);
   }
   // y los drones hacen sus viajes
   terminarViajes();
   for (const h of SALE) {
-    const en = (((h - HOUR) % 24) + 24) % 24;
+    const en = mod24(h - horaDron());
     if (en > 0 && en <= horas) pasa.push([en, () => viajesDormido(h)]);
   }
   for (const [en, hacer] of pasa.sort((a, b) => a[0] - b[0])) {
@@ -238,10 +248,13 @@ function pasarDurmiendo(horas) {
 }
 function despertar() {
   paso_ = 0;
+  const enNave = DUERMEN.get(casa)?.nave;
   DUERMEN.clear();
   if (casa.paso === acostado) casa.paso = undefined;
   C.ocupado = false;
-  if (saliDe) volverAlPiso();
+  // el que durmió en la nave sigue sentado ahí
+  if (enNave) window.NAVE.despierta();
+  else if (saliDe) volverAlPiso();
   else {
     const m = camaDe(DIA.cama);
     if (m) pararEn(m);
@@ -256,7 +269,7 @@ function guardarDia() {
   if (leer('partida') !== ACTUAL.id) return void aviso('Abriste otra partida en otra pestaña: esta ya no se guarda. Cerrá una de las dos', 8000);
   anclarBarcos();
   DEL_DIA.set('construir-mundo', C.exportar());
-  DEL_DIA.set('progresion-mundo', JSON.stringify({ dia: DIA.n, hora: num(HOUR), cama: DIA.cama, base: DIA.base, gente: DIA.gente, cuenta: CUENTA, tala: guardarTala() }));
+  DEL_DIA.set('progresion-mundo', JSON.stringify({ dia: DIA.n, hora: num(HOUR), local: 1, va: num(delDia ?? 0), nave: DIA.nave ? window.NAVE.guardada() : null, cama: DIA.cama, base: DIA.base, gente: DIA.gente, cuenta: CUENTA, tala: guardarTala() }));
   try {
     for (const [k, v] of DEL_DIA) v === null ? sacarDeVerdad.call(localStorage, PRE + k) : ponerDeVerdad.call(localStorage, PRE + k, v);
   } catch (_) {
@@ -285,7 +298,11 @@ function reloj(dt) {
     enviar(['h', 0]);
   }
   // si uno se queda despierto, a las seis también empieza otro día, pero no se guarda
-  if (JUGANDO && antesH < 6 && HOUR >= 6 && HOUR < 12) {
+  const paso = mod24(HOUR - antesH),
+    hora = horaAca();
+  if (JUGANDO) delDia = delDia === null ? (hora > 5.9 ? Math.max(0, hora - 6) : mod24(hora - 6)) : delDia + (paso < 1 ? paso : 0);
+  if (JUGANDO && delDia >= 12 && hora >= 6 && hora < 12) {
+    delDia = hora - 6;
     DIA.n++;
     despejar(false);
     traerRamas();
@@ -294,16 +311,11 @@ function reloj(dt) {
     MOTOR.pintar('partidas');
   }
   // la camioneta ya cargó
-  if (JUGANDO && !paso_) 
-    for (const p of PASADAS)
-      if (HOUR >= p && HOUR < p + 6 && HOUR - antesH < 1 && HOUR > antesH) {
-        const l = cargas(p).filter(([h]) => antesH < h && HOUR >= h);
-        if (l.length)
-          vender(
-            l.map(q => q[1]),
-            p,
-          );
-      }
+  if (JUGANDO && !paso_ && paso > 0 && paso < 1)
+    for (const p of PASADAS) {
+      const l = cargasEntre(p, antesH, paso);
+      if (l.length) vender(l.map(q => q[1]), p);
+    }
   antesH = HOUR;
   if ((relojT += dt) > 5) {
     relojT = 0;

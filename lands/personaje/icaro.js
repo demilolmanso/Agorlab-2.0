@@ -824,6 +824,8 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(uN0,0)-1,b=min(p/2,m);v
   const enEspacio = y => paso01(2000, 3800, y), // cuánto reemplaza el planeta al mundo plano
     vacio = y => paso01(2600, 11000, y), // de 0 (aire) a 1 (espacio)
     planeta = y => {
+      const q = MUNDO.bola?.();
+      if (q) return q;
       const s = clamp((y - 1900) / (TECHO - 1900), 0, 1),
         a = Math.exp(Math.log(0.0006) * (1 - s) + Math.log(1.45) * s); // altura, en radios del planeta
       return { a, R: (1900 * 46 ** s) / a };
@@ -857,15 +859,33 @@ precision highp float;in vec2 vU;uniform sampler2D uNb;uniform vec3 uR,uU,uF,uSu
 ${GLSL.aire}const float N=${numero(512)};float fo;
 float tx(vec2 m,float p,int c){vec4 v=textureLod(uNb,m/p,max(log2(fo*N/p),0.));return c==0?v.r:v.g;}
 uniform mat3 uGi;${VIA_LACTEA}
-void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);float a=uA.x,R=uA.y,e=uA.z,c=2.*a+a*a,b=-d.y*(1.+a),D=b*b-c,dip=asin(sqrt(c)/(1.+a));
+// el sol y la luna: bolas con lugar. xyz: el centro visto desde el ojo, en radios de esa bola. w: su radio, en radios del planeta
+uniform highp vec4 uSo,uLu;uniform highp mat3 uLm;
+highp float bola(highp vec3 d,highp vec3 c){highp float b=dot(d,c);highp vec3 l=c-d*b;highp float q=1.-dot(l,l);return b>0.&&q>0.?b-sqrt(q):-1.;}
+vec3 azar3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+// la luna: mares oscuros y pozos de todos los tamaños. Los chicos aparecen al acercarse
+vec3 suelLuna(highp vec3 d,highp float t){highp vec3 n0=d*t-uLu.xyz,m=uLm*n0;vec3 s=uLm*normalize(uSo.xyz),n=normalize(m);float px=t*uA.w,re=0.,ma=smoothstep(.40,.62,textureLod(uNb,m.xy*.21+m.z*.13+.3,2.).r*.7+textureLod(uNb,m.yz*.55+m.x*.2,2.).r*.3);
+ for(int o=0;o<${simple ? 4 : 6};o++){float e=2.6*pow(2.45,float(o)),w=1.-smoothstep(.12,.45,px*e);if(w<=0.)break;highp vec3 p=m*e+float(o)*7.3,c=floor(p-.5);
+  for(int i=0;i<8;i++){highp vec3 k=c+vec3(i&1,(i>>1)&1,(i>>2)&1);vec3 z=azar3(k+17.);highp vec3 v=p-(k+.25+z*.5);float ra=.16+.30*z.x*z.x,l=length(v)/ra;if(l>1.5)continue;
+   float f=l<.9?smoothstep(.25,.85,l):-smoothstep(1.5,1.,l)*smoothstep(.9,1.,l);n-=v/ra/max(l,.1)*f*.95*w*(z.y*.7+.3);re+=(l<.9?-.16-.10*(1.-l):.16*smoothstep(1.5,1.,l))*w*z.y;}}
+ re+=(textureLod(uNb,m.xy*9.+m.z*5.,max(log2(px*4600.),0.)).g-.5)*.34+(textureLod(uNb,m.yz*61.+m.x*37.,max(log2(px*31000.),0.)).g-.5)*.26;
+ n=normalize(n);float g=max(dot(normalize(m),s),0.),l=pow(max(dot(n,s),0.),.75)*smoothstep(-.02,.10,g);vec3 c=mix(vec3(.74,.73,.70),vec3(.38,.39,.43),ma)*(1.+re);return c*(l*1.06+vec3(.012,.015,.026)+vec3(.02,.03,.05)*max(-dot(normalize(n0),vec3(0.,1.,0.)),0.));}
+// el sol: de lejos encandila, de cerca se le ven los granos
+float ruido3(highp vec3 p){highp vec3 i=floor(p);vec3 f=p-i;f=f*f*(3.-2.*f);
+#define Z(a,b,c) azar3(i+vec3(a,b,c)).x
+ return mix(mix(mix(Z(0,0,0),Z(1,0,0),f.x),mix(Z(0,1,0),Z(1,1,0),f.x),f.y),mix(mix(Z(0,0,1),Z(1,0,1),f.x),mix(Z(0,1,1),Z(1,1,1),f.x),f.y),f.z);}
+vec3 suelSol(highp vec3 d,highp float t){highp vec3 n=d*t-uSo.xyz,m=uLm*n;float px=t*uA.w,w=ruido3(m*2.3+uT*.02),gr=0.,s=0.;for(int o=0;o<5;o++){float e=5.*pow(2.3,float(o)),k=pow(.72,float(o))*(1.-smoothstep(.25,.8,px*e));if(k<=0.)break;gr+=k*(1.-abs(ruido3(m*e+w*3.+uT*.03*float(o+1))*2.-1.));s+=k;}
+ gr=s>0.?gr/s:.62;float bo=max(-dot(n,d),0.),fr=smoothstep(.30,.78,gr)*(.75+.5*w);return mix(vec3(2.2,2.1,1.9),mix(vec3(.95,.30,.04),mix(vec3(1.25,.72,.20),vec3(1.7,1.45,.95),smoothstep(.55,1.,fr)),smoothstep(0.,.6,fr))*(.45+.85*bo),smoothstep(24.,4.,length(uSo.xyz)));}
+void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);float a=uA.x,R=uA.y,e=uA.z,c=2.*a+a*a,b=-d.y*(1.+a),lj=(1.+a)*length(d.xz),D=1.-lj*lj,dip=asin(sqrt(c)/(1.+a));
  vec3 hr=hz(d),k,azul=vec3(.30,.54,1.);float es=smoothstep(0.,.62,e);
  if(D<=0.||b<=0.){ // cielo: el mismo de siempre al principio, y se va apagando desde arriba
   float el=max(asin(clamp(d.y,-1.,1.))+dip,0.);k=mix(hr,uTop,max(pow(sin(min(el,1.5707)),.45)-.06,0.));
-  float hT=b>0.?(1.+a)*sqrt(max(1.-d.y*d.y,0.))-1.:a+d.y*.6;hT+=el*.30*exp(-a*7.);vec3 nT=normalize(vec3(0.,1.+a,0.)+d*max(b,0.));float nl=dot(nT,uSun),di=smoothstep(-.22,.18,nl);
+  float hT=b>0.?lj-1.:a+d.y*.6;hT+=el*.30*exp(-a*7.);vec3 nT=normalize(vec3(0.,1.+a,0.)+d*max(b,0.));float nl=dot(nT,uSun),di=smoothstep(-.22,.18,nl);
   vec3 at=mix(vec3(1.,.42,.14),mix(azul,vec3(.62,.80,1.),exp(-hT/.010)),smoothstep(-.10,.24,nl));float g=exp(-hT/.030);
-  vec3 z=lactea(d*uGi)*(1.-g*di*.9);float sa=acos(clamp(dot(d,uSun),-1.,1.)),ma=acos(clamp(-dot(d,uSun),-1.,1.));
-  z+=vec3(1.,.96,.88)*((1.-smoothstep(.022,.030,sa))*1.6+exp(-sa/.035)*.55+exp(-sa*sa/.03)*.16);
-  if(ma<.045){vec2 y=vec2(dot(d,normalize(cross(uSun,vec3(0.,1.,.01)))),d.y+uSun.y)/.034;float r=length(y),m=smoothstep(.40,.66,textureLod(uNb,y*.09+.2,2.).r);z=mix(z,mix(vec3(.96,.95,.90),vec3(.62,.63,.66),m*.8),1.-smoothstep(.93,1.03,r));}
+  vec3 z=lactea(d*uGi)*(1.-g*di*.9);highp float lS=length(uSo.xyz),tS=bola(d,uSo.xyz);float sa=max(acos(clamp(dot(d,uSo.xyz/lS),-1.,1.))-asin(min(1./lS,1.)),0.);
+  z+=vec3(1.,.96,.88)*(exp(-sa/.035)*.55+exp(-sa*sa/.03)*.16);
+  if(tS>0.)z=suelSol(d,tS);
+  highp float tL=bola(d,uLu.xyz);if(tL>0.&&(tS<0.||tL*uLu.w<tS*uSo.w))z=suelLuna(d,tL);
   z+=at*g*di*(.95+.5*pow(max(dot(d,uSun),0.),6.))+vec3(.05,.10,.24)*g*.5;
   k=mix(k*exp(-es*el*9.)*(1.-es*.6*smoothstep(0.,.16,el)),z,smoothstep(0.,1.,es*(.45+.55*smoothstep(0.,.12,el))+es*es*es*.55));
  }else{float t=c/(b+sqrt(D)),ct=sqrt(D);vec3 n=vec3(d.x*t,1.+a+d.y*t,d.z*t);float ln=length(n.xz),s=R*atan(ln,n.y);vec2 ra=n.xz/max(ln,1e-6)*s,m=uPos+ra,mc=m+uNu;fo=t*R*uA.w/max(ct,.03)*.6;
@@ -888,7 +908,9 @@ void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);flo
   k=mix(sue,bl,nu*.95);
   // el aire: poco mirando derecho, mucho hacia el borde
   float ai=1.-exp(-mix(.55,.15,smoothstep(0.,.32,e))/max(ct,.035));vec3 az=mix(vec3(.95,.45,.20),mix(vec3(.34,.56,.98),vec3(.66,.83,1.),ai*ai),smoothstep(-.02,.30,nl))*smoothstep(-.16,.26,nl)+vec3(.012,.026,.07);
-  k=mix(k,mix(hr,az,smoothstep(0.,.45,e)),ai);}
+  k=mix(k,mix(hr,az,smoothstep(0.,.45,e)),ai);
+  highp float tL=bola(d,uLu.xyz);if(tL>0.&&tL*uLu.w<t)k=mix(k,suelLuna(d,tL),smoothstep(0.,.5,e));
+  highp float tS=bola(d,uSo.xyz);if(tS>0.&&tS*uSo.w<t)k=suelSol(d,tS);}
  o=vec4(k,uK);}`;
   const PLANETA = segunModo(
       () => prog(VQ, planetaFS(false), 'icaro planeta'),
@@ -912,7 +934,13 @@ void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);flo
     gl.uniform3fv(u.uR, v.R);
     gl.uniform3fv(u.uU, v.U);
     gl.uniform3fv(u.uF, v.F);
-    gl.uniform3fv(u.uSun, SUN);
+    // dónde está cada cosa: si nadie lo dice, el sol y la luna siguen lejísimos, uno enfrente del otro
+    const as = MUNDO.cuerpos?.();
+    gl.uniform3fv(u.uSun, as ? as.sol : SUN);
+    gl.uniform4fv(u.uSo, as ? as.uSol : [...SUN.map(v => v * 38), 1e3]);
+    gl.uniform4fv(u.uLu, as ? as.uLuna : [...SUN.map(v => v * -29), 1e2]);
+    gl.uniformMatrix3fv(u.uLm, false, as ? as.giroLuna : [1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    gl.uniform1f(u.uT, v.t % 1000);
     gl.uniform3fv(u.uFogC, HOR);
     gl.uniform3fv(u.uTop, TOP);
     gl.uniform3fv(u.uAmb, AMB);
@@ -942,12 +970,12 @@ void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);flo
   // las estrellas: miles de puntos sueltos, parejos en todo el cielo y más juntos en la Vía Láctea
   const ESTRELLAS = prog(
       `#version 300 es
-precision highp float;layout(location=0) in vec4 aE;layout(location=1) in vec4 aC;uniform mat4 uVP;uniform mat3 uGi;uniform vec3 uE,uSun;uniform float uA,uZ,uK,uPx,uTi,uT;out vec4 vC;
+precision highp float;layout(location=0) in vec4 aE;layout(location=1) in vec4 aC;uniform mat4 uVP;uniform mat3 uGi;uniform vec3 uE,uSun,uMl;uniform vec2 uAs;uniform float uA,uZ,uK,uPx,uTi,uT;out vec4 vC;
 void main(){vec3 d=aE.xyz;d=uGi*d;vec4 p=uVP*vec4(uE+d*900.,1.);float c=2.*uA+uA*uA,b=-d.y*(1.+uA),el=asin(d.y)+asin(sqrt(c)/(1.+uA)),s=dot(d,uSun);
- bool no=(b>0.&&b*b>c)||p.w<0.||s>.9990||s<-.9992;gl_Position=no?vec4(2.,2.,2.,1.):vec4(p.xy,p.w*uZ,p.w);
+ bool no=(b>0.&&b*b>c)||p.w<0.||s>uAs.x||dot(d,uMl)>uAs.y;gl_Position=no?vec4(2.,2.,2.,1.):vec4(p.xy,p.w*uZ,p.w);
  gl_PointSize=max(1.,aE.w*uPx);// desde el suelo titilan, más cuanto más bajas, y cerca del horizonte se las come el aire
  float ti=1.-uTi*(.12+.3*exp(-el*3.))*(.5+.5*sin(uTi*uT*(2.+aC.a*3.)+aE.x*911.+aE.z*613.));
- vC=vec4(aC.rgb*aC.a*uK*ti*smoothstep(.0,.14+.4*uTi,el)*(1.-.75*smoothstep(.93,.999,s)),aE.w*uPx);}`,
+ vC=vec4(aC.rgb*aC.a*uK*ti*smoothstep(.0,.14/(1.+uA*2.)+.4*uTi,el)*(1.-.75*smoothstep(.93,.999,s)),aE.w*uPx);}`,
       `#version 300 es
 precision mediump float;in vec4 vC;out vec4 o;void main(){float r=length(gl_PointCoord-.5)*2.;o=vec4(vC.rgb*(vC.a<1.6?1.:exp(-r*r*3.2)*(1.-smoothstep(.8,1.,r))*1.25),0.);}`,
       'icaro estrellas',
@@ -996,7 +1024,12 @@ precision mediump float;in vec4 vC;out vec4 o;void main(){float r=length(gl_Poin
     gl.uniform1f(u.uTi, 1 - arriba);
     gl.uniform1f(u.uT, v.t % 1000);
     gl.uniform3fv(u.uE, v.eye);
-    gl.uniform3fv(u.uSun, SUN);
+    // ni adelante del sol, ni de la luna
+    const as = MUNDO.cuerpos?.(),
+      tapa = q => Math.sqrt(Math.max(0, 1 - 1 / Math.max(1.0001, q[0] ** 2 + q[1] ** 2 + q[2] ** 2)));
+    gl.uniform3fv(u.uSun, as ? as.haciaSol : SUN);
+    gl.uniform3fv(u.uMl, as ? as.haciaLuna : MOON);
+    gl.uniform2f(u.uAs, as ? tapa(as.uSol) : 0.999, as ? tapa(as.uLuna) : 0.9992);
     gl.uniform1f(u.uA, planeta(v.eye[1]).a);
     gl.uniform1f(u.uZ, (v.f + v.n) / (v.f - v.n) - (2 * v.f * v.n) / ((v.f - v.n) * 1100));
     gl.uniform1f(u.uK, k);
