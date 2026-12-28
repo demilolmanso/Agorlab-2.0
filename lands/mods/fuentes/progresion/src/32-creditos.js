@@ -494,7 +494,7 @@ const DIBUJADAS = new Map(),
     'progresion:barco':
       'Lo manejás vos: con él se llega a otras costas. Atrás lleva una red, que se tira y se sube a mano, tiene una bodega para 250 cosas y 2.000 kilos, y una cucheta para dormir en el mar. Anda a batería: trae dos cargadas y entran diez. Mañana está en el agua, cerca de donde dormís. ',
     'progresion:nave':
-      'Tiene dos modos. En tierra es una camioneta común, para andar tranqui. Volando, las ruedas se acuestan y tiran para abajo, y la de auxilio es un propulsor: con ella se llega al espacio. Mañana está cerca de donde dormís. ',
+      'Tiene dos modos. En tierra es una camioneta común, para andar tranqui. Volando, las ruedas se acuestan y tiran para abajo, y la de auxilio es un propulsor: con ella se llega al espacio. Van cuatro, y atrás tiene un baúl para 160 cosas y 160 kilos. Mañana está cerca de donde dormís. ',
     get 'progresion:contenedor'() {
       return (
         'Entran 160 cosas y 160 kilos. ' +

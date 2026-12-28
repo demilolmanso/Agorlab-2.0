@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 66
+// @version 67
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -2794,7 +2794,7 @@ const DIBUJADAS = new Map(),
     'progresion:barco':
       'Lo manejás vos: con él se llega a otras costas. Atrás lleva una red, que se tira y se sube a mano, tiene una bodega para 250 cosas y 2.000 kilos, y una cucheta para dormir en el mar. Anda a batería: trae dos cargadas y entran diez. Mañana está en el agua, cerca de donde dormís. ',
     'progresion:nave':
-      'Tiene dos modos. En tierra es una camioneta común, para andar tranqui. Volando, las ruedas se acuestan y tiran para abajo, y la de auxilio es un propulsor: con ella se llega al espacio. Mañana está cerca de donde dormís. ',
+      'Tiene dos modos. En tierra es una camioneta común, para andar tranqui. Volando, las ruedas se acuestan y tiran para abajo, y la de auxilio es un propulsor: con ella se llega al espacio. Van cuatro, y atrás tiene un baúl para 160 cosas y 160 kilos. Mañana está cerca de donde dormís. ',
     get 'progresion:contenedor'() {
       return (
         'Entran 160 cosas y 160 kilos. ' +
@@ -15106,6 +15106,29 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       0,
     ],
     guardarNave = N => !visita() && C.cambiar([[N.clave, datoN(N)]]);
+  // el baúl, atrás de los asientos: entra lo mismo que en un contenedor (28/12/2026, pedido de Demián). No se vende solo
+  window.PESCA.guarda(NA, {
+    nombre: 'Baúl de la camioneta',
+    kg: 160,
+    n: 160,
+    suena: 'puerta',
+    dura: [12, 12, 24, 12],
+    sinUso: true,
+    alcance: 4.2,
+    sitio: m => {
+      const N = NAVES.get(m.clave);
+      return N && { x: N.x, y: N.y, z: N.z, giro: N.giro };
+    },
+    cierra: m => {
+      const N = NAVES.get(m.clave);
+      return !N || !!N.vuela || Math.abs(N.v) > 1 || !!casa.paso;
+    },
+    hueco: { l: [0.9, 1.04, 1.18].map(y => [-0.62, 0.62, y, 0.14, -1.86, -1.2, 4]), sale: 0 },
+  });
+  const abrirBaul = N => {
+    const m = C.muebles().find(m => m.clave === N.clave);
+    if (m) window.PESCA.abrir({ ...m, nombre: 'Baúl de la camioneta' });
+  };
   // contra qué choca: paredes, árboles y piedras. Devuelve cuánto lo corre
   function chocaN(x, z, giro, y, clave) {
     let n = 0;
@@ -16133,8 +16156,13 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
         b = Math.min(b, Math.max(p, q));
       }
       if (a > b || (mejor && a >= mejor.t)) continue;
-      const [x, y, z] = o.map((v, i) => v + d[i] * a),
-        techo = y > 1.7 || z < -1.6,
+      const [x, y, z] = o.map((v, i) => v + d[i] * a);
+      // atrás, de la ventana para abajo, el baúl
+      if (z < -1.95 && y < 1.2) {
+        mejor = { t: a, texto: 'Abrir', nombre: 'Baúl', hacer: () => abrirBaul(N) };
+        continue;
+      }
+      const techo = y > 1.7 || z < -1.6,
         silla = techo ? (x > 0 ? ['techo0', 'techo1'] : ['techo1', 'techo0']).find(p => !N[p]) : x > 0 ? 'piloto' : 'acomp';
       if (!silla || N[silla]) continue;
       mejor = {

@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 27
+// @version 28
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -160,10 +160,11 @@ window.PESCA = {
   total: null,
   // PESCA.guarda(mueble, { kg, n, nombre, suena: 'puerta', hueco: { l: [[x0, x1, y, alto, z0, z1, cuántos por fila]], sale: 0 } })
   //   un mueble de otro mod donde se guardan pescados, baldazos enteros y cosas de la mano. hueco: dónde se ven
+  //   sinUso: true si lo abre el mod con PESCA.abrir. sitio(m) -> { x, y, z, giro } si se mueve; alcance: desde qué tan lejos sigue abierto; cierra(m): true para cerrarlo
   // PESCA.abierto(clave) -> de 0 a 1, cuánto está abierto, para mover la tapa
   guarda(id, o) {
     HELADERAS[id] = o;
-    C.uso(id, USA_FRIO[0]);
+    if (!o.sinUso) C.uso(id, USA_FRIO[0]);
   },
   abierto: k => TAPAS.get(k)?.a || 0,
   adentro: k => dentro(k).slice(),
@@ -2398,7 +2399,13 @@ const TAPAS = new Map(); // freezer -> { a: cuánto está abierta, on, t, cosa, 
 // las heladeras de Construir también guardan: kilos, y cuántas cosas. El hueco, los estantes y las puertas los pone Construir
 // otro mod puede sumar un lugar para pescados y demás (un baúl): ver PESCA.guarda
 const HELADERAS = { heladera: { kg: 45, n: 20 }, heladerados: { kg: 80, n: 30 } };
-const cabeEn = m => HELADERAS[m]?.kg || FRIO;
+const cabeEn = m => HELADERAS[m]?.kg || FRIO,
+  // lo que se mueve (una camioneta) está donde diga el mod que lo trae, no donde quedó anotado
+  enSuSitio = m => {
+    const s = m && HELADERAS[m.mueble]?.sitio?.(m);
+    return s ? { ...m, ...s } : m;
+  },
+  alcanceDe = m => HELADERAS[m.mueble]?.alcance || 2.9;
 // el lugar número n de un mueble abierto: [x, y, z, ancho, alto, hondo]. que: qué cajón, o -1 detrás de las puertas. k: cuánto salió
 function lugarEn(tipo, n, que = -1, k = 1) {
   const g = HELADERAS[tipo]?.hueco || C.gabinete?.(tipo, que);
@@ -2517,7 +2524,7 @@ function abrirTapa(k, on, avisar = true, que) {
   }
   if (t.on !== !!on) {
     t.on = !!on;
-    const m = ABREN.find(m => m.clave === k),
+    const m = enSuSitio(ABREN.find(m => m.clave === k)),
       [x, z] = lugarDe(casa);
     if (m && Math.hypot(m.x - x, m.z - z) < 14)
       suena(
@@ -2560,13 +2567,13 @@ function verAdentro(m, t, seVe, donde) {
 function moverFreezers(dt) {
   const [x, z] = lugarDe(casa),
     hay = new Set();
-  for (const m of ABREN) {
+  for (const m of ABREN.map(enSuSitio)) {
     const l = Math.hypot(m.x - x, m.z - z);
     if (l > 60) continue;
     hay.add(m.clave);
     let t = TAPAS.get(m.clave);
     if (!t) TAPAS.set(m.clave, (t = { a: 0, on: false, t: 0 }));
-    if (t.on && ((t.t -= dt) <= 0 || (t.mia && l > 3))) {
+    if (t.on && ((t.t -= dt) <= 0 || (t.mia && l > alcanceDe(m) + 0.1))) {
       t.mia = false;
       abrirTapa(m.clave, false, false);
     }
@@ -2618,7 +2625,8 @@ function guardados(r = 3) {
     y = casa.P.y + (casa.P.g || 0);
   return [
     ...baldesCerca(r).map(b => ({ ...b, cabe: CUBOS[b.tipo], alto: b.enMano ? 0.75 : b.tipo === 'balde' ? 0.35 : 0.5 })),
-    ...FREEZERS.filter(m => enY(m, y))
+    ...FREEZERS.map(enSuSitio)
+      .filter(m => enY(m, y))
       .map(m => ({
         clave: m.clave,
         x: m.x,
@@ -3670,8 +3678,8 @@ MOTOR.cuando('cuadro', dt => {
   if (!VENT.m || (ventT += dt) < 0.12) return;
   ventT = 0;
   const [x, z] = lugarDe(casa),
-    m = C.muebles().find(o => o.clave === VENT.m.clave);
-  if (!m || Math.hypot(m.x - x, m.z - z) > 2.9 || (MOTOR.menuAbierto && MOTOR.menuAbierto())) return cerrarVentana();
+    m = enSuSitio(C.muebles().find(o => o.clave === VENT.m.clave));
+  if (!m || Math.hypot(m.x - x, m.z - z) > alcanceDe(m) || HELADERAS[m.mueble]?.cierra?.(m) || (MOTOR.menuAbierto && MOTOR.menuAbierto())) return cerrarVentana();
   // si el otro la cerró y uno sigue mirando, queda abierta
   if (abre(m) && !TAPAS.get(m.clave)?.on) {
     abrirTapa(m.clave, true);
@@ -3896,7 +3904,7 @@ C.mueble({
   caja: [-FZ.w / 2, FZ.w / 2, 0, FZ.h + 0.07, -FZ.d / 2, FZ.d / 2 + 0.03],
   usos: USA_FRIO,
 });
-for (const h in HELADERAS) C.uso(h, USA_FRIO[0]);
+for (const h in HELADERAS) if (!HELADERAS[h].sinUso) C.uso(h, USA_FRIO[0]);
 
 // ==================== en línea ====================
 MOTOR.mensaje('pesca-tabla', m => {

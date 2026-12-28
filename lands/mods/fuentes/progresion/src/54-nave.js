@@ -62,6 +62,20 @@ const alN = (N, x, y, z) => { const [a, b, c] = qrot(N.q, x, y, z); const o = N.
   puntoN = (N, lx, lz, g = N.giro) => [N.x + lx * Math.cos(g) + lz * Math.sin(g), N.z - lx * Math.sin(g) + lz * Math.cos(g)],
   datoN = N => [NA, 0, num(N.x), +N.y.toFixed(3), num(N.z), 0, 0, Math.round((((N.giro * 1800) / Math.PI) % 3600) + 3600) % 3600, 0],
   guardarNave = N => !visita() && C.cambiar([[N.clave, datoN(N)]]);
+// el baúl, atrás de los asientos: entra lo mismo que en un contenedor (28/12/2026, pedido de Demián). No se vende solo
+window.PESCA.guarda(NA, {
+  nombre: 'Baúl de la camioneta',
+  kg: 160,
+  n: 160,
+  suena: 'puerta',
+  dura: [12, 12, 24, 12],
+  sinUso: true,
+  alcance: 4.2,
+  sitio: m => { const N = NAVES.get(m.clave); return N && { x: N.x, y: N.y, z: N.z, giro: N.giro }; },
+  cierra: m => { const N = NAVES.get(m.clave); return !N || !!N.vuela || Math.abs(N.v) > 1 || !!casa.paso; },
+  hueco: { l: [0.9, 1.04, 1.18].map(y => [-0.62, 0.62, y, 0.14, -1.86, -1.2, 4]), sale: 0 },
+});
+const abrirBaul = N => { const m = C.muebles().find(m => m.clave === N.clave); if (m) window.PESCA.abrir({ ...m, nombre: 'Baúl de la camioneta' }); };
 // contra qué choca: paredes, árboles y piedras. Devuelve cuánto lo corre
 function chocaN(x, z, giro, y, clave) {
   let n = 0;
@@ -889,8 +903,13 @@ C.blancos.push(r => {
       b = Math.min(b, Math.max(p, q));
     }
     if (a > b || (mejor && a >= mejor.t)) continue;
-    const [x, y, z] = o.map((v, i) => v + d[i] * a),
-      techo = y > 1.7 || z < -1.6,
+    const [x, y, z] = o.map((v, i) => v + d[i] * a);
+    // atrás, de la ventana para abajo, el baúl
+    if (z < -1.95 && y < 1.2) {
+      mejor = { t: a, texto: 'Abrir', nombre: 'Baúl', hacer: () => abrirBaul(N) };
+      continue;
+    }
+    const techo = y > 1.7 || z < -1.6,
       silla = techo ? (x > 0 ? ['techo0', 'techo1'] : ['techo1', 'techo0']).find(p => !N[p]) : x > 0 ? 'piloto' : 'acomp';
     if (!silla || N[silla]) continue;
     mejor = { t: a, texto: 'Subir', nombre: techo ? 'Al techo' : silla === 'piloto' ? 'A manejar' : 'Al lado', hacer: () => (silla === 'piloto' ? subirse(N) : acompañar(N, silla)) };
