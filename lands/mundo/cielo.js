@@ -172,6 +172,11 @@ const PS = segunModo(
   () => prog(VS_SKY, FS_SKY, 'cielo'),
   () => prog(VS_SKY, FS_CIELO_LIV, 'cielo liviano'),
 );
+MOTOR.memoria('cielo', {
+  globales: 'highp float mmF;',
+  antes: '{vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);vec2 b=d.xz/(max(d.y,.004)+.04*(1.-smoothstep(.03,.13,d.y)));mmF=max(length(dFdx(b)),length(dFdy(b)))*.35;}',
+  cambios: [['float ft=max(length(dFdx(b)),length(dFdy(b)))*.35;', 'float ft=mmF;']],
+});
 MOTOR.pase('cielo', 300, ({ t, eye, R, U, F, ty, asp }) => {
   const { p, u } = PS();
   gl.useProgram(p);

@@ -37,6 +37,18 @@ MOTOR.curva = q => {
   const usar = gl.useProgram;
   gl.useProgram = function (p) {
     usar.call(gl, p);
+    if (MEM.dentro && p) {
+      const m = MEM.progs.get(p);
+      // el segundo lienzo solo lo tocan los que tienen memoria
+      if (!!m !== MEM.dos) gl.drawBuffers((MEM.dos = !!m) ? [gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1] : [gl.COLOR_ATTACHMENT0]);
+      if (m && m.n !== MEM.n) {
+        m.n = MEM.n;
+        gl.uniform4fv(m.k, MEM.k);
+        gl.uniform1i(m.c, U_MC);
+        gl.uniform1i(m.z, U_MZ);
+        if (MEM.k[3]) gl.uniformMatrix4fv(m.M, false, MEM.M);
+      }
+    }
     const c = p && CURVOS.get(p);
     if (!c || c.n === CURVA.n) return;
     c.n = CURVA.n;
@@ -46,7 +58,88 @@ MOTOR.curva = q => {
     gl.uniformMatrix4fv(c.v, false, CURVA.v);
   };
 }
-function armarProg(v, f) {
+// ---------- la memoria: no volver a calcular el color de lo que ya se vio ----------
+// (28/12/2026, pedido de Demián: Detallado en un celular muy flojo, sin que cambie cómo se ve.) De un cuadro al otro, casi todo lo que se ve es lo
+// mismo, corrido un poco. Cada punto del suelo, la arena, el cielo... se fija dónde estaba en el cuadro anterior: si ahí había lo mismo (la misma
+// profundidad), copia el color, y si no, lo calcula. Además, por turnos, uno de cada cuatro cuadraditos (ocho en celular) se calcula igual, así nada queda viejo.
+// La forma, los bordes y la profundidad son siempre los de ahora: lo único que se reusa es el color.
+// MOTOR.memoria('nombre del shader', { antes, cambios, fresco }): antes, cuentas para hacer siempre; cambios, [de, a] (adentro no puede haber dFdx ni
+// texture: en Windows la placa calcularía siempre todo); fresco, cuándo no se puede reusar (lo que se mueve). Solo para lo que no se dibuja con transparencia
+const MEM = { de: new Map(), progs: new WeakMap(), turnos: MOBILE ? [0, 7, 1, 6, 2, 5, 3, 4] : [0, 3, 1, 2], dentro: false, dos: false, n: 0, M: new Float32Array(16), k: new Float32Array(4), VP: null, luz: '' },
+  U_MC = 26,
+  U_MZ = 27,
+  U_MR = 28; // la de los rayos
+MOTOR.memoria = (nombre, q = {}) => MEM.de.set(nombre, q);
+const conMemoria = (fs, nombre) => {
+  const q = MEM.de.get(nombre),
+    m = q && fs.match(/\bout vec4 (\w+);/);
+  if (!m || !/void\s+main\s*\(\s*\)/.test(fs)) return fs;
+  for (const [de, a] of q.cambios || []) fs = fs.replaceAll(de, () => a);
+  return (
+    fs
+      .replace(m[0], `layout(location=0) out vec4 ${m[1]};layout(location=1) out vec4 oMm;uniform highp sampler2D uMmC,uMmZ;uniform highp mat4 uMmM;uniform highp vec4 uMmK;${q.globales || ''}`)
+      .replace(/void\s+main\s*\(\s*\)/, 'void mainEntero()') +
+    `
+${q.funciones || ''}
+void main(){${q.antes || ''}
+ if(uMmK.w>0.){highp vec2 p=gl_FragCoord.xy;ivec2 b=ivec2(p)>>${q.lado || 3};
+  if(((b.x&1)|((b.y&1)<<1)${MOBILE ? '|((((b.x>>1)^(b.y>>1))&1)<<2)' : ''})!=int(uMmK.z)&&!(${q.fresco || 'false'})){highp vec4 a=uMmM*vec4(p*uMmK.xy-1.,${q.fondo || 'gl_FragCoord.z'}*2.-1.,1.);highp vec3 e=a.xyz/a.w*.5+.5;
+   if(e.x>0.&&e.y>0.&&e.x<1.&&e.y<1.){highp float z=textureLod(uMmZ,e.xy,0.).r;
+    // 1-z va como 1 sobre la distancia: se compara en proporción
+    if(abs(z-e.z)<(1.00007-e.z)*.02+1.2e-6){oMm=textureLod(uMmC,e.xy,0.);${m[1]}=oMm;return;}}}}
+ mainEntero();oMm=${m[1]};}`
+  );
+};
+// lo que usan casi todos: el tamaño de un punto en el suelo, calculado antes, y si se está cerca de un personaje o de su sombra
+const MEM_SUELO = {
+  globales: 'highp vec2 mmX,mmY;',
+  antes: 'mmX=dFdx(vW.xz);mmY=dFdy(vW.xz);',
+  cambios: [
+    ['gX=dFdx(vW.xz),gY=dFdy(vW.xz)', 'gX=mmX,gY=mmY'],
+    ['texture(uCS,(w.xz-uSunK.xz*w.y-uCM.xy)*uCM.z+.5)', 'textureGrad(uCS,(w.xz-uSunK.xz*w.y-uCM.xy)*uCM.z+.5,mmX*uCM.z,mmY*uCM.z)'],
+  ],
+  funciones: `bool mmPj(highp vec3 w){highp vec2 s=-uSunK.xz*1.9;highp float q=max(dot(s,s),1e-4);for(int i=0;i<4;i++){if(i>=uNJ)break;highp vec2 d=w.xz-uPch[i].xy;d-=s*clamp(dot(d,s)/q,0.,1.);if(dot(d,d)<1.3)return true;}return false;}`,
+  fresco: 'mmPj(vW)',
+};
+MOTOR.memoria('suelo', MEM_SUELO);
+const invertir = m => {
+    const a = [];
+    for (let i = 0; i < 4; i++) a.push([m[i], m[4 + i], m[8 + i], m[12 + i], +(i === 0), +(i === 1), +(i === 2), +(i === 3)]);
+    for (let c = 0; c < 4; c++) {
+      let p = c;
+      for (let i = c + 1; i < 4; i++) if (Math.abs(a[i][c]) > Math.abs(a[p][c])) p = i;
+      [a[c], a[p]] = [a[p], a[c]];
+      const d = a[c][c];
+      for (let k = 0; k < 8; k++) a[c][k] /= d;
+      for (let i = 0; i < 4; i++) {
+        if (i === c) continue;
+        const f = a[i][c];
+        for (let k = 0; k < 8; k++) a[i][k] -= f * a[c][k];
+      }
+    }
+    return Float64Array.from({ length: 16 }, (_, i) => a[i % 4][4 + (i >> 2)]);
+  },
+  multiplicar = (a, b) => Float64Array.from({ length: 16 }, (_, i) => a[i % 4] * b[i & ~3] + a[(i % 4) + 4] * b[(i & ~3) + 1] + a[(i % 4) + 8] * b[(i & ~3) + 2] + a[(i % 4) + 12] * b[(i & ~3) + 3]);
+// la matriz de la vista, otra vez pero sin redondear: con la de la placa, lo lejano no caía justo
+const vistaFina = ({ eye, R, U, F, a, b, n, f }) => {
+  const c = (f + n) / (n - f),
+    d = (2 * f * n) / (n - f),
+    // desde el ojo: el lugar va aparte
+    m = [R[0] * a, U[0] * b, -F[0] * c, F[0], R[1] * a, U[1] * b, -F[1] * c, F[1], R[2] * a, U[2] * b, -F[2] * c, F[2], 0, 0, d, 0];
+  return { m, ojo: [eye[0] + WR.x, eye[1], eye[2] + WR.z] };
+};
+function armarProg(v, f, nombre) {
+  const m = conMemoria(f, nombre);
+  if (m !== f)
+    try {
+      return enlazarProg(v, m, nombre);
+    } catch (e) {
+      // esa placa no puede con la memoria: se dibuja como siempre
+      console.warn(`"${nombre}" va sin memoria`, e);
+    }
+  return enlazarProg(v, f, nombre);
+}
+function enlazarProg(v, f, nombre) {
   const p = gl.createProgram();
   gl.attachShader(p, sh(gl.VERTEX_SHADER, conCurva(v)));
   gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f));
@@ -58,6 +151,7 @@ function armarProg(v, f) {
     const a = gl.getActiveUniform(p, i);
     u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name);
   }
+  if (u.uMmK && MEM.de.get(nombre).fondo === undefined) MEM.progs.set(p, { n: -1, k: u.uMmK, M: u.uMmM, c: u.uMmC, z: u.uMmZ });
   if (u.uCuq) CURVOS.set(p, { n: 0, q: u.uCuq, b: u.uCub, v: u.uCuv });
   return { p, u };
 }
@@ -72,7 +166,7 @@ function prog(vs, fs, nombre = '') {
       try {
         const r = Object.assign({}, texto, s.fn(Object.assign({ nombre }, texto)));
         if (r.vs === texto.vs && r.fs === texto.fs) continue;
-        q = armarProg(r.vs, r.fs);
+        q = armarProg(r.vs, r.fs, nombre);
         texto = r;
       } catch (e) {
         if (s.fallo) continue;
@@ -81,7 +175,7 @@ function prog(vs, fs, nombre = '') {
         if (MOTOR.alFallar) MOTOR.alFallar(s.pieza, new Error(`Shader "${nombre}": ${e.message}`));
       }
     }
-    return q || armarProg(vs, fs);
+    return q || armarProg(vs, fs, nombre);
   };
   const o = {
     nombre,
@@ -260,14 +354,36 @@ const borrarLienzo = q => {
   }
 };
 function lienzos() {
-  if (SC && SC.w === bw && SC.h === bh && SC.liv === liviano()) return;
+  const mem = !liviano() && !DIV;
+  if (SC && SC.w === bw && SC.h === bh && SC.liv === liviano() && !!SC.par === mem) return;
   borrarLienzo(SC);
+  if (SC?.par) (borrarLienzo(SC.par), gl.deleteTexture(SC.m), gl.deleteTexture(SC.par.m));
+  const profundidad = q => {
+    q.d = tex(6, gl.DEPTH_COMPONENT24, bw, bh, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, q.d, 0);
+  };
   SC = target(5, bw, bh, gl.RGBA8, gl.RGBA, gl.NEAREST);
   SC.liv = liviano();
-  SC.d = tex(6, gl.DEPTH_COMPONENT24, bw, bh, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, SC.d, 0);
+  profundidad(SC);
+  MEM.VP = null;
+  if (mem) {
+    // dos lienzos que se turnan: el de ahora y el de recién. El color es el mismo; cambian la profundidad y lo que se guarda para reusar
+    const recordar = q => {
+      q.m = tex(U_MC, gl.RGBA8, bw, bh, gl.RGBA, gl.UNSIGNED_BYTE, null, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, q.f);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, q.m, 0);
+    };
+    recordar(SC);
+    SC.par = { t: SC.t, w: bw, h: bh, f: gl.createFramebuffer() };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, SC.par.f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, SC.t, 0);
+    profundidad(SC.par);
+    recordar(SC.par);
+  }
   MOTOR.avisar('medidas', bw, bh);
 }
 
@@ -300,11 +416,46 @@ function draw(t) {
   tick();
 }
 // 150: a partir de acá se dibuja la escena
-MOTOR.pase('', 150, () => {
+MOTOR.pase('', 150, v => {
+  if (SC.par) {
+    const o = SC.par;
+    for (const k of ['f', 'd', 'm']) [SC[k], o[k]] = [o[k], SC[k]];
+    for (const [n, t] of [
+      [6, SC.d],
+      [U_MC, o.m],
+      [U_MZ, o.d],
+    ]) {
+      gl.activeTexture(gl.TEXTURE0 + n);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+    }
+    const V = vistaFina(v),
+      A = MEM.VP,
+      // si la luz pegó un salto (un relámpago, cambiar la hora), lo de antes no sirve
+      luz = [...SUNC, ...AMB, ...LD],
+      salto = !MEM.luz || luz.some((q, i) => Math.abs(q - MEM.luz[i]) > 0.012);
+    MEM.n++;
+    MEM.k.set([2 / bw, 2 / bh, MEM.turnos[MEM.n % MEM.turnos.length], A && !salto && !CURVA.q[0] && !MEM.fuera ? 1 : 0]);
+    if (MEM.k[3]) {
+      const d = V.ojo.map((q, i) => q - A.ojo[i]),
+        T = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...d, 1];
+      MEM.M.set(multiplicar(multiplicar(A.m, T), invertir(V.m)));
+    }
+    MEM.VP = V;
+    MEM.luz = luz;
+    MEM.dentro = MEM.dos = true;
+  } else MEM.k[3] = 0;
   gl.bindFramebuffer(gl.FRAMEBUFFER, SC.f);
+  if (SC.par) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   gl.viewport(0, 0, bw, bh);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);
+});
+// desde acá ya no se dibuja la escena: el lienzo queda con una sola salida
+MOTOR.pase('', 398.9, () => {
+  if (!MEM.dentro) return;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, SC.f);
+  if (MEM.dos) gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+  MEM.dentro = false;
 });
 // 900: si ninguna pieza mostró la imagen final (como "cine"), se muestra tal cual
 const P_COPIA = prog(

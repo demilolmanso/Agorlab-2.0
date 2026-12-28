@@ -1,0 +1,17 @@
+// memoria sí / no: misma escena, mismo movimiento; cuánto cambia la imagen y cuánto cuesta cada pase
+const B=require('./base.js'),fs=require('fs');(async()=>{const P=8300+Math.floor(Math.random()*400);await B.server(P);const b=await B.abrir();
+const nc=b.newContext.bind(b);b.newContext=o=>nc({viewport:{width:900,height:450}});
+const p=await B.pagina(b,{port:P,mods:['construir','pesca','cocina','electrical','chat','waypoints','progresion']});await p.ir();await p.boton('Nueva partida');await p.waitForTimeout(800);await p.boton('Empezar').catch(()=>{});await p.waitForTimeout(5000);
+await p.evaluate(()=>{MOTOR.cambiar('gra',3);window.fit=0;cv.width=900;cv.height=450;setHour(11);
+window.leer_=()=>{const a=new Uint8Array(bw*bh*4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,bw,bh,gl.RGBA,gl.UNSIGNED_BYTE,a);return a};
+window.N0=performance.now.bind(performance);
+const px=new Uint8Array(4),fin=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);window.T={};window.mid=false;MOTOR.pases.forEach(h=>{const f=h.fn;h.fn=function(...a){if(!mid)return f.apply(this,a);fin();const t=N0();const r=f.apply(this,a);fin();const k=(h.nombre||h.pieza||'?')+h.orden;T[k]=(T[k]||0)+N0()-t;return r}});
+window.IR=(s,yaw,pit)=>{const c=CONSTRUIR.muebles().find(m=>m.mueble==='progresion:carpa');let x=c.x+4;if(s)while(AGUA.costa(x,c.z)<-6)x++;const j=JUG[0];j.P.x=x-j.WR.x;j.P.z=c.z+3-j.WR.z;j.P.yaw=yaw;j.P.pitch=pit};
+window.prueba=(mov,n)=>{const P=JUG[0].P,o=[P.x,P.z,P.yaw];const t0=N0();const corre=(fuera)=>{MEM.fuera=fuera;MEM.VP=null;let q;for(let i=0;i<n;i++){performance.now=()=>t0+i*33;P.x=o[0]+mov[0]*i;P.z=o[1]+mov[1]*i;P.yaw=o[2]+mov[2]*i;if(i===n-6){T={};mid=true}draw(t0+i*33);}mid=false;const im=leer_();performance.now=N0;const r=Object.entries(T).map(([k,v])=>[k,+(v/6).toFixed(1)]).sort((a,b)=>b[1]-a[1]);[P.x,P.z,P.yaw]=o;return [im,r]};
+ const A=corre(true),B=corre(false),C=corre(true);let s=0,m=0,g=0;for(let i=0;i<A[0].length;i++){const d=Math.abs(A[0][i]-B[0][i]);s+=d;m=Math.max(m,d);if(d>16)g++}let s2=0;for(let i=0;i<A[0].length;i++)s2+=Math.abs(A[0][i]-C[0][i]);
+ window.IM=[A[0],B[0]];const tot=l=>l.reduce((a,q)=>a+q[1],0).toFixed(0);return {dif:(s/A[0].length).toFixed(2)+' máx '+m+' >16: '+(100*g/A[0].length).toFixed(2)+'% (ruido propio '+(s2/A[0].length).toFixed(2)+')',antes:tot(A[1]),ahora:tot(B[1]),a:A[1].slice(0,11).map(q=>q.join(' ')).join(' | '),b:B[1].slice(0,11).map(q=>q.join(' ')).join(' | ')}};
+window.foto_=i=>{const c=document.createElement('canvas');c.width=bw;c.height=bh;const g=c.getContext('2d'),d=g.createImageData(bw,bh);for(let y=0;y<bh;y++)d.data.set(IM[i].subarray((bh-1-y)*bw*4,(bh-y)*bw*4),y*bw*4);for(let k=3;k<d.data.length;k+=4)d.data[k]=255;g.putImageData(d,0,0);return c.toDataURL('image/png').split(',')[1]}});
+for(const [lugar,s,yaw] of [['campamento',0,1.57],['bosque',0,-1.57],['orilla',-1,1.57]]){await p.evaluate(a=>IR(...a),[s,yaw,-.1]);await p.waitForTimeout(6000);
+for(const [n,m] of [['quieto',[0,0,0]],['camina',[.1,.05,0]],['gira',[.05,0,.02]]]){const r=await p.evaluate(a=>prueba(...a),[m,16]);console.log(lugar,n,'· dif',r.dif,'· ms',r.antes,'→',r.ahora);if(n!=='camina')console.log('   sin',r.a,'\n   con',r.b);
+for(const i of [0,1])fs.writeFileSync(`/tmp/mem-${lugar}-${n}-${i}.png`,Buffer.from(await p.evaluate(i=>foto_(i),i),'base64'))}}
+console.log(p.E.slice(0,4));process.exit()})().catch(e=>{console.log(String(e).slice(0,900));process.exit()})

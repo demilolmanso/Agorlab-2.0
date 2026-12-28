@@ -27,11 +27,11 @@ void main(){vec2 q=vU*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*uTan.y;float rl=lengt
 // junta escena y aire; el filtro 4x4 borra el punteado sin pasarse de los bordes.
 // Lo que está a otra distancia (r > .3) casi no cuenta: si no, abajo del agua queda un halo claro al lado de las cosas finas
 const MIX_FS = `#version 300 es
-precision highp float;in vec2 vU;uniform sampler2D uC,uD,uV;uniform vec2 uNF;out vec4 o;
+precision highp float;in vec2 vU;uniform sampler2D uC,uD,uV;uniform vec2 uNF;uniform float uEm;out vec4 o;
 float lz(ivec2 c){float z=texelFetch(uD,clamp(c,ivec2(0),textureSize(uD,0)-1),0).r;return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
 void main(){ivec2 m=textureSize(uV,0)-1,b=(ivec2(gl_FragCoord.xy)-1)/2;float z0=lz(ivec2(gl_FragCoord.xy)),W=0.;vec4 A=vec4(0.);
  vec4 zz=vec4(lz((b+ivec2(-1,-1))*2),lz((b+ivec2(2,-1))*2),lz((b+ivec2(-1,2))*2),lz((b+ivec2(2,2))*2));zz=abs(zz-z0);
- if(max(max(zz.x,zz.y),max(zz.z,zz.w))<z0*.012){vec2 q=1./vec2(m+1),k=vec2(b)*q;A=textureLod(uV,k,0.)+textureLod(uV,k+vec2(2.,0.)*q,0.)+textureLod(uV,k+vec2(0.,2.)*q,0.)+textureLod(uV,k+vec2(2.,2.)*q,0.);W=4.;}
+ if(max(max(zz.x,zz.y),max(zz.z,zz.w))<z0*.012){vec2 q=1./vec2(m+1),k=vec2(b)*q;if(uEm>.5){A=textureLod(uV,k+q,0.);W=1.;}else{A=textureLod(uV,k,0.)+textureLod(uV,k+vec2(2.,0.)*q,0.)+textureLod(uV,k+vec2(0.,2.)*q,0.)+textureLod(uV,k+vec2(2.,2.)*q,0.);W=4.;}}
  else for(int y=-1;y<3;y++)for(int x=-1;x<3;x++){ivec2 u=clamp(b+ivec2(x,y),ivec2(0),m);float r=abs(lz(u*2)-z0)/z0,w=(r>.3?.03:1.)/(.02+r);A+=texelFetch(uV,u,0)*w;W+=w;}
  A/=W;vec3 c=texture(uC,vU).rgb*A.a+A.rgb*2.;vec3 h=max(c-.82,0.);c=min(c,.82)+.18*(1.-exp(-h/.18));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;o=vec4(c,1.);}`;
 // ---------- liviano: a un cuarto de tamaño y con 12 pasos; el disco del sol se dibuja aparte, nítido ----------
@@ -79,22 +79,46 @@ const PV = segunModo(
     () => prog(VQ, MIX_FS, 'mezcla'),
     () => prog(VQ, MIX_FS_LIV, 'mezcla liviano'),
   );
+// los rayos también tienen memoria (ver graficos.js): se guardan en dos imágenes que se turnan, tal como salen, antes de emparejarlos
+MOTOR.memoria('rayos', { lado: 2, fondo: 'texelFetch(uD,min(ivec2(gl_FragCoord.xy)*2,textureSize(uD,0)-1),0).r' });
 let VO = null,
+  VOM = null,
   FI = null;
 MOTOR.cuando('medidas', (w, h) => {
   borrarLienzo(VO);
   borrarLienzo(FI);
   const k = liviano() ? 4 : 2;
   VO = target(7, Math.ceil(w / k), Math.ceil(h / k), gl.RGBA8, gl.RGBA, gl.LINEAR);
+  if (VOM) for (const q of VOM) (gl.deleteTexture(q.t), gl.deleteFramebuffer(q.f));
+  VOM = null;
+  if (SC?.par)
+    VOM = [0, 1].map(() => {
+      const q = target(U_MR, VO.w, VO.h, gl.RGBA8, gl.RGBA, gl.NEAREST);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, VO.t, 0);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, q.t, 0);
+      gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+      return q;
+    });
   FI = liviano() && MOTOR.tiene('cine') ? null : target(11, w, h, gl.RGBA8, gl.RGBA, gl.LINEAR);
 });
 MOTOR.pase('rayos', 400, ({ eye, R, U, F, ty, asp, n, f }) => {
   gl.disable(gl.DEPTH_TEST);
   gl.bindVertexArray(VAO_PANTALLA);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, VO.f);
+  if (VOM) VOM.reverse();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, VOM ? VOM[0].f : VO.f);
   gl.viewport(0, 0, VO.w, VO.h);
   const { p, u } = PV();
   gl.useProgram(p);
+  if (u.uMmK) {
+    gl.uniform4f(u.uMmK, 2 / VO.w, 2 / VO.h, MEM.k[2], VOM ? MEM.k[3] : 0);
+    if (VOM && MEM.k[3]) gl.uniformMatrix4fv(u.uMmM, false, MEM.M);
+    gl.uniform1i(u.uMmC, U_MR);
+    gl.uniform1i(u.uMmZ, U_MZ);
+    if (VOM) {
+      gl.activeTexture(gl.TEXTURE0 + U_MR);
+      gl.bindTexture(gl.TEXTURE_2D, VOM[1].t);
+    }
+  }
   luz(u);
   gl.uniform1f(u.uHf, 0.5);
   gl.uniform3fv(u.uVB, VB);
@@ -132,6 +156,8 @@ MOTOR.pase('mezcla', 410, v => {
   gl.uniform1i(u.uD, 6);
   gl.uniform1i(u.uV, 7);
   gl.uniform2f(u.uNF, v.n, v.f);
+  // si alguien ya los emparejó, alcanza con mirar una sola vez
+  if (u.uEm) gl.uniform1f(u.uEm, v.emparejado ? 1 : 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   v.imagen = 11;
 });
