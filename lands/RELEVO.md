@@ -85,7 +85,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-Nadie está trabajando.
+27/12, Claude, mod Construir (versión 45): casas y muebles en cualquier ángulo.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
