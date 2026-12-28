@@ -368,7 +368,6 @@ void main(){ivec2 c=ivec2(gl_FragCoord.xy),m=textureSize(uV,0)-1;float z0=lz(c),
 MOTOR.reemplazar('rayos', antes => v => {
   antes(v);
   if (!MUNDO_P || liviano() || !VO) return;
-  v.emparejado = true;
   gl.activeTexture(gl.TEXTURE14);
   if (EMP.w !== VO.w || EMP.h !== VO.h) {
     if (EMP.t) (gl.deleteTexture(EMP.t), gl.deleteFramebuffer(EMP.f));

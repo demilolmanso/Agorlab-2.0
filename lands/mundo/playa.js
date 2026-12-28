@@ -530,9 +530,7 @@ highp vec2 lugar(out highp float r){r=aP.x<.001?0.:.35*pow(uFar/.35,aP.x);highp 
   const ARENA_VS = `#version 300 es
 precision highp float;${LUGAR}${FORMA}${OLAS}out vec3 vW;out highp float vD;out vec2 vP;out vec3 vO;
 // la distancia a la orilla, la pendiente y hasta dónde llega la ola cambian de a poco: se calculan en cada punta de la malla y no en cada punto de la imagen
-void main(){float r;vec2 w=lugar(r);float d=plCosta(w),an=plAn,y=plTerr(d,w.y),e=max(.3,r*.02);vD=d;vP=vec2(plTerr(d+e,w.y)-y,plTerr(d,w.y+e)-y)/e;vO=plOrilla(w.y);vW=vec3(w.x,y,w.y);gl_Position=uVP*vec4(vW,1.);gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);
- // tierra adentro no hay arena: esos pedazos ni se mandan. Se tiraban recién punto por punto, y costaba casi como dibujarlos
- if(r<900.&&d<-an-6.-r*.25)gl_Position=vec4(2.,2.,2.,1.);}`;
+void main(){float r;vec2 w=lugar(r);float d=plCosta(w),y=plTerr(d,w.y),e=max(.3,r*.02);vD=d;vP=vec2(plTerr(d+e,w.y)-y,plTerr(d,w.y+e)-y)/e;vO=plOrilla(w.y);vW=vec3(w.x,y,w.y);gl_Position=uVP*vec4(vW,1.);gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);}`;
   const ARENA_FS = liv => `#version 300 es
 precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW;in highp float vD;in vec2 vP;in vec3 vO;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC,uTop;uniform sampler2DArray uOl,uHu;uniform highp vec3 uHc;uniform vec3 uMv;uniform float uGk;out vec4 o;
 ${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${GLSL.ruido}${FORMA}${OLAS}${HONDO}${ENCAJE}
@@ -583,19 +581,12 @@ void main(){float dist=length(vW-uEye),d=vD;if(uCi.w>.5||dist>900.)d=plCosta(vW.
     () => prog(ARENA_VS, ARENA_FS(true), 'playa arena liviano'),
   );
 
-  // las cuentas que dependen de los puntos vecinos van antes. No se reusa donde corre el agua finita ni alrededor de los personajes y su sombra
-  MOTOR.memoria('playa arena', {
-    ...MEM_SUELO,
-    cambios: [...MEM_SUELO.cambios, ['fwidth(x)', '(abs(dot(mmX,pD))+abs(dot(mmY,pD)))']],
-    fresco: '(vD+vO.x>-.5&&vD<3.)||mmPj(vW)',
-  });
-
   // ==================== 5. el mar ====================
   const MAR_VS = () => `#version 300 es
 precision highp float;precision highp sampler2DArray;${LUGAR}${FORMA}${OLAS}${SIMGL}out vec3 vW;out vec2 vI;out float vR;out highp vec2 vD;
 void main(){float r,e,q;vec2 w=lugar(r);float d=plCosta(w),y=uMr.w;vD=vec2(d,plTerr(d,w.y));vI=vec2(0.);
  if(d>-22.&&r<700.){y=plAgua(d,w,e);float h=max(.18,r*.012);highp vec2 pD=plDir(w);vI=vec2(plAgua(d+pD.x*h,w+vec2(h,0.),q)-y,plAgua(d+pD.y*h,w+vec2(0.,h),q)-y)/h;float k=1.-smoothstep(260.,700.,r);y=mix(uMr.w,y,k);vI*=k;}if(uSc.z>.5&&d>-3.)y+=plSiH(w)*smoothstep(-3.,1.,d);
- vR=r;vW=vec3(w.x,y,w.y);gl_Position=uVP*vec4(vW,1.);gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);if(r<900.&&(d<-21.-r*.25||(d<-7.-r*.15&&y<vD.y-.35)))gl_Position=vec4(2.,2.,2.,1.);}`;
+ vR=r;vW=vec3(w.x,y,w.y);gl_Position=uVP*vec4(vW,1.);gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);}`;
   // el cielo reflejado, con las mismas nubes que se ven arriba
   const REFLEJO = liv => `uniform vec3 uTop,uClC,uClD;uniform vec2 uCO;uniform sampler2D uNb;uniform vec4 uMo;uniform float uVe;
 vec3 plCielo(vec3 r,float bo){r.y=max(r.y,.001);vec3 h=hz(r),c=mix(h,uTop,clamp(pow(r.y,.45)-.06,0.,1.));
@@ -770,8 +761,7 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
     }
   });
   const lejosDe = v => 1380 * crece(v.eye[1]);
-  // antes que el suelo de siempre, que queda abajo: así lo que tapa la arena no se calcula
-  MOTOR.pase('playa arena', 229, v => {
+  MOTOR.pase('playa arena', 231, v => {
     if (!hayMar) return;
     const { p, u } = P_ARENA(),
       r = RUEDAS();

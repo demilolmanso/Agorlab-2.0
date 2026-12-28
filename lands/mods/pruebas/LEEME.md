@@ -52,7 +52,6 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `subida.js <nombre> <tierra o luna> alturas…` | Fotos a cada altura: que el planeta no se estire, y que en la luna nada flote |
 | `libre-luna.js [tienda o luna]` | El modo libre: la Tienda gratis, y volar uno mismo hasta la luna, bajar y volver |
 | `espacio-flota.js [flota, luna o derrape]` | Soltarse volando en la Tierra, en el medio y en la luna; ir derecho sobre la luna; el fondo del celular ahí; las marcas de derrape |
-| `memoria.js`, `entero.js` | La memoria del motor sí y no, con el mismo movimiento: cuánto cambia la imagen y cuánto cuesta cada pase; el cuadro entero al tamaño de un Moto E6 Play (`RAIZ=` otra versión) |
 | `luna-una.js <nombre> <cabeceo> alturas…` | La luna mirada desde cada altura: tiene que ser siempre la misma |
 | `porton.js` | El portón se abre solo con la camioneta: despacio, a fondo, marcha atrás, en una casa torcida |
 | `nave-dobla.js` | Cuánto dobla la camioneta volando: despacio, a fondo, con turbo y con el mouse |

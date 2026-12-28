@@ -387,13 +387,6 @@ void main(){highp vec2 w=uGr.xy+aP*uGr.z;highp vec4 h;
  // abajo del cuadrado de adentro, más hundido
  if(uGa.z>0.){highp vec2 g=abs(w-uGa.xy);if(max(g.x,g.y)<uGa.z-.01)y-=uGr.z*.5;}
  vW=vec3(w.x,y,w.y);gl_Position=uVP*vec4(vW,1.);}`;
-// abajo de la arena no hay tierra. Se descartaba punto por punto, y costaba tanto como dibujarla: los pedazos que caen enteros en la playa no se mandan
-if (window.AGUA?.glsl)
-  MOTOR.shader('suelo', ({ vs, fs }) =>
-    vs.includes('uGr') && !vs.includes('plCosta')
-      ? { fs, vs: vs.replace('void main()', () => AGUA.glsl.forma + 'void main()').replace(/gl_Position=uVP\*vec4\(vW,1\.\);\}\s*$/, 'gl_Position=uVP*vec4(vW,1.);if(uGr.z<20.&&d<900.&&plCosta(w)>-plAn+1.+uGr.z*2.2)gl_Position=vec4(2.,2.,2.,1.);}') }
-      : {},
-  );
 {
   const que = 'uSunC*chSh(vW)*',
     liv = 'uSunC*(ch*';
