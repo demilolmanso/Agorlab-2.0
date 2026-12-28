@@ -681,6 +681,26 @@ MOTOR.cuando('paso', dt => {
   }
   llevarEncima();
 }, 18.2);
+// los portones se le abren solos, como a uno caminando (28/12/2026, pedido de Demián). Mira lo que va a andar en el próximo segundo y pico,
+// doblando como viene, así llega con el portón ya arriba. Estacionada, sin nadie al volante, no abre nada
+C.manejan?.push(() => {
+  const l = [];
+  for (const N of NAVES.values()) {
+    if (!N.piloto) continue;
+    const [vx, , vz] = velN(N), v = Math.hypot(vx, vz), s = Math.sin(N.giro), c = Math.cos(N.giro), atras = vx * s + vz * c < -0.3;
+    for (const k of [-2, 0, 2]) l.push([N.x + s * k, N.y, N.z + c * k]);
+    // de la punta que va adelante: metro y medio quieta, y a fondo hasta 30
+    const sg = atras ? -1 : 1, largo = Math.min(30, Math.max(1.5, v * 1.25)), paso = 1.5;
+    let a = N.giro, x = N.x + s * 2 * sg, z = N.z + c * 2 * sg;
+    for (let d = 0; d < largo; d += paso) {
+      a += v > 1 ? clamp((N.giraV || 0) * (paso / v), -0.3, 0.3) : 0;
+      x += Math.sin(a) * paso * sg;
+      z += Math.cos(a) * paso * sg;
+      l.push([x, N.y, z]);
+    }
+  }
+  return l;
+});
 // ---------- maciza: se choca, y se camina arriba ----------
 // Dos formas: la carrocería, con el capó que baja para adelante, y la cabina, que se angosta para arriba; y los dos paragolpes.
 // Cada cara es [nx, ny, nz, d] en las medidas de la nave

@@ -148,6 +148,9 @@ window.CONSTRUIR = {
     return d ? { id, nombre: d.nombre, categoria: d.categoria, luz: d.luz !== undefined, caja: d.caja, ancho: d.ancho, baja: !!d.dibujar, escondido: !!d.escondido, colores: d.colores, asiento: d.asiento } : null;
   },
   marco,
+  // lo que se maneja y abre los portones al acercarse: funciones que devuelven los puntos [x, y, z] por donde está y por donde va a pasar
+  // enseguida, cada 2 metros o menos. Se abre lo que tenga más de 2,2 m de paso
+  manejan: [],
 };
 CONSTRUIR.guia = String.raw`GUÍA PARA HACER UN PACK DE CONSTRUCCIÓN (mod de Lands que suma piezas al mod "construir")
 

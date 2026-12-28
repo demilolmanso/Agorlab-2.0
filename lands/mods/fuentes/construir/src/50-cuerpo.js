@@ -566,7 +566,9 @@ function usarDicho(j, e) {
 // ---------- las puertas se abren solas ----------
 MOTOR.cuando('cuadro', dt => {
   if (!PUERTAS.size) return;
-  const gente = TODOS().map(j => [j.P.x + j.WR.x, j.P.y + (j.P.g || 0), j.P.z + j.WR.z]).flatMap(p => [p, ...cercaG(p[0], p[2], 3).map(G => { const [a, b] = aLaCasaG(G, p[0], p[2]); return [a, p[1], b]; })]),
+  // auto: por dónde va a pasar alguien manejando (CONSTRUIR.manejan). Le abre solo lo que es bastante ancho para que entre
+  const autos = ED.on ? [] : (window.CONSTRUIR?.manejan || []).flatMap(f => f()).map(([x, y, z]) => [x, y, z, true]),
+    gente = [...TODOS().map(j => [j.P.x + j.WR.x, j.P.y + (j.P.g || 0), j.P.z + j.WR.z, false]), ...autos].flatMap(p => [p, ...cercaG(p[0], p[2], 3).map(G => { const [a, b] = aLaCasaG(G, p[0], p[2]); return [a, p[1], b, p[3]]; })]),
     mirar = new Set(abiertas);
   // solo las que tienen a alguien cerca, y las que se están cerrando
   if (!ED.on)
@@ -582,7 +584,8 @@ MOTOR.cuando('cuadro', dt => {
     const m = o.def.ancho / 2,
       x = o.d ? o.x : o.x + m,
       z = o.d ? o.z + m : o.z,
-      cerca = !ED.on && gente.some(p => Math.hypot(p[0] - x, p[2] - z) < m + 0.95 && Math.abs(p[1] - o.n * H) < 1.5),
+      ancha = o.def.hueco[1] - o.def.hueco[0] > 2.2,
+      cerca = !ED.on && gente.some(p => (!p[3] || ancha) && Math.hypot(p[0] - x, p[2] - z) < m + (p[3] ? 0.6 : 0.95) && Math.abs(p[1] - o.n * H) < 1.5),
       a = clamp(o.abre + (cerca ? dt : -dt) * (o.def.hojas[0].sube ? 1.1 : 2.6), 0, 1);
     if (a !== o.abre) {
       o.abre = a;
