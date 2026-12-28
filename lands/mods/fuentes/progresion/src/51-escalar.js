@@ -427,7 +427,8 @@ const pisoEn = (x, z, y) => (CONSTRUIR.algo() ? CONSTRUIR.suelo(x, z, y + 0.35) 
 function soltarCuerpo() {
   const era = casa.paso === escalando;
   if (era) dejarPared();
-  const E = { ...estabaAsi(), t: 0, p: [], a: [], ant: null, ruido: 0, cam: 0, m: 0 };
+  // el piso arranca siendo el que pisaba: si se lo suelta en el medio del paso (la camioneta), la pose viene antes que la primera cuenta
+  const E = { ...estabaAsi(), piso: P.g || 0, t: 0, p: [], a: [], ant: null, ruido: 0, cam: 0, m: 0 };
   let k = 0;
   const v = [P.vx, P.vy, P.vz];
   if (era) {

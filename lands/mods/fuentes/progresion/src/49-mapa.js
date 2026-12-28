@@ -397,7 +397,7 @@ function mirarPisos() {
 // dónde está cada uno, también arriba de la nave: { x, y, z }
 function lugarDeM(j) {
   if (j === casa) return { x: aca()[0], y: altoAca(), z: aca()[1] };
-  const N = window.NAVE?.todas().find(n => n.piloto === j || n.acomp === j);
+  const N = window.NAVE?.de(j);
   return N ? { x: N.x, y: N.y, z: N.z } : { x: j.P.x + j.WR.x, y: j.P.y + (j.P.g || 0), z: j.P.z + j.WR.z };
 }
 function pintarMapa() {

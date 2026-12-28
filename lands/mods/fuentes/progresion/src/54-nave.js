@@ -12,13 +12,18 @@ const NA = 'progresion:nave',
   LARGO_N = 4.4,
   FLOTA = 0.95, // a cuánto del suelo queda flotando
   ASIENTO = [0.45, -0.42],
-  ASIENTO_2 = [-0.45, -0.42], // el del acompañante
+  // los que van sin manejar: el de al lado, y dos sentados en el borde de atrás del techo, mirando para atrás y con las piernas colgando
+  // (28/12/2026, idea de Demián). Van fijos: de ahí no se caen. [x, z, altura de la cadera, mira para atrás]
+  SILLAS = { acomp: [-0.45, -0.42], techo0: [0.55, -1.62, 1.9, true], techo1: [-0.55, -1.62, 1.9, true] },
+  VAN = Object.keys(SILLAS),
+  sillaDe = (N, j) => VAN.find(p => N[p] === j),
+  naveDe = j => [...NAVES.values()].find(N => N.piloto === j || sillaDe(N, j)),
   // el perfil de la SUV de proyect, tal cual
   CARP = { vmax: 30, acc: 5.4, brake: 9, rev: 7, lock: 0.55, vs: 20, srate: 1.7, mu: 0.88, align: 7, hbAlign: 1.3, drift: 0.15, scrub: 0.8, roll: 0.5, pitch: 0.4 },
   // volando: con el acelerador a fondo, con la de auxilio, y con ella bien arriba. Igual que Ícaro, pasando los 1900 m todo va cada vez más rápido
   VUELO = { minimo: 10, rapido: 78, fondo: 105, alto: 150, orbita: 1900, techo: 14000 }, // el techo es solo para los mundos sin planeta: en los demás se llega hasta el sol,
   mia = N => N.piloto === casa,
-  conmigo = N => mia(N) || N.acomp === casa, // la llevo, o voy al lado
+  conmigo = N => mia(N) || !!sillaDe(N, casa), // la llevo, o voy al lado
   suaveN = (dt, k) => 1 - Math.exp(-dt * k),
   sube01 = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 // el respaldo del que maneja va aparte, para poder acostarlo
@@ -329,7 +334,7 @@ function girarN(N, q) {
   [N.giro, N.cab, N.rollo] = [e.giro, e.cabeceo, e.vuelco];
 }
 // dónde van los pies: la cadera queda en el asiento aunque la nave esté muy inclinada
-const enAsiento = (N, a = ASIENTO) => { const q = alN(N, a[0], 0.68, a[1]); return [q[0], q[1] - 0.23, q[2]]; };
+const enAsiento = (N, a = ASIENTO) => { const q = alN(N, a[0], a[2] ?? 0.68, a[1]); return [q[0], q[1] - 0.23, q[2]]; };
 const alturaDeN = N => N.y - abajoN(N.x, N.z, N.y);
 // el lugar libre, seco y parejo más cercano a donde va
 function dondeAterrizar(N) {
@@ -382,9 +387,11 @@ function cambiarModo() {
 // ---------- subirse y bajarse ----------
 let puestaN = null; // dónde dejé al jugador en el paso anterior
 // si ya la maneja otro, al lado
-function acompañar(N) {
-  if (N.acomp || casa.paso) return;
-  Object.assign(N, { acomp: casa, miraX: 0, miraY: 0, vuelve: false, p0: 0 });
+function acompañar(N, silla = 'acomp') {
+  if (N[silla] || casa.paso) return;
+  const atras = SILLAS[silla][3];
+  // en primera persona, el del techo arranca mirando para atrás
+  Object.assign(N, { [silla]: casa, miraX: atras && CAM.fp ? Math.PI : 0, miraY: 0, vuelve: false, p0: 0 });
   casa.paso = acompaña;
   casa.AC.cro = false;
   casa.AC.emo = null;
@@ -394,7 +401,7 @@ function acompañar(N) {
   suena('puerta', 0.8);
   C.fijo = MOBILE ? { texto: 'Bajar', nombre: '', hacer: bajarse } : { texto: '', hacer() {} };
   document.body.classList.add('alLado');
-  enviar(['progresion-nave-lado', N.clave, 1]);
+  enviar(['progresion-nave-lado', N.clave, VAN.indexOf(silla) + 1]);
 }
 function subirse(N) {
   if (N.piloto || casa.paso) return;
@@ -414,7 +421,8 @@ function bajarse(aLaFuerza) {
   if (DUERMEN.has(casa) && aLaFuerza !== 1) return;
   if (DUERMEN.has(casa)) destaparse();
   const N = [...NAVES.values()].find(conmigo),
-    alLado = N?.acomp === casa;
+    silla = N && sillaDe(N, casa),
+    alLado = !!silla;
   if (alLado && aLaFuerza !== 1 && (N.vuela || Math.abs(N.v) > 2.5)) return void suena('sordo', 0.5);
   // en el aire no se abre la puerta: aterriza
   if (N && aLaFuerza !== 1 && N.vuela) return void (N.baja || cambiarModo());
@@ -427,11 +435,11 @@ function bajarse(aLaFuerza) {
   puestaN = null;
   if (!N) return;
   casa.rasante = null;
-  if (alLado) N.acomp = null;
+  if (alLado) N[silla] = null;
   else Object.assign(N, { piloto: null, v: 0, vx: 0, vy: 0, vz: 0, empuje: 0 });
   // del lado de su puerta; si ahí hay algo, por la otra, o por atrás
   const y = N.y,
-    [x, z] = [[alLado ? -1.55 : 1.55, 0], [alLado ? 1.55 : -1.55, 0], [0, -2.9], [0, 2.9]].map(([a, b]) => puntoN(N, a, b)).find(([x, z]) => C.cabe(x, z, sueloN(x, z, y)) && Math.abs(sueloN(x, z, y) - y) < 1.2) || puntoN(N, 1.55, 0),
+    [x, z] = [...(silla && SILLAS[silla][3] ? [[SILLAS[silla][0], -2.9]] : []), [alLado ? -1.55 : 1.55, 0], [alLado ? 1.55 : -1.55, 0], [0, -2.9], [0, 2.9]].map(([a, b]) => puntoN(N, a, b)).find(([x, z]) => C.cabe(x, z, sueloN(x, z, y)) && Math.abs(sueloN(x, z, y) - y) < 1.2) || puntoN(N, 1.55, 0),
     g = sueloN(x, z, y);
   P.x = x - WR.x;
   P.z = z - WR.z;
@@ -447,11 +455,12 @@ function mirarN(N, mx, my) {
   N.miraX = wrap(N.miraX + mx);
   N.miraY = clamp(N.miraY + my, ...(CAM.fp ? [-1, 1] : [-1.45, 1.45]));
   // desde el asiento, hasta donde da el cuello
-  if (CAM.fp) N.miraX = clamp(N.miraX, -2.4, 2.4);
+  const medio = SILLAS[sillaDe(N, casa)]?.[3] ? Math.PI : 0;
+  if (CAM.fp) N.miraX = wrap(medio + clamp(wrap(N.miraX - medio), -2.4, 2.4));
 }
 // el que va al lado: mira para donde quiere, y nada más
 function acompaña(j, dt) {
-  const N = [...NAVES.values()].find(n => n.acomp === casa),
+  const N = [...NAVES.values()].find(n => sillaDe(n, casa)),
     o = mandos(0, dt);
   if (!N) return void bajarse(1);
   if (DUERMEN.has(casa)) {
@@ -576,13 +585,14 @@ function sentarN(N) {
   // el motor no ve más allá de los 12.000 m: lo que sobra lo sabe el fondo
   ESPACIO.extra = Math.max(0, N.y - TOPE_Y);
   N.ve = [N.x, N.y - ESPACIO.extra, N.z];
-  const [x, y, z] = enAsiento(N, N.acomp === casa ? ASIENTO_2 : ASIENTO);
+  const silla = SILLAS[sillaDe(N, casa)] || ASIENTO,
+    [x, y, z] = enAsiento(N, silla);
   P.x = x - WR.x;
   P.z = z - WR.z;
   P.y = y;
   P.g = 0;
   P.vx = P.vy = P.vz = 0;
-  AC.by = wrap(Math.PI - N.giro);
+  AC.by = wrap((silla[3] ? 0 : Math.PI) - N.giro);
   envolver();
   puestaN = [P.x + WR.x, P.z + WR.z, P.yaw, P.pitch];
 }
@@ -638,7 +648,7 @@ MOTOR.cuando('paso', dt => {
     N.gira_ = (N.gira_ || 0) + (N.v * dt) / RADIO;
     armarQ(N);
     N.angV = null;
-    if (N.acomp === casa) ESPACIO.extra = Math.max(0, N.y - TOPE_Y);
+    if (sillaDe(N, casa)) ESPACIO.extra = Math.max(0, N.y - TOPE_Y);
     // el agua se entera de que le pasan por arriba
     if (N.piloto) N.piloto.rasante = N.vuela && N.y < 60 ? { vx: N.vx, vz: N.vz, y: N.y, ancho: 1.7 } : null;
     if (conmigo(N)) N.ve = [N.x, N.y - ESPACIO.extra, N.z];
@@ -673,6 +683,7 @@ const cara = (nx, ny, nz, x, y, z) => {
     caja_(0.92, 0.42, 0.65, -2.2, -1.9),
   ],
   ESCALON = 0.5,
+  ATROPELLA = 3.5, // de ahí para arriba (en m/s, unos 13 km/h), al que está parado lo voltea
   LEJOS_N = 3,
   // de cómo se la ve en el mundo a sus medidas
   aLaNave = (N, x, y, z) => {
@@ -767,11 +778,35 @@ MOTOR.cuando('paso', dt => {
       else l = Math.sign(l || 1) * W;
     }
     if (l === L0 && a === A0) continue;
+    // rápido, no lo corre: lo atropella (28/12/2026, pedido de Demián: como en el GTA)
+    const v = velN(N), s = Math.hypot(v[0], v[2]), av = v[0] * Math.sin(N.giro) + v[2] * Math.cos(N.giro), va = Math.sign(av),
+      // venía de adelante de la trompa (o de la cola, marcha atrás), aunque en este paso ya haya quedado adentro
+      deFrente = Math.abs(av) > ATROPELLA && (A0 + av * Math.min(dt, 0.1) * 1.3) * va > 1.95;
+    if (deFrente) ((l = L0), (a = va * (2.24 + R)));
     const w = qrot(N.q, l - L0, 0, a - A0);
     P.x += w[0];
     P.z += w[2];
+    if (deFrente || v[0] * w[0] + v[2] * w[2] > ATROPELLA * Math.hypot(w[0], w[2])) return atropellar(N, v, s, l, w);
   }
 }, 24.2);
+// sale para donde iba la camioneta, un poco para arriba y para el lado que quedó
+function atropellar(N, v, s, l, w) {
+  const c = Math.cos(N.giro), n = Math.sin(N.giro), lado = clamp(l, -1, 1) * Math.min(3, s * 0.14);
+  P.vx = v[0] * 0.95 + c * lado;
+  P.vy = Math.max(0, v[1]) + 1.2 + Math.min(4.2, s * 0.17);
+  P.vz = v[2] * 0.95 - n * lado;
+  const f = clamp(s / 16, 0.3, 1);
+  ESCALAR.soltar();
+  // los huesos son los de antes del golpe: se corren con él, así no arranca adentro del capó
+  const E = ESCALAR.flojo;
+  if (E) for (const q of [...E.p, ...E.a]) ((q[0] += w[0]), (q[2] += w[2]));
+  suena('chapa', f);
+  if (NET.on) enviar(['progresion-nave-golpe', N.clave, +f.toFixed(2)]);
+}
+MOTOR.mensaje('progresion-nave-golpe', m => {
+  const N = NAVES.get(m[1]);
+  if (N && Number.isFinite(m[2]) && Math.hypot(N.x - P.x - WR.x, N.z - P.z - WR.z) < 40) suena('chapa', clamp(m[2], 0, 1));
+});
 // el que va parado arriba va con ella, también volando. Si se inclina demasiado o sube mucho, se cae
 let ENCIMA = null; // { N, l: dónde está parado, en las medidas de la nave }
 const ARRIBA_N = new Map(); // los demás: jugador -> { N, l, a, t }
@@ -840,8 +875,9 @@ MOTOR.cuando('paso', dt => {
 C.blancos.push(r => {
   if (casa.paso) return null;
   let mejor = null;
+  // se sube al lugar que se señala, si está libre: de un lado el que maneja, del otro el de al lado, y por atrás o por arriba, al techo
   for (const N of NAVES.values()) {
-    if (Math.abs(N.x - r.o[0]) > 7 || Math.abs(N.z - r.o[2]) > 7 || N.piloto === casa || (N.piloto && (N.acomp || N.vuela || Math.abs(N.v) > 3))) continue;
+    if (Math.abs(N.x - r.o[0]) > 7 || Math.abs(N.z - r.o[2]) > 7 || N.vuela || Math.abs(N.v) > 3) continue;
     const s = Math.sin(N.giro), k = Math.cos(N.giro), ox = r.o[0] - N.x, oz = r.o[2] - N.z,
       o = [ox * k - oz * s, r.o[1] - N.y, ox * s + oz * k],
       d = [r.F[0] * k - r.F[2] * s, r.F[1], r.F[0] * s + r.F[2] * k],
@@ -852,7 +888,12 @@ C.blancos.push(r => {
       a = Math.max(a, Math.min(p, q));
       b = Math.min(b, Math.max(p, q));
     }
-    if (a <= b && (!mejor || a < mejor.t)) mejor = { t: a, texto: 'Subir', nombre: N.piloto ? 'Al lado' : 'Camioneta', hacer: () => (N.piloto ? acompañar(N) : subirse(N)) };
+    if (a > b || (mejor && a >= mejor.t)) continue;
+    const [x, y, z] = o.map((v, i) => v + d[i] * a),
+      techo = y > 1.7 || z < -1.6,
+      silla = techo ? (x > 0 ? ['techo0', 'techo1'] : ['techo1', 'techo0']).find(p => !N[p]) : x > 0 ? 'piloto' : 'acomp';
+    if (!silla || N[silla]) continue;
+    mejor = { t: a, texto: 'Subir', nombre: techo ? 'Al techo' : silla === 'piloto' ? 'A manejar' : 'Al lado', hacer: () => (silla === 'piloto' ? subirse(N) : acompañar(N, silla)) };
   }
   return mejor;
 });
@@ -872,23 +913,29 @@ if (MOTOR.tiene('tactil')) {
 
 // ---------- sentado, y la cámara ----------
 const EN_N = new WeakMap(),
+  EN_TECHO = new WeakMap(), // si va (o iba recién) en el techo
+  POSE_T = { baja: 0.44, cadera: [3, 0, 0], pecho: [5, 0, 0], piernaI: [-80, 0, 5], pantorrillaI: [-8, 0, 0], piernaD: [-80, 0, -5], pantorrillaD: [-8, 0, 0], brazoI: [16, 0, -13], antebrazoI: [6, 0, -8], brazoD: [16, 0, 13], antebrazoD: [6, 0, 8] },
   // acostado en el asiento
   POSE_D = { baja: 0.44, cadera: [-52, 0, 0], pecho: [-54, 0, 0], cabeza: [-40, 0, 0], piernaI: [-80, 0, 7], pantorrillaI: [-108, 0, 0], piernaD: [-80, 0, -7], pantorrillaD: [-108, 0, 0], brazoI: [-34, 0, 6], brazoD: [-34, 0, -6], antebrazoI: [-88, 0, -26], antebrazoD: [-88, 0, 26] },
   POSE_N = { baja: 0.44, cadera: [-6, 0, 0], pecho: [-6, 0, 0], piernaI: [-78, 0, 5], pantorrillaI: [-82, 0, 0], piernaD: [-78, 0, -5], pantorrillaD: [-82, 0, 0], antebrazoI: [-78, 0, -8], antebrazoD: [-78, 0, 8] };
 MOTOR.cuando('pose', (j, T_) => {
-  const N = NAVES.size && [...NAVES.values()].find(n => n.piloto === j || n.acomp === j),
+  const N = NAVES.size && naveDe(j),
+    silla = N && sillaDe(N, j),
+    atras = !!SILLAS[silla]?.[3],
     k = N ? 1 : clamp((EN_N.get(j) || 0) - 0.12, 0, 1);
   if (k !== EN_N.get(j)) window.CUADROS?.subido?.(j, k > 0);
   EN_N.set(j, k);
   if (!k) return;
   const t = clamp((N?.dobla || 0) * 40, -22, 22);
-  const pose = N && DUERMEN.has(j) ? { ...POSE_D } : N?.acomp === j ? { ...POSE_N, brazoI: [-22, 0, -5], brazoD: [-22, 0, 5], antebrazoI: [-62, 0, 12], antebrazoD: [-62, 0, -12] } : { ...POSE_N, brazoI: [-50 + t, 0, -9], brazoD: [-50 - t, 0, 9] };
+  if (N) EN_TECHO.set(j, atras);
+  const pose = EN_TECHO.get(j) ? { ...POSE_T, ...(DUERMEN.has(j) ? { cabeza: [34, 0, 0], pecho: [16, 0, 0] } : {}) } : N && DUERMEN.has(j) ? { ...POSE_D } : silla === 'acomp' ? { ...POSE_N, brazoI: [-22, 0, -5], brazoD: [-22, 0, 5], antebrazoI: [-62, 0, 12], antebrazoD: [-62, 0, -12] } : { ...POSE_N, brazoI: [-50 + t, 0, -9], brazoD: [-50 - t, 0, 9] };
   // la altura de la cadera es siempre la misma, y todo el cuerpo se inclina con la nave, cada hueso en su lugar
   T_[44] *= 1 - k;
   T_[46] *= 1 - k;
   T_[45] += (PARADO - T_[45]) * k;
   if (N) {
-    const I_ = N.angV ? qmul(gX(N.angV.cabeceo), gZ(N.angV.vuelco)) : qmul(gX(N.cab), gZ(N.vuelco));
+    // el que mira para atrás se inclina al revés
+    const u = atras ? -1 : 1, I_ = N.angV ? qmul(gX(u * N.angV.cabeceo), gZ(u * N.angV.vuelco)) : qmul(gX(u * N.cab), gZ(u * N.vuelco));
     for (const h in pose) if (h !== 'baja') pose[h] = enYZX(qmul(I_, qmul(gZ((pose[h][2] * Math.PI) / 180), gX((pose[h][0] * Math.PI) / 180))));
     pose.pieI = pose.pieD = enYZX(I_);
   }
@@ -899,7 +946,7 @@ const CHICO = 0.8;
 MOTOR.reemplazar('huesos', antes => j => {
   antes(j);
   const k = EN_N.get(j);
-  if (!k) return;
+  if (!k || EN_TECHO.get(j)) return;
   const e = 1 - (1 - CHICO) * k, B = j.BN, C0 = [j.P.x, j.P.y + j.P.g + PARADO - POSE_N.baja * k, j.P.z];
   for (let q = 0; q < 13; q++) for (let i = 0; i < 3; i++) {
     const o = q * 12 + i * 4;
@@ -965,7 +1012,8 @@ MOTOR.vista(c => {
   }
   if (CAM.c < 0.5) {
     const w = 1 - CAM.c * 2;
-    llevar(alN(N, mia(N) ? 0.48 : -0.48, 1.42, -0.1), w);
+    const silla = SILLAS[sillaDe(N, casa)];
+    llevar(silla?.[3] ? alN(N, silla[0], silla[2] + 0.92, silla[1] - 0.12) : alN(N, mia(N) ? 0.48 : -0.48, 1.42, -0.1), w);
     if (!N.vuela && mia(N)) {
       const m = Math.cos(wrap(Math.PI - c.yaw - N.giro));
       c.alabeo += N.vuelco * m * w;
@@ -1185,19 +1233,19 @@ MOTOR.mensaje('progresion-nave-sube', (m, de) => {
 });
 // el que la lleva va en el asiento, y no donde lo pone la demora de la red
 MOTOR.cuando('paso', () => {
-  for (const N of NAVES.values()) for (const [j, a] of [[N.piloto, ASIENTO], [N.acomp, ASIENTO_2]]) {
+  for (const N of NAVES.values()) for (const [j, a] of [[N.piloto, ASIENTO], ...VAN.map(p => [N[p], SILLAS[p]])]) {
     if (!j || j === casa) continue;
     const [x, y, z] = enAsiento(N, a);
     j.P.x = x - j.WR.x;
     j.P.z = z - j.WR.z;
     j.P.y = y;
     j.P.g = 0;
-    j.AC.by = wrap(Math.PI - (N.angV ? N.angV.giro : N.giro));
+    j.AC.by = wrap((a[3] ? 0 : Math.PI) - (N.angV ? N.angV.giro : N.giro));
   }
 }, 60.1);
 MOTOR.cuando('saleJugador', j => {
   ARRIBA_N.delete(j);
-  for (const N of NAVES.values()) if (N.acomp === j) N.acomp = null;
+  for (const N of NAVES.values()) for (const p of VAN) if (N[p] === j) N[p] = null;
   for (const N of NAVES.values()) if (N.piloto === j) {
     // si se fue en pleno vuelo, no queda colgada: baja donde esté
     N.piloto = N.R = null;
@@ -1209,20 +1257,22 @@ MOTOR.cuando('saleJugador', j => {
 MOTOR.mensaje('progresion-nave-lado', (m, de) => {
   const N = NAVES.get(m[1]), j = porId(de);
   if (!N || !j) return;
-  if (!m[2]) return void (N.acomp === j && (N.acomp = null));
+  const era = sillaDe(N, j), silla = VAN[m[2] - 1];
+  if (era) N[era] = null;
+  if (!silla) return;
   // los dos a la vez: se lo queda el de número más bajo
-  if (N.acomp === casa && j.id > NET.yo) return;
-  if (N.acomp === casa) bajarse(1);
-  N.acomp = j;
+  if (N[silla] === casa && j.id > NET.yo) return;
+  if (N[silla] === casa) bajarse(1);
+  N[silla] = j;
 });
 MOTOR.cuando('bienvenida', mandarle => {
   const de = (j, m) => mandarle(j === casa ? m : ['@', j.id, m]);
   for (const N of NAVES.values()) {
     if (N.piloto) de(N.piloto, ['progresion-nave-sube', N.clave, 1]);
-    if (N.acomp) de(N.acomp, ['progresion-nave-lado', N.clave, 1]);
+    VAN.forEach((p, i) => N[p] && de(N[p], ['progresion-nave-lado', N.clave, i + 1]));
   }
 });
-window.NAVE = { todas: () => [...NAVES.values()], acompañar, subirse, bajarse, cambiarModo, pilotando, mandos: M_,
+window.NAVE = { todas: () => [...NAVES.values()], de: naveDe, acompañar, subirse, bajarse, cambiarModo, pilotando, mandos: M_,
   dormir: acostarseN,
   despierta() {
     const N = [...NAVES.values()].find(mia);

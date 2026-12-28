@@ -87,7 +87,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-Claude, en Progresión 65 (`54-nave.js`): que la camioneta voltee al que está parado, dos asientos fijos en el techo, y subirse al lugar que se señala.
+Nadie está trabajando.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
@@ -154,6 +154,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **28/12/2026** — Progresión 65, pedido por él (`54-nave.js`). **Atropella al que está parado**, "como en el GTA": a más de 3,5 m/s (`ATROPELLA`) lo voltea y sale volando para donde iba; más despacio lo corre. También marcha atrás. **Van cuatro:** el que maneja, el de al lado y dos sentados en el borde de atrás del techo, mirando para atrás y con las piernas colgando. Esos dos van fijos "bajo ningún concepto" se caen, ni dada vuelta (el que va *parado* arriba sí se cae, como antes). **Cada uno se sube al lugar que señala**, si está libre: del lado del volante, a manejar; del otro, al lado; por atrás o mirando el techo, al techo. Los lugares están en `SILLAS`; quién va dónde, `sillaDe(N, j)` y `NAVE.de(j)`. De paso: el muñeco soltado en el medio de un paso quedaba un instante sin altura. Pruebas: `nave-techo.js` (de a tres) y `nave-atropella.js`. Sin probar: celular e internet de verdad.
 - **28/12/2026** — Progresión 64, pedido por él: **la camioneta es maciza** (`54-nave.js`, `FORMAS_N`). El muñeco tirado la choca y queda apoyado en el capó o el techo; saltando se sube al capó y de ahí al techo; se camina arriba, y lleva al que va parado, también volando (si se inclina mucho o sube de 2400 m, se cae). Al que está tirado en el piso le pasa por arriba, porque es alta: lo corre un poco. Que atropelle al que está parado no está. Otras cosas macizas que se muevan se suman en `ESCALAR.chocan`. En la luna el muñeco cae despacio. Pruebas: `nave-maciza.js`, `nave-arriba-de-a-dos.js`, `nave-atropella.js`.
 - **28/12/2026** — Construir 46, pedido por él: **guardar lo construido en un archivo** (`76-taller.js`), en el modo libre y no en progresión. Con la mano, en "Una casa" o "Una zona": se levanta, se le pone nombre y "Guardar esta" baja un `.json`; sin nada levantado, guarda todo lo construido. "Abrir archivo" la trae en la mano y se pone como cualquier copia (también torcida, y en el piso que se esté mirando). Es para hacer el juego con su novia, que arma casas y no programa: propuso él que fuera una opción del modo libre y no una herramienta aparte. El formato está explicado arriba de todo en el archivo. Si algún mueble es de un mod que no está, no abre. Prueba: `archivo.js`.
 - **27/12/2026** — Progresión 63, pedido por él: **el mapa por capas** (`49-mapa.js`). Arranca por donde uno está. De cerca es plano; alejando, la bola entera (con su lado de noche); más lejos, un esquema con el sol, el planeta, la luna y un puntito que es uno. La luna tiene su mapa, con los cráteres de verdad y lo construido, sin niebla. Tocando un astro se ve su mapa o se marca el rumbo (`RUMBO`): un circulito encima, o una flecha en el borde si queda fuera de la pantalla; se va solo al llegar. `MAPA.cu` es de cuál es el mapa y `MAPA.sis` si se mira todo el espacio: un planeta nuevo se suma en `CUERPOS`. También se ven las camionetas estacionadas. Prueba: `mapa-espacio.js` (`cel` para el celular).

@@ -149,7 +149,7 @@ for (const h of ['cadera', 'pecho', 'cabeza', 'brazoI', 'antebrazoI', 'brazoD', 
   ACOSTADO[h] = [-90, 0, 0];
 MOTOR.cuando('pose', (j, t) => {
   // en la nave se duerme sentado, con el asiento para atrás
-  if (DUERMEN.has(j) && ![...(window.NAVE?.todas() || [])].some(N => N.piloto === j || N.acomp === j)) MOTOR.posar(t, ACOSTADO, 1);
+  if (DUERMEN.has(j) && !window.NAVE?.de(j)) MOTOR.posar(t, ACOSTADO, 1);
 });
 // quien creó la partida: cuando están todos acostados, pasa la noche
 function verSiDuermen() {
