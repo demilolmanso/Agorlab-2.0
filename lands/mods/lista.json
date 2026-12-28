@@ -71,6 +71,16 @@
     "h": "0b83dbaf5beb3a658fb1af0cf0d89b5ce7466cd1124f41d30afa0d512514357b"
   },
   {
+    "id": "psx",
+    "nombre": "PSX Style",
+    "version": "1",
+    "autor": "Demián",
+    "descripcion": "El juego como en una PlayStation 1 o 2: píxeles grandes, pocos colores con punteado, dibujos que tiemblan un poco y rayos de luz falsos. Mucho más fácil de correr. Lo sacás y todo vuelve a ser como si",
+    "necesita": [],
+    "motor": 6,
+    "h": "78f5d5625973ce29c424c4e1bcb81c298e230f425e20bacaa508e2ddca9de73a"
+  },
+  {
     "id": "waypoints",
     "nombre": "Waypoints",
     "version": "7",
