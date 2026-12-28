@@ -1,8 +1,8 @@
 // @mod cocina
 // @nombre Cocina
-// @version 8
+// @version 9
 // @autor Demián
-// @descripcion Complemento de Construir y de Pesca. Prendé la cocina y poné una sartén arriba, o hacé brasas en la parrilla. Los pescados se cocinan de verdad: los das vuelta, los sacás cuando están dorados, los servís en un plato y los comés.
+// @descripcion Complemento de Construir y de Pesca. Prendé la cocina y poné una sartén arriba, o hacé brasas en la parrilla. Con la sartén al fuego te acercás y el mouse es la espátula: das vuelta el pescado, lo dorás y lo servís. Nada se quema.
 // @necesita construir, pesca
 // @motor 6
 
@@ -466,8 +466,8 @@ let humoP = null,
   humoV = null,
   humoB = null;
 // g: qué tan claro (0 a 1), o -1 si es una llama
-function humear(x, y, z, g, a, tam) {
-  if (HUMO.length < 160) HUMO.push({ x, y, z, g, a, tam, t: 0, vida: g < 0 ? 0.55 : 2.2, s: Math.random() * 6 });
+function humear(x, y, z, g, a, tam, propio) {
+  if (HUMO.length < 160) HUMO.push({ x, y, z, g, a, tam, propio, t: 0, vida: g < 0 ? 0.55 : 2.2, s: Math.random() * 6 });
 }
 MOTOR.cuando('cuadro', dt => {
   for (let i = HUMO.length - 1; i >= 0; i--) {
@@ -475,7 +475,9 @@ MOTOR.cuando('cuadro', dt => {
     h.t += dt;
     h.y += dt * (h.g < 0 ? 0.55 : 0.36 - h.t * 0.06);
     h.x += Math.sin(h.s + h.t * 2) * dt * 0.05;
-    if (h.t > h.vida) HUMO.splice(i, 1);
+    // cocinando de cerca, el fuego y el humo del fogón salen por los costados de la sartén, no a través
+    const tapa = COC && !h.propio && h.y > COC.m.y - 0.3 && Math.hypot(h.x - COC.m.x, h.z - COC.m.z) < 0.2;
+    if (h.t > h.vida || tapa) HUMO.splice(i, 1);
   }
 });
 MOTOR.pase('cocina-humo', 253, v => {
@@ -632,6 +634,13 @@ const MONTON = [
 ];
 const DIB = new Map();
 let siseo = 0;
+// Nada se quema (28/12/2026, pedido de Demián): pasado el punto justo, sigue apenas y se frena bien dorado
+const DORADO = 0.95,
+  TOPE = 1.34,
+  dorar = (c, i, d) => {
+    if (c[i] < 1.05) c[i] = Math.min(1.05, c[i] + d);
+    else if (c[i] < TOPE) c[i] = Math.min(TOPE, c[i] + d * 0.12);
+  };
 // cuánto tarda cada lado: una rodaja fina, medio minuto; una corvina entera, más de un minuto
 function tarda(q) {
   const e = escalaDe(q),
@@ -643,6 +652,7 @@ function cocinar(dt) {
     hay = new Set();
   let ruidoso = 0;
   for (const m of [...PARRILLAS, ...SARTENES]) {
+    const enSarten = m.mueble === 'cocina:sarten';
     const l = FUEGOS.get(m.clave);
     if (!l) continue;
     const met = LUGAR[m.mueble].met,
@@ -651,10 +661,18 @@ function cocinar(dt) {
     for (const p of l) {
       p.m = met;
       const abajo = p.v % 2;
-      if (fuego > 0.2) {
-        const d = (dt * fuego) / tarda(p.q);
-        p.c[abajo] = Math.min(3, p.c[abajo] + d);
-        p.c[1 - abajo] = Math.min(3, p.c[1 - abajo] + d * 0.1);
+      if (fuego > 0.2 && !p.mano) {
+        // en la sartén va más rápido, y el centro calienta más que el borde
+        const d = ((dt * fuego) / tarda(p.q)) * (enSarten ? 2.1 * clamp(1.12 - Math.hypot(p.x, p.z) * 5, 0.5, 1) : 1),
+          antes = p.c[abajo];
+        dorar(p.c, abajo, d);
+        dorar(p.c, 1 - abajo, d * 0.1);
+        // recién dorado, avisa: un soplido de vapor y un chasquido
+        if (antes < DORADO && p.c[abajo] >= DORADO && cerca < 14) {
+          const [cx, cy, cz] = alMundo(m, p.x, LUGAR[m.mueble].y + 0.05, p.z);
+          for (let i = 0; i < 6; i++) humear(cx + (Math.random() - 0.5) * 0.06, cy, cz + (Math.random() - 0.5) * 0.06, 0.95, 0.26, 0.055, true);
+          ruido(0.4, 5200, 0.055, 0.01);
+        }
         if (cerca < 25) {
           const quema = p.c[abajo];
           ruidoso = Math.max(ruidoso, (quema < 0.1 ? 0.6 : 1) * clamp(1 - cerca / 14, 0, 1));
@@ -662,7 +680,7 @@ function cocinar(dt) {
           if (Math.random() < dt * (quema < 0.5 ? 2.5 : quema < 1.35 ? 5 : 13)) {
             const [cx, cy, cz] = alMundo(m, p.x, LUGAR[m.mueble].y + 0.05, p.z),
               g = quema < 1.35 ? 232 : quema < 2 ? 120 : 52;
-            humear(cx, cy, cz, g / 255, quema < 1.35 ? 0.16 : 0.34, quema < 1.35 ? 0.05 : 0.09);
+            humear(cx, cy, cz, g / 255, quema < 1.35 ? 0.16 : 0.34, quema < 1.35 ? 0.05 : 0.09, true);
           }
           if (Math.random() < dt * 2.2 && quema > 0.1) {
             const [cx, cy, cz] = alMundo(m, p.x, LUGAR[m.mueble].y + 0.02, p.z);
@@ -689,7 +707,11 @@ function cocinar(dt) {
     let d = DIB.get(m.clave);
     if (!d) DIB.set(m.clave, (d = comida()));
     l.forEach((p, i) => {
-      const [cx, cy, cz] = alMundo(m, p.x, LUGAR[m.mueble].y, p.z);
+      // corrido con la espátula, se desliza; levantado, va con ella
+      p.dx = p.dx === undefined ? p.x : p.dx + (p.x - p.dx) * suave(dt, 16);
+      p.dz = p.dz === undefined ? p.z : p.dz + (p.z - p.dz) * suave(dt, 16);
+      if (p.mano) [p.dx, p.dz] = aLaTabla(m, p.mano[0], p.mano[2]);
+      const [cx, cy, cz] = p.mano || alMundo(m, p.dx, LUGAR[m.mueble].y, p.dz);
       // recién puesto, cae desde un poquito más arriba
       p.cae = Math.max(0, (p.cae ?? 0) - dt * 3);
       d.uno(i, p, cx, cy + p.cae * 0.25, cz, m.giro + p.g, escalaEn(m, p.q), p.da, { de: 'fuego', k: m.clave, i });
@@ -766,9 +788,9 @@ const manosDe = () => MANOS.get(casa) || [],
     return !(h[0] && h[1]);
   };
 // dónde entra en la parrilla o la sartén, sin pisar a los demás
-function donde(m, q, a = [0, 0]) {
+function donde(m, q, a = [0, 0], sin = null) {
   const L = LUGAR[m.mueble],
-    l = FUEGOS.get(m.clave) || [],
+    l = (FUEGOS.get(m.clave) || []).filter(p => p !== sin),
     g = medida(q);
   if (!g || l.length >= L.max) return null;
   const pisa = (x, z, a, b) =>
@@ -818,6 +840,8 @@ const alFuego = p => ({ q: T.corta([...p.slice(0, 5), 0, 0, 0, 1]), c: [p[5], p[
   cocido = p => Math.min(...p.c) >= 0.55;
 // apuntándole a la sartén o a la parrilla, no a un pedazo
 function queHago(m) {
+  const cocina = paraCocinar(m);
+  if (cocina) return cocina;
   if (esReja(m) && llevo('sarten') && T.apoyoAdelante('sarten', true)?.m.clave === m.clave) return ['Apoyar sartén', 'apoyar'];
   const e = T.enLaMano(),
     l = FUEGOS.get(m.clave) || [],
@@ -843,6 +867,7 @@ const USO = {
     if (typeof que === 'function') que();
     else if (que === 'fuego') prender(m);
     else if (que === 'hornalla') prender(o, o.mueble === 'cocina' ? enHornalla(o, m.x, m.z) : 0);
+    else if (que === 'cocinar') entrarACocinar(m);
     else if (que === 'agarrar') T.tomar(m);
     else if (que === 'apoyar') T.apoyarSobre();
     else if (que === 'poner') {
@@ -859,6 +884,7 @@ T.LUGARES.fuego = ({ k, i }) => {
     p = l && l[i],
     m = p && [...SARTENES, ...PARRILLAS].find(m => m.clave === k);
   if (!m || T.enLaMano()) return null;
+  if (paraCocinar(m)?.[1] === 'cocinar') return { texto: 'Cocinar', nombre: 'Sartén', hacer: () => entrarACocinar(m) };
   const listo = p.v && cocido(p),
     recien = Math.max(...p.c) < 0.12,
     nombre = T.nombrePieza(aLaMano(p));
@@ -1027,6 +1053,472 @@ MOTOR.cuando('pose', (j, t) => {
   if (k > 0) MOTOR.posar(t, BOCADO, Math.sin(clamp(1 - k / 0.75, 0, 1) * Math.PI));
 });
 
+// ==================== cocinar de cerca: el mouse es la espátula ====================
+// (28/12/2026, charlado con Demián.) La vista se acerca a la sartén. A la izquierda, en una tabla, lo que haya para cocinar a mano; a la derecha,
+// el plato. Clic y arrastrar: lleva. Clic en un pedazo: la espátula se mete abajo y lo levanta; un tirón para arriba lo da vuelta.
+// Clic en la sartén vacía y mover: lo empuja. (u, v) es dónde está el mouse, en metros desde el centro de la sartén: u a la derecha, v para el fondo.
+let COC = null;
+const COCINAN = new Map(), // los que están cocinando -> cuánto entraron en la pose
+  LEJOS_C = 0.43,
+  BAJA_C = 1.02, // cuánto mira para abajo
+  U_TABLA = -0.29,
+  U_PLATO = 0.29,
+  GESTOS = (() => {
+    try {
+      return { ...JSON.parse(leer('cocina-gestos') || '{}') };
+    } catch (_) {
+      return {};
+    }
+  })(),
+  yaSabe = g => {
+    if (GESTOS[g]) return;
+    GESTOS[g] = 1;
+    poner('cocina-gestos', JSON.stringify(GESTOS));
+  },
+  ESPATULA = pegar(
+    cajaB([0, 0.002, 0], [0.078, 0.003, 0.088], 0.001, '#8a9094'),
+    // las ranuras
+    ...[-1, 0, 1].map(i => cajaB([i * 0.02, 0.0037, -0.006], [0.006, 0.001, 0.052], 0.0002, '#33373a')),
+    inclinado(cajaB([0, 0, 0.034], [0.014, 0.004, 0.075], 0.001, '#7d8387'), 0.62, [0, 0.002, 0.042]),
+    inclinado(cajaB([0, 0, 0.135], [0.02, 0.014, 0.23], 0.005, '#5a3d28'), 0.42, [0, 0.036, 0.09]),
+  ),
+  TABLITA = pegar(cajaB([0, 0.008, 0], [0.24, 0.016, 0.34], 0.005, '#93703f'), ...[-1, 1].map(s => cajaB([s * 0.05, 0.0165, 0], [0.002, 0.001, 0.33], 0.0002, '#7a5a30'))),
+  mallaEspatula = () => T.hacer('espatula', () => conColores(ESPATULA)),
+  mallaTablita = () => T.hacer('tablita', () => conColores(TABLITA)),
+  mallaPlato = () => T.hacer('en-plato', () => conColores(PLATO));
+// levanta la punta de una pieza y la corre
+function inclinado({ puntos, colores }, a, [x, y, z]) {
+  const o = [],
+    s = Math.sin(a),
+    c = Math.cos(a);
+  for (let i = 0; i < puntos.length; i += 3) {
+    const [X, Y, Z] = puntos.slice(i, i + 3);
+    o.push(X + x, Y * c + Z * s + y, Z * c - Y * s + z);
+  }
+  return { puntos: o, colores };
+}
+// lo que hay cerca y entra en esa sartén
+const paraPoner = m =>
+  T.aMano(m.x, m.y, m.z).filter(({ p }) => {
+    const g = p[8] >= 1 && Math.min(p[5], p[6]) < 0.55 && medida(alFuego(p).q);
+    return g && Math.max(...g) <= LUGAR['cocina:sarten'].r * 1.22;
+  });
+// ¿se puede cocinar en esta sartén ahora? Con el dedo, y agachado, queda como siempre
+function paraCocinar(m) {
+  if (m.mueble !== 'cocina:sarten' || MOBILE || agachado() || AGUA.nada(casa)) return null;
+  const h = hornallaDe(m);
+  if (!h || !((FUEGOS.get(m.clave) || []).length || paraPoner(m).length)) return null;
+  if (!fuegoDe(m) && FOGONES.has(h.mueble)) {
+    const q = FOGONES.get(h.mueble).que(h, false);
+    if (q) return q;
+  }
+  return ['Cocinar', 'cocinar'];
+}
+function entrarACocinar(m) {
+  if (C.sentado?.()) C.pararse();
+  if (COC || casa.paso || AGUA.nada(casa)) return;
+  const h = hornallaDe(m);
+  if (!h) return;
+  if (!fuegoDe(m)) prender(h, h.mueble === 'cocina' ? enHornalla(h, m.x, m.z) : 0);
+  const [x, z] = lugarDe(casa),
+    d = Math.hypot(m.x - x, m.z - z);
+  COC = {
+    m,
+    // la tablita y el plato van a la altura de la sartén: en la mesada, o apoyados en las piedras del fogón
+    piso: FOGONES.has(h.mueble) ? 0.015 : 0,
+    yaw: d > 0.05 ? Math.atan2(m.x - x, z - m.z) : casa.P.yaw,
+    lejos: clamp(d, 0.7, 1.05),
+    u: 0.17,
+    v: -0.05,
+    vv: 0,
+    sube: 0,
+    k: 0,
+    t: 0,
+    tira: 0,
+    baja: 0,
+    ap: false,
+    antes: [casa.CAM.fp, casa.CAM.c],
+    lleva: null,
+    hay: [],
+    tHay: 9,
+    nada: 0,
+    cosas: [],
+  };
+  casa.P.vx = casa.P.vy = casa.P.vz = 0;
+  casa.paso = cocinando;
+  C.suena?.('hoja', 0.4);
+  enviar(['cocina-modo', 1]);
+}
+function dejarDeCocinar() {
+  const c = COC;
+  if (!c) return;
+  if (c.lleva?.p) c.lleva.p.mano = null;
+  COC = null;
+  for (const q of c.cosas) q?.quitar();
+  c.servido?.quitar();
+  if (casa.paso === cocinando) casa.paso = undefined;
+  [casa.CAM.fp, casa.CAM.c] = c.antes;
+  casa.P.yaw = c.yaw;
+  casa.P.pitch = clamp(Math.atan2(c.m.y - casa.P.y - (casa.P.g || 0) - 1.55, c.lejos), -1.3, -0.2);
+  enviar(['cocina-modo', 0]);
+}
+// del mouse al mundo. alto: a qué altura de la sartén
+const deLaVista = (c, u, v, alto = 0) => {
+    const s = Math.sin(c.yaw),
+      k = Math.cos(c.yaw);
+    return [c.m.x + k * u + s * v, c.m.y + alto, c.m.z + s * u - k * v];
+  },
+  // lo mismo, pero más abajo o más arriba sin que cambie dónde se lo ve
+  aLaAltura = (c, u, v, alto) => {
+    const w = 1 - alto / (Math.sin(BAJA_C) * LEJOS_C),
+      atras = -Math.cos(BAJA_C) * LEJOS_C;
+    return deLaVista(c, u * w, atras + (v - atras) * w, alto);
+  },
+  aLaSarten = (c, u, v) => {
+    const [x, , z] = deLaVista(c, u, v);
+    return aLaTabla(c.m, x, z);
+  },
+  largoVisto = q => {
+    const g = medida(q);
+    return g ? Math.max(...g) * 2 : 0.1;
+  };
+// el plato donde se sirve: el que se lleva en la mano, o uno que haya cerca
+function platoPara(c) {
+  const h = llevo('plato'),
+    entra = k => (PLATOS.get(k) || []).length < ENTRAN;
+  if (h && entra(h[1])) return { k: h[1] };
+  const s = Math.sin(c.yaw),
+    n = Math.cos(c.yaw);
+  let mejor = null;
+  for (const m of VAJILLA) {
+    const d = Math.hypot(m.x - c.m.x, m.z - c.m.z);
+    if (d > 1.7 || Math.abs(m.y - c.m.y) > 1.2 || (mejor && d > mejor.d)) continue;
+    const a = pilaDe(m).at(-1);
+    if (entra(a.clave)) mejor = { d, m: a };
+  }
+  if (!mejor) return null;
+  // si se lo ve desde acá, se usa ese; si no, se acerca
+  const { m } = mejor,
+    dx = m.x - c.m.x,
+    dz = m.z - c.m.z,
+    u = dx * n + dz * s,
+    v = dx * s - dz * n;
+  return { k: m.clave, visto: Math.abs(m.y - c.m.y) < 0.08 && Math.abs(u) > 0.24 && Math.abs(u) < 0.34 && Math.abs(v) < 0.12 ? [u, v] : null };
+}
+// cuál pedazo de la sartén está abajo del mouse
+function tocado(c) {
+  const [x, z] = aLaSarten(c, c.u, c.v);
+  let mejor = null;
+  for (const p of FUEGOS.get(c.m.clave) || []) {
+    const g = medida(p.q) || [0.05, 0.05],
+      k = escalaEn(c.m, p.q) / escalaDe(p.q),
+      s = Math.sin(p.g),
+      o = Math.cos(p.g),
+      dx = x - p.x,
+      dz = z - p.z,
+      a = Math.abs(dx * o - dz * s) - g[0] * k,
+      b = Math.abs(dx * s + dz * o) - g[1] * k,
+      d = Math.hypot(Math.max(a, 0), Math.max(b, 0));
+    if (d < 0.02 && (!mejor || d < mejor.d)) mejor = { p, d };
+  }
+  return mejor?.p;
+}
+function contarSarten(c) {
+  ponerFuego(c.m.clave, (FUEGOS.get(c.m.clave) || []).slice());
+}
+function darVuelta(c, p) {
+  const [x, z] = aLaTabla(c.m, p.mano[0], p.mano[2]),
+    a = donde(c.m, p.q, [x, z], p);
+  if (a) ((p.x = a.x), (p.z = a.z));
+  p.mano = null;
+  p.v++;
+  c.lleva = null;
+  c.tira = 1;
+  c.usado = true;
+  contarSarten(c);
+  ruido(0.12, 900, 0.05, 0.03);
+  setTimeout(() => {
+    ruido(0.55, 4200, 0.075, 0.015);
+    const [X, Y, Z] = alMundo(c.m, p.x, 0.03, p.z);
+    MOTOR.chispas({ x: X, y: Y, z: Z, cuantas: 9, color: [250, 232, 180], vel: 1.1, abre: 0.9, vida: 0.35, tam: 0.006, peso: 9, brilla: false });
+    for (let i = 0; i < 4; i++) humear(X + (Math.random() - 0.5) * 0.08, Y, Z + (Math.random() - 0.5) * 0.08, 0.92, 0.2, 0.05, true);
+  }, 330);
+  yaSabe('vuelta');
+}
+function soltarAlgo(c) {
+  const { p, it } = c.lleva,
+    L = LUGAR['cocina:sarten'],
+    [x, z] = aLaSarten(c, c.u, c.v),
+    adentro = Math.hypot(x, z) < L.r + 0.035;
+  c.lleva = null;
+  if (it) {
+    if (!adentro) return;
+    const f = alFuego(it.p),
+      a = donde(c.m, f.q, [x, z]);
+    if (!a || !it.sacar()) return golpe(0.05);
+    ponerFuego(c.m.clave, [...(FUEGOS.get(c.m.clave) || []), { ...f, ...a, v: 0, da: 0, cae: 0.3 }]);
+    ruido(0.55, 4200, 0.075, 0.02);
+    c.tHay = 9;
+    return yaSabe('poner');
+  }
+  const [mx, , mz] = p.mano;
+  p.mano = null;
+  if (adentro) {
+    const a = donde(c.m, p.q, aLaTabla(c.m, mx, mz), p);
+    if (a) ((p.x = a.x), (p.z = a.z));
+    contarSarten(c);
+    return ruido(0.25, 4200, 0.04, 0.02);
+  }
+  // afuera de la sartén: al plato si ya está, o a la mano
+  const l = (FUEGOS.get(c.m.clave) || []).filter(o => o !== p),
+    plato = cocido(p) && platoPara(c);
+  if (plato) {
+    ponerPlato(plato.k, [...(PLATOS.get(plato.k) || []), { q: p.q, c: p.c, m: 'sarten', r: 1 }]);
+    C.suena?.('loza', 0.45);
+    yaSabe('servir');
+  } else if (!T.manoLibre() || !T.darMano(aLaMano({ ...p, m: 'sarten' }))) return C.suena?.('sordo', 0.5);
+  ponerFuego(c.m.clave, l);
+  c.tHay = 9;
+}
+// la espátula apoyada corre lo que encuentra, y nada se sale de la sartén
+function empujar(c, dt) {
+  const [x, z] = aLaSarten(c, c.u, c.v),
+    l = FUEGOS.get(c.m.clave) || [],
+    R = LUGAR['cocina:sarten'].r,
+    radio = p => Math.min(...(medida(p.q) || [0.04]).slice(0, 2), 0.055);
+  let movio = false;
+  if (Math.hypot(x, z) > R + 0.03) return;
+  const aparta = (p, X, Z, d) => {
+    const w = Math.hypot(p.x - X, p.z - Z);
+    if (w >= d) return;
+    p.x += ((p.x - X) / (w || 1)) * (d - w);
+    p.z += ((w ? p.z - Z : 1) / (w || 1)) * (d - w);
+    movio = true;
+  };
+  for (let i = 0; i < 3; i++) {
+    for (const p of l) aparta(p, x, z, 0.03 + radio(p));
+    for (const p of l) for (const o of l) if (o !== p) aparta(p, o.x, o.z, (radio(p) + radio(o)) * 0.95);
+    for (const p of l) {
+      const w = Math.hypot(p.x, p.z),
+        m = Math.max(0, R - Math.max(...(medida(p.q) || [0.05])) * 0.8);
+      if (w > m) ((p.x *= m / w), (p.z *= m / w));
+    }
+  }
+  if (!movio) return;
+  c.corrio = 0.25;
+  if ((c.raspa = (c.raspa || 0) + dt) > 0.22) ((c.raspa = 0), ruido(0.16, 2600, 0.025, 0.03));
+}
+function cocinando(j, dt) {
+  const c = COC,
+    o = mandos(0, dt),
+    m = c && SARTENES.find(m => m.clave === c.m.clave);
+  if (!c) return void (j.paso = undefined);
+  P.vx = P.vy = P.vz = 0;
+  P.y = 0;
+  P.jq = false;
+  AC.ts = 0;
+  animar(dt);
+  if (!m || !hornallaDe(m) || (c.t > 0.5 && Math.hypot(o.f, o.s) > 0.4) || (MOTOR.menuAbierto && MOTOR.menuAbierto())) return dejarDeCocinar();
+  c.m = m;
+  c.t += dt;
+  c.k = Math.min(1, c.k + dt * 2.4);
+  // lo que se movió el mouse desde el paso anterior
+  let dx = 0,
+    dy = 0;
+  if (c.quieto) {
+    dx = wrap(P.yaw - c.yaw);
+    dy = (P.pitch + 0.6) * (AJ.inv ? -1 : 1);
+  }
+  c.quieto = true;
+  P.yaw = c.yaw;
+  P.pitch = -0.6;
+  c.u = clamp(c.u + dx * 0.4, -0.38, 0.38);
+  c.v = clamp(c.v + dy * 0.46, -0.17, 0.2);
+  c.vv += ((dy * 0.46) / Math.max(dt, 0.004) / Math.max(0.2, AJ.sen) - c.vv) * suave(dt, 22);
+  // cuánto lleva subiendo de un tirón
+  c.sube = c.vv > 0.35 ? c.sube + dy * 0.46 : 0;
+
+  if ((c.tHay += dt) > 0.3) {
+    c.tHay = 0;
+    if (!c.lleva?.it) {
+      // en la tablita, los que entren; los otros esperan su lugar
+      c.hay = [];
+      let v = 0.15;
+      for (const it of paraPoner(m)) {
+        const g = medida(alFuego(it.p).q);
+        it.e = Math.min(1, 0.1 / g[0]);
+        const w = g[1] * it.e;
+        if (c.hay.length && v - w * 2 < -0.17) break;
+        [it.u, it.v] = [U_TABLA, v - w];
+        v -= w * 2 + 0.012;
+        c.hay.push(it);
+      }
+    }
+    c.plato = platoPara(c);
+  }
+  if (c.ap && !c.apretado) {
+    c.usado = false;
+    if (c.t > 0.25) {
+      const it = c.u < U_TABLA + 0.125 && c.hay.slice().sort((a, b) => Math.abs(a.v - c.v) - Math.abs(b.v - c.v))[0],
+        p = !it && tocado(c);
+      if (it) {
+        c.lleva = { it };
+        C.suena?.('carne', 0.5);
+      } else if (p) {
+        const [X, , Z] = alMundo(m, p.x, 0, p.z);
+        p.mano = [X, m.y + 0.02, Z];
+        c.lleva = { p };
+        c.sube = 0;
+        ruido(0.14, 3000, 0.035, 0.02);
+      }
+    }
+  }
+  if (c.lleva?.p) {
+    const p = c.lleva.p,
+      l = FUEGOS.get(m.clave) || [];
+    if (!l.includes(p)) c.lleva = null;
+    else {
+      const W = deLaVista(c, c.u, c.v, 0.05);
+      p.mano = p.mano.map((q, i) => q + (W[i] - q) * suave(dt, 20));
+      if (c.vv > 0.55 && c.sube > 0.03 && Math.abs(c.u) < 0.2) darVuelta(c, p);
+    }
+  }
+  if (!c.ap && c.apretado && c.lleva) soltarAlgo(c);
+  if (c.ap && !c.lleva && !c.usado) empujar(c, dt);
+  if (c.corrio > 0 && (c.corrio -= dt) <= 0) contarSarten(c);
+  c.apretado = c.ap;
+  c.baja += ((c.ap ? 1 : 0) - c.baja) * suave(dt, 20);
+  c.tira = Math.max(0, c.tira - dt * 3.4);
+
+  // el cuerpo se arrima
+  const [bx, , bz] = deLaVista(c, 0, -c.lejos);
+  P.x += (bx - WR.x - P.x) * suave(dt, 7);
+  P.z += (bz - WR.z - P.z) * suave(dt, 7);
+  AC.by = c.yaw;
+  CAM.fp = true;
+  CAM.c = 0;
+
+  // sin nada al fuego ni para poner, se termina solo
+  const l = FUEGOS.get(m.clave) || [];
+  c.nada = l.length || c.hay.length || c.lleva ? 0 : c.nada + dt;
+  if (c.nada > 1.2) return dejarDeCocinar();
+  // cada gesto se dice una sola vez, hasta que se lo hace
+  if ((c.tDice = (c.tDice ?? 0.8) - dt) < 0) {
+    c.tDice = 0.5;
+    const listo = l.some(p => p.c[p.v % 2] > 0.8),
+      dice =
+        !GESTOS.poner && !l.length && c.hay.length
+          ? 'Con el clic apretado, llevá el pescado a la sartén'
+          : !GESTOS.vuelta && listo
+            ? 'Clic en el pescado y un tirón del mouse para arriba: lo da vuelta'
+            : !GESTOS.servir && GESTOS.vuelta && l.some(p => Math.min(...p.c) > 0.8)
+              ? c.plato
+                ? 'Ya está: con el clic apretado, llevalo al plato'
+                : 'Ya está: con el clic apretado, sacalo de la sartén'
+              : '';
+    if (dice && (c.dijo !== dice || c.tDijo < c.t - 7)) ((c.dijo = dice), (c.tDijo = c.t), aviso(dice, 5000));
+  }
+}
+cocinando.sueltaManos = true;
+// lo que se ve alrededor de la sartén: la tablita con lo que hay, el plato, y lo que se lleva
+MOTOR.cuando('cuadro', () => {
+  const c = COC;
+  if (!c) return;
+  const pone = (i, malla, [x, y, z], ve = true, o = {}) => {
+    const q = (c.cosas[i] ||= MOTOR.cosa({ malla: malla(), sombra: false }));
+    Object.assign(q, { x, y, z, visible: ve, giro: -c.yaw, ...o });
+  };
+  pone(0, mallaTablita, aLaAltura(c, U_TABLA, 0, c.piso), c.hay.length > 0);
+  const p = c.plato,
+    ve = !!p && !p.visto;
+  pone(1, mallaPlato, aLaAltura(c, U_PLATO, 0, c.piso), ve);
+  c.servido ||= comida();
+  if (ve) c.servido.poner(PLATOS.get(p.k) || [], ...aLaAltura(c, U_PLATO, 0, c.piso), -c.yaw);
+  else c.servido.hasta(0);
+  c.crudos ||= comida();
+  c.hay.forEach((it, i) => {
+    const en = c.lleva?.it === it,
+      f = alFuego(it.p),
+      [x, y, z] = en ? deLaVista(c, c.u, c.v, 0.055) : aLaAltura(c, it.u, it.v, c.piso + 0.016);
+    c.crudos.uno(i, { ...f, m: 'sarten' }, x, y, z, -c.yaw, escalaDe(f.q) * (en ? 1 : it.e));
+  });
+  c.crudos.hasta(c.hay.length);
+  if (!c.cosas[2]) c.cosas[2] = c.crudos;
+});
+MOTOR.vista(v => {
+  const c = COC;
+  if (!c || v.j !== casa) return;
+  const k = c.k * c.k * (3 - 2 * c.k),
+    j = casa,
+    q = deLaVista(c, 0, -Math.cos(BAJA_C) * LEJOS_C, Math.sin(BAJA_C) * LEJOS_C + 0.01),
+    ojo = [j.P.x + j.WR.x, j.P.y + j.P.g + 1.65 + j.AC.eb + (j.AC.ey - j.AC.eb) * 0.45, j.P.z + j.WR.z];
+  v.lejos = 0;
+  v.yaw = c.yaw;
+  v.pitch = -0.6 + (0.6 - BAJA_C) * k;
+  v.fov += (62 - v.fov) * k;
+  v.cerca = 0.04;
+  v.mover = q.map((w, i) => (w - ojo[i]) * k);
+});
+// los brazos: la derecha con la espátula, y la izquierda en la tablita o en el mango
+MOTOR.pase('', 205, v => {
+  const c = COC;
+  if (!c || v.vi) return;
+  con(casa);
+  const { R, U, F } = v,
+    sale = (1 - c.k) * 0.35,
+    aca = q => [q[0] - WR.x, q[1], q[2] - WR.z],
+    adentro = Math.hypot(...aLaSarten(c, c.u, c.v)) < 0.15,
+    tiro = Math.sin(c.tira * Math.PI),
+    p = c.lleva?.p,
+    alto = c.lleva ? 0.047 : 0.012 + (adentro ? 0.006 : 0) + (1 - c.baja) * 0.05,
+    // con algo encima, la espátula va abajo de eso
+    B0 = mas(aca(p?.mano ? [p.mano[0], p.mano[1] - 0.004, p.mano[2]] : deLaVista(c, c.u, c.v, alto)), U, -sale),
+    gira = c.yaw - 0.62 + c.u * 0.5, // el mango sale para la derecha, así el brazo no tapa la sartén
+    a = 0.05 - tiro * 0.7, // la punta sube con el tirón
+    // X a la derecha, Z para el que cocina
+    X = [Math.cos(gira), 0, Math.sin(gira)],
+    Z0 = [-Math.sin(gira), 0, Math.cos(gira)],
+    eje = a => {
+      const Z = [Z0[0] * Math.cos(a), Math.sin(a), Z0[2] * Math.cos(a)];
+      return [Z, cruz(Z, X)];
+    },
+    [Z, Y] = eje(a),
+    [Zq, Yq] = eje(0.05),
+    M = new Float32Array(156),
+    // la mano queda donde está, y lo que sube es la punta
+    der = mas(mas(B0, Zq, 0.27), Yq, 0.12),
+    B = mas(mas(der, Z, -0.27), Y, -0.12),
+    mango = alMundo(c.m, 0, 0.045, 0.27),
+    haciaMi = (mango[0] - c.m.x) * -Math.sin(c.yaw) + (mango[2] - c.m.z) * Math.cos(c.yaw),
+    izq = mas(aca(c.hay.length ? aLaAltura(c, U_TABLA - 0.09, -0.17, c.piso + 0.01) : haciaMi > 0.12 ? mango : deLaVista(c, -0.3, -0.42, -0.1)), U, -sale);
+  for (let i = 0; i < 3; i++) M.set([X[i], Y[i], Z[i], B[i]], i * 4);
+  brazosEnMano(
+    v,
+    { malla: mallaEspatula() },
+    M,
+    [der, izq],
+    [mas(mas(mas(der, U, -0.34), F, 0.02), R, 0.3), mas(mas(mas(izq, U, -0.34), F, 0.02), R, -0.26)],
+    [mas(mas(der, X, -0.02), Z, -0.022), mas(mas(izq, R, 0.03), U, 0.01)],
+    [X, Y, Z],
+  );
+});
+const REVUELVE = { brazoD: [-52, 0, 8], antebrazoD: [-58, 0, 12], brazoI: [-34, 0, -6], antebrazoI: [-52, 0, -10], cabeza: [22, 0, 0] };
+MOTOR.cuando('pose', (j, t) => {
+  if (j === casa ? !COC : !COCINAN.has(j)) return;
+  const s = Math.sin(performance.now() / 260) * 5;
+  MOTOR.posar(t, { ...REVUELVE, antebrazoD: [-58 + s, 0, 12 + s] }, 1);
+});
+MOTOR.mensaje('cocina-modo', (m, de) => {
+  const j = porId(de);
+  if (j) m[1] ? COCINAN.set(j, 1) : COCINAN.delete(j);
+});
+cv.addEventListener('pointerdown', e => COC && e.pointerType === 'mouse' && e.button === 0 && (COC.ap = true), true);
+addEventListener('pointerup', e => COC && e.button === 0 && (COC.ap = false), true);
+addEventListener('blur', () => COC && (COC.ap = false));
+MOTOR.tecla('KeyE', e => (COC ? ((e && e.repeat) || dejarDeCocinar(), 'alto') : undefined), 0);
+MOTOR.tecla('Escape', () => (COC ? (dejarDeCocinar(), 'alto') : undefined), 0);
+for (const k of ['KeyC', 'KeyR', 'KeyV', 'KeyQ', 'KeyZ', 'KeyX', 'AltLeft']) MOTOR.tecla(k, () => (COC ? 'alto' : undefined), 0);
+
 // ---------- en Construir ----------
 C.uso('cocina', {
   texto: m =>
@@ -1078,6 +1570,12 @@ C.mueble({
 window.COCINA = {
   uso: USO,
   humear,
+  // el que está cocinando de cerca, para otros mods y las pruebas: null, o { m, u, v, lleva, hay, plato }
+  get cerca() {
+    return COC;
+  },
+  fuego: k => FUEGOS.get(k) || [],
+  plato: k => PLATOS.get(k) || [],
   fogon(id, { w, d, y, max = 4, que = () => null }) {
     LUGAR[id] = { w, d, y, met: 'parrilla', max };
     FOGONES.set(id, { que });
@@ -1102,7 +1600,14 @@ MOTOR.mensaje('cocina-fuego', m => {
   // el que ya estaba sigue su vuelta sin saltos
   for (const p of l) {
     const a = antes.find(a => a.x === p.x && a.z === p.z && a.q[0] === p.q[0]);
-    if (a) p.da = a.da;
+    if (a) {
+      p.da = a.da;
+      // lo que uno tiene levantado con la espátula sigue siendo el mismo
+      if (a.mano) {
+        p.mano = a.mano;
+        if (COC?.lleva?.p === a) COC.lleva.p = p;
+      }
+    }
     else if (!p.c[0]) p.cae = 1;
   }
   ponerFuego(m[1], l, false);
@@ -1118,7 +1623,7 @@ MOTOR.cuando('bienvenida', mandarle => {
   for (const [k, l] of FUEGOS) mandarle(['cocina-fuego', k, deFuego(l)]);
   for (const [k, l] of PLATOS) mandarle(['cocina-plato', k, dePlato(l)]);
 });
-MOTOR.cuando('saleJugador', j => COMEN.delete(j));
+MOTOR.cuando('saleJugador', j => (COMEN.delete(j), COCINAN.delete(j)));
 MOTOR.cuando('listo', () => (mirar(), abrirMundo()), 99);
 
 let tMira = 9,
@@ -1177,7 +1682,7 @@ MOTOR.seccion('cocina', 10, '<div><p id="ccP"></p><b id="ccT"></b><div id="ccL" 
   const l = [...RECETAS].filter(([k]) => PEZ.has(k.split('|')[0]));
   $('ccP').textContent = l.length
     ? ''
-    : 'Poné una sartén arriba de una cocina, o hacé brasas en una parrilla. Llevá un pedazo de pescado en la mano, apuntá y ponelo: mirá el color para saber cuándo está.';
+    : 'Poné una sartén arriba de una cocina o de un fogón y dejá el pescado cerca. Con la E te acercás y cocinás con la espátula. Mirá el color para saber cuándo está: no se quema.';
   $('ccT').textContent = l.length ? 'Lo que cocinaste' : '';
   $('ccL').textContent = '';
   for (const [k, [n, e]] of l) {
@@ -1191,4 +1696,4 @@ MOTOR.seccion('cocina', 10, '<div><p id="ccP"></p><b id="ccT"></b><div id="ccL" 
     $('ccL').append(a, b, i);
   }
 });
-MOTOR.ayuda(130, 'Cocinando: apuntá con el puntito. E agarra, pone, da vuelta y come. Agachado (C), agarrás la comida del plato');
+MOTOR.ayuda(130, 'Cocinando: con la sartén al fuego, E se acerca y el mouse es la espátula. Clic levanta el pescado, y un tirón para arriba lo da vuelta. E de nuevo para salir. Agachado (C), agarrás la sartén o la comida del plato');

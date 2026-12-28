@@ -87,7 +87,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-28/12/2026, Claude: Cocina 9 y Pesca 27. Cocinar a la sartén de cerca, con la espátula en el mouse, y que nada se queme.
+Nadie está trabajando.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
@@ -101,7 +101,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
    - Le gustaría probarlo en realidad virtual (piensa comprarse unas Quest 2).
 Lo que Demián ya dijo que quiere. El orden lo dice él.
 
-- **Cocinar más intuitivo**, por color, sonido y humo, sin carteles: se charló, falta su sí.
+- **Cocinar de cerca** (Cocina 9): hecho a la sartén, para probar. Si le gusta cómo se siente, falta la parrilla y otros platos. Después de esto quiere la **agricultura**.
 
 1. **Más mejoras para lo ya hecho:**
    - **Más mejoras del barco.** Paneles y mini molino ya están. Propuesto y sin confirmar: motor más rápido; red más grande; heladera a bordo; módulos de cubierta que dan lugar pero ocupan espacio.
@@ -154,6 +154,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **28/12/2026** — Cocina 9, Pesca 27 y Progresión 66, charlado y confirmado por él: **cocinar de cerca**, solo a la sartén ("arrancar con un solo plato"). Le resultaba incómodo y se le quemaba todo. La E acerca la vista; el mouse es la espátula: clic y arrastrar lleva el pescado de la tablita a la sartén, clic en un pedazo lo levanta, un tirón para arriba lo da vuelta, clic en la sartén vacía empuja, y para servir se arrastra al plato. En la tablita aparece solo lo que haya cerca (manos, tablas, sueltos, baldes: `T.aMano`). **Nada se quema, tampoco en la parrilla** (`TOPE` en 1,34: bien dorado). En la sartén va al doble de rápido y el centro calienta más que el borde. Cada gesto se explica una sola vez (`cocina-gestos`). La sartén ahora se apoya en el fogón (`T.SITIOS`), que antes no se podía. Todo está en `COC`, adentro de `cocina.landsmod`; `COCINA.cerca` lo muestra. En celular quedó como antes, pero sin quemarse. Pruebas: `cocinar.js [fogon]`, `cocinar-de-a-dos.js`. Sin probar: con un mouse de verdad (qué tan fuerte tiene que ser el tirón: `c.vv > 0.55`).
 - **28/12/2026** — Progresión 65, pedido por él (`54-nave.js`). **Atropella al que está parado**, "como en el GTA": a más de 3,5 m/s (`ATROPELLA`) lo voltea y sale volando para donde iba; más despacio lo corre. También marcha atrás. **Van cuatro:** el que maneja, el de al lado y dos sentados en el borde de atrás del techo, mirando para atrás y con las piernas colgando. Esos dos van fijos "bajo ningún concepto" se caen, ni dada vuelta (el que va *parado* arriba sí se cae, como antes). **Cada uno se sube al lugar que señala**, si está libre: del lado del volante, a manejar; del otro, al lado; por atrás o mirando el techo, al techo. Los lugares están en `SILLAS`; quién va dónde, `sillaDe(N, j)` y `NAVE.de(j)`. De paso: el muñeco soltado en el medio de un paso quedaba un instante sin altura. Pruebas: `nave-techo.js` (de a tres) y `nave-atropella.js`. Sin probar: celular e internet de verdad.
 - **28/12/2026** — Progresión 64, pedido por él: **la camioneta es maciza** (`54-nave.js`, `FORMAS_N`). El muñeco tirado la choca y queda apoyado en el capó o el techo; saltando se sube al capó y de ahí al techo; se camina arriba, y lleva al que va parado, también volando (si se inclina mucho o sube de 2400 m, se cae). Al que está tirado en el piso le pasa por arriba, porque es alta: lo corre un poco. Que atropelle al que está parado no está. Otras cosas macizas que se muevan se suman en `ESCALAR.chocan`. En la luna el muñeco cae despacio. Pruebas: `nave-maciza.js`, `nave-arriba-de-a-dos.js`, `nave-atropella.js`.
 - **28/12/2026** — Construir 46, pedido por él: **guardar lo construido en un archivo** (`76-taller.js`), en el modo libre y no en progresión. Con la mano, en "Una casa" o "Una zona": se levanta, se le pone nombre y "Guardar esta" baja un `.json`; sin nada levantado, guarda todo lo construido. "Abrir archivo" la trae en la mano y se pone como cualquier copia (también torcida, y en el piso que se esté mirando). Es para hacer el juego con su novia, que arma casas y no programa: propuso él que fuera una opción del modo libre y no una herramienta aparte. El formato está explicado arriba de todo en el archivo. Si algún mueble es de un mod que no está, no abre. Prueba: `archivo.js`.

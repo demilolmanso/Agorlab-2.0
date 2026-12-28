@@ -95,6 +95,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `trabado.js` | Tirarse 48 veces contra paredes y bordes de pileta: nunca del otro lado ni trabado |
 | `cristalera.js` | Un cuarto de vidrio medio hundido, con la cámara arriba y abajo del agua |
 | `nave-maciza.js`, `nave-arriba-de-a-dos.js`, `nave-atropella.js` | Tirarse contra la camioneta, subirse y caminar arriba; ir parado en el techo mientras otro maneja; y pasarle por arriba al que está tirado o voltear al que está parado |
+| `cocinar.js [fogon]`, `cocinar-de-a-dos.js` | Cocinar de cerca con la espátula, en la hornalla o en el fogón; y que el otro vea lo mismo |
 | `nave-techo.js` | De a tres: cada lado de la camioneta ofrece su lugar, y los dos del techo no se caen ni dada vuelta (tarda unos 2 minutos) |
 | `archivo.js` | Guardar una casa en un archivo desde el modo libre y ponerla en otro lado, derecha y girada; en progresión no aparece |
 | `mapa-espacio.js` | El mapa por capas: plano, la bola, el espacio entero y el de la luna; y la marca que dice para dónde volar. `cel` para el celular |

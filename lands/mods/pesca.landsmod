@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 26
+// @version 27
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -152,6 +152,8 @@ window.PESCA = {
     lugarDe,
     porQueNo,
     guardarDeMano,
+    aMano,
+    SITIOS,
   }),
   // PESCA.precio(como va en la mano) -> cuánto se paga, o 0. PESCA.total(mueble) -> lo que se escribe arriba, al lado de los kilos
   precio: null,
@@ -594,7 +596,7 @@ MOTOR.cuando('pose', (j, T) => {
 });
 // nadando, volando o rodando no se ve lo que lleva
 const soltados = j =>
-  j.AC.roll > 0 || AGUA.nada(j) || (j === casa && (!!CORTO || (!!j.paso && document.body.classList.contains('obra'))));
+  j.AC.roll > 0 || AGUA.nada(j) || (j === casa && (!!CORTO || !!j.paso?.sueltaManos || (!!j.paso && document.body.classList.contains('obra'))));
 const PLANO = { I: { brazoI: [-22, 0, 6], antebrazoI: [-68, 0, 8] }, D: { brazoD: [-22, 0, -6], antebrazoD: [-68, 0, -8] } },
   esPlano = q => q && q[0] !== 'cana' && !CUBOS[q[0]] && q[0] !== 'cuchillo';
 const enPrimera = j => j === casa && j.CAM.c < 0.75;
@@ -1528,6 +1530,8 @@ const OTROS = new Map(),
     { cana: 'Caña de pescar', balde: 'Balde', carretilla: 'Carretilla', cuchillo: 'Cuchillo', tabla: 'Tabla de cortar' }[q] ||
     q,
   RADIO = { tabla: 0.24, balde: 0.18, cuchillo: 0.09 };
+// muebles donde solo se apoyan algunas cosas, y en un lugar justo: { l: [[x, z]], solo: ['sarten'] }
+const SITIOS = {};
 let APOYOS = []; // los muebles con lugar arriba
 const mallaTabla = () => hacer('tabla', () => conColores(pegar(...listones(0.015, 0.62, 0.3, 0.03))));
 // la mesa que se tiene adelante, y en qué lugar libre de arriba entra eso. justo: solo si se la está mirando
@@ -1539,8 +1543,10 @@ function apoyoAdelante(tipo, justo) {
   let mejor = null;
   for (const m of APOYOS) {
     const alto = m.y + m.sup,
+      sitio = SITIOS[m.mueble],
       c = m.caja;
-    if (Math.hypot(m.x - x, m.z - z) > 3.4 || alto - y < 0.2 || alto - y > 1.75) continue;
+    if (sitio && !sitio.solo.includes(tipo)) continue;
+    if (Math.hypot(m.x - x, m.z - z) > 3.4 || alto - y < (sitio ? -0.3 : 0.2) || alto - y > 1.75) continue;
     const t = v.F[1] < -0.05 ? (alto - v.eye[1]) / v.F[1] : -1,
       mira = t > 0 && t < 3 ? [v.eye[0] + casa.WR.x + v.F[0] * t, v.eye[2] + casa.WR.z + v.F[2] * t] : null,
       a = mira && aLaTabla(m, ...mira),
@@ -1576,14 +1582,16 @@ function apoyoAdelante(tipo, justo) {
           [-0.175, -0.162],
           [0.175, -0.162],
         ]
-      : [0, 1, 2, 3, 4].flatMap(k =>
+      : SITIOS[m.mueble]
+        ? SITIOS[m.mueble].l
+        : [0, 1, 2, 3, 4].flatMap(k =>
           Array.from({ length: k ? 8 : 1 }, (_, i) => [
             a[0] + Math.cos(i * 0.785) * k * 0.14,
             a[1] + Math.sin(i * 0.785) * k * 0.14,
           ]),
         );
   for (const [X, Z] of lugares) {
-    const p = m.mueble === 'cocina' ? [X, Z] : [borde(X, c[0], c[1], r * 0.8), borde(Z, c[4], c[5], r * 0.8)],
+    const p = m.mueble === 'cocina' || SITIOS[m.mueble] ? [X, Z] : [borde(X, c[0], c[1], r * 0.8), borde(Z, c[4], c[5], r * 0.8)],
       d = Math.hypot(p[0] - a[0], p[1] - a[1]);
     if (hay.some(o => Math.hypot(o[0] - p[0], o[1] - p[1]) < o[2] + r - 0.03)) continue;
     if (!mejorLugar || d < mejorLugar.d) mejorLugar = { d, p };
@@ -3186,6 +3194,57 @@ function moverSueltos() {
 
 // ---------- apuntarle a un pedazo ----------
 // cada cosa dibujada con "pieza" se puede señalar. Cada lugar dice qué se hace: (pieza, rayo) -> { texto, nombre, hacer } o null
+// los pedazos que hay para agarrar cerca de (X, Y, Z): los de las manos, los de las tablas, los sueltos y los de los baldes.
+// [{ id, p: como va en la mano, sacar() -> true si lo sacó de ahí }]
+function aMano(X, Y, Z, r = 1.6) {
+  const l = [],
+    cerca = (x, y, z) => Math.hypot(x - X, z - Z) < r && Math.abs(y - Y) < 1.3;
+  (MANOS.get(casa) || []).forEach((h, i) => {
+    if (!h || h[0] !== 'pez') return;
+    l.push({
+      id: 'h' + h[1],
+      p: h[2],
+      sacar() {
+        const n = (MANOS.get(casa) || []).slice();
+        if (n[i]?.[1] !== h[1]) return false;
+        n[i] = 0;
+        cambiarManos(casa, n);
+        return true;
+      },
+    });
+  });
+  for (const m of TABLAS_M) {
+    const q = TABLAS.get(m.clave);
+    if (!q || !cerca(m.x, m.y, m.z)) continue;
+    for (const e of pedazos(q)) {
+      const kg = Math.max(0.01, num(q[1] * pesoDe(q[0], ...e))),
+        p = e[1] - e[0] > 0.98 ? [q[0], q[1]] : [q[0], kg, num3(e[0]), num3(e[1]), q[1]];
+      l.push({
+        id: 't' + m.clave + e[0],
+        p: larga(p),
+        sacar: () => !!TABLAS.get(m.clave) && pedazos(TABLAS.get(m.clave)).some(o => o[0] === e[0]) && (sacarDeTabla(m.clave, [e[0]]), true),
+      });
+    }
+  }
+  for (const [k, q] of SUELTOS)
+    if (cerca(q[0], q[1], q[2])) l.push({ id: 's' + k, p: larga(q[4]), sacar: () => SUELTOS.has(k) && (ponerSuelto(k, 0), true) });
+  for (const b of baldesCerca(r))
+    if (cerca(b.x, b.y, b.z))
+      dentro(b.clave).forEach((q, i) =>
+        l.push({
+          id: 'b' + b.clave + i + q[1],
+          p: larga(q),
+          sacar() {
+            const n = dentro(b.clave).slice();
+            if (n[i]?.[1] !== q[1]) return false;
+            n.splice(i, 1);
+            ponerDentro(b.clave, n);
+            return true;
+          },
+        }),
+      );
+  return l;
+}
 const LUGARES = {
   guardado({ k, i }, { o, F }, t) {
     const q = dentro(k)[i],

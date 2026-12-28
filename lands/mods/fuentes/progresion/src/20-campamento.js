@@ -93,6 +93,8 @@ const poneLena = m => {
   suena('madera', 0.9);
   suena('madera', 0.5, 0.09);
 };
+// la sartén va en el medio de la reja
+T.SITIOS['progresion:fogon'] = { l: [[0, 0]], solo: ['sarten'] };
 window.COCINA.fogon('progresion:fogon', {
   w: 0.27,
   d: 0.19,
@@ -120,7 +122,7 @@ for (const [tipo, nombre, dibujo, radio] of [
 const vacio = { puntos: [], colores: [] },
   mueble = o => C.mueble({ categoria: 'campamento', escondido: true, en: 'p', modelo: vacio, ...o }),
   AGARRAR = [{ texto: () => (T.manoLibre() ? 'Agarrar' : ''), hacer: m => T.tomar(m) }];
-mueble({ id: 'fogon', nombre: 'Fogón', pelado: 3.2, caja: [-0.62, 0.62, 0, 0.25, -0.56, 0.56], usos: [window.COCINA.uso] });
+mueble({ id: 'fogon', nombre: 'Fogón', pelado: 3.2, sup: 0.245, caja: [-0.62, 0.62, 0, 0.25, -0.56, 0.56], usos: [window.COCINA.uso] });
 mueble({ id: 'leno', nombre: 'Leño', pasa: true, caja: [-0.28, 0.28, 0, 0.09, -0.06, 0.06], usos: AGARRAR });
 mueble({ id: 'atado', nombre: 'Atado de ramas', pasa: true, caja: [-0.34, 0.34, 0, 0.14, -0.1, 0.1], usos: AGARRAR });
 const claveNueva = () => 'm|g' + Math.random().toString(36).slice(2, 12);

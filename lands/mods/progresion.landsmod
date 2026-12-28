@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 65
+// @version 66
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -388,6 +388,8 @@ const poneLena = m => {
   suena('madera', 0.9);
   suena('madera', 0.5, 0.09);
 };
+// la sartén va en el medio de la reja
+T.SITIOS['progresion:fogon'] = { l: [[0, 0]], solo: ['sarten'] };
 window.COCINA.fogon('progresion:fogon', {
   w: 0.27,
   d: 0.19,
@@ -415,7 +417,14 @@ for (const [tipo, nombre, dibujo, radio] of [
 const vacio = { puntos: [], colores: [] },
   mueble = o => C.mueble({ categoria: 'campamento', escondido: true, en: 'p', modelo: vacio, ...o }),
   AGARRAR = [{ texto: () => (T.manoLibre() ? 'Agarrar' : ''), hacer: m => T.tomar(m) }];
-mueble({ id: 'fogon', nombre: 'Fogón', pelado: 3.2, caja: [-0.62, 0.62, 0, 0.25, -0.56, 0.56], usos: [window.COCINA.uso] });
+mueble({
+  id: 'fogon',
+  nombre: 'Fogón',
+  pelado: 3.2,
+  sup: 0.245,
+  caja: [-0.62, 0.62, 0, 0.25, -0.56, 0.56],
+  usos: [window.COCINA.uso],
+});
 mueble({ id: 'leno', nombre: 'Leño', pasa: true, caja: [-0.28, 0.28, 0, 0.09, -0.06, 0.06], usos: AGARRAR });
 mueble({ id: 'atado', nombre: 'Atado de ramas', pasa: true, caja: [-0.34, 0.34, 0, 0.14, -0.1, 0.1], usos: AGARRAR });
 const claveNueva = () => 'm|g' + Math.random().toString(36).slice(2, 12);
@@ -8949,7 +8958,7 @@ const CAPITULOS = [
       [
         'Tabla, cuchillo y sartén',
         () =>
-          `${dibs(['pesca:tabla', '', 105, 80], ['pesca:cuchillo', '', 95, 80], ['cocina:sarten', '', 110, 80])}${pasos('Apoyá el pescado arriba de la <b>tabla</b>.', `Con el <b>cuchillo</b> en la mano, ${USAR()} en la tabla.`, `${MOBILE ? 'Deslizá el dedo' : 'Movés el cuchillo con el mouse, y con el clic apretado <b>cortás</b>. <kbd>E</kbd> para terminar'}.`, 'Cada pedazo se agarra con la mano.')}<p>La <b>sartén</b> va arriba de una cocina: entran hasta cuatro pedazos. En una <b>parrilla</b>, doce. En el <b>plato</b> servís lo que ya está.</p>`,
+          `${dibs(['pesca:tabla', '', 105, 80], ['pesca:cuchillo', '', 95, 80], ['cocina:sarten', '', 110, 80])}${pasos('Apoyá el pescado arriba de la <b>tabla</b>.', `Con el <b>cuchillo</b> en la mano, ${USAR()} en la tabla.`, `${MOBILE ? 'Deslizá el dedo' : 'Movés el cuchillo con el mouse, y con el clic apretado <b>cortás</b>. <kbd>E</kbd> para terminar'}.`, 'Cada pedazo se agarra con la mano.')}<p>La <b>sartén</b> va arriba de una cocina o del fogón: entran hasta cuatro pedazos.${MOBILE ? '' : ' Con <kbd>E</kbd> te acercás y el mouse es la espátula: con el clic levantás el pescado, y un tirón para arriba lo da vuelta. Nada se quema.'} En una <b>parrilla</b>, doce. En el <b>plato</b> servís lo que ya está.</p>`,
       ],
     ],
   },
