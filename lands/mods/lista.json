@@ -59,7 +59,7 @@
   {
     "id": "progresion",
     "nombre": "Progresión",
-    "version": "62",
+    "version": "63",
     "autor": "Demián",
     "descripcion": "Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando ",
     "necesita": [
@@ -68,7 +68,7 @@
       "cocina"
     ],
     "motor": 6,
-    "h": "6b7973df0c05f3afef0a969e7798be91cce280fc6332bb7a510fcfb03acff158"
+    "h": "cabc2ac0942d4d9451ffcc79ce2620a47d470ab7bb5cb6801bc9f3f1695bf9ed"
   },
   {
     "id": "waypoints",
