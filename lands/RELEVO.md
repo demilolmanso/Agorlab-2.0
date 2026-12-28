@@ -85,7 +85,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-Nadie está trabajando.
+27/12/2026, 21:40, Claude: Progresión 60 y motor. Acompañante en la nave, acelerador que queda puesto, HUD mínimo, temblor con el turbo, volar al ras del agua, y que quien visita vea fluido lo que sale de la hora. Toco `hora.js`, `54-nave.js` y quizás `playa.js`.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
