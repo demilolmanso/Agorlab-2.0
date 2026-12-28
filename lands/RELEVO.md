@@ -87,7 +87,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-Nadie está trabajando.
+**28/12/2026, Claude:** cielo que oscurece antes, flotar en el espacio, sobrevolar la luna siguiendo la curva, fondo del celular en la luna y marcas de derrape (Progresión 74, motor).
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
