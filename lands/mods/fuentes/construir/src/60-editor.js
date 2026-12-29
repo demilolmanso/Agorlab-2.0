@@ -30,13 +30,15 @@ MOTOR.reemplazar('armarVista', antes => (t, vi, ox, oy) => {
     VP: new Float32Array([R[0] * a, U[0] * b, -F[0] * C, F[0], R[1] * a, U[1] * b, -F[1] * C, F[1], R[2] * a, U[2] * b, -F[2] * C, F[2], -dot(R, e) * a, -dot(U, e) * b, dot(F, e) * C + D, -dot(F, e)]),
   });
 });
+const OBJ_J = { f: 0, s: 0 };
 const TE = {}; // teclas apretadas mientras se construye
 MOTOR.cuando(
   'cuadro',
   dt => {
     if (!ED.on) return;
-    const f = (TE.KeyW || TE.ArrowUp ? 1 : 0) - (TE.KeyS || TE.ArrowDown ? 1 : 0),
-      s = (TE.KeyD || TE.ArrowRight ? 1 : 0) - (TE.KeyA || TE.ArrowLeft ? 1 : 0),
+    // OBJ_J: la palanca del teléfono (77-dedos.js)
+    const f = (TE.KeyW || TE.ArrowUp ? 1 : 0) - (TE.KeyS || TE.ArrowDown ? 1 : 0) + OBJ_J.f,
+      s = (TE.KeyD || TE.ArrowRight ? 1 : 0) - (TE.KeyA || TE.ArrowLeft ? 1 : 0) + OBJ_J.s,
       v = ED.dist * (TE.ShiftLeft ? 1.5 : 0.75) * dt;
     if (f || s) correrFoco(s * v, f * v);
     ED.fy += (altoDe(ED.nivel) - ED.fy) * 1;
@@ -104,6 +106,8 @@ function construir(v = !ED.on) {
     soltarMueble();
     ED.on = false;
     ED.raton = ED.punto = null;
+    ED.espera = ED.camara = false;
+    OBJ_J.f = OBJ_J.s = 0;
     FAN.length = 0;
     Object.assign(j.CAM, ED.antes);
     guardarYa();
@@ -1232,6 +1236,7 @@ addEventListener(
     e.stopImmediatePropagation();
     e.preventDefault();
     if (document.activeElement?.blur) document.activeElement.blur();
+    if (e.pointerType !== 'mouse' && copiarConDedo(e)) return;
     const m = leerMod(e);
     if (e.pointerType !== 'mouse') {
       DEDOS.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1247,6 +1252,14 @@ addEventListener(
     if (e.button === 2 || ED.camara) return void (arr = { que: 'gira', id: e.pointerId, x: e.clientX, y: e.clientY });
     if (e.button === 1) return void (arr = { que: 'corre', id: e.pointerId, x: e.clientX, y: e.clientY });
     ED.raton = { x: e.clientX, y: e.clientY, m };
+    // con el dedo, lo que se pone de a uno se acomoda primero y se confirma con el botón: arrastrar solo lo mueve
+    if (e.pointerType !== 'mouse') plegarCat(true);
+    if (e.pointerType !== 'mouse' && conConfirmar()) {
+      ED.raton.y -= ALZA;
+      ED.espera = true;
+      arr = { que: 'lleva', id: e.pointerId };
+      return mirar(ED.raton);
+    }
     mirar(ED.raton);
     const T = TOOLS[ED.herr];
     arr = { que: 'usa', id: e.pointerId, hechas: new Set(), G: ED.punto?.G || null };
@@ -1297,6 +1310,10 @@ addEventListener(
       d.x = e.clientX;
       d.y = e.clientY;
     }
+    if (arr?.que === 'lleva') {
+      if (arr.id === e.pointerId && !ED.dedos) ED.raton = { x: e.clientX, y: e.clientY - ALZA, m: leerMod(e) };
+      return;
+    }
     if (arr && arr.id === e.pointerId && arr.que !== 'usa') {
       const dx = e.clientX - arr.x,
         dy = e.clientY - arr.y;
@@ -1328,7 +1345,7 @@ const soltar = e => {
   if (ED.dedos) {
     if (!DEDOS.size) {
       ED.dedos = false;
-      ED.raton = null;
+      if (!ED.espera) ED.raton = null;
     }
     return;
   }
@@ -1336,13 +1353,16 @@ const soltar = e => {
   const a = arr;
   arr = null;
   if (a.que !== 'usa') return;
+  const dedo = e.pointerType !== 'mouse';
   if (e.type === 'pointerup') {
     ED.raton = { x: e.clientX, y: e.clientY, m: leerMod(e) };
     mirar(ED.raton);
     if (!(TOOLS[ED.herr].sigue && e.pointerType === 'mouse')) terminar(ED.punto, ED.va);
   }
   ED.desde = null;
-  if (e.pointerType !== 'mouse') {
+  // recién levantado: queda ahí mismo, listo para correrlo
+  if (dedo && conConfirmar()) return void (ED.espera = !!ED.raton);
+  if (dedo) {
     ED.raton = null;
     FAN.length = 0;
   }
@@ -1462,6 +1482,9 @@ function elegir(h) {
   ED.idM = null;
   FAN.length = 0;
   lindesViejas = true;
+  ED.espera = false;
+  if (MOBILE) ED.raton = null;
+  plegarCat(false);
   pintarBarra();
 }
 

@@ -1,6 +1,6 @@
 // @mod cocina
 // @nombre Cocina
-// @version 10
+// @version 11
 // @autor Demián
 // @descripcion Complemento de Construir y de Pesca. Prendé la cocina y poné una sartén arriba, o hacé brasas en la parrilla. Con la sartén al fuego te acercás y el mouse es la espátula: das vuelta el pescado, lo dorás y lo servís. Nada se quema.
 // @necesita construir, pesca
@@ -1073,9 +1073,9 @@ const paraPoner = m =>
     const g = p[8] >= 1 && Math.min(p[5], p[6]) < 0.55 && medida(alFuego(p).q);
     return g && Math.max(...g) <= LUGAR['cocina:sarten'].r * 1.22;
   });
-// ¿se puede cocinar en esta sartén ahora? Con el dedo, y agachado, queda como siempre
+// ¿se puede cocinar en esta sartén ahora? Agachado queda como siempre. En el teléfono, el dedo es la espátula y agarra con el botón grande
 function paraCocinar(m) {
-  if (m.mueble !== 'cocina:sarten' || MOBILE || agachado() || AGUA.nada(casa)) return null;
+  if (m.mueble !== 'cocina:sarten' || (MOBILE && !MOTOR.accion) || agachado() || AGUA.nada(casa)) return null;
   const h = hornallaDe(m);
   if (!h || !((FUEGOS.get(m.clave) || []).length || paraPoner(m).length)) return null;
   if (!fuegoDe(m) && FOGONES.has(h.mueble)) {
@@ -1378,13 +1378,13 @@ function cocinando(j, dt) {
     const listo = l.some(p => p.c[p.v % 2] > 0.8),
       dice =
         !GESTOS.poner && !l.length && c.hay.length
-          ? 'Con el clic apretado, llevá el pescado a la sartén'
+          ? (MOBILE ? 'Mantené Agarrar y arrastrá: llevá el pescado a la sartén' : 'Con el clic apretado, llevá el pescado a la sartén')
           : !GESTOS.vuelta && listo
             ? 'Clic en el pescado y un tirón del mouse para arriba: lo da vuelta'
             : !GESTOS.servir && GESTOS.vuelta && l.some(p => Math.min(...p.c) > 0.8)
               ? c.plato
-                ? 'Ya está: con el clic apretado, llevalo al plato'
-                : 'Ya está: con el clic apretado, sacalo de la sartén'
+                ? (MOBILE ? 'Ya está: manteniendo Agarrar, llevalo al plato' : 'Ya está: con el clic apretado, llevalo al plato')
+                : (MOBILE ? 'Ya está: manteniendo Agarrar, sacalo de la sartén' : 'Ya está: con el clic apretado, sacalo de la sartén')
               : '';
     if (dice && (c.dijo !== dice || c.tDijo < c.t - 7)) ((c.dijo = dice), (c.tDijo = c.t), aviso(dice, 5000));
   }
@@ -1485,6 +1485,8 @@ MOTOR.mensaje('cocina-modo', (m, de) => {
 cv.addEventListener('pointerdown', e => COC && e.pointerType === 'mouse' && e.button === 0 && (COC.ap = true), true);
 addEventListener('pointerup', e => COC && e.button === 0 && (COC.ap = false), true);
 addEventListener('blur', () => COC && (COC.ap = false));
+if (MOTOR.tiene('tactil'))
+  MOTOR.accion?.({ orden: 5, nombre: 'Agarrar', icono: ['...........', '.......###.', '......#...#', '.....##...#', '.....#...#.', '....##.##..', '...##......', '..##.......', '.##........', '##.........', '#..........'], puede: () => (document.body.classList.toggle('enFaena', !!COC), !!COC), baja: () => COC && (COC.ap = true), suelta: () => COC && (COC.ap = false) });
 MOTOR.tecla('KeyE', e => (COC ? ((e && e.repeat) || dejarDeCocinar(), 'alto') : undefined), 0);
 MOTOR.tecla('Escape', () => (COC ? (dejarDeCocinar(), 'alto') : undefined), 0);
 for (const k of ['KeyC', 'KeyR', 'KeyV', 'KeyQ', 'KeyZ', 'KeyX', 'AltLeft']) MOTOR.tecla(k, () => (COC ? 'alto' : undefined), 0);

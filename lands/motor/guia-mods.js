@@ -39,7 +39,8 @@ MOTOR.tecla('KeyB', () => ..., 50)      una tecla. Con un orden menor a 50 corre
 K.KeyB                                  true mientras la tecla está apretada
 MOTOR.ayuda(130, 'B deja un cono')      renglón en la app Controles
 MOTOR.boton({ id, texto, orden: 75, tocar: () => ... })    botón en el inicio del celular del juego. Anda en compu y en teléfono
-if (MOTOR.tiene('tactil')) botonTactil('mibot', DIBUJO, 'Dejar un cono', fn)   icono suelto en la pantalla del teléfono. Hay que ubicarlo con MOTOR.estilo: '#bt #mibot{right:..;bottom:..}'. Abajo a la derecha ya hay cuatro, hasta unos 170 px de alto
+if (MOTOR.tiene('tactil')) MOTOR.accion({ nombre: 'Pegar', icono: DIBUJO, puede: () => tengoElPalo(), baja: () => pegar(), suelta: () => {} })   en el teléfono, el botón grande hace lo que en la compu hace el clic. lugar: 2 es el clic derecho (apuntar), 3 lo demás; puesta: () => sí o no, si queda apretado. Se ve solo cuando "puede"
+//   botonTactil('mibot', DIBUJO, 'Dejar un cono', fn); lugarTactil('mibot', x, y, 46, { nombre: 'Cono' })   uno suelto. x e y cuentan desde la esquina de abajo del lado de mirar (a: 'tr', 'tl', 'bl' o 'bc' para otra). Con lugarTactil, el que juega lo puede acomodar en Ajustes
 En un teléfono no hay teclado: todo lo que se hace con una tecla tiene que poder hacerse también con un botón.
 
 MOTOR.ajuste({ id, orden: 100, texto, tipo: 'si', original: true })                       opción en Ajustes; se lee como AJ.id

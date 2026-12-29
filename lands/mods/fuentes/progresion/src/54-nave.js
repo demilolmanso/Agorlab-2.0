@@ -160,7 +160,7 @@ function ponerMotor(N) {
   suena('chapa', 0.6);
   suena('prendeMotor', 0.8, 0.35);
   MOTOR.chispas({ x: N.x, y: N.y + 0.7, z: N.z, cuantas: 24, color: [90, 215, 255], color2: [200, 245, 255], vel: 1.6, dir: [0, 1, 0], abre: 1.2, vida: 0.8, tam: 0.04, peso: 1 });
-  aviso(MOBILE ? 'Listo: ahora vuela. Subite y tocá la flecha de dos puntas' : 'Listo: ahora vuela. Subite y apretá la R', 6000);
+  aviso(MOBILE ? 'Listo: ahora vuela. Subite y tocá Volar' : 'Listo: ahora vuela. Subite y apretá la R', 6000);
 }
 window.NAVES_LLEGAN = () => {
   const n = CUENTA.pide.filter(id => id === NA).length,
@@ -1081,12 +1081,24 @@ if (MOTOR.tiene('tactil')) {
   for (const [q, v] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['pointerleave', false]]) $('btTurbo')?.addEventListener(q, () => (turboT = v));
   MOTOR.estilo('#bt #btTurbo,#bt #btFijar{display:none}body.volandoN #bt #bsal{display:none}body.volandoN #bt #btTurbo{display:grid}body.volandoN.fijableN #bt #btFijar{display:grid}');
   // el turbo va donde está saltar, que volando no se usa
-  $('btTurbo').className = 'gran';
-  lugarTactil('btTurbo', 0, 0, 76);
-  lugarTactil('btNave', 0, 84);
-  lugarTactil('btSueno', 50, 84);
-  lugarTactil('btFijar', 100, 84);
-  MOTOR.estilo('#bt #btNave{display:none}body.enNave #bt #btNave{display:grid}');
+  $('btTurbo').className = $('btNave').className = 'gran';
+  lugarTactil('btTurbo', 0, 8, 70, { nombre: 'Turbo', de: 'vuelo' });
+  lugarTactil('btNave', 0, 92, 58, { nombre: 'Volar', de: 'nave' });
+  lugarTactil('btSueno', 72, 98, 46, { nombre: 'Dormir', de: 'nave vuelo' });
+  lugarTactil('btFijar', 130, 98, 46, { nombre: 'Fijar', de: 'vuelo' });
+  // lo mismo que en la compu hacen el espacio y la E, dicho con su nombre
+  let rotT = 0;
+  MOTOR.cuando('cuadro', dt => {
+    if (!MOBILE || (rotT += dt) < 0.2) return;
+    rotT = 0;
+    const N = arribaN() && [...NAVES.values()].find(conmigo);
+    const agua = !N && AGUA.nada(casa),
+      vuela = !!window.ICARO?.volando;
+    rotulo('bsal', N ? 'Freno' : agua || vuela ? 'Subir' : casa.paso === escalando ? 'Impulso' : 'Saltar');
+    rotulo('bc', agua ? 'Bucear' : vuela ? 'Bajar' : casa.paso === escalando ? 'Soltarme' : 'Agachar');
+    rotulo('busa', !N ? (/\ben(Faena|Corte)\b/.test(document.body.className) ? 'Terminar' : 'Usar') : N.vuela && mia(N) ? 'Estacionar' : 'Bajar');
+  });
+  MOTOR.estilo('#bt #btNave{display:none}body.enNave:not(.volandoN) #bt #btNave{display:grid}');
 }
 
 // ---------- sentado, y la cámara ----------

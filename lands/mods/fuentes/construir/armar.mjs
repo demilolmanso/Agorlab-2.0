@@ -13,7 +13,7 @@ const lic = fs
   .map(l => ('// ' + l).trimEnd())
   .join('\n');
 let t = fs.readFileSync(S + '00-cabecera.txt', 'utf8').replace('/*LICENCIA*/', () => lic) + '\n';
-for (const f of ['10-datos', '20-catalogo', '30-indice', '30-malla', '35-agua', '36-giradas', '40-dibujo', '42-imprimir', '45-disenos', '55-estado', '50-cuerpo', '57-tele', '58-gabinetes', '59-sonidos', '60-editor', '70-barra', '72-obras', '73-giradas', '75-grafitis', '76-taller', '80-ejemplo', '90-packs']) t += fs.readFileSync(S + f + '.js', 'utf8') + '\n';
+for (const f of ['10-datos', '20-catalogo', '30-indice', '30-malla', '35-agua', '36-giradas', '40-dibujo', '42-imprimir', '45-disenos', '55-estado', '50-cuerpo', '57-tele', '58-gabinetes', '59-sonidos', '60-editor', '70-barra', '72-obras', '73-giradas', '75-grafitis', '76-taller', '77-dedos', '80-ejemplo', '90-packs']) t += fs.readFileSync(S + f + '.js', 'utf8') + '\n';
 const cat = JSON.parse(fs.readFileSync(H + 'muebles.json')); t = t.replace('/*MUEBLES_JSON*/', () => 'const HORNEADOS = /* prettier-ignore */ ' + JSON.stringify(cat) + ',\n  MUEBLES_BIN = "' + fs.readFileSync(H + 'muebles.bin').toString('base64') + '";');
 fs.writeFileSync(out, t);
 execFileSync('npx', ['-y', 'prettier@3', '--write', '--parser', 'babel', '--print-width', '128', '--single-quote', '--arrow-parens', 'avoid', out], {

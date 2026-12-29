@@ -738,7 +738,7 @@ function traerGratis(id) {
     };
   if (id === 'progresion:nave') {
     if (!window.NAVE.traer(yo)) return aviso('Acá no hay lugar para la camioneta: probá en un sitio más parejo');
-    return listo('La camioneta está a unos pasos. Apuntale a la puerta y ' + (MOBILE ? 'tocá la mano' : 'apretá la E'));
+    return listo('La camioneta está a unos pasos. Apuntale a la puerta y ' + (MOBILE ? 'tocá Usar' : 'apretá la E'));
   }
   if (id === 'progresion:barco') {
     const q = enL(yo.x) ? null : window.BARCO_TRAER(yo);

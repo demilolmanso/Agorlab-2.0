@@ -389,6 +389,8 @@ const puedePicar = () => conPico() !== undefined && !casa.paso && !C.ocupado && 
 addEventListener('pointerdown', e => e.pointerType === 'mouse' && e.button === 0 && document.pointerLockElement && puedePicar() && otraLibreP() && (CLIC_P = true), true);
 addEventListener('pointerup', e => e.button === 0 && (CLIC_P = false), true);
 addEventListener('blur', () => (CLIC_P = false));
+if (MOTOR.tiene('tactil'))
+  MOTOR.accion?.({ orden: 30, nombre: 'Picar', icono: ['...#####...', '.#########.', '###.###.###', '##...##..##', '#...##....#', '...##......', '...##......', '..##.......', '..##.......', '.##........', '.##........'], puede: () => puedePicar() && otraLibreP(), baja: () => ((SOLO_P = null), (CLIC_P = true)), suelta: () => (CLIC_P = false) });
 // la roca que se tiene adelante
 function rocaAdelante(lejos = 1.5) {
   const x = casa.P.x + casa.WR.x,

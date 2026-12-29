@@ -673,14 +673,32 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
   MOTOR.tecla('KeyQ', e => (ABIERTO ? ((e && e.repeat) || vaciarV(), 'alto') : undefined), 0);
   for (const k of ['KeyC', 'KeyV', 'KeyZ', 'KeyX', 'KeyF', 'KeyB', 'AltLeft']) MOTOR.tecla(k, () => (ABIERTO ? 'alto' : undefined), 0);
   MOTOR.ayuda(134, 'Con el revólver en la mano: clic dispara, clic derecho apunta y R lo abre (con él en la mano, la R no rueda)');
-  if (MOTOR.tiene('tactil')) {
-    const a = botonTactil('reTi', ['...........', '.....#.....', '.....#.....', '...##.##...', '...#...#...', '.##..#..##.', '...#...#...', '...##.##...', '.....#.....', '.....#.....', '...........'], 'Disparar', () => 0),
-      b = botonTactil('reAb', ['...........', '....###....', '..##.#.##..', '..#.....#..', '.##.....##.', '.#...#...#.', '.##.....##.', '..#.....#..', '..##.#.##..', '....###....', '...........'], 'Abrir el revólver', () => 0);
-    a.className = 'gran';
-    a.addEventListener('pointerdown', () => (con(casa), tirarV()));
-    b.addEventListener('pointerdown', () => (con(casa), abrirV()));
-    (lugarTactil('reTi', 158, 4, 58), lugarTactil('reAb', 150, 84));
-    MOTOR.estilo('#bt #reTi,#bt #reAb{display:none}body.conRev #bt #reTi,body.conRev #bt #reAb{display:grid}');
+  // en el teléfono: disparar, apuntar (queda apuntando hasta que se toca de nuevo) y abrir. Van en los botones de la herramienta
+  if (MOTOR.tiene('tactil') && MOTOR.accion) {
+    MOTOR.accion({
+      orden: 20,
+      nombre: 'Disparar',
+      icono: ['...........', '...........', '#########..', '##########.', '##########.', '#########..', '..####.#...', '.####.##...', '.####......', '####.......', '####.......'],
+      puede: puedeV,
+      baja: tirarV,
+    });
+    MOTOR.accion({
+      lugar: 2,
+      orden: 20,
+      nombre: () => (AP ? 'Bajar' : 'Apuntar'),
+      icono: ['.....#.....', '.....#.....', '...#####...', '..#.....#..', '..#.....#..', '###..#..###', '..#.....#..', '..#.....#..', '...#####...', '.....#.....', '.....#.....'],
+      puede: puedeV,
+      baja: () => (AP = !AP),
+      puesta: () => AP,
+    });
+    MOTOR.accion({
+      lugar: 3,
+      orden: 20,
+      nombre: 'Cargar',
+      icono: ['...........', '....###....', '..##.#.##..', '..#.....#..', '.##.....##.', '.#...#...#.', '.##.....##.', '..#.....#..', '..##.#.##..', '....###....', '...........'],
+      puede: puedeV,
+      baja: abrirV,
+    });
   }
 
   // ---------- cada cuadro ----------
@@ -836,6 +854,8 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
       const g = MIO && !ABIERTO && RV.get(casa),
         ap = !!g && AP && puedeV();
       document.body.classList.toggle('armado', !!g);
+      MOTOR.apunta = ap;
+      if (MOBILE && AP && !puedeV()) AP = false;
       // de frente no se puede apuntar: pasa atrás, y al soltar vuelve
       if (ap && casa.CAM.fr) ((casa.CAM.fr = false), (eraFr = true));
       if (!ap && eraFr) ((eraFr = false), (casa.CAM.fr = !casa.CAM.fp));

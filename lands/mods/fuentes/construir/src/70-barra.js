@@ -405,7 +405,7 @@ const conFotos = (que, lista, sel) => {
   f.dataset.fila = que;
   for (const q of lista) {
     const c = q === d ? colorDe(sel[1]) || q.colores?.[0] : q.colores?.[0];
-    f.append(opcion(q.nombre + (window.CONSTRUIR.caja?.rotulo(que, q.id) || ''), q === d, () => ((sel[0] = q.id), (sel[1] = 0), (SEL.parte = ''), (ED.idM = null), pintarBarra()), // el que lleva la caja puede tener su propia foto, para lo que dibuja él
+    f.append(opcion(q.nombre + (window.CONSTRUIR.caja?.rotulo(que, q.id) || ''), q === d, () => ((sel[0] = q.id), (sel[1] = 0), (SEL.parte = ''), (ED.idM = null), pintarBarra(), alElegir()), // el que lleva la caja puede tener su propia foto, para lo que dibuja él
         i => (que === 'mueble' && window.CONSTRUIR.caja?.foto?.(q.id, i)) || pedirFoto(i, que, q.id, c || '#e8e2d6')));
   }
   // la pared común se pinta con Pintar
@@ -585,10 +585,10 @@ const OPCIONES = {
   },
   mueble: () => (elegirVisible(), [
     ...alturaDe(MUEBLES.get(SEL.mueble[0])),
-    chips(
+    Object.assign(chips(
       '',
       CATEGORIAS.filter(c => [...MUEBLES.values()].some(m => m.categoria === c && seMuestra(m))).map(c => [c[0].toUpperCase() + c.slice(1), c === SEL.cat, () => ((SEL.cat = c), (SEL.mueble = [[...MUEBLES.values()].find(m => m.categoria === c && seMuestra(m))?.id || 'sofa', 0]), pintarBarra())]),
-    ),
+    ), { className: 'obF obCat' }),
     ...conFotos('mueble', [...MUEBLES.values()].filter(m => m.categoria === SEL.cat && seMuestra(m)), SEL.mueble),
   ]),
   parcela: () => fichaParcela(),
@@ -647,6 +647,7 @@ const cambiarModo = n => {
   pintarBarra();
   MOTOR.pintar('construir');
 };
+const CORTO_H = { 'Grafitis y diseños': 'Dibujos' };
 let filas = {};
 function pintarBarra() {
   if (!ED.on) return;
@@ -696,20 +697,18 @@ function pintarBarra() {
   };
   ORDEN.forEach((h, i) => {
     if (h === 'parcela' && !admin() && !modo()[0]) return;
-    boton(h, TOOLS[h].nombre + (i < 9 && !MOBILE ? ' (' + (i + 1) + ')' : ''), () => elegir(h), h === ED.herr);
+    boton(h, TOOLS[h].nombre + (i < 9 && !MOBILE ? ' (' + (i + 1) + ')' : ''), () => (MOBILE && h === ED.herr && $('obOp').firstChild ? plegarCat(!ED.plegada) : elegir(h)), h === ED.herr);
   });
-  l.push(el('s'));
+  // en el teléfono, en la barra van solo las herramientas, con su nombre: lo demás son botones (77-dedos.js)
   if (MOBILE) {
-    boton('gira', 'Girar la pieza', () => girarPieza(2));
-    const b = (t, k) => {
-      const e = el('button', '', t, () => ((ED[k] = !ED[k]), pintarBarra()));
-      e.setAttribute('aria-pressed', String(!!ED[k]));
-      l.push(e);
-    };
-    if (['pared', 'piso'].includes(ED.herr)) b(ED.herr === 'pared' ? 'Cuarto' : 'Todo', 'fijoMayus');
-    if (['pared', 'piso', 'puerta', 'ventana', 'techo', 'muelle', 'pileta'].includes(ED.herr) || (ED.herr === 'escalera' && typeof SEL.baja === 'string')) b('Borrar', 'fijoCtrl');
-    l.push(el('s'));
+    l.forEach((b, i) => b.append(el('em', '', CORTO_H[l[i].title] || l[i].title)));
+    t.replaceChildren(...l);
+    t.scrollLeft = s0;
+    const e = t.querySelector('[aria-pressed=true]');
+    if (e && (e.offsetLeft < t.scrollLeft || e.offsetLeft + e.offsetWidth > t.scrollLeft + t.clientWidth)) t.scrollLeft = e.offsetLeft - t.clientWidth / 2;
+    return pintarDedos();
   }
+  l.push(el('s'));
   boton('abajo', 'Bajar un piso (G)', () => subirPiso(-1));
   l.push(el('b', '', nombrePiso(ED.nivel)));
   boton('arriba', 'Subir un piso (T)', () => subirPiso(1));
@@ -723,7 +722,7 @@ function pintarBarra() {
 }
 const pistaDedo = () =>
   ({
-    mano: SEL.lleva === 'mueble' ? 'Tocá un mueble para levantarlo, y tocá dónde dejarlo' : CARGA ? 'Tocá dónde dejarla' : SEL.lleva === 'casa' ? 'Tocá una casa para levantarla' : 'Arrastrá para marcar la zona',
+    mano: ED.lleva || CARGA ? 'Arrastralo a su lugar, y tocá Poner' : SEL.lleva === 'mueble' ? 'Tocá un mueble para levantarlo' : SEL.lleva === 'casa' ? 'Tocá una casa para levantarla' : 'Arrastrá para marcar la zona',
     muelle: 'Arrastrá desde la orilla hacia el agua',
     pileta: 'Arrastrá para marcar la pileta, o tocá una para cambiarla',
     pared: 'Arrastrá para levantar una pared',
@@ -734,6 +733,7 @@ const pistaDedo = () =>
     dibujo: 'Tocá una pared para pintarlo, o uno ya puesto para cambiarlo',
     parcela: 'Arrastrá para marcar una, o tocá una para elegirla',
     techo: techoElegido() ? 'Elegí otra forma, tejas o color, o borralo' : 'Arrastrá sobre la casa, o tocá un techo para cambiarlo',
+    mueble: 'Arrastralo a su lugar, y tocá Poner',
   })[ED.herr] || 'Tocá dónde va';
 MOTOR.cuando('cuadro', () => {
   if (ED.on && ultimo.cat !== BARRA.cat && GEO) {

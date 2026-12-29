@@ -1538,9 +1538,8 @@ precision highp float;in float vA;uniform vec3 uC;out vec4 o;void main(){o=vec4(
   const bVolar = MOTOR.boton({ id: 'bIcaro', texto: 'Volar', orden: 76, tocar: () => alternar() });
   let bAla = null;
   if (MOTOR.tiene('tactil')) {
-    MOTOR.estilo(
-      '#bt #bala{bottom:calc(32px + 144px*var(--tam,1) + env(safe-area-inset-bottom));right:calc(6px + env(safe-area-inset-right))}body.zurdo #bt #bala{right:auto;left:calc(6px + env(safe-area-inset-left))}body.ajustando #bala{visibility:hidden}',
-    );
+    MOTOR.estilo('#bt #bala[hidden]{display:none}');
+    lugarTactil('bala', 56, 178, 46, { nombre: 'Volar' });
     bAla = botonAndando(
       'bala',
       [

@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 37
+// @version 38
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -4219,38 +4219,22 @@ MOTOR.tecla('KeyU', e => {
 MOTOR.ayuda(127, 'E mirando al piso (o U) apoya lo que llevás en la mano');
 MOTOR.ayuda(129, 'Cortando: el mouse lleva el cuchillo, y con el clic apretado lo movés para cortar. E termina');
 MOTOR.ayuda(128, 'Con la caña: mantené el clic y soltá para tirar. Cuando pica, clic');
-// en un teléfono no hay teclas: dos íconos como los demás, y solo con algo en las manos
-const TACTIL =
-  MOTOR.tiene('tactil') &&
-  [
-    [
-      'peTi',
-      [
-        '........###',
-        '......##..#',
-        '.....#....#',
-        '....#.....#',
-        '...#......#',
-        '..#......#.',
-        '.##.....###',
-        '##......###',
-        '#........#.',
-        '...........',
-        '...........',
-      ],
-      'Tirar',
-    ],
-  ].map(([id, d, n]) => {
-    const b = botonTactil(id, d, n, () => 0);
-    b.addEventListener('pointerdown', () => (apretar(), CORTO && (CORTO.boton = true)));
-    for (const f of ['pointerup', 'pointercancel']) b.addEventListener(f, soltar);
-    b.hidden = true;
-    return b;
-  });
+// en un teléfono no hay teclas: lo que en la compu es el clic va en el botón grande de la herramienta (MOTOR.accion, en controles/tactil.js)
+const TACTIL = MOTOR.tiene('tactil') && !!MOTOR.accion;
 if (TACTIL) {
-  MOTOR.estilo('#bt #peTi[hidden]{display:none}');
-  TACTIL[0].className = 'gran';
-  lugarTactil('peTi', 158, 4, 58);
+  const DIB_CANA = ['........###', '......##..#', '.....#....#', '....#.....#', '...#......#', '..#......#.', '.##.....###', '##......###', '#........#.', '...........', '...........'],
+    DIB_CORTA = ['.........#.', '........##.', '.......###.', '......###..', '.....###...', '....###....', '...###.....', '..###......', '.##........', '##.........', '#..........'];
+  MOTOR.accion({ orden: 10, icono: DIB_CORTA, nombre: 'Cortar', puede: () => (document.body.classList.toggle('enCorte', !!CORTO), !!CORTO), baja: () => (apretar(), CORTO && (CORTO.boton = true)), suelta: () => soltar() });
+  MOTOR.accion({
+    orden: 40,
+    icono: DIB_CANA,
+    nombre: () => ((CANAS.get(casa)?.fase ?? 'nada') === 'nada' ? 'Lanzar' : 'Recoger'),
+    puede: () => !CORTO && listaCana(),
+    baja: () => apretar(),
+    suelta: () => soltar(),
+  });
+}
+if (TACTIL) {
   // Apoyar va con la mano, mirando al piso, como la E (29/12/2026: el botón del balde estaba donde se tocaba sin querer y no se entendía).
   // El cartel dice qué va a hacer
   C.sinMira = () => {
@@ -4266,31 +4250,32 @@ if (TACTIL) {
 
 // el inventario sin teclas: la mochila lo abre; el otro es la ruedita: un toque cambia de herramienta, y manteniéndolo la guarda o la saca
 // (29/12/2026: el botón que había en el celular del juego no se ve en progresión, así que no se podía abrir)
-const TACTIL_INV = MOTOR.tiene('tactil') && [
-  botonTactil('peMo', ['...#####...', '...#...#...', '.#########.', '.#.......#.', '.#.......#.', '.#########.', '.#..###..#.', '.#..###..#.', '.#.......#.', '.#.......#.', '.#########.'], 'Inventario', verInventario),
-  botonTactil('peCa', ['.....##....', '......##...', '.########..', '.##...##...', '.##..##....', '...........', '....##..##.', '...##...##.', '..########.', '...##......', '....##.....'], 'Cambiar de herramienta (mantenido, la guarda o la saca)', () => {}),
-];
+// 29/12/2026, más tarde: una barrita abajo al medio, con el bolso, el nombre de lo que se lleva (tocarlo lo guarda o lo saca) y dos flechas
+const TACTIL_INV = MOBILE && MOTOR.tiene('tactil') && !!MOTOR.accion && MOTOR.html('<div id="peBa" role="toolbar" aria-label="Herramientas" hidden><button type="button" data-q="bolso" aria-label="Inventario"></button><button type="button" data-q="antes" aria-label="La anterior"></button><button type="button" data-q="nombre"></button><button type="button" data-q="sigue" aria-label="La que sigue"></button></div>');
 if (TACTIL_INV) {
-  const b = TACTIL_INV[1];
-  let t = 0;
-  b.addEventListener('pointerdown', () => {
-    clearTimeout(t);
-    t = setTimeout(() => ((t = 0), puedeInv() && alternarH()), 420);
-  });
-  b.addEventListener('pointerup', () => {
-    if (!t) return;
-    clearTimeout(t);
-    t = 0;
-    if (puedeInv()) rotarH(1);
-  });
-  for (const f of ['pointercancel', 'pointerleave']) b.addEventListener(f, () => (clearTimeout(t), (t = 0)));
+  const q = n => TACTIL_INV.querySelector(`[data-q=${n}]`),
+    flecha = ['...........', '...#.......', '...##......', '...###.....', '...####....', '...#####...', '...####....', '...###.....', '...##......', '...#.......', '...........'];
+  q('bolso').innerHTML = dibujarIcono(['...#####...', '...#...#...', '.#########.', '.#.......#.', '.#.......#.', '.#########.', '.#..###..#.', '.#..###..#.', '.#.......#.', '.#.......#.', '.#########.']);
+  q('sigue').innerHTML = dibujarIcono(flecha);
+  q('antes').innerHTML = dibujarIcono(flecha.map(f => [...f].reverse().join('')));
+  for (const [n, f] of [
+    ['bolso', () => verInventario()],
+    ['antes', () => puedeInv() && rotarH(-1)],
+    ['sigue', () => puedeInv() && rotarH(1)],
+    ['nombre', () => puedeInv() && alternarH()],
+  ]) {
+    let ya = 0;
+    // al apoyar el dedo: con otro en la palanca, el navegador no avisa del "click"
+    q(n).addEventListener('pointerdown', () => ((ya = performance.now()), con(casa), f()));
+    q(n).addEventListener('click', () => performance.now() - ya > 700 && f());
+  }
   MOTOR.estilo(
-    '#bt #peMo{top:calc(6px + env(safe-area-inset-top));right:calc(14px + 144px*var(--tam,1) + env(safe-area-inset-right))}body.zurdo #bt #peMo{right:auto;left:calc(14px + 144px*var(--tam,1) + env(safe-area-inset-left))}#bt #peMo[hidden],#bt #peCa[hidden],body.enNave #bt #peMo,body.enNave #bt #peCa,body.obra #bt #peMo,body.obra #bt #peCa,body.ajustando #bt #peMo{display:none}',
+    `#peBa,.peBa{display:flex;gap:.18em;align-items:center;font-size:22px;color:#fff}#peBa{position:fixed;z-index:2;opacity:var(--ver,.85)}#peBa[hidden]{display:none}body:not(.limpio) #peBa,body.obra #peBa,body.eligiendo #peBa,body.enNave #peBa,body.revAbierto #peBa{display:none}#peBa button,.peBa button{padding:0;border:0;border-radius:.45em;background:#0b0f16a6;box-shadow:inset 0 0 0 1.5px #ffffff2e;color:inherit;font:600 .6em system-ui,sans-serif;height:3.3em;min-width:2.9em;display:grid;place-items:center;touch-action:none;-webkit-tap-highlight-color:transparent}#peBa button:active{background:#0b0f16e6}#peBa [data-q=nombre],.peBa [data-q=nombre]{min-width:7.6em;max-width:9.5em;padding:0 .6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}#peBa svg,.peBa svg{width:1.7em;height:1.7em;display:block;shape-rendering:crispEdges}#peBa.sin button:not([data-q=bolso]){display:none}body.tactil #peH{display:none}`,
   );
+  lugarTactil('peBa', 0, 2, 22, { a: 'bc', nombre: 'Herramientas', libre: true, clase: 'peBa', v: [0, 214, 22] });
 }
 
-if (TACTIL_INV) lugarTactil('peCa', 100, 84);
-
+let barT = 0;
 let ocupe = false,
   tMira = 9,
   tVuelve = 0;
@@ -4335,14 +4320,22 @@ MOTOR.cuando('cuadro', dt => {
   pasoManos += dt;
   for (const [j, e] of CANAS) burbujear(j, e, dt);
   pescar(dt);
-  if (TACTIL) {
-    TACTIL[0].hidden = !listaCana() && !CORTO;
-  }
-  if (TACTIL_INV) {
-    // manejando o con algo entre manos no se puede: no estorban
+  if (TACTIL_INV && (barT += dt) > 0.12) {
+    barT = 0;
+    // manejando o con algo entre manos no se puede: no estorba
     const no = !puedeInv() && !VENT.m;
-    TACTIL_INV[0].hidden = no;
-    TACTIL_INV[1].hidden = no || !herramientas().length;
+    if (TACTIL_INV.hidden !== no) TACTIL_INV.hidden = no;
+    if (!no) {
+      const l = herramientas(),
+        a = activa(),
+        b = TACTIL_INV.querySelector('[data-q=nombre]'),
+        t = a === undefined ? 'Manos libres' : nombreDe(MANOS.get(casa)[a][0]);
+      TACTIL_INV.classList.toggle('sin', !l.length);
+      if (b.textContent !== t) {
+        b.textContent = t;
+        b.setAttribute('aria-label', t + (a === undefined ? '. Tocá para sacar una herramienta' : '. Tocá para guardarla'));
+      }
+    }
   }
   // con la caña en la mano no se pega ni se cubre (mod Vida)
   const o = MANOS.has(casa);

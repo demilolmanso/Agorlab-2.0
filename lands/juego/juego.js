@@ -45,6 +45,7 @@ const JUEGO = {
     'controles/tactil',
     'controles/joystick',
     'controles/gestos',
+    'controles/acomodar',
 
     'mundo/suelo',
     'mundo/carretera',

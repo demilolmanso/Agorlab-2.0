@@ -1,0 +1,28 @@
+// los controles del teléfono: qué botones hay en cada momento, que no se encimen ni se salgan de la pantalla, y que hagan lo suyo. node dedos.js [ancho] [alto]
+const B = require('./base.js');
+(async () => {
+  const P = 8300 + Math.floor(Math.random() * 500), w = +process.argv[2] || 720, h = +process.argv[3] || 336; await B.server(P);
+  const b = await B.abrir(), p = await B.pagina(b, { port: P, cel: { width: w, height: h } }), W = ms => p.waitForTimeout(ms); let n = 0, mal = 0;
+  const foto = q => p.screenshot({ path: B.foto(`dedos-${String(n++).padStart(2, '0')}-${q}.png`) });
+  const cajas = async q => { const r = await p.evaluate(() => { const l = [...document.querySelectorAll('#bt>button,#peBa,#aro,#obD>button,#obJo,#obPi,#obra>*,#coUsa')].filter(e => e.offsetWidth && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none' && e.id !== 'obPista').map(e => [e.id, e.getBoundingClientRect()]), s = []; for (let i = 0; i < l.length; i++) { const a = l[i][1]; if (a.left < 0 || a.top < 0 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) s.push(l[i][0] + ' afuera'); for (let k = 0; k < i; k++) { const c = l[k][1]; if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 3 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 3) s.push(l[i][0] + '+' + l[k][0]); } } return [l.map(q => q[0] + (document.querySelector('#' + q[0] + ' em')?.textContent.trim() ? '=' + document.querySelector('#' + q[0] + ' em').textContent.trim() : '')).join(' '), s]; }); mal += r[1].length; console.log(q.padEnd(14), r[0], r[1].length ? 'ENCIMADOS ' + r[1] : ''); };
+  const dedo = (id, tipo, x, y, sel = 'canvas') => p.evaluate(([id, t, x, y, sel]) => { const e = sel ? document.querySelector(sel) : document.elementFromPoint(x, y); e.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', clientX: x, clientY: y, button: 0 })); }, [id, tipo, x, y, sel]);
+  await p.ir(); await p.boton('Nueva partida'); await W(800); await p.boton('Empezar'); await W(5000); await p.evaluate(() => setHour(11)); await W(500);
+  const mano = q => p.evaluate(q => PESCA.taller().cambiarManos(JUG[0], [0, q]), q);
+  await cajas('a pie'); await foto('pie');
+  // la palanca, correr, y el candado
+  await dedo(1, 'pointerdown', 90, h - 90); await dedo(1, 'pointermove', 90, h - 170); await W(300); console.log('corre', await p.evaluate(() => [joy.r, !document.getElementById('can').hidden, joy.traba])); await foto('corre');
+  await dedo(1, 'pointermove', 90, h - 215); await W(200); await dedo(1, 'pointerup', 90, h - 215); await W(900); console.log('corre solo', await p.evaluate(() => [solo, +Math.hypot(JUG[0].P.vx, JUG[0].P.vz).toFixed(1)])); await foto('solo'); await dedo(1, 'pointerdown', 90, h - 90); await dedo(1, 'pointerup', 90, h - 90); await W(700); console.log('para', await p.evaluate(() => [solo, +Math.hypot(JUG[0].P.vx, JUG[0].P.vz).toFixed(1)]));
+  // el revólver: apuntar, tirar arrastrando la vista, cargar
+  await mano(['revolver', 'm|r1']); await W(1100); await cajas('revólver'); await foto('revolver');
+  const rev = q => p.evaluate(() => [REVOLVER.mio.cam.join(''), 'apunta', !!MOTOR.apunta, 'yaw', +JUG[0].P.yaw.toFixed(2)].join(' ')).then(t => console.log(q.padEnd(20), t));
+  await rev('antes'); await p.tap('#bac2'); await W(1300); await rev('toca Apuntar'); await foto('apunta');
+  const r = await p.evaluate(() => { const r = document.querySelector('#bac1').getBoundingClientRect(); return [r.left + 30, r.top + 30]; }); await dedo(2, 'pointerdown', ...r, '#bac1'); for (let i = 1; i < 8; i++) await dedo(2, 'pointermove', r[0] - i * 12, r[1], '#bac1'); await dedo(2, 'pointerup', r[0], r[1], '#bac1'); await W(900); await rev('tira y arrastra'); await p.tap('#bac2'); await W(800); await rev('baja');
+  await p.tap('#bac3'); await W(1500); await cajas('abierto'); await foto('abierto'); await p.tap('#revo [data-q=cierra]'); await W(1500);
+  for (const [q, l] of [['caña', ['cana', 'm|c1']], ['hacha', ['hacha', 'm|h1']], ['pico', ['pico', 'm|p1']]]) { await mano(l); await W(900); await cajas(q); if (q !== 'pico') await foto(q); }
+  await p.evaluate(() => { document.querySelector('#bac1').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 4 })); }); await W(700); console.log('el botón pica o hacha:', await p.evaluate(() => JUG[0] && [...document.querySelector('#bac1').classList].join())); await p.evaluate(() => document.querySelector('#bac1').dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 4 })));
+  await p.tap('#peBa [data-q=nombre]'); await W(700); console.log('guardar:', await p.evaluate(() => document.querySelector('#peBa [data-q=nombre]').textContent)); await p.tap('#peBa [data-q=nombre]'); await W(700); console.log('sacar:', await p.evaluate(() => document.querySelector('#peBa [data-q=nombre]').textContent)); await p.tap('#peBa [data-q=bolso]'); await W(700); await foto('bolso'); await p.tap('#peV header button'); await W(400);
+  // la camioneta
+  await p.evaluate(() => { const j = JUG[0]; CONSTRUIR.cambiar([['m|nave7', ['progresion:nave', 0, +(j.P.x + j.WR.x + 3).toFixed(2), +(AGUA.piso(j.P.x + j.WR.x + 3, j.P.z + j.WR.z)).toFixed(2), +(j.P.z + j.WR.z).toFixed(2), 0, 0, 0, 0]]]); }); await W(1500); await p.evaluate(() => NAVE.subirse(NAVE.todas()[0])); await W(1500); await cajas('manejando'); await foto('nave');
+  await p.evaluate(() => { const N = NAVE.todas()[0]; N.vuela = 1; N.vy = 4; N.y += 30; N.despega = 0; }); await W(1200); await cajas('volando'); await foto('volando');
+  console.log('ERRORES', p.E.slice(0, 5), 'encimados', mal); await b.close(); process.exit();
+})().catch(e => { console.log(String(e).slice(0, 900)); process.exit(1); });

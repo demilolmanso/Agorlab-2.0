@@ -807,6 +807,9 @@ const puedeTalar = () => tieneHacha(casa) !== undefined && !casa.paso && !AGUA.n
 addEventListener('pointerdown', e => e.pointerType === 'mouse' && e.button === 0 && document.pointerLockElement && puedeTalar() && otraLibre() && (CLIC_H = true), true);
 addEventListener('pointerup', e => e.button === 0 && (CLIC_H = false), true);
 addEventListener('blur', () => (CLIC_H = false));
+// en el teléfono, el botón grande: mantenido sigue pegando, como el clic
+if (MOTOR.tiene('tactil'))
+  MOTOR.accion?.({ orden: 30, nombre: 'Hachar', icono: ['..###......', '.#####.....', '######.....', '######.##..', '.####.##...', '..##.##....', '....##.....', '...##......', '..##.......', '.##........', '##.........'], puede: () => puedeTalar() && otraLibre(), baja: () => ((SOLO_H = null), (CLIC_H = true)), suelta: () => (CLIC_H = false) });
 C.blancos.push(r => {
   if (!puedeTalar() || SOLO_H || CLIC_H) return null;
   const a = arbolAdelante(casa);
