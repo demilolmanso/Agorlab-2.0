@@ -387,6 +387,7 @@ MOTOR.cuando(
         if (MUNDO_P && Number.isFinite(d.hora) && !d.local) setHour(d.hora - husoDe(m.x, m.z));
         antesH = HOUR;
         pararEn(m);
+        window.NAVE.alDia(!d.cuenta?.av && !d.nuevo, m);
         if (d.nave) window.NAVE.volver(d.nave);
         delDia = d.local && Number.isFinite(d.va) ? d.va : null;
         if (!C.muebles().some(q => q.mueble === 'progresion:atado') || !C.muebles().some(q => q.mueble === 'progresion:hallado')) traerRamas();

@@ -342,6 +342,8 @@ function mundoNuevo() {
     ['m|semillas1', ['progresion:semillapapa', 0, X0 + 0.4, 0, Z0 + 3.6, 1, 0, 0, 0]],
     ['m|balde', ['pesca:balde', 0, X0 + 3.6, 0, Z0 + 3.4, 1, 0, 0, 0]],
     ['m|baul', ['progresion:baul', 0, ...BAUL, 2, 0, 0, 0]],
+    // la camioneta, por tierra (29/12/2026): para volar le falta el motor. El séptimo número es para dónde mira, en décimas de grado
+    ['m|camioneta', ['progresion:nave', 0, X0 + 2.4, 0, Z0 - 7.6, 0, 0, 650, 0]],
   ];
   return {
     'construir-mundo': JSON.stringify(m),

@@ -207,6 +207,7 @@ const HECHOS = {
     camioneta: () => ({ im: CAMIONETA.im, l: [[camionetaDe('caja', 'van')], ...RUEDAS.map(([x, z]) => [camionetaDe('rueda', 'vanR'), x, 0.42, z])], mira: [0.85, 0.32, 0.6] }),
     barco: () => ({ im: BARCO.im, l: [[mallaBar('casco')], [mallaBar('tapa'), 0, CUB + 0.1, -0.42], [mallaBar('rueda'), 0, CUB + 0.95, 0.52], [mallaBar('motor'), 0, 0.72, -3.72], [mallaBar('red'), 0, CUB, -2.62]], mira: [0.85, 0.42, 0.6] }),
     trampa: () => ({ l: [[mallaJaula()]], mira: [0.5, 0.5, 0.85], raya: 0.4 }),
+    motorav: () => ({ l: [[window.NAVE.motor()]], mira: [0.5, 0.5, 0.75] }),
     panelbarco: () => ({ l: [[mallaPanelB()]], mira: [0.5, 0.7, 0.75] }),
     molinobarco: () => ({ l: [[mallaMastil()], [mallaCabeza(), 0, 1.02, 0], [mallaRotor(), 0, 1.02, 0.18]], mira: [0.6, 0.25, 0.8] }),
     conservadora: () => ({ l: [[mallaConserv()], [mallaTapaC(), 0, 0.32, -0.184]] }),
@@ -313,7 +314,7 @@ const CAPITULOS = [
     c: '#3f93bd',
     d: 'M5 1h1v2h1v1h1v1h1v2h1v3H1V7h1V5h1V4h1V3h1zM5 7h1v3H5z',
     p: [
-      ['Lo primero', () => `<p>Tenés una carpa, un fogón, una caña, un balde y un baúl. Con eso alcanza.</p>${dibs(['carpa', '', 210, 140])}${pasos('<b>Pescás</b> y ponés los pescados en el baúl.', 'La <b>camioneta</b> del Gremio Orbital de Comercio pasa y se los lleva.', 'A la <b>mañana siguiente</b> tenés los créditos.', 'Con eso comprás en la <b>Tienda</b> del celular.')}${nota('un día dura 24 minutos. Nadie te apura y nunca tenés que comer.', 'dato')}`],
+      ['Lo primero', () => `<p>Tenés una carpa, un fogón, una caña, un balde, un baúl y una camioneta. Con eso alcanza.</p>${dibs(['carpa', '', 210, 140])}${pasos('<b>Pescás</b> y ponés los pescados en el baúl.', 'El <b>Gremio Orbital de Comercio</b> manda su camioneta y se los lleva.', 'A la <b>mañana siguiente</b> tenés los créditos.', 'Con eso comprás en la <b>Tienda</b> del celular.')}${nota('un día dura 24 minutos. Nadie te apura y nunca tenés que comer.', 'dato')}`],
       [
         'Moverse',
         () =>
@@ -400,6 +401,7 @@ const CAPITULOS = [
     c: '#2f7fa8',
     d: 'M6 0h1v2h3v1H7v2h5L10 8H2L0 5h6z',
     p: [
+      ['La camioneta', () => `${dibs(['motorav', 'Motor antigravedad', 150, 110])}${puntos_(`Está en tu campamento desde el primer día. Apuntale a una puerta y ${USAR()}. Van cuatro: dos adentro y dos en el techo.`, 'Atrás tiene un <b>baúl</b> para 160 cosas y 160 kilos.', `Para <b>volar</b> necesita el <b>motor antigravedad</b>: ${cr('progresion:motorav')} créditos en la Tienda. Llega en una caja, lo llevás en la mano, apuntás a la camioneta y ${USAR()}.`, `Con el motor puesto, ${MOBILE ? 'la flecha de dos puntas' : 'la <kbd>R</kbd>'} despega. Con ella llegás hasta la luna.`)}`],
       ['El barco', () => `${dibs(['barco', '', 250, 150])}<p>Se compra en la Tienda. A la mañana está en el agua, contra tu <b>muelle</b> si tenés uno.</p>${puntos_(`Del muelle se baja caminando. Para volver, mirá el muelle y ${USAR()}.`, 'Desde el agua se sube por la <b>escalerita</b> de atrás' + (MOBILE ? '.' : ', o por el costado con <b>Espacio</b>.'), `En el timón, ${USAR()} y manejalo como si caminaras. ${MOBILE ? 'Con la mano' : 'Con otra E'} lo soltás.`, `Adelante tiene una <b>cucheta</b>: se duerme y se guarda en medio del mar. Las compras te esperan en tu última base.`)}`],
       ...(hayMod('electrical:solar')
         ? [

@@ -68,8 +68,9 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `otra-base.js` | El muelle, vender en otra costa, los paquetes donde se durmió y el waypoint |
 | `espacio.js` | Subir volando y ver el planeta |
 | `nave-vuelo-dos.js` | El vuelo de "Dos planetas": despega sola, velocidad, puntito, flechas, rodar, nivelarse, turbo, salir, fijar un astro, llegar, dar la vuelta y estacionar (tarda unos 4 minutos) |
-| `nave.js`, `nave-campo.js [cel]`, `nave-de-a-dos.js`, `nave-tienda.js` | La camioneta voladora: manejar, derrapar, cambiar de modo, ir al espacio y volver, que el otro la vea, comprarla y que quede guardada |
+| `nave.js`, `nave-campo.js [cel]`, `nave-de-a-dos.js` | La camioneta voladora: manejar, derrapar, cambiar de modo, ir al espacio y volver, y que el otro la vea |
 | `nave-espacio.js`, `nave-espacio-de-a-dos.js`, `nave-hora-del-lugar.js [cel]` | Ir a la luna y al sol y volver, que los dos se vean en el mismo lugar allá arriba, la hora según dónde se esté, y dormir en la nave (en tierra y en órbita) y despertar ahí al recargar |
+| `nave-tienda.js`, `motor-de-a-dos.js` | La camioneta del principio, comprar el motor antigravedad, ponerlo y volar, que siga al recargar, y las partidas de antes; y que lo ponga y vuele un invitado. `base.js` saca la camioneta del principio y da el motor a `m\|nave1` y `m\|nave2`, salvo con `{ deCero: true }` |
 | `nave-al-lado.js` | Dos en la misma nave, y que a la visita le corra la hora pareja |
 | `bosque.js`, `bosque2.js` | El bosque: fotos y cuánto pesa; y que no crezca sobre lo construido y los troncos frenen |
 | `mapab.js` | Un mapa de dónde hay bosque y borde, y cuántos árboles grandes quedaron casi solos |

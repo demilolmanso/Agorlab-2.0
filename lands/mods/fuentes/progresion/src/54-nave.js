@@ -108,6 +108,47 @@ function dondeDejar(b, otras) {
     }
   return null;
 }
+// ---------- el motor antigravedad ----------
+// (29/12/2026, idea de Demián: la camioneta es "parte de cosas que ya tenés al inicio", y para volar "requiere un motor antigravedad que tengas que
+// comprar".) Llega en su caja, se lleva en la mano y se le pone a la camioneta con la E. En el modo libre vuelan todas
+const MOTORAV = 'progresion:motorav',
+  lasNaves = () => C.muebles().filter(m => m.mueble === NA),
+  vuelaN = k => !progresion() || !!CUENTA.av[k],
+  // ¿ya hay un motor, comprado o puesto, para cada camioneta?
+  sobraMotor = id =>
+    id === MOTORAV &&
+    lasNaves().filter(m => !CUENTA.av[m.clave]).length <=
+      [...CUENTA.pide, ...Object.values(CUENTA.cajas)].filter(q => q === MOTORAV).length + C.muebles().filter(m => m.mueble === MOTORAV).length + (CUENTA.inv[MOTORAV] || 0) + JUG.flatMap(j => MANOS.get(j) || []).filter(q => q && q[0] === 'motorav').length + window.PESCA.inventario().filter(q => q[0] === 'motorav').length,
+  mallaMotorAv = () =>
+    malla('motorav', () =>
+      conColores(
+        pegar(
+          cajaB([0, 0.03, 0], [0.5, 0.06, 0.42], 0.015, '#3a4249'),
+          cajaB([0, 0.17, 0], [0.4, 0.24, 0.34], 0.04, '#c4ccd1'),
+          // la bobina: una franja celeste que da la vuelta
+          cajaB([0, 0.17, 0], [0.42, 0.07, 0.36], 0.012, '#59d8ff'),
+          cajaB([0, 0.31, 0], [0.24, 0.05, 0.22], 0.02, '#5b646b'),
+          cajaB([0, 0.345, 0], [0.13, 0.03, 0.12], 0.012, '#59d8ff'),
+          ...[-1, 1].flatMap(s => [cajaB([s * 0.235, 0.17, 0], [0.03, 0.2, 0.05], 0.008, '#e2562e'), cajaB([s * 0.15, 0.1, 0.18], [0.04, 0.04, 0.05], 0.006, '#23272c'), cajaB([s * 0.15, 0.1, -0.18], [0.04, 0.04, 0.05], 0.006, '#23272c')]),
+        ),
+      ),
+    );
+mueble({ id: 'motorav', nombre: 'Motor antigravedad', caja: [-0.25, 0.25, 0, 0.36, -0.21, 0.21], usos: AGARRAR });
+PARTES[MOTORAV] = () => [[mallaMotorAv()]];
+window.PESCA.llevar('motorav', { mueble: MOTORAV, nombre: 'Motor antigravedad', radio: 0.4, enMano: deMano(() => [[mallaMotorAv()]], 0.3) });
+PEDIDOS.motorAv = k => void (typeof k === 'string' && lasNaves().some(m => m.clave === k) && (CUENTA.av[k] = 1));
+function ponerMotor(N) {
+  const m = [...manos()],
+    i = m.findIndex(q => q && q[0] === 'motorav');
+  if (i < 0) return;
+  m[i] = 0;
+  T.cambiarManos(casa, m);
+  pedir('motorAv', N.clave);
+  suena('chapa', 0.6);
+  suena('interruptor', 0.9, 0.3);
+  MOTOR.chispas({ x: N.x, y: N.y + 0.7, z: N.z, cuantas: 24, color: [90, 215, 255], color2: [200, 245, 255], vel: 1.6, dir: [0, 1, 0], abre: 1.2, vida: 0.8, tam: 0.04, peso: 1 });
+  aviso(MOBILE ? 'Listo: ahora vuela. Subite y tocá la flecha de dos puntas' : 'Listo: ahora vuela. Subite y apretá la R', 6000);
+}
 window.NAVES_LLEGAN = () => {
   const n = CUENTA.pide.filter(id => id === NA).length,
     b = elBaul(C.muebles()) || camaBase(),
@@ -117,10 +158,21 @@ window.NAVES_LLEGAN = () => {
     const q = dondeDejar(b, van);
     if (!q) break;
     van.push(q);
-    C.cambiar([[claveNueva(), datoN({ x: q[0], y: q[1], z: q[2], giro: q[3] })]]);
+    const k = claveNueva();
+    // las que se compraron antes del 29/12/2026 venían con el motor
+    CUENTA.av[k] = 1;
+    C.cambiar([[k, datoN({ x: q[0], y: q[1], z: q[2], giro: q[3] })]]);
   }
+  darCamioneta(b);
   return Array(n - van.length).fill(NA);
 };
+// al que no tiene ninguna, una cerca de donde duerme
+function darCamioneta(b) {
+  if (!b || CUENTA.pide.includes(NA) || lasNaves().length) return false;
+  const q = dondeDejar(b, []);
+  if (q) C.cambiar([[claveNueva(), datoN({ x: q[0], y: q[1], z: q[2], giro: q[3] })]]);
+  return !!q;
+}
 function verNaves() {
   const hay = new Set();
   for (const m of C.muebles()) {
@@ -434,6 +486,7 @@ addEventListener('contextmenu', e => arribaN() && e.preventDefault(), true);
 function cambiarModo() {
   const N = [...NAVES.values()].find(mia);
   if (!N) return;
+  if (!N.vuela && !vuelaN(N.clave)) return void (suena('sordo', 0.5), aviso('Para volar le falta el motor antigravedad: está en la Tienda', 4500));
   if (!N.vuela) {
     N.vuela = 1;
     N.baja = false;
@@ -976,6 +1029,10 @@ C.blancos.push(r => {
     }
     if (a > b || (mejor && a >= mejor.t)) continue;
     const [x, y, z] = o.map((v, i) => v + d[i] * a);
+    if (!vuelaN(N.clave) && manos().some(q => q && q[0] === 'motorav')) {
+      mejor = { t: a, texto: 'Poner el motor', nombre: 'Camioneta', hacer: () => ponerMotor(N) };
+      continue;
+    }
     // atrás, de la ventana para abajo, el baúl
     if (z < -1.95 && y < 1.2) {
       mejor = { t: a, texto: 'Abrir', nombre: 'Baúl', hacer: () => abrirBaul(N) };
@@ -996,7 +1053,7 @@ MOTOR.tecla('KeyR', e => (pilotando() ? ((e && e.repeat) || DUERMEN.has(casa) ||
 MOTOR.tecla('KeyF', e => (arribaN() ? ((e && e.repeat) || (pilotando() && fijarAstro()), 'alto') : undefined), 0);
 MOTOR.tecla('KeyZ', e => (arribaN() ? ((e && e.repeat) || acostarseN(), 'alto') : undefined), 0);
 for (const k of ['KeyC', 'KeyX', 'KeyQ', 'AltLeft']) MOTOR.tecla(k, () => (arribaN() ? 'alto' : undefined), 0);
-MOTOR.ayuda(131, 'En la camioneta: R despega, E baja y Z duerme (parada, o en el espacio). Volando: el mouse o las flechas la dirigen, W y S suben y bajan la velocidad, A y D la ruedan, Shift es el turbo, E estaciona (con W se cancela), F fija el planeta que mirás, Espacio apretado muestra los planetas y V cambia la vista');
+MOTOR.ayuda(131, 'En la camioneta: R despega (si tiene el motor antigravedad), E baja y Z duerme (parada, o en el espacio). Volando: el mouse o las flechas la dirigen, W y S suben y bajan la velocidad, A y D la ruedan, Shift es el turbo, E estaciona (con W se cancela), F fija el planeta que mirás, Espacio apretado muestra los planetas y V cambia la vista');
 if (MOTOR.tiene('tactil')) {
   botonTactil('btNave', ['...........', '.....#.....', '....###....', '...#####...', '.....#.....', '.....#.....', '.....#.....', '...#####...', '....###....', '.....#.....', '...........'], 'Andar o volar', cambiarModo);
   botonTactil('btSueno', ['...........', '....###....', '...##......', '..##.......', '..##.......', '..##.......', '..###...#..', '...######..', '....####...', '...........', '...........'], 'Dormir en la nave', acostarseN);
@@ -1585,6 +1642,15 @@ window.NAVE = { todas: () => [...NAVES.values()], de: naveDe, acompañar, subirs
     subirse(N);
     P.pitch = 0;
   },
+};
+// al abrir una partida: las de antes ya volaban, y la que no tenía camioneta recibe una
+window.NAVE.sobra = sobraMotor;
+window.NAVE.motor = mallaMotorAv;
+window.NAVE.alDia = (vieja, cama) => {
+  if (vieja) for (const m of lasNaves()) CUENTA.av[m.clave] = 1;
+  const nueva = darCamioneta(cama);
+  if (nueva) aviso('Ahora tenés una camioneta: está cerca de donde dormís', 7000);
+  if (vieja || nueva) contarCuenta();
 };
 // en el modo libre se trae desde la Tienda: una cerca de quien la pide. Devuelve si hubo lugar
 window.NAVE.traer = yo => {

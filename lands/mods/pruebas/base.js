@@ -86,7 +86,15 @@ exports.pagina = async (b, o = {}) => {
       await p.waitForTimeout(500);
       await p.boton0('Listo');
       await p.waitForTimeout(700);
-      return p.boton0('Empezar acá');
+      await p.boton0('Empezar acá');
+      // las pruebas de la camioneta ponen la suya y vuelan. Con { deCero: true } queda lo que trae la partida nueva
+      if (!o.deCero)
+        await p.evaluate(() => {
+          if (!window.TALAR || !window.CONSTRUIR) return;
+          CONSTRUIR.cambiar([['m|camioneta', null]]);
+          for (const k of ['nave1', 'nave2', 'nave3', 'nave9']) TALAR.cuenta.av['m|' + k] = 1;
+        });
+      return;
     }
     return p.boton0(t);
   };

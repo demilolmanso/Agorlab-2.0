@@ -106,7 +106,7 @@ const sacarObras = l => {
   return l;
 };
 // lo suelto que se deja en el piso no es una obra: alrededor sigue creciendo todo
-const SUELTO_B = /^progresion:(nave|troncos|leno|atado|hacha|hallado)$/;
+const SUELTO_B = /^progresion:(nave|troncos|leno|atado|hacha|hallado|motorav)$/;
 function mirarObras(ya) {
   const t = CONSTRUIR.exportar(),
     // una casa girada que se corre no cambia el largo
