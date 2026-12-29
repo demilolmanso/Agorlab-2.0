@@ -424,8 +424,7 @@ mueble({
         if (tipo && !T.manoLibre()) return suena('sordo', 0.5);
         C.cambiar([[m.clave, null]]);
         T.mirarMuebles();
-        suena('tela', 0.8);
-        suena('madera', 0.3, 0.12);
+        suena('caja', 0.9);
         if (!id) return;
         pedir('abre', m.clave, !tipo);
         if (!tipo) return avisarUbicar(id);

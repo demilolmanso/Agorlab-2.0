@@ -266,64 +266,8 @@
   };
 
   // ---------- los ruidos ----------
-  const RUIDOS_V = {};
-  function suenaV(que, v = 1, ritmo = 1) {
-    if (!(v > 0.01)) return;
-    try {
-      const a = MOTOR.audio(),
-        sr = a.sampleRate;
-      if (!RUIDOS_V[que]) {
-        const d = new Float32Array(sr * { tiro: 1.5, seco: 0.12, tic: 0.05, abre: 0.3, cierra: 0.35, mete: 0.16, saca: 0.16, carga: 0.4 }[que]),
-          golpe = (t0, f, k, dura) => {
-            const i0 = Math.floor(t0 * sr);
-            for (let i = 0; i + i0 < d.length && i < dura * 7 * sr; i++) d[i + i0] += Math.sin((6.283 * f * i) / sr) * k * Math.exp(-i / (dura * sr)) * Math.min(1, i / 12);
-          },
-          aire = (t0, dura, corte, k, pot = 2) => {
-            const i0 = Math.floor(t0 * sr),
-              n = dura * sr,
-              g = 1 - Math.exp((-6.283 * corte) / sr);
-            let b = 0;
-            for (let i = 0; i < n && i + i0 < d.length; i++) {
-              b += (Math.random() * 2 - 1 - b) * g;
-              d[i + i0] += b * k * (1 - i / n) ** pot;
-            }
-          },
-          // hierro contra hierro
-          lata = (t, k, b = 1) => {
-            for (const [f, w, s] of [[1420, 0.5, 0.012], [2670, 0.42, 0.009], [4130, 0.3, 0.006], [5900, 0.16, 0.004]]) golpe(t, f * b, k * w, s);
-            aire(t, 0.012, 6000, k * 0.9);
-          };
-        if (que === 'tiro') {
-          // el chasquido, un golpe abajo, y la descarga que cae y se apaga
-          (aire(0, 0.02, 12000, 2.4, 1.4), aire(0.002, 0.16, 2600, 2.2, 3), aire(0.01, 1.3, 700, 0.9, 5));
-          (golpe(0, 68, 1.5, 0.06), golpe(0, 131, 0.8, 0.035));
-          let f = 0;
-          for (let i = 0; i < sr * 0.34; i++) {
-            const t = i / sr;
-            f += (6.283 * (180 + 3600 * Math.exp(-t * 26))) / sr;
-            d[i] += (Math.sin(f) + 0.4 * Math.sign(Math.sin(f * 2.01))) * 0.62 * Math.exp(-t * 17);
-          }
-          for (let i = 0; i < 9; i++) aire(0.05 + Math.random() ** 1.5 * 0.4, 0.006, 9000, 0.5 * Math.random());
-        } else if (que === 'seco') (lata(0.001, 0.9, 0.8), golpe(0.001, 330, 0.5, 0.012));
-        else if (que === 'tic') lata(0.001, 0.8, 1.25);
-        else if (que === 'abre') (lata(0.001, 0.7), aire(0.02, 0.14, 3200, 0.5), lata(0.17, 0.9, 0.7), golpe(0.17, 240, 0.4, 0.02));
-        else if (que === 'cierra') (aire(0, 0.08, 3000, 0.4, 1), lata(0.09, 1.2, 0.75), lata(0.105, 0.8, 1.1), golpe(0.09, 190, 0.8, 0.03));
-        else if (que === 'mete') (aire(0, 0.06, 4500, 0.5, 1), lata(0.055, 0.7, 1.05), golpe(0.055, 520, 0.4, 0.01));
-        else if (que === 'saca') (lata(0.001, 0.5, 1.3), aire(0.004, 0.09, 5200, 0.55, 1.4));
-        else for (let i = 0; i < d.length; i++) d[i] += Math.sin((6.283 * i * (260 + (i / d.length) * 520)) / sr) * 0.4 * Math.sin((Math.PI * i) / d.length) ** 2;
-        const mx = d.reduce((m, q) => Math.max(m, Math.abs(q)), 0.01);
-        for (let i = 0; i < d.length; i++) d[i] *= (0.9 / mx) * Math.min(1, (d.length - i) / 400);
-        (RUIDOS_V[que] = a.createBuffer(1, d.length, sr)).copyToChannel(d, 0);
-      }
-      const s = a.createBufferSource(),
-        g = a.createGain();
-      s.buffer = RUIDOS_V[que];
-      s.playbackRate.value = ritmo;
-      g.gain.value = v;
-      s.connect(g).connect(a.destination);
-      s.start();
-    } catch (_) {}
-  }
+  const RUIDOS_V = { tiro: 'tiro', seco: 'gatillo', tic: 'traba', abre: 'revAbre', cierra: 'revCierra', mete: 'revMete', saca: 'revSaca', carga: 'chispa' },
+    suenaV = (que, v = 1, ritmo = 1) => MOTOR.ruido(RUIDOS_V[que], v * (que === 'tiro' ? 1.5 : 1.2), { ritmo });
 
   // ---------- el de cada jugador ----------
   // sube: 0 colgando, 1 apuntando. abre: el tambor. ang: cuánto giró. t: desde el último gatillo

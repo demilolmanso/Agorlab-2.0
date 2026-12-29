@@ -1243,208 +1243,31 @@ vec3 re1(vec3 w,vec4 r){vec2 e=(w.xz-uEye.xz-r.xy)/max(r.z,1.);float q=dot(e,e);
   });
 
   // ---------- el trueno ----------
-  // ruido grave que va y viene; cerca, además, el latigazo
-  let RUI = null,
-    TOPE = null; // para que dos truenos cerca no saturen
-  function salida(C) {
-    if (TOPE && TOPE.context === C) return TOPE;
-    TOPE = C.createDynamicsCompressor();
-    TOPE.threshold.value = -14;
-    TOPE.ratio.value = 12;
-    TOPE.attack.value = 0.002;
-    TOPE.release.value = 0.35;
-    TOPE.connect(C.destination);
-    return TOPE;
-  }
-  function ruidos(C) {
-    if (RUI) return RUI;
-    const n = C.sampleRate * 5,
-      g = C.createBuffer(1, n, C.sampleRate),
-      b = C.createBuffer(1, C.sampleRate, C.sampleRate),
-      G = g.getChannelData(0),
-      B = b.getChannelData(0);
-    let v = 0;
-    for (let i = 0; i < n; i++) {
-      v = (v + (Math.random() * 2 - 1) * 0.06) / 1.006;
-      G[i] = v * 2.6;
-    }
-    for (let i = 0; i < B.length; i++) B[i] = Math.random() * 2 - 1;
-    return (RUI = { g, b });
-  }
-  // la lluvia: un murmullo parejo (ruido rosa) y miles de gotas por segundo encima. Cada gota es un chasquido de ruido y no una nota:
-  // con notas suena a plástico. Dos capas: la de todos lados, y la de cerca, más grave, que es la que pega en el piso
-  let LLS = null,
-    llT = 0,
-    armando = null,
-    hechos = null; // [C, aire, piso]
-  function* armarSonido(C) {
-    const a = yield* hacerLluvia(C, 6, 1700, 0.55, 1);
-    hechos = [C, a, yield* hacerLluvia(C, 5, 600, 0.8, 0.45)];
-  }
-  // Se arma de a pedacitos (cada yield es una pausa), así no frena el juego
-  function* hacerLluvia(C, segundos, porSegundo, fuerza, opaco) {
-    const R = C.sampleRate,
-      pega = (R * 0.4) | 0,
-      n = R * segundos,
-      b = C.createBuffer(2, n, R);
-    for (let c = 0; c < 2; c++) {
-      const d = new Float32Array(n + pega);
-      let b0 = 0,
-        b1 = 0,
-        b2 = 0;
-      for (let i = 0; i < d.length; i++) {
-        const w = Math.random() * 2 - 1;
-        b0 = 0.99765 * b0 + w * 0.099046;
-        b1 = 0.963 * b1 + w * 0.2965164;
-        b2 = 0.57 * b2 + w * 1.0526913;
-        d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.05;
-        if (!(i & 4095)) yield;
-      }
-      for (let q = (segundos + 0.4) * porSegundo; q > 0; q--) {
-        // casi todas son muy suaves; pocas, un poco más marcadas
-        const f = fuerza * (0.12 + 0.88 * Math.random() ** 7),
-          dura = R * azar(0.0012, 0.0045),
-          k = azar(0.12, 0.6) * opaco,
-          largo = (dura * 5) | 0,
-          a = (Math.random() * (d.length - largo)) | 0;
-        let y = 0;
-        for (let i = 0; i < largo; i++) {
-          y += (Math.random() * 2 - 1 - y) * k;
-          d[a + i] += y * f * Math.min(1, i / 12) * Math.exp(-i / dura);
-        }
-        if (!((q | 0) & 31)) yield;
-      }
-      // el final se funde con el principio: no se nota dónde empieza de nuevo
-      const o = b.getChannelData(c);
-      for (let i = 0; i < n; i++) o[i] = i < pega ? d[i] * Math.sqrt(i / pega) + d[n + i] * Math.sqrt(1 - i / pega) : d[i];
-    }
-    return b;
-  }
-  function sonarLluvia(dt) {
-    // desde que se elige un cielo con lluvia, un ratito por cuadro
-    if (AJ.lluVol > 0 && (LLUEVE[cual] || ll > 0)) {
-      try {
-        const C = MOTOR.audio();
-        if (!hechos || hechos[0].sampleRate !== C.sampleRate) {
-          armando ||= armarSonido(C);
-          for (const t = performance.now(); performance.now() - t < 2.5;) if (armando.next().done) break;
-          if (hechos) armando = null;
-        }
-      } catch (_) {}
-    }
-    if ((llT -= dt) > 0) return;
-    llT = 0.2;
-    const m = document.hidden ? 0 : mojado(OJO[1]) * AJ.lluVol;
-    if (!hechos || (!LLS && m < 0.01)) return;
-    try {
-      const C = MOTOR.audio();
-      if (C.state !== 'running') return;
-      if (!LLS || LLS.C !== C) {
-        const capa = (buf, corte) => {
-          const s = C.createBufferSource(),
-            alta = C.createBiquadFilter(),
-            baja = C.createBiquadFilter(),
-            g = C.createGain();
-          s.buffer = buf;
-          s.loop = true;
-          alta.type = 'highpass';
-          alta.frequency.value = corte;
-          alta.Q.value = baja.Q.value = 0.4;
-          baja.type = 'lowpass';
-          g.gain.value = 0;
-          s.connect(alta).connect(baja).connect(g).connect(C.destination);
-          s.start(0, Math.random() * 3);
-          return { s, baja, g };
-        };
-        LLS = { C, aire: capa(hechos[1], 380), piso: capa(hechos[2], 110), racha: 1 };
-      }
-      const cerca = 1 - paso01(6, 200, OJO[1]),
-        t = C.currentTime,
-        { aire, piso } = LLS;
-      // el viento la sube y la baja apenas
-      LLS.racha += (azar(0.72, 1.28) - LLS.racha) * 0.12;
-      aire.g.gain.setTargetAtTime(m * (0.3 + 0.2 * cerca) * LLS.racha, t, 0.4);
-      aire.baja.frequency.setTargetAtTime(1500 + (3200 + 3800 * ll) * (0.25 + 0.75 * cerca), t, 0.5);
-      piso.g.gain.setTargetAtTime(m * 0.55 * cerca * (0.4 + 0.6 * ll), t, 0.4);
-      piso.baja.frequency.setTargetAtTime(2600, t, 0.5);
-      if (m < 0.01 && ll === 0) {
-        for (const q of [aire, piso]) q.s.stop(t + 2);
-        LLS = null;
-      }
-    } catch (_) {}
-  }
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && LLS) for (const q of [LLS.aire, LLS.piso]) q.g.gain.setTargetAtTime(0, LLS.C.currentTime, 0.1);
-  });
+  // Son truenos grabados (mundo/ruidos.js). De cerca, entero, con el latigazo; de lejos llega solo lo grave
   function trueno({ d, x, z, tipo }) {
     const lejos = clamp(d / 6800, 0, 1),
       vol = AJ.torVol * (1 - lejos) ** 1.4 * (tipo === 1 ? 1 : 0.62) * k;
     if (vol < 0.015) return;
-    try {
-      const C = MOTOR.audio(),
-        t = C.currentTime + 0.01;
-      if (C.state !== 'running') return;
-      const { g, b } = ruidos(C),
-        sal = C.createGain(),
-        pan = C.createStereoPanner ? C.createStereoPanner() : null,
-        dx = x - OJO[0],
-        dz = z - OJO[2],
-        l = Math.hypot(dx, dz) || 1;
-      sal.gain.value = vol;
-      if (pan) {
-        pan.pan.value = clamp((dx * Math.cos(casa.P.yaw) + dz * Math.sin(casa.P.yaw)) / l, -1, 1) * 0.6;
-        sal.connect(pan).connect(salida(C));
-      } else sal.connect(salida(C));
-      // el retumbo: varios golpes que se pisan, cada vez más bajos
-      const largo = azar(3.6, 5.2) + lejos * 3.5,
-        E = new Float32Array(180),
-        golpes = Array.from({ length: 5 + ((Math.random() * 5) | 0) }, (_, i) => [
-          i ? Math.random() ** 1.6 * 0.72 : lejos * 0.1,
-          i ? azar(0.25, 0.8) : 1,
-          azar(0.05, 0.16),
-        ]);
-      for (let i = 0; i < 180; i++) {
-        const u = i / 179;
-        let e = 0;
-        for (const [a, f, w] of golpes)
-          if (u >= a) e += f * Math.min(1, (u - a) / (0.004 + lejos * 0.05)) * Math.exp(-(u - a) / w);
-        E[i] = Math.min(1.5, e) * (1 - u) ** 0.8 * (0.8 + 0.2 * Math.random());
-      }
-      E[0] = E[179] = 0;
-      const s = C.createBufferSource(),
-        f = C.createBiquadFilter(),
-        e = C.createGain();
-      s.buffer = g;
-      s.loop = true;
-      s.playbackRate.value = azar(0.75, 1.1);
-      f.type = 'lowpass';
-      f.frequency.setValueAtTime(1500 * (1 - lejos) ** 2 + 130, t);
-      f.frequency.exponentialRampToValueAtTime(95, t + largo * 0.8);
-      e.gain.value = 0;
-      e.gain.setValueCurveAtTime(E, t, largo);
-      s.connect(f).connect(e).connect(sal);
-      s.start(t, Math.random() * 4);
-      s.stop(t + largo + 0.1);
-      s.onended = () => sal.disconnect();
-      if (d < 1500 && tipo === 1) {
-        const c = 1 - d / 1500;
-        for (let i = 0, a = t; i < 7; i++, a += azar(0.012, 0.06)) {
-          const q = C.createBufferSource(),
-            h = C.createBiquadFilter(),
-            w = C.createGain();
-          q.buffer = b;
-          h.type = 'bandpass';
-          h.Q.value = 0.5;
-          h.frequency.value = azar(900, 3800);
-          w.gain.setValueAtTime(0.0001, a);
-          w.gain.exponentialRampToValueAtTime(Math.max(0.0002, c * c * azar(0.4, 1.1)), a + 0.003);
-          w.gain.exponentialRampToValueAtTime(0.0001, a + azar(0.05, 0.16));
-          q.connect(h).connect(w).connect(sal);
-          q.start(a, Math.random() * 0.7);
-          q.stop(a + 0.2);
-        }
-      }
-    } catch (_) {}
+    MOTOR.ruido('trueno', vol * 1.9, { amb: true, ritmo: 1.05 - 0.25 * lejos, lp: 16000 * (1 - lejos) ** 3 + 160 });
+  }
+  // la lluvia: la de todos lados, la que pega en las hojas adentro del bosque, y bajo techo la que pega arriba de uno
+  const LLS = { aire: MOTOR.bucle('lluvia', { amb: true }), hojas: MOTOR.bucle('lluviaHojas', { amb: true }), techo: MOTOR.bucle('lluviaTecho'), auto: MOTOR.bucle('lluviaAuto') };
+  let llT = 0;
+  function sonarLluvia(dt) {
+    if ((llT -= dt) > 0) return;
+    llT = 0.2;
+    const m = document.hidden ? 0 : mojado(OJO[1]) * AJ.lluVol,
+      cerca = 1 - paso01(6, 200, OJO[1]),
+      { k: ad, que } = MOTOR.adentro,
+      bo = window.BIOMAS?.bosque?.(casa.P.x + casa.WR.x, casa.P.z + casa.WR.z) || 0,
+      n = m * (0.35 + 0.65 * ll),
+      o = { suave: 0.5 };
+    // adentro no moja, pero se la oye igual
+    const af = Math.max(n, (LLUEVE[cual] || ll > 0.05 ? ll : 0) * AJ.lluVol * ad);
+    LLS.aire.poner(af * (0.45 + 0.35 * cerca) * (1 - 0.45 * bo), { ...o, lp: 2500 + 12000 * cerca });
+    LLS.hojas.poner(af * bo * cerca * 0.7, o);
+    LLS.techo.poner(que === 'casa' ? af * ad * 0.7 : 0, o);
+    LLS.auto.poner(que === 'auto' ? af * ad * 0.9 : 0, o);
   }
 
   // ---------- elegir el cielo. En línea lo maneja quien creó la partida ----------

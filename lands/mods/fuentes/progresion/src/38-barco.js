@@ -995,45 +995,16 @@ function espumar(B, dt, lejos) {
       x = B.rx + Math.sin(a) * r,
       z = B.rz + Math.cos(a) * r;
     MOTOR.chispas({ x, y: (AGUA.altura(x, z) ?? AGUA.nivel) + 0.05, z, cuantas: 7, color: [235, 244, 247], vel: 2.2, abre: 0.35, vida: 0.7, tam: 0.05, peso: 8, disperso: 0.25, brilla: false });
-    if (Math.random() < 0.3) T.ruido(0.12, 700 + Math.random() * 500, 0.05 * clamp(1 - lejos / 40, 0, 1), 0.02);
+    if (Math.random() < 0.2) MOTOR.ruido('pasoAgua', 0.4, { x, z, alcance: 40, lp: 3000 });
   }
 }
 // el motor: explosiones parejas y un soplido, en un sonido que se repite. Más rápido, más agudo
-let RONCA = null;
+const RONCA = MOTOR.bucle('motor'),
+  TOSE = MOTOR.bucle('ralenti'),
+  CASCO = MOTOR.bucle('casco');
 function roncar(v, cuanto) {
-  if (!RONCA && !cuanto) return;
-  try {
-    if (!RONCA) {
-      const a = MOTOR.audio(),
-        n = Math.round(a.sampleRate * 1.6),
-        bu = a.createBuffer(1, n, a.sampleRate),
-        d = bu.getChannelData(0),
-        f = a.createBiquadFilter(),
-        g = a.createGain(),
-        s = a.createBufferSource(),
-        golpes = 48;
-      let r = 0;
-      for (let i = 0; i < n; i++) {
-        const u = ((i / n) * golpes) % 1,
-          c = Math.floor((i / n) * golpes),
-          fuerte = 0.75 + 0.25 * Math.sin(c * 2.4);
-        r = r * 0.8 + (Math.random() * 2 - 1) * 0.2;
-        d[i] = fuerte * Math.exp(-u * 5) * (0.55 * Math.sin(u * 14) + 0.9 * r) + r * 0.1;
-      }
-      s.buffer = bu;
-      s.loop = true;
-      f.type = 'lowpass';
-      f.frequency.value = 700;
-      g.gain.value = 0;
-      s.connect(f).connect(g).connect(a.destination);
-      s.start();
-      RONCA = { a, g, s, f };
-    }
-    const t = RONCA.a.currentTime;
-    RONCA.g.gain.setTargetAtTime(cuanto * 0.3, t, 0.12);
-    RONCA.s.playbackRate.setTargetAtTime(0.75 + 1.7 * v, t, 0.15);
-    RONCA.f.frequency.setTargetAtTime(420 + 1300 * v, t, 0.15);
-  } catch (_) {}
+  TOSE.poner(cuanto * 0.5 * (1 - 0.5 * v), { ritmo: 0.85 + 0.7 * v, lp: 2600 });
+  RONCA.poner(cuanto * 0.34 * v, { ritmo: 0.5 + 0.5 * v, lp: 900 + 1500 * v });
 }
 let diceT = 0,
   bordoT = 0,

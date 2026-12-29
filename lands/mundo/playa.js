@@ -2657,92 +2657,13 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
   });
 
   // ==================== 8. cómo suena ====================
-  let MARS = null;
-  function ruido(C, seg, marron) {
-    const b = C.createBuffer(1, C.sampleRate * seg, C.sampleRate),
-      d = b.getChannelData(0);
-    let a = 0;
-    for (let i = 0; i < d.length; i++) {
-      const r = Math.random() * 2 - 1;
-      d[i] = marron ? (a = (a + 0.03 * r) / 1.03) * 5 : r * 0.6;
-    }
-    const n = Math.min(4000, d.length >> 2);
-    for (let i = 0; i < n; i++) d[i] = d[i] * (i / n) + d[d.length - n + i] * (1 - i / n);
-    return b;
-  }
-  function prenderMar() {
-    if (MARS || !AUD || AUD.state !== 'running') return;
-    const C = AUD,
-      sal = C.createGain(),
-      fil = C.createBiquadFilter();
-    fil.type = 'lowpass';
-    fil.frequency.value = 16000;
-    sal.gain.value = 0;
-    sal.connect(fil).connect(C.destination);
-    const capa = (b, tipo, f, q) => {
-      const s = C.createBufferSource(),
-        k = C.createBiquadFilter(),
-        g = C.createGain(),
-        p = C.createStereoPanner ? C.createStereoPanner() : C.createGain();
-      s.buffer = b;
-      s.loop = true;
-      k.type = tipo;
-      k.frequency.value = f;
-      k.Q.value = q;
-      g.gain.value = 0;
-      s.connect(k).connect(g).connect(p).connect(sal);
-      s.start();
-      return { k, g, p };
-    };
-    MARS = { C, sal, fil, blanco: ruido(C, 1.5, false) };
-    MARS.fondo = capa(ruido(C, 6, true), 'lowpass', 420, 0.3);
-    MARS.rompe = [0, 1].map(i => capa(ruido(C, 5 + i, false), 'bandpass', 900, 0.35));
-    MARS.siseo = capa(ruido(C, 4, false), 'highpass', 3200, 0.4);
-    MARS.roce = capa(ruido(C, 3, false), 'bandpass', 2300, 0.4);
-  }
+  // Grabaciones (mundo/ruidos.js): el mar parejo de fondo, y otra vuelta de lo mismo que sube justo cuando rompe la ola que uno ve
+  const MARS = { mar: MOTOR.bucle('mar'), rompe: MOTOR.bucle('mar'), abajo: MOTOR.bucle('abajoAgua'), roce: MOTOR.bucle('lluvia') };
   // un golpe de agua: v volumen, l largo en segundos
-  function sonarAgua(x, z, v, l) {
-    if (!MARS || MARS.C.state !== 'running') return;
-    const C = MARS.C,
-      d = Math.hypot(x - casa.P.x - casa.WR.x, z - casa.P.z - casa.WR.z);
-    v *= clamp(1 - d / 60, 0, 1) ** 2 * (ojoAbajo ? 0.6 : 1);
-    if (v < 0.01) return;
-    const s = C.createBufferSource(),
-      f = C.createBiquadFilter(),
-      g = C.createGain(),
-      t = C.currentTime;
-    s.buffer = MARS.blanco;
-    s.playbackRate.value = 0.7 + Math.random() * 0.4;
-    f.type = 'bandpass';
-    f.Q.value = 0.6;
-    f.frequency.setValueAtTime(ojoAbajo ? 500 : 1900, t);
-    f.frequency.exponentialRampToValueAtTime(ojoAbajo ? 160 : 480, t + l);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(v * 0.8, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + l);
-    s.connect(f).connect(g).connect(C.destination);
-    s.start(t, Math.random());
-    s.stop(t + l + 0.05);
-  }
+  const sonarAgua = (x, z, v, l) =>
+    MOTOR.ruido(l > 1.2 ? 'zambulleGrande' : l > 0.4 ? 'zambulle' : l > 0.2 ? 'brazada' : 'pasoAgua', l > 0.4 ? 0.5 + v : v * 3.4, { x, z, alcance: 60, lp: ojoAbajo ? 700 : 0 });
   // el golpe grave de caer desde bien alto
-  function retumbar(x, z, f) {
-    if (!MARS || MARS.C.state !== 'running') return;
-    const C = MARS.C,
-      d = Math.hypot(x - casa.P.x - casa.WR.x, z - casa.P.z - casa.WR.z),
-      v = 0.55 * (f - 0.3) * clamp(1 - d / 160, 0, 1) ** 2,
-      o = C.createOscillator(),
-      g = C.createGain(),
-      t = C.currentTime;
-    if (v < 0.01) return;
-    o.frequency.setValueAtTime(95, t);
-    o.frequency.exponentialRampToValueAtTime(28, t + 0.7);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(v, t + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5 + f);
-    o.connect(g).connect(C.destination);
-    o.start(t);
-    o.stop(t + 0.6 + f);
-  }
+  const retumbar = (x, z, f) => MOTOR.ruido('zambulleGrande', 1.2 * (f - 0.2), { x, z, alcance: 160, ritmo: 0.55, lp: 600 });
   MOTOR.ajuste({
     id: 'marSuena',
     orden: 96,
@@ -2758,36 +2679,27 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
   MOTOR.cuando('cuadro', dt => {
     if ((tSon -= dt) > 0) return;
     tSon = 0.05;
-    prenderMar();
-    if (!MARS) return;
-    MARS.roce.g.gain.setTargetAtTime(ROCE * 0.5, MARS.C.currentTime, 0.06);
+    MARS.roce.poner(ROCE * 0.6, { lp: 5000 });
     const q = casa.P,
       x = q.x + casa.WR.x,
       z = q.z + casa.WR.z,
       t = ahora(),
       d = costa(x, z),
-      C = MARS.C,
-      T = C.currentTime,
       alto = Math.max(0, q.y + q.g - 3),
       lejos = Math.hypot(Math.max(0, -d - 4, (d - 30) * 0.8), alto),
-      v = AJ.marSuena * (0.12 + 0.88 / (1 + (lejos / 26) ** 2)) * sua(420, 90, lejos),
-      pon = (p, a, k = 0.12) => p.setTargetAtTime(a, T, k);
-    pon(MARS.sal.gain, v * 0.75);
-    if (v < 0.002) return;
-    pon(MARS.fil.frequency, ojoAbajo ? 260 : 16000 / (1 + lejos / 45), 0.06);
-    pon(MARS.fondo.g.gain, 0.16 + 0.22 * FU + (ojoAbajo ? 0.35 : 0));
+      v = hayMar ? AJ.marSuena * (0.12 + 0.88 / (1 + (lejos / 26) ** 2)) * sua(420, 90, lejos) * (1 - 0.6 * MOTOR.adentro.k) : 0,
+      lp = (ojoAbajo ? 260 : 16000 / (1 + lejos / 45)) * (1 - 0.9 * MOTOR.adentro.k) + 200;
+    MARS.abajo.poner(ojoAbajo ? AJ.marSuena * 1.1 : 0);
+    MARS.mar.poner(v * (0.55 + 0.3 * FU), { lp });
     // cada ola suena cuando rompe de verdad acá enfrente
     const p = (VEL_OLA * t) / LARGO_OLA + desfase(z);
-    MARS.rompe.forEach((r, i) => {
+    let e = 0;
+    for (let i = 0; i < 2; i++) {
       const f = fr((p - i) / 2) * 2, // cada capa agarra una ola de por medio
-        n = vuelta(Math.floor((p - i) / 2) * 2 + i),
-        a = 0.35 + 0.65 * az(n, 1),
-        e = Math.pow(sua(0.25, 0.62, f), 2) * (1 - sua(0.62, 1.7, f));
-      pon(r.g.gain, e * a * (0.1 + 0.42 * FU), 0.08);
-      pon(r.k.frequency, 500 + 1100 * e, 0.1);
-      if (r.p.pan) pon(r.p.pan, clamp(Math.cos(q.yaw) * ladoEn(x, z) * sua(4, 40, -d) * 0.7 + (i ? 0.25 : -0.25), -1, 1));
-    });
-    pon(MARS.siseo.g.gain, (orilla(z, t) / 9) * 0.05);
+        n = vuelta(Math.floor((p - i) / 2) * 2 + i);
+      e = Math.max(e, (0.35 + 0.65 * az(n, 1)) * Math.pow(sua(0.25, 0.62, f), 2) * (1 - sua(0.62, 1.7, f)));
+    }
+    MARS.rompe.poner(v * e * (0.4 + 0.7 * FU), { ritmo: 0.86, lp: lp * (0.4 + 0.6 * e), suave: 0.1 });
   });
 
   // ==================== 9. la app ====================

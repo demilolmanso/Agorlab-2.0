@@ -423,7 +423,8 @@ function volarD(P, s) {
 }
 // ---------- verlo ----------
 const VUELO = new Map(); // clave -> lo que se dibuja
-let ZUMBA = null,
+const ZUMBA = MOTOR.bucle('dron');
+let 
   focoD = null;
 function dibujarDron(k, v, w, dt) {
   let c = VUELO.get(k);
@@ -488,33 +489,7 @@ function sacarDron(k) {
   VUELO.delete(k);
 }
 // el zumbido de las cuatro hélices, del que esté más cerca
-function zumbar(v) {
-  try {
-    if (!ZUMBA) {
-      if (!v) return;
-      const a = MOTOR.audio(),
-        f = a.createBiquadFilter(),
-        g = a.createGain();
-      f.type = 'lowpass';
-      f.frequency.value = 1300;
-      g.gain.value = 0;
-      for (const h of [171, 176, 183, 187, 352]) {
-        const o = a.createOscillator(),
-          w = a.createGain();
-        o.type = 'sawtooth';
-        o.frequency.value = h;
-        w.gain.value = h > 300 ? 0.1 : 0.2;
-        o.connect(w).connect(f);
-        o.start();
-      }
-      f.connect(g).connect(a.destination);
-      ZUMBA = { a, g, v: 0 };
-    }
-    if (!v && !ZUMBA.v) return;
-    ZUMBA.v = v;
-    ZUMBA.g.gain.setTargetAtTime(v * 0.05, ZUMBA.a.currentTime, 0.1);
-  } catch (_) {}
-}
+const zumbar = v => ZUMBA.poner(v * 0.28);
 let antesD = null,
   dronAca = null,
   dronT = -1e9;

@@ -588,6 +588,11 @@ MOTOR.cuando('cuadro', dt => {
       cerca = !ED.on && gente.some(p => (!p[3] || ancha) && Math.hypot(p[0] - x, p[2] - z) < m + (p[3] ? 0.6 : 0.95) && Math.abs(p[1] - o.n * H) < 1.5),
       a = clamp(o.abre + (cerca ? dt : -dt) * (o.def.hojas[0].sube ? 1.1 : 2.6), 0, 1);
     if (a !== o.abre) {
+      // suena al arrancar a abrirse, y al dar contra el marco
+      if (!o.abre || !a) {
+        const porton = o.def.hojas[0].sube;
+        MOTOR.ruido(porton ? 'baul' : a ? 'casaAbre' : 'casaCierra', a ? 0.5 : 0.6, { x, z, y: o.n * H + 1, alcance: 22, ritmo: porton ? 0.8 : 1 });
+      }
       o.abre = a;
       const T = trozoEn(o.n, o.x, o.z);
       if (T) T.sucioH = true;
@@ -730,7 +735,7 @@ const usosDe = m => {
   if (d.luz !== undefined || d.prende) {
     const on = prendidoDe(m);
     if (d.pantalla) l.push({ texto: on ? 'Apagar' : 'Prender', hacer: () => prenderTele(m) });
-    else l.push({ texto: on ? 'Apagar' : 'Prender', hacer: () => cambiarEstado(m.k, on ? (d.luz === undefined ? 0 : 2) : 1) });
+    else l.push({ texto: on ? 'Apagar' : 'Prender', hacer: () => (suena(on ? 'interruptorNo' : 'interruptor', 0.8), cambiarEstado(m.k, on ? (d.luz === undefined ? 0 : 2) : 1)) });
   }
   for (const u of [...(d.usos || []), ...(USOS.get(d.id) || [])]) l.push(u);
   return l;

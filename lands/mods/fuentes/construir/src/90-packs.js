@@ -19,6 +19,13 @@ window.CONSTRUIR = {
     return !!NIV[Math.floor((y + 0.3) / H)]?.cuarto.has(claveC(Math.floor(x), Math.floor(z)));
   },
   cuartos: () => CUARTOS.size,
+  // de qué es el piso puesto que se pisa ahí ('parquet', 'laja'...), o undefined si no hay
+  pisoEn(x, z, y) {
+    if (!HAY) return;
+    [x, z] = enCasaG(x, z, y);
+    const n = Math.round(y / H);
+    return Math.abs(y - n * H) < 0.4 ? NIV[n]?.piso.get(claveC(Math.floor(x), Math.floor(z)))?.f : undefined;
+  },
   altura: H, // de piso a piso
   // ¿ese punto cae adentro de una pared, un piso, la tierra sin cavar o el borde de una pileta?
   solido: (x, y, z) => HAY && hayAlgo(x, y, z),

@@ -1,6 +1,6 @@
 // @mod cocina
 // @nombre Cocina
-// @version 9
+// @version 10
 // @autor Demián
 // @descripcion Complemento de Construir y de Pesca. Prendé la cocina y poné una sartén arriba, o hacé brasas en la parrilla. Con la sartén al fuego te acercás y el mouse es la espátula: das vuelta el pescado, lo dorás y lo servís. Nada se quema.
 // @necesita construir, pesca
@@ -23,7 +23,6 @@ const C = window.CONSTRUIR,
     pegar,
     torno,
     conColores,
-    ruido,
     golpe,
     lugarDe,
   } = T,
@@ -671,7 +670,7 @@ function cocinar(dt) {
         if (antes < DORADO && p.c[abajo] >= DORADO && cerca < 14) {
           const [cx, cy, cz] = alMundo(m, p.x, LUGAR[m.mueble].y + 0.05, p.z);
           for (let i = 0; i < 6; i++) humear(cx + (Math.random() - 0.5) * 0.06, cy, cz + (Math.random() - 0.5) * 0.06, 0.95, 0.26, 0.055, true);
-          ruido(0.4, 5200, 0.055, 0.01);
+          MOTOR.ruido('sisea', 0.5);
         }
         if (cerca < 25) {
           const quema = p.c[abajo];
@@ -747,38 +746,9 @@ function medida(q) {
   const c = t.caja;
   return deRodaja(q) ? [((c.y1 - c.y0) * e) / 2, ((c.z1 - c.z0) * e) / 2] : [((c.x1 - c.x0) * e) / 2, ((c.z1 - c.z0) * e) / 2];
 }
-// un ruido parejo que sube y baja con lo que hay al fuego
-let SIS = null;
-function sisear(v) {
-  if (v < 0.01 && !SIS) return;
-  try {
-    if (!SIS) {
-      const a = MOTOR.audio(),
-        n = a.sampleRate * 2,
-        b = a.createBuffer(1, n, a.sampleRate),
-        d = b.getChannelData(0),
-        s = a.createBufferSource(),
-        f = a.createBiquadFilter(),
-        g = a.createGain();
-      // chisporroteo: soplido con saltitos
-      let k = 0;
-      for (let i = 0; i < n; i++) {
-        if (Math.random() < 0.0009) k = 1;
-        k *= 0.9965;
-        d[i] = (Math.random() * 2 - 1) * (0.35 + k * 0.9);
-      }
-      s.buffer = b;
-      s.loop = true;
-      f.type = 'highpass';
-      f.frequency.value = 2600;
-      g.gain.value = 0;
-      s.connect(f).connect(g).connect(a.destination);
-      s.start();
-      SIS = { g, a };
-    }
-    SIS.g.gain.setTargetAtTime(v * 0.028, SIS.a.currentTime, 0.1);
-  } catch (_) {}
-}
+// el aceite: sube y baja con lo que hay al fuego
+const FRITO = MOTOR.bucle('freir'),
+  sisear = v => FRITO.poner(v < 0.01 ? 0 : v * 0.5);
 
 // ==================== lo que hace la E ====================
 const manosDe = () => MANOS.get(casa) || [],
@@ -873,7 +843,7 @@ const USO = {
     else if (que === 'poner') {
       const p = alFuego(T.sacarMano());
       ponerFuego(m.clave, [...(FUEGOS.get(m.clave) || []), { ...p, ...o, v: 0, da: 0, cae: 1 }]);
-      if (fuegoDe(m)) ruido(0.5, 4200, 0.07, 0.02);
+      if (fuegoDe(m)) MOTOR.ruido('sisea', 0.8);
       else golpe(0.05);
     } else golpe(0.03);
   },
@@ -909,7 +879,7 @@ T.LUGARES.fuego = ({ k, i }) => {
       const n = l.slice();
       n[i] = { ...p, v: p.v + 1 };
       ponerFuego(k, n);
-      setTimeout(() => fuegoDe(m) && ruido(0.45, 4200, 0.06, 0.02), 330);
+      setTimeout(() => fuegoDe(m) && MOTOR.ruido('sisea', 0.7), 330);
     },
   };
 };
@@ -988,7 +958,7 @@ function prender(m, i = 0) {
     on = una ? !hornallaOn(m, i) : !prendida(m);
   FOGONES.has(m.mueble) ? m.cambiar(m.estado ^ 1) : m.cambiar(una ? m.estado ^ (1 << i) : on ? 1 : 0);
   if (m.mueble === 'cocina') on ? C.suena?.('hornalla', 0.8) : C.suena?.('apagaGas', 0.8);
-  else ruido(on ? 1.1 : 0.7, on ? 700 : 3500, 0.07, 0.25);
+  else MOTOR.ruido(on ? 'hornalla' : 'sisea', 0.8);
   T.mirarMuebles();
   mirar();
 }
@@ -1236,9 +1206,9 @@ function darVuelta(c, p) {
   c.tira = 1;
   c.usado = true;
   contarSarten(c);
-  ruido(0.12, 900, 0.05, 0.03);
+  MOTOR.ruido('tala_aire', 0.35);
   setTimeout(() => {
-    ruido(0.55, 4200, 0.075, 0.015);
+    MOTOR.ruido('sisea', 0.9);
     const [X, Y, Z] = alMundo(c.m, p.x, 0.03, p.z);
     MOTOR.chispas({ x: X, y: Y, z: Z, cuantas: 9, color: [250, 232, 180], vel: 1.1, abre: 0.9, vida: 0.35, tam: 0.006, peso: 9, brilla: false });
     for (let i = 0; i < 4; i++) humear(X + (Math.random() - 0.5) * 0.08, Y, Z + (Math.random() - 0.5) * 0.08, 0.92, 0.2, 0.05, true);
@@ -1257,7 +1227,7 @@ function soltarAlgo(c) {
       a = donde(c.m, f.q, [x, z]);
     if (!a || !it.sacar()) return golpe(0.05);
     ponerFuego(c.m.clave, [...(FUEGOS.get(c.m.clave) || []), { ...f, ...a, v: 0, da: 0, cae: 0.3 }]);
-    ruido(0.55, 4200, 0.075, 0.02);
+    MOTOR.ruido('sisea', 0.9);
     c.tHay = 9;
     return yaSabe('poner');
   }
@@ -1267,7 +1237,7 @@ function soltarAlgo(c) {
     const a = donde(c.m, p.q, aLaTabla(c.m, mx, mz), p);
     if (a) ((p.x = a.x), (p.z = a.z));
     contarSarten(c);
-    return ruido(0.25, 4200, 0.04, 0.02);
+    return MOTOR.ruido('sisea', 0.45);
   }
   // afuera de la sartén: al plato si ya está, o a la mano
   const l = (FUEGOS.get(c.m.clave) || []).filter(o => o !== p),
@@ -1306,7 +1276,7 @@ function empujar(c, dt) {
   }
   if (!movio) return;
   c.corrio = 0.25;
-  if ((c.raspa = (c.raspa || 0) + dt) > 0.22) ((c.raspa = 0), ruido(0.16, 2600, 0.025, 0.03));
+  if ((c.raspa = (c.raspa || 0) + dt) > 0.22) ((c.raspa = 0), MOTOR.ruido('raspa', 0.35));
 }
 function cocinando(j, dt) {
   const c = COC,
@@ -1369,7 +1339,7 @@ function cocinando(j, dt) {
         p.mano = [X, m.y + 0.02, Z];
         c.lleva = { p };
         c.sube = 0;
-        ruido(0.14, 3000, 0.035, 0.02);
+        MOTOR.ruido('sisea', 0.4);
       }
     }
   }

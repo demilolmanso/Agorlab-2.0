@@ -283,7 +283,7 @@ C.blancos.push(r => {
     for (let t = Math.max(0.2, r.desde); t < Math.min(r.tapa, r.desde + 3.2); t += 0.12) {
       const [X, Y, Z] = [0, 1, 2].map(i => r.o[i] + r.F[i] * t),
         a = AGUA.aguaEn(X, Z, Y + 0.3);
-      if (a !== null && a > AGUA.piso(X, Z) + 0.02 && Y <= a) return { t, texto: 'Llenar', nombre: 'Regadera', hacer: () => (pedir('llenaR', manos()[reg][1]), suena('agua', 0.7), AGUA.chapuzon(X, Z, 0.12)) };
+      if (a !== null && a > AGUA.piso(X, Z) + 0.02 && Y <= a) return { t, texto: 'Llenar', nombre: 'Regadera', hacer: () => (pedir('llenaR', manos()[reg][1]), MOTOR.ruido('llena', 0.8), AGUA.chapuzon(X, Z, 0.12)) };
       if (Y < AGUA.piso(X, Z) - 0.1 && a === null) break;
     }
   const c = celdaMirada(r),
@@ -314,7 +314,7 @@ function hacerHuerta(k, q) {
     const m = manos()[q.i],
       quedan = cuantasS(m[1]) - 1;
     pedir('huerta', k, 'planta', m[1], q.c);
-    suena('mano', 0.5);
+    MOTOR.ruido('planta', 0.9);
     MOTOR.chispas({ x, y: y + 0.25, z, cuantas: 5, brilla: false, color: [214, 190, 130], vel: 0.5, dir: [0, -1, 0], abre: 0.4, vida: 0.4, tam: 0.02, peso: 6 });
     if (quedan < 1) {
       const h = manos().slice();
@@ -324,7 +324,7 @@ function hacerHuerta(k, q) {
     return;
   }
   if (q.que === 'deshace') {
-    suena('sordo', 0.8);
+    MOTOR.ruido('ara', 0.8);
     return pedir('huerta', k, 'deshace');
   }
   // cosechar: cuántas salen se tira acá, con la suerte de cada planta
@@ -358,22 +358,19 @@ function hacerHuerta(k, q) {
       miraT = 0;
     }
   }
-  suena('mano', 0.8);
-  T.ruido(0.16, 1500, 0.05, 0.02);
+  MOTOR.ruido('cosecha', 0.9);
   MOTOR.chispas({ x, y: y + 0.2, z, cuantas: 7, brilla: false, color: [96, 128, 52], color2: [110, 78, 48], vel: 1.2, dir: [0, 1, 0], abre: 0.8, vida: 0.6, tam: 0.03, peso: 7 });
 }
 // la hoja de la azada llegó al suelo
 function pegaAzada(j, g) {
   const [x, y, z] = g.a.suelo;
-  T.ruido(0.2, 420, 0.12 * oigo(x, z, 40), 0.004);
-  suena('sordo', 0.7 * oigo(x, z, 40));
+  MOTOR.ruido('ara', 1, { x, z, alcance: 40 });
   MOTOR.chispas({ x, y: y + 0.05, z, cuantas: 14, brilla: false, color: [116, 82, 50], color2: [78, 55, 34], vel: 1.9, dir: [0, 0.9, 0], abre: 0.7, vida: 0.7, tam: 0.045, peso: 9 });
   if (j === casa) pedir('huerta', g.a.k, 'ara');
 }
 function regar_(j, x, y, z) {
   RIEGAN.set(j, 1);
-  suena('agua', 0.35 * oigo(x, z, 30));
-  T.ruido(0.5, 2600, 0.03 * oigo(x, z, 30), 0.05);
+  MOTOR.ruido('riega', 0.7, { x, z, alcance: 30 });
   RIEGA_A.push({ x, y, z, t: 0, j });
 }
 const RIEGA_A = [];

@@ -1,6 +1,6 @@
 // @mod electrical
 // @nombre Electrical
-// @version 11
+// @version 12
 // @autor Demián
 // @necesita construir
 // @motor 5
@@ -386,49 +386,10 @@ function ponerTodas(m, n, q = circuito(m, true)) {
 }
 
 // ==================== sonidos ====================
-const clic = () => window.CONSTRUIR.suena?.('interruptor', 0.8);
+const clic = (si = true) => MOTOR.ruido(si ? 'interruptor' : 'interruptorNo', 0.8);
 // el motor del generador que esté más cerca
-let motor = null;
-const TAU_ = Math.PI * 2;
-function ronronear(fuerza) {
-  try {
-    if (!motor) {
-      if (!fuerza) return;
-      const a = MOTOR.audio(),
-        g = a.createGain(),
-        s = a.createBufferSource(),
-        R = a.sampleRate,
-        n = R * 3,
-        b = a.createBuffer(1, n, R),
-        d = b.getChannelData(0);
-      g.gain.value = 0;
-      // un motorcito a nafta: explosiones seguidas, ninguna igual a la otra, que hacen vibrar la carcasa. Da la vuelta sin que se note
-      const golpes = 78;
-      for (let i = 0; i < golpes; i++) {
-        const t0 = Math.floor(((i + (Math.random() - 0.5) * 0.05) / golpes) * n),
-          v = (i % 2 ? 0.8 : 1) * (0.85 + Math.random() * 0.3);
-        let r = 0;
-        for (let k = 0; k < R * 0.16; k++) {
-          const t = k / R;
-          r += (Math.random() * 2 - 1 - r) * 0.16;
-          d[(t0 + k + n) % n] +=
-            v *
-            Math.min(1, k / 40) *
-            (Math.sin(TAU_ * 62 * t) * Math.exp(-t / 0.03) * 0.5 +
-              Math.sin(TAU_ * 131 * t) * Math.exp(-t / 0.022) * 0.3 +
-              Math.sin(TAU_ * 287 * t) * Math.exp(-t / 0.012) * 0.14 +
-              r * Math.exp(-t / 0.016) * 1.1);
-        }
-      }
-      s.buffer = b;
-      s.loop = true;
-      s.connect(g).connect(a.destination);
-      s.start();
-      motor = { a, g };
-    }
-    motor.g.gain.setTargetAtTime(fuerza * 0.16, motor.a.currentTime, 0.15);
-  } catch (_) {}
-}
+const motor = MOTOR.bucle('motorcito'),
+  ronronear = fuerza => ((motor.on = fuerza > 0), motor.poner(fuerza * 0.6));
 
 // ==================== lo que se usa con la E ====================
 const cuantas = n => (n === 1 ? 'la luz' : `las ${n} luces`);
@@ -1681,7 +1642,7 @@ MOTOR.cuando('cuadro', dt => {
           brilla: false,
         });
     }
-    if (f || motor) ronronear(f);
+    if (f || motor.on) ronronear(f);
   }
   if ((espera += dt) < 0.5) return;
   const paso = espera,

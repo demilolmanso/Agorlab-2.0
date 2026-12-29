@@ -135,7 +135,7 @@ function moverCamionetas(dt) {
       moverCamioneta(dt, [], V);
       VANES.delete(k);
     }
-  if (sopla || (AIRE && AIRE.v)) soplar(sopla);
+  if (sopla || AIRE.v) soplar(sopla);
 }
 function moverCamioneta(dt, fila, VAN) {
   const s = fila.length ? segundosDe(horaFila(fila), fila.length) : undefined,
@@ -201,32 +201,8 @@ function moverCamioneta(dt, fila, VAN) {
   return clamp(1 - lejos / 90, 0, 1) ** 2 * (quieta ? 0.55 : 1);
 }
 // el aire de las cuatro ruedas: un soplido parejo, sin nota
-let AIRE = null;
-function soplar(v) {
-  try {
-    if (!AIRE) {
-      const a = MOTOR.audio(),
-        n = a.sampleRate * 3,
-        bu = a.createBuffer(1, n, a.sampleRate),
-        d = bu.getChannelData(0),
-        f = a.createBiquadFilter(),
-        g = a.createGain(),
-        s = a.createBufferSource();
-      let k = 0;
-      for (let i = 0; i < n; i++) d[i] = k = k * 0.93 + (Math.random() * 2 - 1) * 0.25;
-      s.buffer = bu;
-      s.loop = true;
-      f.type = 'lowpass';
-      f.frequency.value = 900;
-      g.gain.value = 0;
-      s.connect(f).connect(g).connect(a.destination);
-      s.start();
-      AIRE = { a, g };
-    }
-    AIRE.v = v;
-    AIRE.g.gain.setTargetAtTime(v * 0.16, AIRE.a.currentTime, 0.12);
-  } catch (_) {}
-}
+const AIRE = MOTOR.bucle('turbina'),
+  soplar = v => ((AIRE.v = v), AIRE.poner(v * 0.6, { lp: 1600 }));
 MOTOR.cuando('cuadro', dt => {
   moverCamionetas(dt);
 });

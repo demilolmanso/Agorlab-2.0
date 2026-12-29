@@ -210,7 +210,8 @@ function apoyo(E, x, y, z, nieve, cerca = 1) {
   const n = Math.floor((E.fase - SUELTO) * 2);
   if (n === E.ru) return;
   E.ru = n;
-  T.ruido(nieve ? 0.09 : 0.035 + Math.random() * 0.03, nieve ? 1500 : 420 + Math.random() * 500, (nieve ? 0.05 : 0.09) * cerca, 0.002);
+  MOTOR.ruido(nieve ? 'pasoNieve' : 'piedrita', 0.4 * cerca, { x, z, alcance: 30 });
+  MOTOR.ruido('mano', 0.35 * cerca, { x, z, alcance: 16 });
   if (Math.random() < 0.45)
     MOTOR.chispas({ x, y: y + 1.1, z, cuantas: 3, brilla: false, color: nieve ? [235, 240, 250] : [128, 122, 114], vel: 0.6, dir: [0, -1, 0], abre: 0.7, vida: 0.8, tam: nieve ? 0.025 : 0.02, peso: 8 });
 }
@@ -259,7 +260,7 @@ function escalando(j, dt) {
     rapido = o.run || o.vel >= VEL.correr ? 1.55 : 1;
   if (P.jq && E.salto <= 0 && firme > 0.5 && E.t > 0.35) {
     E.salto = 1;
-    T.ruido(0.12, 300, 0.12, 0.01);
+    MOTOR.ruido('salto', 0.7);
   }
   P.jq = false;
   // el impulso: junta fuerza, salta y se vuelve a agarrar
@@ -661,7 +662,7 @@ function sonarTrapo(E, dt, x, y, z, cerca = 1) {
   if (E.golpe > 2.2 && (E.ruido -= dt) <= 0) {
     E.ruido = 0.13;
     const f = clamp(E.golpe / 14, 0.08, 1);
-    T.ruido(0.09 + 0.08 * f, E.nieve > 0.4 ? 260 : 130 + Math.random() * 60, 0.35 * f * cerca, 0.004);
+    MOTOR.ruido(E.nieve > 0.4 ? 'caePasto' : 'cuerpo', (0.25 + 1.1 * f) * cerca, { x, z, alcance: 45, ritmo: 1.05 - 0.2 * f });
     if (E.nieve > 0.4) MOTOR.chispas({ x: x - WR.x, y: y + 0.05, z: z - WR.z, cuantas: 4 + 14 * f, brilla: false, disperso: 0.5, color: [238, 243, 252], vel: 1 + 2.4 * f, dir: [0, 1, 0], abre: 0.7, vida: 0.9, tam: 0.045, peso: 6 });
   }
   if (!E.toca || E.v < 1.6) return;
@@ -669,7 +670,7 @@ function sonarTrapo(E, dt, x, y, z, cerca = 1) {
   if ((E.sig = (E.sig || 0) - dt) <= 0) {
     E.sig = 0.16;
     const f = clamp(E.v / 13, 0, 1);
-    T.ruido(0.3, E.nieve > 0.4 ? 900 + 1500 * f : 420 + 300 * f, (E.nieve > 0.4 ? 0.09 : 0.07) * f * cerca, 0.08);
+    if (Math.random() < 0.4) MOTOR.ruido(E.nieve > 0.4 ? 'pasoNieve' : 'arrastre', 0.7 * f * cerca, { x, z, alcance: 30 });
     if (E.nieve > 0.4)
       MOTOR.chispas({ x: x - WR.x, y: y - 0.05, z: z - WR.z, cuantas: 2 + 7 * f, brilla: false, disperso: 0.7, color: [238, 243, 252], vel: 0.8 + 2.2 * f, dir: norm([-P.vx * 0.1, 1, -P.vz * 0.1]), abre: 0.5, vida: 0.7, tam: 0.04, peso: 5 });
   }

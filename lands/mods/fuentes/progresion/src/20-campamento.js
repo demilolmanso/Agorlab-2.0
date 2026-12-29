@@ -301,11 +301,7 @@ function arder(m, v, dt, lejos) {
   // chasquidos de la madera, y el soplo parejo de abajo
   const vol = clamp(1 - lejos / 16, 0, 1) ** 2 * v.k;
   if (vol > 0.02) {
-    if (Math.random() < dt * 5) T.ruido(0.02 + Math.random() * 0.03, 1300 + Math.random() * 2600, 0.1 * vol * (0.3 + Math.random() ** 3), 0.001);
-    if ((v.s = (v.s || 0) - dt) <= 0) {
-      v.s = 0.45;
-      T.ruido(1, 240 + Math.random() * 90, 0.03 * vol, 0.4);
-    }
+    (v.son ||= MOTOR.bucle('fuego')).poner(vol * 0.9);
   }
 }
 // quien creó la partida lleva la cuenta: cada cuarto de hora del juego se quema un poco

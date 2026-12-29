@@ -484,7 +484,7 @@ function usarTroncos(m) {
     pedir('pasaT', m.clave, k, n);
     sacar(n);
     if (!l) T.cambiarManos(casa, [h[0], ['troncos', k]]);
-    for (let i = 0; i < Math.min(n, 5); i++) suena('madera', 0.9, i * 0.11);
+    for (let i = 0; i < Math.min(n, 5); i++) suena('tronco', 0.7, i * 0.11);
     return;
   }
   const i = enManoT(),
@@ -496,7 +496,7 @@ function usarTroncos(m) {
     h[i] = 0;
     T.cambiarManos(casa, h);
     miraT = 0;
-    for (let k = 0; k < n; k++) (suena('madera', 0.9, k * 0.11), suena('sordo', 0.5, k * 0.11));
+    for (let k = 0; k < n; k++) suena('tronco', 0.8, k * 0.13);
     return;
   }
   if (d === undefined) return suena('sordo', 0.5);
@@ -505,7 +505,7 @@ function usarTroncos(m) {
   sacar(1);
   if (!h[d]) ((h[d] = ['troncos', k]), T.cambiarManos(casa, [h[0] || 0, h[1] || 0]));
   suena('mano', 0.5);
-  suena('madera', 0.6);
+  suena('tronco', 0.5);
 }
 // al costado de un baúl o contenedor, a la vista (pedido el 27/12/2026: atrás el baúl los tapaba): ahí los junta la camioneta.
 // Cualquiera de los dos lados. Si hay una carpa, una pared o lo que sea, se busca más allá, y recién al final atrás o adelante. [x, z] desde el medio del mueble
@@ -608,8 +608,8 @@ C.blancos.push(r => {
       T.cambiarManos(casa, h);
       T.mirarMuebles();
       miraT = 0;
-      if (que === 'hallado') return suena('loza', 0.5);
-      for (let n = 0; n < Math.min(5, s.length); n++) (suena('madera', 0.9, n * 0.12), suena('sordo', 0.5, n * 0.12));
+      if (que === 'hallado') return MOTOR.ruido('piedrita', 0.8);
+      for (let n = 0; n < Math.min(5, s.length); n++) suena('tronco', 0.8, n * 0.13);
     },
   };
 });
@@ -627,7 +627,7 @@ MOTOR.cuando('cuadro', () => {
     T.cambiarManos(casa, h);
     T.mirarMuebles();
     miraT = 0;
-    for (let n = 0; n < 4; n++) (suena('madera', 0.9, n * 0.1), suena('sordo', 0.5, n * 0.1));
+    for (let n = 0; n < 4; n++) suena('tronco', 0.8, n * 0.13);
   }
 });
 // lo que se lleva la camioneta: los montones que haya al lado de lo que carga. Lo usa vender()
@@ -700,86 +700,9 @@ C.alMover = (b, v, giro) => {
 };
 // ---------- los ruidos ----------
 // el golpe del hacha, la madera que cruje cuando empieza a ceder, y el árbol contra el suelo
-const RUIDOS_T = {};
+const RUIDOS_T = { golpe: 'hacha', cruje: 'crujeArbol', cae: 'caeArbol', rama: 'rama', pico: 'pico', piedra: 'parteRoca' };
 function ruidoT(que, v, cuando = 0) {
-  if (!(v > 0.01)) return;
-  try {
-    const a = MOTOR.audio(),
-      sr = a.sampleRate,
-      az = () => Math.random() * 2 - 1;
-    if (!RUIDOS_T[que]) {
-      const d = new Float32Array(sr * { golpe: 0.5, cruje: 3.2, cae: 2.6, rama: 0.6, pico: 0.45, piedra: 1.1 }[que]),
-        tono = (t0, f, k, dura) => {
-          const i0 = Math.floor(t0 * sr);
-          for (let i = 0; i + i0 < d.length && i < dura * 7 * sr; i++) d[i + i0] += Math.sin((6.283 * f * i) / sr) * k * Math.exp(-i / (dura * sr)) * Math.min(1, i / 40);
-        },
-        soplo = (t0, dura, corte, k, forma) => {
-          const i0 = Math.floor(t0 * sr),
-            n = dura * sr;
-          let b = 0,
-            c = 0;
-          for (let i = 0; i < n && i + i0 < d.length; i++) {
-            const g = 1 - Math.exp((-6.283 * corte) / sr);
-            b += (az() - b) * g;
-            c += (b - c) * g;
-            d[i + i0] += c * k * forma(i / n);
-          }
-        };
-      if (que === 'golpe') {
-        for (const [f, k, s] of [[92, 0.7, 0.05], [168, 0.55, 0.045], [289, 0.4, 0.032], [476, 0.24, 0.02], [820, 0.13, 0.012]]) tono(0.001, f, k, s);
-        soplo(0, 0.02, 5200, 1.6, t => (1 - t) ** 2);
-        soplo(0.003, 0.09, 1300, 1.1, t => (1 - t) ** 2.5);
-      } else if (que === 'cruje') {
-        // chasquidos de fibras que se cortan, cada vez más seguidos
-        for (let t = 0.05; t < 3; t += (0.03 + Math.random() * 0.3) * (1.1 - t * 0.3)) {
-          const f = 240 + Math.random() * 900;
-          tono(t, f, 0.2 + 0.25 * Math.random(), 0.006 + Math.random() * 0.014);
-          soplo(t, 0.012 + Math.random() * 0.03, 2600, 0.8 * Math.random() + 0.3, q => (1 - q) ** 2);
-        }
-        let f = 0;
-        for (let i = 0; i < d.length; i++) {
-          const t = i / d.length;
-          f += (6.283 * (62 + 26 * Math.sin(t * 9) + 9 * Math.sin(t * 61))) / sr;
-          d[i] += Math.sign(Math.sin(f)) * Math.max(0, Math.sin(f * 0.5)) ** 8 * 0.1 * Math.sin(Math.PI * t);
-        }
-      } else if (que === 'pico') {
-        // el hierro contra la piedra: un tintineo corto y el golpe seco
-        for (const [f, k, s] of [[1730, 0.5, 0.035], [2890, 0.34, 0.026], [4410, 0.2, 0.016], [210, 0.5, 0.03]]) tono(0.001, f, k, s);
-        soplo(0, 0.05, 3400, 1.5, t => (1 - t) ** 2.4);
-      } else if (que === 'piedra') {
-        // se parte, y los cascotes caen
-        for (const [f, k, s] of [[74, 0.8, 0.09], [131, 0.6, 0.07], [263, 0.35, 0.04]]) tono(0.001, f, k, s);
-        soplo(0, 0.3, 1500, 2.2, t => (1 - t) ** 2.2);
-        for (let i = 0; i < 16; i++) {
-          const t = 0.08 + Math.random() ** 1.4 * 0.8;
-          (tono(t, 380 + Math.random() * 900, 0.2 * (1.1 - t), 0.008), soplo(t, 0.03, 2400, 0.8 * (1.1 - t), q => (1 - q) ** 2));
-        }
-      } else if (que === 'rama') {
-        // dos o tres ramitas que se quiebran, y las hojas
-        for (const t of [0.004, 0.06, 0.15]) {
-          for (const [f, k] of [[610, 0.4], [1130, 0.3], [1870, 0.2]]) tono(t, f * (0.9 + Math.random() * 0.25), k * (1 - t * 3), 0.007);
-          soplo(t, 0.03, 4200, 1.5 * (1 - t * 3), q => (1 - q) ** 2);
-        }
-        soplo(0, 0.5, 6500, 0.5, t => Math.min(1, t * 12) * (1 - t) ** 2 * (0.5 + 0.5 * Math.random()));
-      } else {
-        for (const [f, k, s] of [[38, 0.9, 0.16], [57, 0.7, 0.12], [83, 0.4, 0.08]]) tono(0.01, f, k, s);
-        soplo(0, 0.5, 420, 3.4, t => (1 - t) ** 2.2);
-        soplo(0, 1.5, 3800, 0.75, t => Math.min(1, t * 20) * (1 - t) ** 2.4 * (0.6 + 0.4 * Math.random()));
-        tono(0.24, 47, 0.4, 0.1);
-        for (let i = 0; i < 26; i++) soplo(0.02 + Math.random() ** 1.6 * 1.1, 0.01 + Math.random() * 0.03, 3000, 0.9 * Math.random(), q => (1 - q) ** 2);
-      }
-      const mx = d.reduce((m, q) => Math.max(m, Math.abs(q)), 0.01);
-      for (let i = 0; i < d.length; i++) d[i] *= (0.85 / mx) * Math.min(1, (d.length - i) / 600);
-      (RUIDOS_T[que] = a.createBuffer(1, d.length, sr)).copyToChannel(d, 0);
-    }
-    const s = a.createBufferSource(),
-      g = a.createGain();
-    s.buffer = RUIDOS_T[que];
-    s.playbackRate.value = 0.92 + Math.random() * 0.14;
-    g.gain.value = Math.min(1, v);
-    s.connect(g).connect(a.destination);
-    s.start(a.currentTime + cuando);
-  } catch (_) {}
+  MOTOR.ruido(RUIDOS_T[que], v * 1.1, { cuando });
 }
 const oigo = (x, z, r) => clamp(1 - Math.hypot(x - casa.P.x - casa.WR.x, z - casa.P.z - casa.WR.z) / r, 0, 1) ** 1.6;
 // ---------- el árbol que se tiene adelante ----------
@@ -971,7 +894,7 @@ function pegar_(j, g) {
   g.pego = true;
   if (g.a?.roca) return pegaPico(j, g);
   if (g.a?.suelo) return pegaAzada(j, g);
-  if (!g.a) return j === casa && !hachaMata() && T.ruido(0.16, 700, 0.05, 0.06);
+  if (!g.a) return j === casa && !hachaMata() && MOTOR.ruido('tala_aire', 0.6);
   const { q, r } = g.a,
     e = especieDe(q[0], q[1], q[2]),
     x = j.P.x + j.WR.x,

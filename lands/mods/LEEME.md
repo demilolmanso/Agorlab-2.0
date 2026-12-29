@@ -76,6 +76,14 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 - La carretilla: **3D Models by PensamientoAzul** (https://pensamientoazul.itch.io), licencia CC BY 4.0: hay que nombrarlo siempre, y no repartir sus archivos sueltos. `fuentes/pesca-herramientas.py` le cambia las medidas, la alivia, la pinta de nuevo y la mete en `pesca.landsmod`, junto con el balde, que es propio. El fbx no está en el repositorio.
 - Los demás peces se hicieron estirando y repintando esos dos.
 
+### Los sonidos (29/12/2026)
+
+Son **grabaciones**, no cuentas: pidió que nada suene "a juguete". No volver a fabricar sonidos con osciladores ni ruido: si falta uno, se suma una receta en `lands/sonidos/fuente/armar.py`, se corre y se sube `JUEGO.sonidos`. Lo que los toca es `mundo/ruidos.js` (`MOTOR.ruido`, `MOTOR.bucle`). El ambiente, los pasos y lo que no tiene dueño, en Progresión `59-ambiente.js`.
+
+- Golpes, pasos, puertas, armas: **FilmCow Royalty Free Sound Effects Library** (https://filmcow.itch.io/filmcow-sfx). Gratis para cualquier proyecto, también comercial, sin tener que nombrarlo. No repartir los archivos como colección de sonidos.
+- Pájaros, grillos, viento, lluvia, truenos, mar, fuego, pasos en la nieve: las del proyecto **Moodist** (https://github.com/remvze/moodist), que vienen de Pixabay (Pixabay Content License) y CC0. Las dos dejan usarlas en juegos, también pagos.
+- El motor exigido: de PSX Style Cars, de GGBot (CC0).
+
 ### Progresión 33 y Waypoints 5: el mapa (26/12/2026)
 
 - `49-mapa.js`, panel `mapa`, tecla M. Solo donde hay planeta (`MUNDO_P`). El terreno se calcula con `pl.en()` en un lienzo chico (un punto cada 3 de pantalla) y arriba van las marcas. El norte siempre arriba: `aPlaneta` y `deCorrida` hacen las cuentas de ida y vuelta.

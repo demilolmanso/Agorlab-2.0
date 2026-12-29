@@ -290,7 +290,7 @@ MOTOR.pieza('icaro', ['jugadores', 'interfaz', 'ajustes', 'andar', 'animar', 'ca
       P.vx *= 0.45;
       P.vz *= 0.45;
       AC.fin = false;
-      if (S) S.g.gain.setTargetAtTime(0, S.C.currentTime, 0.03);
+      S.poner(0, { suave: 0.03 });
       impacto(casa, f);
       enviar(['icaro', 4, Math.round(f * 100)]);
       estado = 4;
@@ -1325,53 +1325,11 @@ void main(){float at=max(-vP.y,0.),es=1.+uL*.55,r=length(vec2(vP.x*1.45,vP.y>0.?
   }
   // un golpe grave, el estallido de aire y piedritas cayendo
   function estruendo(f) {
-    const vol = Math.min(1, f) * AJ.icaroVol;
-    if (vol < 0.02) return;
-    try {
-      const C = MOTOR.audio(),
-        t = C.currentTime + 0.005,
-        sale = C.createDynamicsCompressor(),
-        env = (g, ...p) => {
-          g.gain.setValueAtTime(0.0001, t);
-          for (const [s, v] of p) g.gain.exponentialRampToValueAtTime(Math.max(v * vol, 0.0001), t + s);
-        };
-      sale.connect(C.destination);
-      for (const [a, b, d, v] of [
-        [120, 30, 0.75, 1],
-        [58, 24, 1.5, 0.6],
-      ]) {
-        const o = C.createOscillator(),
-          g = C.createGain();
-        o.frequency.setValueAtTime(a, t);
-        o.frequency.exponentialRampToValueAtTime(b, t + d * 0.6);
-        env(g, [0.008, v], [d, 0.0001]);
-        o.connect(g).connect(sale);
-        o.start(t);
-        o.stop(t + d + 0.05);
-      }
-      const n = C.sampleRate * 2,
-        b = C.createBuffer(1, n, C.sampleRate),
-        d = b.getChannelData(0);
-      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-      for (const [tipo, a, z, dur, ...p] of [
-        ['lowpass', 2600, 90, 0.9, [0.006, 0.9], [0.12, 0.35], [0.9, 0.0001]],
-        ['bandpass', 300, 1500, 1.1, [0.1, 0.02], [0.24, 0.3], [1.1, 0.0001]],
-        ['highpass', 2500, 5000, 1.5, [0.25, 0.015], [0.5, 0.03], [1.5, 0.0001]],
-      ]) {
-        const s = C.createBufferSource(),
-          q = C.createBiquadFilter(),
-          g = C.createGain();
-        s.buffer = b;
-        q.type = tipo;
-        q.frequency.setValueAtTime(a, t);
-        q.frequency.exponentialRampToValueAtTime(z, t + dur * 0.7);
-        env(g, ...p);
-        s.connect(q).connect(g).connect(sale);
-        s.start(t);
-        s.stop(t + dur + 0.05);
-      }
-      setTimeout(() => sale.disconnect(), 2500);
-    } catch (_) {}
+    const v = Math.min(1, f) * AJ.icaroVol;
+    if (v < 0.02) return;
+    MOTOR.ruido('trueno', v * 1.6, { ritmo: 1.3, lp: 900 });
+    MOTOR.ruido('parteRoca', v * 1.3, { ritmo: 0.8 });
+    MOTOR.ruido('choqueDuro', v * 1.2, { ritmo: 0.7 });
   }
   // la marca en el piso: hundido y rajaduras, en píxeles grandes. Oscurece lo que haya, así toma la luz sola
   const MARCA = prog(
@@ -1559,50 +1517,14 @@ precision highp float;in float vA;uniform vec3 uC;out vec4 o;void main(){o=vec4(
   });
 
   // ---------- el sonido del viento ----------
-  let S = null;
-  function prenderViento() {
-    try {
-      if (!S) {
-        const C = new (window.AudioContext || window.webkitAudioContext)(),
-          n = C.sampleRate * 3,
-          b = C.createBuffer(1, n, C.sampleRate),
-          d = b.getChannelData(0);
-        let a = 0;
-        for (let i = 0; i < n; i++) {
-          a = a * 0.96 + (Math.random() * 2 - 1) * 0.04;
-          d[i] = a * 6;
-        }
-        // que no se note dónde empieza de nuevo
-        for (let i = 0; i < 4000; i++) d[i] = d[i] * (i / 4000) + d[n - 4000 + i] * (1 - i / 4000);
-        const s = C.createBufferSource(),
-          f = C.createBiquadFilter(),
-          g = C.createGain();
-        s.buffer = b;
-        s.loop = true;
-        s.loopEnd = (n - 4000) / C.sampleRate;
-        f.type = 'bandpass';
-        f.Q.value = 0.5;
-        g.gain.value = 0;
-        s.connect(f).connect(g).connect(C.destination);
-        s.start();
-        S = { C, f, g };
-      }
-      if (S.C.state === 'suspended') S.C.resume();
-    } catch (_) {
-      S = null;
-    }
-  }
+  const S = MOTOR.bucle('viento'),
+    prenderViento = () => {};
   function sonar(sp, r, cerca) {
-    if (!S || S.C.state !== 'running') return;
-    const t = S.C.currentTime,
-      raf = 0.85 + 0.15 * Math.sin(cam.t * 2.3) * Math.sin(cam.t * 1.1),
-      v = yo
-        ? (0.05 + Math.min(1, sp / RAPIDO) ** 1.4 * 0.8 + cerca * r * 0.25) * raf * (1 - vacio(casa.P.y)) +
-          quema(casa.P) * 0.5 * raf
-        : 0; // en el espacio, silencio
-    S.g.gain.setTargetAtTime(v * AJ.icaroVol, t, 0.12);
-    S.f.frequency.setTargetAtTime(180 + r * 900 + cerca * r * 500 - quema(casa.P) * 650, t, 0.15);
-    if (!yo && S.g.gain.value < 0.001) S.C.suspend();
+    if (!yo) return;
+    const raf = 0.85 + 0.15 * Math.sin(cam.t * 2.3) * Math.sin(cam.t * 1.1),
+      // en el espacio, silencio
+      v = (0.05 + Math.min(1, sp / RAPIDO) ** 1.4 * 0.8 + cerca * r * 0.25) * raf * (1 - vacio(casa.P.y)) + quema(casa.P) * 0.5 * raf;
+    S.poner(v * AJ.icaroVol * 1.4, { ritmo: 0.85 + 0.7 * r, lp: 700 + r * 6000 + cerca * r * 3000 - quema(casa.P) * 500 });
   }
 
   // ---------- botones ----------

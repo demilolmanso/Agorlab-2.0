@@ -12,7 +12,7 @@
   {
     "id": "cocina",
     "nombre": "Cocina",
-    "version": "9",
+    "version": "10",
     "autor": "Demián",
     "descripcion": "Complemento de Construir y de Pesca. Prendé la cocina y poné una sartén arriba, o hacé brasas en la parrilla. Con la sartén al fuego te acercás y el mouse es la espátula: das vuelta el pescado, lo dor",
     "necesita": [
@@ -20,46 +20,46 @@
       "pesca"
     ],
     "motor": 6,
-    "h": "74cd4866cdac0e5926568619a1264613e21f781cc2e9f9e3076a9b75d105225f"
+    "h": "2f978c44dadc9be695de88dbea005b54fb3e81416507d5a23b05d83c98669c9e"
   },
   {
     "id": "construir",
     "nombre": "Construir",
-    "version": "54",
+    "version": "55",
     "autor": "Demián",
     "descripcion": "Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre",
     "necesita": [],
     "motor": 6,
-    "h": "3c8f215ca426b82f48b3e7d5c206fcf75207629034045414a4651096743a7a64"
+    "h": "665752b78adba744ebd6bee2d0a3f72b526f70785529c150f6a316d1bac658bb"
   },
   {
     "id": "electrical",
     "nombre": "Electrical",
-    "version": "11",
+    "version": "12",
     "autor": "Demián",
     "descripcion": "Electricidad para Construir: interruptores, llave general, sensores de luz y de movimiento, luces regulables y de colores, cables, y energía con paneles solares, molinos de viento, generador y batería",
     "necesita": [
       "construir"
     ],
     "motor": 5,
-    "h": "5eb867cd72fffbe22df3e53a55c5f9900774f639cfdbda9d25e28bb785cb1648"
+    "h": "f7124840649cdc2ac82cd5963dac84d93347ac9d1b6c47caadc10204ab2b0098"
   },
   {
     "id": "pesca",
     "nombre": "Pesca",
-    "version": "34",
+    "version": "35",
     "autor": "Demián",
     "descripcion": "Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar",
     "necesita": [
       "construir"
     ],
     "motor": 6,
-    "h": "c2d23b9ff67e38c504440b8f5899b49f8bbfdd53c35fdd68475689d0c05c751a"
+    "h": "ddad2f4ee9136051fc4792a65ccc3a14429f1aa9c9cc155fad2ca795573e00da"
   },
   {
     "id": "progresion",
     "nombre": "Progresión",
-    "version": "89",
+    "version": "90",
     "autor": "Demián",
     "descripcion": "Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando ",
     "necesita": [
@@ -68,7 +68,7 @@
       "cocina"
     ],
     "motor": 6,
-    "h": "912efa45700cb1e22fb703e51a449920f70a9dc3a52fd9fe6e22720e37d8c502"
+    "h": "0df2fe67ab212638e98de89fb77f4d46898a64a758f2239f92da27a367fb5694"
   },
   {
     "id": "waypoints",

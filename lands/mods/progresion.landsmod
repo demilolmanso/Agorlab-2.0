@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 89
+// @version 90
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -645,12 +645,7 @@ function arder(m, v, dt, lejos) {
   // chasquidos de la madera, y el soplo parejo de abajo
   const vol = clamp(1 - lejos / 16, 0, 1) ** 2 * v.k;
   if (vol > 0.02) {
-    if (Math.random() < dt * 5)
-      T.ruido(0.02 + Math.random() * 0.03, 1300 + Math.random() * 2600, 0.1 * vol * (0.3 + Math.random() ** 3), 0.001);
-    if ((v.s = (v.s || 0) - dt) <= 0) {
-      v.s = 0.45;
-      T.ruido(1, 240 + Math.random() * 90, 0.03 * vol, 0.4);
-    }
+    (v.son ||= MOTOR.bucle('fuego')).poner(vol * 0.9);
   }
 }
 // quien creó la partida lleva la cuenta: cada cuarto de hora del juego se quema un poco
@@ -2789,8 +2784,7 @@ mueble({
         if (tipo && !T.manoLibre()) return suena('sordo', 0.5);
         C.cambiar([[m.clave, null]]);
         T.mirarMuebles();
-        suena('tela', 0.8);
-        suena('madera', 0.3, 0.12);
+        suena('caja', 0.9);
         if (!id) return;
         pedir('abre', m.clave, !tipo);
         if (!tipo) return avisarUbicar(id);
@@ -3652,7 +3646,7 @@ function moverCamionetas(dt) {
       moverCamioneta(dt, [], V);
       VANES.delete(k);
     }
-  if (sopla || (AIRE && AIRE.v)) soplar(sopla);
+  if (sopla || AIRE.v) soplar(sopla);
 }
 function moverCamioneta(dt, fila, VAN) {
   const s = fila.length ? segundosDe(horaFila(fila), fila.length) : undefined,
@@ -3752,32 +3746,8 @@ function moverCamioneta(dt, fila, VAN) {
   return clamp(1 - lejos / 90, 0, 1) ** 2 * (quieta ? 0.55 : 1);
 }
 // el aire de las cuatro ruedas: un soplido parejo, sin nota
-let AIRE = null;
-function soplar(v) {
-  try {
-    if (!AIRE) {
-      const a = MOTOR.audio(),
-        n = a.sampleRate * 3,
-        bu = a.createBuffer(1, n, a.sampleRate),
-        d = bu.getChannelData(0),
-        f = a.createBiquadFilter(),
-        g = a.createGain(),
-        s = a.createBufferSource();
-      let k = 0;
-      for (let i = 0; i < n; i++) d[i] = k = k * 0.93 + (Math.random() * 2 - 1) * 0.25;
-      s.buffer = bu;
-      s.loop = true;
-      f.type = 'lowpass';
-      f.frequency.value = 900;
-      g.gain.value = 0;
-      s.connect(f).connect(g).connect(a.destination);
-      s.start();
-      AIRE = { a, g };
-    }
-    AIRE.v = v;
-    AIRE.g.gain.setTargetAtTime(v * 0.16, AIRE.a.currentTime, 0.12);
-  } catch (_) {}
-}
+const AIRE = MOTOR.bucle('turbina'),
+  soplar = v => ((AIRE.v = v), AIRE.poner(v * 0.6, { lp: 1600 }));
 MOTOR.cuando('cuadro', dt => {
   moverCamionetas(dt);
 });
@@ -4799,8 +4769,8 @@ function volarD(P, s) {
 }
 // ---------- verlo ----------
 const VUELO = new Map(); // clave -> lo que se dibuja
-let ZUMBA = null,
-  focoD = null;
+const ZUMBA = MOTOR.bucle('dron');
+let focoD = null;
 function dibujarDron(k, v, w, dt) {
   let c = VUELO.get(k);
   if (!c) {
@@ -4890,33 +4860,7 @@ function sacarDron(k) {
   VUELO.delete(k);
 }
 // el zumbido de las cuatro hélices, del que esté más cerca
-function zumbar(v) {
-  try {
-    if (!ZUMBA) {
-      if (!v) return;
-      const a = MOTOR.audio(),
-        f = a.createBiquadFilter(),
-        g = a.createGain();
-      f.type = 'lowpass';
-      f.frequency.value = 1300;
-      g.gain.value = 0;
-      for (const h of [171, 176, 183, 187, 352]) {
-        const o = a.createOscillator(),
-          w = a.createGain();
-        o.type = 'sawtooth';
-        o.frequency.value = h;
-        w.gain.value = h > 300 ? 0.1 : 0.2;
-        o.connect(w).connect(f);
-        o.start();
-      }
-      f.connect(g).connect(a.destination);
-      ZUMBA = { a, g, v: 0 };
-    }
-    if (!v && !ZUMBA.v) return;
-    ZUMBA.v = v;
-    ZUMBA.g.gain.setTargetAtTime(v * 0.05, ZUMBA.a.currentTime, 0.1);
-  } catch (_) {}
-}
+const zumbar = v => ZUMBA.poner(v * 0.28);
 let antesD = null,
   dronAca = null,
   dronT = -1e9;
@@ -6279,45 +6223,16 @@ function espumar(B, dt, lejos) {
       disperso: 0.25,
       brilla: false,
     });
-    if (Math.random() < 0.3) T.ruido(0.12, 700 + Math.random() * 500, 0.05 * clamp(1 - lejos / 40, 0, 1), 0.02);
+    if (Math.random() < 0.2) MOTOR.ruido('pasoAgua', 0.4, { x, z, alcance: 40, lp: 3000 });
   }
 }
 // el motor: explosiones parejas y un soplido, en un sonido que se repite. Más rápido, más agudo
-let RONCA = null;
+const RONCA = MOTOR.bucle('motor'),
+  TOSE = MOTOR.bucle('ralenti'),
+  CASCO = MOTOR.bucle('casco');
 function roncar(v, cuanto) {
-  if (!RONCA && !cuanto) return;
-  try {
-    if (!RONCA) {
-      const a = MOTOR.audio(),
-        n = Math.round(a.sampleRate * 1.6),
-        bu = a.createBuffer(1, n, a.sampleRate),
-        d = bu.getChannelData(0),
-        f = a.createBiquadFilter(),
-        g = a.createGain(),
-        s = a.createBufferSource(),
-        golpes = 48;
-      let r = 0;
-      for (let i = 0; i < n; i++) {
-        const u = ((i / n) * golpes) % 1,
-          c = Math.floor((i / n) * golpes),
-          fuerte = 0.75 + 0.25 * Math.sin(c * 2.4);
-        r = r * 0.8 + (Math.random() * 2 - 1) * 0.2;
-        d[i] = fuerte * Math.exp(-u * 5) * (0.55 * Math.sin(u * 14) + 0.9 * r) + r * 0.1;
-      }
-      s.buffer = bu;
-      s.loop = true;
-      f.type = 'lowpass';
-      f.frequency.value = 700;
-      g.gain.value = 0;
-      s.connect(f).connect(g).connect(a.destination);
-      s.start();
-      RONCA = { a, g, s, f };
-    }
-    const t = RONCA.a.currentTime;
-    RONCA.g.gain.setTargetAtTime(cuanto * 0.3, t, 0.12);
-    RONCA.s.playbackRate.setTargetAtTime(0.75 + 1.7 * v, t, 0.15);
-    RONCA.f.frequency.setTargetAtTime(420 + 1300 * v, t, 0.15);
-  } catch (_) {}
+  TOSE.poner(cuanto * 0.5 * (1 - 0.5 * v), { ritmo: 0.85 + 0.7 * v, lp: 2600 });
+  RONCA.poner(cuanto * 0.34 * v, { ritmo: 0.5 + 0.5 * v, lp: 900 + 1500 * v });
 }
 let diceT = 0,
   bordoT = 0,
@@ -9663,7 +9578,7 @@ function pintarLibro(mueve = 0) {
   ANT.hidden = LIB.i <= 0;
   SIG.hidden = LIB.i + (LIB.dos ? 2 : 1) >= HOJAS.length;
 }
-const ruidoHoja = () => suena('tela', 0.35);
+const ruidoHoja = () => suena('papel', 0.7);
 function irAHoja(i) {
   const n = clamp(LIB.dos ? i - (i % 2) : i, 0, HOJAS.length - 1),
     d = Math.sign(n - LIB.i);
@@ -9698,14 +9613,14 @@ function abrirLibro() {
   for (const k in K) K[k] = false;
   LIBRO.hidden = false;
   pintarLibro();
-  suena('mano', 0.6);
+  suena('libro', 0.7);
 }
 function cerrarLibro() {
   if (!LIB.on) return;
   LIB.on = false;
   LIBRO.hidden = true;
   C.ocupado = false;
-  suena('mano', 0.5);
+  suena('libro', 0.55);
 }
 // un toque afuera lo cierra, y no le llega al juego. Tiene que empezar y terminar afuera: arrastrar desde la hoja no cuenta
 let afuera = false;
@@ -12539,12 +12454,8 @@ window.BIOMAS = {
     const n = Math.floor((E.fase - SUELTO) * 2);
     if (n === E.ru) return;
     E.ru = n;
-    T.ruido(
-      nieve ? 0.09 : 0.035 + Math.random() * 0.03,
-      nieve ? 1500 : 420 + Math.random() * 500,
-      (nieve ? 0.05 : 0.09) * cerca,
-      0.002,
-    );
+    MOTOR.ruido(nieve ? 'pasoNieve' : 'piedrita', 0.4 * cerca, { x, z, alcance: 30 });
+    MOTOR.ruido('mano', 0.35 * cerca, { x, z, alcance: 16 });
     if (Math.random() < 0.45)
       MOTOR.chispas({
         x,
@@ -12612,7 +12523,7 @@ window.BIOMAS = {
       rapido = o.run || o.vel >= VEL.correr ? 1.55 : 1;
     if (P.jq && E.salto <= 0 && firme > 0.5 && E.t > 0.35) {
       E.salto = 1;
-      T.ruido(0.12, 300, 0.12, 0.01);
+      MOTOR.ruido('salto', 0.7);
     }
     P.jq = false;
     // el impulso: junta fuerza, salta y se vuelve a agarrar
@@ -13082,7 +12993,7 @@ window.BIOMAS = {
     if (E.golpe > 2.2 && (E.ruido -= dt) <= 0) {
       E.ruido = 0.13;
       const f = clamp(E.golpe / 14, 0.08, 1);
-      T.ruido(0.09 + 0.08 * f, E.nieve > 0.4 ? 260 : 130 + Math.random() * 60, 0.35 * f * cerca, 0.004);
+      MOTOR.ruido(E.nieve > 0.4 ? 'caePasto' : 'cuerpo', (0.25 + 1.1 * f) * cerca, { x, z, alcance: 45, ritmo: 1.05 - 0.2 * f });
       if (E.nieve > 0.4)
         MOTOR.chispas({
           x: x - WR.x,
@@ -13105,7 +13016,7 @@ window.BIOMAS = {
     if ((E.sig = (E.sig || 0) - dt) <= 0) {
       E.sig = 0.16;
       const f = clamp(E.v / 13, 0, 1);
-      T.ruido(0.3, E.nieve > 0.4 ? 900 + 1500 * f : 420 + 300 * f, (E.nieve > 0.4 ? 0.09 : 0.07) * f * cerca, 0.08);
+      if (Math.random() < 0.4) MOTOR.ruido(E.nieve > 0.4 ? 'pasoNieve' : 'arrastre', 0.7 * f * cerca, { x, z, alcance: 30 });
       if (E.nieve > 0.4)
         MOTOR.chispas({
           x: x - WR.x,
@@ -13959,7 +13870,7 @@ function usarTroncos(m) {
     pedir('pasaT', m.clave, k, n);
     sacar(n);
     if (!l) T.cambiarManos(casa, [h[0], ['troncos', k]]);
-    for (let i = 0; i < Math.min(n, 5); i++) suena('madera', 0.9, i * 0.11);
+    for (let i = 0; i < Math.min(n, 5); i++) suena('tronco', 0.7, i * 0.11);
     return;
   }
   const i = enManoT(),
@@ -13971,7 +13882,7 @@ function usarTroncos(m) {
     h[i] = 0;
     T.cambiarManos(casa, h);
     miraT = 0;
-    for (let k = 0; k < n; k++) (suena('madera', 0.9, k * 0.11), suena('sordo', 0.5, k * 0.11));
+    for (let k = 0; k < n; k++) suena('tronco', 0.8, k * 0.13);
     return;
   }
   if (d === undefined) return suena('sordo', 0.5);
@@ -13980,7 +13891,7 @@ function usarTroncos(m) {
   sacar(1);
   if (!h[d]) ((h[d] = ['troncos', k]), T.cambiarManos(casa, [h[0] || 0, h[1] || 0]));
   suena('mano', 0.5);
-  suena('madera', 0.6);
+  suena('tronco', 0.5);
 }
 // al costado de un baúl o contenedor, a la vista (pedido el 27/12/2026: atrás el baúl los tapaba): ahí los junta la camioneta.
 // Cualquiera de los dos lados. Si hay una carpa, una pared o lo que sea, se busca más allá, y recién al final atrás o adelante. [x, z] desde el medio del mueble
@@ -14114,8 +14025,8 @@ C.blancos.push(r => {
       T.cambiarManos(casa, h);
       T.mirarMuebles();
       miraT = 0;
-      if (que === 'hallado') return suena('loza', 0.5);
-      for (let n = 0; n < Math.min(5, s.length); n++) (suena('madera', 0.9, n * 0.12), suena('sordo', 0.5, n * 0.12));
+      if (que === 'hallado') return MOTOR.ruido('piedrita', 0.8);
+      for (let n = 0; n < Math.min(5, s.length); n++) suena('tronco', 0.8, n * 0.13);
     },
   };
 });
@@ -14151,7 +14062,7 @@ MOTOR.cuando('cuadro', () => {
     T.cambiarManos(casa, h);
     T.mirarMuebles();
     miraT = 0;
-    for (let n = 0; n < 4; n++) (suena('madera', 0.9, n * 0.1), suena('sordo', 0.5, n * 0.1));
+    for (let n = 0; n < 4; n++) suena('tronco', 0.8, n * 0.13);
   }
 });
 // lo que se lleva la camioneta: los montones que haya al lado de lo que carga. Lo usa vender()
@@ -14230,116 +14141,9 @@ C.alMover = (b, v, giro) => {
 };
 // ---------- los ruidos ----------
 // el golpe del hacha, la madera que cruje cuando empieza a ceder, y el árbol contra el suelo
-const RUIDOS_T = {};
+const RUIDOS_T = { golpe: 'hacha', cruje: 'crujeArbol', cae: 'caeArbol', rama: 'rama', pico: 'pico', piedra: 'parteRoca' };
 function ruidoT(que, v, cuando = 0) {
-  if (!(v > 0.01)) return;
-  try {
-    const a = MOTOR.audio(),
-      sr = a.sampleRate,
-      az = () => Math.random() * 2 - 1;
-    if (!RUIDOS_T[que]) {
-      const d = new Float32Array(sr * { golpe: 0.5, cruje: 3.2, cae: 2.6, rama: 0.6, pico: 0.45, piedra: 1.1 }[que]),
-        tono = (t0, f, k, dura) => {
-          const i0 = Math.floor(t0 * sr);
-          for (let i = 0; i + i0 < d.length && i < dura * 7 * sr; i++)
-            d[i + i0] += Math.sin((6.283 * f * i) / sr) * k * Math.exp(-i / (dura * sr)) * Math.min(1, i / 40);
-        },
-        soplo = (t0, dura, corte, k, forma) => {
-          const i0 = Math.floor(t0 * sr),
-            n = dura * sr;
-          let b = 0,
-            c = 0;
-          for (let i = 0; i < n && i + i0 < d.length; i++) {
-            const g = 1 - Math.exp((-6.283 * corte) / sr);
-            b += (az() - b) * g;
-            c += (b - c) * g;
-            d[i + i0] += c * k * forma(i / n);
-          }
-        };
-      if (que === 'golpe') {
-        for (const [f, k, s] of [
-          [92, 0.7, 0.05],
-          [168, 0.55, 0.045],
-          [289, 0.4, 0.032],
-          [476, 0.24, 0.02],
-          [820, 0.13, 0.012],
-        ])
-          tono(0.001, f, k, s);
-        soplo(0, 0.02, 5200, 1.6, t => (1 - t) ** 2);
-        soplo(0.003, 0.09, 1300, 1.1, t => (1 - t) ** 2.5);
-      } else if (que === 'cruje') {
-        // chasquidos de fibras que se cortan, cada vez más seguidos
-        for (let t = 0.05; t < 3; t += (0.03 + Math.random() * 0.3) * (1.1 - t * 0.3)) {
-          const f = 240 + Math.random() * 900;
-          tono(t, f, 0.2 + 0.25 * Math.random(), 0.006 + Math.random() * 0.014);
-          soplo(t, 0.012 + Math.random() * 0.03, 2600, 0.8 * Math.random() + 0.3, q => (1 - q) ** 2);
-        }
-        let f = 0;
-        for (let i = 0; i < d.length; i++) {
-          const t = i / d.length;
-          f += (6.283 * (62 + 26 * Math.sin(t * 9) + 9 * Math.sin(t * 61))) / sr;
-          d[i] += Math.sign(Math.sin(f)) * Math.max(0, Math.sin(f * 0.5)) ** 8 * 0.1 * Math.sin(Math.PI * t);
-        }
-      } else if (que === 'pico') {
-        // el hierro contra la piedra: un tintineo corto y el golpe seco
-        for (const [f, k, s] of [
-          [1730, 0.5, 0.035],
-          [2890, 0.34, 0.026],
-          [4410, 0.2, 0.016],
-          [210, 0.5, 0.03],
-        ])
-          tono(0.001, f, k, s);
-        soplo(0, 0.05, 3400, 1.5, t => (1 - t) ** 2.4);
-      } else if (que === 'piedra') {
-        // se parte, y los cascotes caen
-        for (const [f, k, s] of [
-          [74, 0.8, 0.09],
-          [131, 0.6, 0.07],
-          [263, 0.35, 0.04],
-        ])
-          tono(0.001, f, k, s);
-        soplo(0, 0.3, 1500, 2.2, t => (1 - t) ** 2.2);
-        for (let i = 0; i < 16; i++) {
-          const t = 0.08 + Math.random() ** 1.4 * 0.8;
-          (tono(t, 380 + Math.random() * 900, 0.2 * (1.1 - t), 0.008), soplo(t, 0.03, 2400, 0.8 * (1.1 - t), q => (1 - q) ** 2));
-        }
-      } else if (que === 'rama') {
-        // dos o tres ramitas que se quiebran, y las hojas
-        for (const t of [0.004, 0.06, 0.15]) {
-          for (const [f, k] of [
-            [610, 0.4],
-            [1130, 0.3],
-            [1870, 0.2],
-          ])
-            tono(t, f * (0.9 + Math.random() * 0.25), k * (1 - t * 3), 0.007);
-          soplo(t, 0.03, 4200, 1.5 * (1 - t * 3), q => (1 - q) ** 2);
-        }
-        soplo(0, 0.5, 6500, 0.5, t => Math.min(1, t * 12) * (1 - t) ** 2 * (0.5 + 0.5 * Math.random()));
-      } else {
-        for (const [f, k, s] of [
-          [38, 0.9, 0.16],
-          [57, 0.7, 0.12],
-          [83, 0.4, 0.08],
-        ])
-          tono(0.01, f, k, s);
-        soplo(0, 0.5, 420, 3.4, t => (1 - t) ** 2.2);
-        soplo(0, 1.5, 3800, 0.75, t => Math.min(1, t * 20) * (1 - t) ** 2.4 * (0.6 + 0.4 * Math.random()));
-        tono(0.24, 47, 0.4, 0.1);
-        for (let i = 0; i < 26; i++)
-          soplo(0.02 + Math.random() ** 1.6 * 1.1, 0.01 + Math.random() * 0.03, 3000, 0.9 * Math.random(), q => (1 - q) ** 2);
-      }
-      const mx = d.reduce((m, q) => Math.max(m, Math.abs(q)), 0.01);
-      for (let i = 0; i < d.length; i++) d[i] *= (0.85 / mx) * Math.min(1, (d.length - i) / 600);
-      (RUIDOS_T[que] = a.createBuffer(1, d.length, sr)).copyToChannel(d, 0);
-    }
-    const s = a.createBufferSource(),
-      g = a.createGain();
-    s.buffer = RUIDOS_T[que];
-    s.playbackRate.value = 0.92 + Math.random() * 0.14;
-    g.gain.value = Math.min(1, v);
-    s.connect(g).connect(a.destination);
-    s.start(a.currentTime + cuando);
-  } catch (_) {}
+  MOTOR.ruido(RUIDOS_T[que], v * 1.1, { cuando });
 }
 const oigo = (x, z, r) => clamp(1 - Math.hypot(x - casa.P.x - casa.WR.x, z - casa.P.z - casa.WR.z) / r, 0, 1) ** 1.6;
 // ---------- el árbol que se tiene adelante ----------
@@ -14603,7 +14407,7 @@ function pegar_(j, g) {
   g.pego = true;
   if (g.a?.roca) return pegaPico(j, g);
   if (g.a?.suelo) return pegaAzada(j, g);
-  if (!g.a) return j === casa && !hachaMata() && T.ruido(0.16, 700, 0.05, 0.06);
+  if (!g.a) return j === casa && !hachaMata() && MOTOR.ruido('tala_aire', 0.6);
   const { q, r } = g.a,
     e = especieDe(q[0], q[1], q[2]),
     x = j.P.x + j.WR.x,
@@ -15753,10 +15557,32 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     hueco: { l: [0.9, 1.04, 1.18].map(y => [-0.62, 0.62, y, 0.14, -1.86, -1.2, 4]), sale: 0 },
   });
   const abrirBaul = N => {
+    MOTOR.ruido('baul', 0.7);
     const m = C.muebles().find(m => m.clave === N.clave);
     if (m) window.PESCA.abrir({ ...m, nombre: 'Baúl de la camioneta' });
   };
   // contra qué choca: paredes, árboles y piedras. Devuelve cuánto lo corre
+  // contra qué fue: un árbol suena a tronco y ramas; lo demás, a carrocería contra algo que no se mueve
+  let chocoT = 0;
+  function chocaSuena(N, x, z, v) {
+    const ya = performance.now();
+    // apretando contra el tronco no suena otra vez: solo si viene con envión
+    if (ya - chocoT < (v > 5 ? 500 : 1800)) return;
+    chocoT = ya;
+    let arbol = false;
+    const L = BOS.C * BOS.T;
+    if (MUNDO_P && !enL(x))
+      for (let i = Math.floor((x - 5) / L); i <= Math.floor((x + 5) / L); i++)
+        for (let k = Math.floor((z - 5) / L); k <= Math.floor((z + 5) / L); k++)
+          for (const q of PARCELAS_B.get(i + ',' + k) || [])
+            if (FORMAS_B[q[0]]?.tronco && q[0].slice(0, 4) !== 'roca' && Math.hypot(q[1] - x, q[2] - z) < 3.4) arbol = true;
+    MOTOR.ruido(arbol ? 'choqueArbol' : 'choqueDuro', clamp(v / 11, 0.35, 1.5), {
+      x,
+      z,
+      alcance: 110,
+      ritmo: clamp(1.12 - v / 90, 0.85, 1.1),
+    });
+  }
   function chocaN(x, z, giro, y, clave) {
     let n = 0;
     for (const lz of [1.55, 0, -1.4])
@@ -15847,7 +15673,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     T.cambiarManos(casa, m);
     pedir('motorAv', N.clave);
     suena('chapa', 0.6);
-    suena('interruptor', 0.9, 0.3);
+    suena('prendeMotor', 0.8, 0.35);
     MOTOR.chispas({
       x: N.x,
       y: N.y + 0.7,
@@ -16013,7 +15839,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       };
     if (!frena(nx, nz, ny)) [N.x, N.z, N.giro] = [nx, nz, ny];
     else {
-      if (Math.abs(v) > 2) suena('chapa', clamp(Math.abs(v) / 14, 0.3, 1));
+      if (Math.abs(v) > 2) chocaSuena(N, nx, nz, Math.abs(v));
       if (!frena(nx, N.z, ny)) ((N.x = nx), (N.giro = ny), (N.v *= 0.9));
       else if (!frena(N.x, nz, ny)) ((N.z = nz), (N.giro = ny), (N.v *= 0.9));
       else {
@@ -16035,7 +15861,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       N.y += N.vy * dt;
       if (N.y <= y) {
         if (N.vy < -4) {
-          suena('chapa', clamp(-N.vy / 14, 0.3, 1));
+          MOTOR.ruido('suspension', clamp(-N.vy / 12, 0.4, 1.2), { x: N.x, z: N.z, alcance: 70 });
           N.ptv += 0.5;
         }
         N.y = y;
@@ -16269,7 +16095,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       chocaN(x, z, N.giro, N.y, N.clave) >= chocaN(N.x, N.z, N.giro, N.y, N.clave)
     ) {
       const v = Math.hypot(N.vx, N.vz);
-      if (v > 2) suena('chapa', clamp(v / 20, 0.3, 1));
+      if (v > 2) chocaSuena(N, x, z, v);
       // contra un árbol o una pared: frena y la pasa por arriba
       N.vel *= 0.1;
       N.y += 9 * dt;
@@ -16291,7 +16117,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     if (N.baja && N.y <= abajoN(N.x, N.z, N.y) + 0.05) {
       // estacionada: vuelve a ser camioneta
       Object.assign(N, { vuela: 0, baja: false, v: 0, vx: 0, vy: 0, vz: 0, vel: 0, vuelco: N.rollo + N.ladeo });
-      suena('chapa', 0.35);
+      MOTOR.ruido('suspension', 0.6);
       aviso(enL(N.x) ? 'Estacionada en la Luna' : 'Estacionada', 2200);
       contarN(N);
     }
@@ -16390,7 +16216,8 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     P.yaw = Math.PI - N.giro;
     P.pitch = 0;
     puestaN = null;
-    suena('puerta', 0.8);
+    suena('autoAbre', 0.7);
+    suena('autoCierra', 0.9, 0.55);
     C.fijo = MOBILE ? { texto: 'Bajar', nombre: '', hacer: bajarse } : { texto: '', hacer() {} };
     document.body.classList.add('alLado');
     enviar(['progresion-nave-lado', N.clave, VAN.indexOf(silla) + 1]);
@@ -16404,7 +16231,8 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     P.yaw = Math.PI - N.giro;
     P.pitch = -0.05;
     puestaN = null;
-    suena('puerta', 0.8);
+    suena('autoAbre', 0.7);
+    suena('autoCierra', 0.9, 0.55);
     C.fijo = MOBILE ? { texto: 'Bajar', nombre: '', hacer: bajarse } : { texto: '', hacer() {} };
     document.body.classList.add('enNave');
     enviar(['progresion-nave-sube', N.clave, 1]);
@@ -16446,7 +16274,8 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     P.z = z - WR.z;
     P.y = P.vx = P.vy = P.vz = 0;
     C.apoyar(g);
-    suena('puerta', 0.8);
+    suena('autoAbre', 0.7);
+    suena('autoCierra', 0.9, 0.55);
     if (alLado) return void enviar(['progresion-nave-lado', N.clave, 0]);
     enviar(['progresion-nave-sube', N.clave, 0, num(N.x), num(N.y), num(N.z), +N.giro.toFixed(3)]);
     guardarNave(N);
@@ -16885,12 +16714,13 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     // los huesos son los de antes del golpe: se corren con él, así no arranca adentro del capó
     const E = ESCALAR.flojo;
     if (E) for (const q of [...E.p, ...E.a]) ((q[0] += w[0]), (q[2] += w[2]));
-    suena('chapa', f);
+    MOTOR.ruido('atropella', 0.4 + f);
     if (NET.on) enviar(['progresion-nave-golpe', N.clave, +f.toFixed(2)]);
   }
   MOTOR.mensaje('progresion-nave-golpe', m => {
     const N = NAVES.get(m[1]);
-    if (N && Number.isFinite(m[2]) && Math.hypot(N.x - P.x - WR.x, N.z - P.z - WR.z) < 40) suena('chapa', clamp(m[2], 0, 1));
+    if (N && Number.isFinite(m[2]) && Math.hypot(N.x - P.x - WR.x, N.z - P.z - WR.z) < 60)
+      MOTOR.ruido('atropella', 0.4 + clamp(m[2], 0, 1), { x: N.x, z: N.z, alcance: 60 });
   });
   // el que va parado arriba va con ella, también volando. Si se inclina demasiado o sube mucho, se cae
   let ENCIMA = null; // { N, l: dónde está parado, en las medidas de la nave }
@@ -17495,7 +17325,6 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
 
   // ---------- el sonido ----------
   // en tierra, el motor de proyect: dos ondas con filtro y cambios automáticos, y el chirrido de las cubiertas. Volando, aire y un zumbido grave
-  let ENG = null;
   // ---------- las marcas de derrape ----------
   // (28/12/2026, pedido de Demián.) Donde la cubierta patina o frena clavada, queda la marca, y se va borrando sola en un minuto y medio
   const DERRAPE = { MAX: 900, i: 0, n: 0, t: 0, o: null, ant: new Map(), b: null, v: null },
@@ -17591,85 +17420,45 @@ void main(){float x=abs(vQ.x),d=.72+.28*step(.35,abs(fract(vQ.x*2.+.5)-.5)*2.);i
     gl.depthMask(true);
     gl.disable(gl.BLEND);
   });
+  // Todo grabado: el motor en ralentí y el motor exigido, que se cruzan con las vueltas; el piso que pasa por abajo; las gomas; y volando, la turbina y el aire
+  const SON_N = {
+    ral: MOTOR.bucle('ralenti'),
+    mot: MOTOR.bucle('motor'),
+    piso: MOTOR.bucle('andar'),
+    goma: MOTOR.bucle('patina'),
+    tur: MOTOR.bucle('turbina'),
+    aire: MOTOR.bucle('viento'),
+    rpm: 0,
+  };
   function sonarNave(N, cuanto, dt) {
-    if (!ENG && !cuanto) return;
-    try {
-      if (!ENG) {
-        const a = MOTOR.audio(),
-          nodo_ = (t, f, o = {}) => {
-            const n = a['create' + t]();
-            Object.assign(n, o);
-            f?.(n);
-            return n;
-          },
-          ruido = a.createBuffer(1, a.sampleRate * 2, a.sampleRate),
-          d = ruido.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-        const E = (ENG = { a, rpm: 0 }),
-          g = v => nodo_('Gain', n => (n.gain.value = v)),
-          f = (t, h, q = 1) => nodo_('BiquadFilter', n => ((n.type = t), (n.frequency.value = h), (n.Q.value = q))),
-          onda = t => nodo_('Oscillator', n => ((n.type = t), n.start())),
-          rui = () => nodo_('BufferSource', n => ((n.buffer = ruido), (n.loop = true), n.start()));
-        [E.g, E.f, E.o1, E.o2, E.sg, E.ag, E.af, E.zg, E.z] = [
-          g(0),
-          f('lowpass', 600),
-          onda('sawtooth'),
-          onda('square'),
-          g(0),
-          g(0),
-          f('lowpass', 500),
-          g(0),
-          onda('triangle'),
-        ];
-        const m = g(0.5);
-        E.o1.connect(E.f);
-        E.o2.connect(m).connect(E.f);
-        E.f.connect(E.g).connect(a.destination);
-        rui()
-          .connect(f('bandpass', 1900, 3))
-          .connect(E.sg)
-          .connect(a.destination);
-        rui().connect(E.af).connect(E.ag).connect(a.destination);
-        E.z.connect(E.zg).connect(a.destination);
-      }
-      const E = ENG,
-        t = E.a.currentTime,
-        v = Math.abs(N ? N.v : 0),
-        G = [0, 8, 15, 22, 30, 40],
-        th = N && mia(N) && M_.th > 0 ? 1 : 0,
-        tierra = N ? 1 - N.alas : 0,
-        aire = N ? N.alas : 0,
-        sigue = (p, x, k = 0.08) => p.setTargetAtTime(x, t, k);
-      let i = 1;
-      while (i < G.length - 1 && v > G[i]) i++;
-      const rpm = N ? clamp((v - G[i - 1] * 0.6) / (G[i] - G[i - 1] * 0.6), 0, 1) : 0;
-      E.rpm += (rpm * 0.85 + th * 0.15 - E.rpm) * Math.min(1, dt * 6);
-      const h = 32 + E.rpm * 85;
-      sigue(E.o1.frequency, h, 0.05);
-      sigue(E.o2.frequency, h * 0.5, 0.05);
-      sigue(E.f.frequency, 300 + E.rpm * 900 + th * 300);
-      sigue(E.g.gain, cuanto * tierra * (0.05 + 0.05 * th + E.rpm * 0.03));
-      sigue(
-        E.sg.gain,
-        N && !N.vuela && v > 3.5
-          ? cuanto * Math.min(0.18, (clamp((N.patina - 0.15) * 2.5, 0, 1) + (N.clava ? 0.6 : 0)) * 0.14)
-          : 0,
-        0.06,
-      );
-      // en el espacio no hay aire: queda lo que se siente adentro
-      const vacio = N ? (enL(N.x) ? 1 : sube01(2600, 9000, N.y)) : 0,
-        emp = N ? N.empuje : 0;
-      sigue(
-        E.ag.gain,
-        cuanto *
-          aire *
-          (0.05 + 0.16 * emp + 0.05 * clamp((N ? Math.hypot(N.vx, N.vy, N.vz) : 0) / 90, 0, 1)) *
-          (1 - 0.65 * vacio),
-      );
-      sigue(E.af.frequency, (380 + 1500 * emp) * (1 - 0.75 * vacio));
-      sigue(E.zg.gain, cuanto * aire * (0.035 + 0.05 * emp));
-      sigue(E.z.frequency, 58 + 46 * emp);
-    } catch (_) {}
+    const E = SON_N;
+    if (!N || !cuanto) return void (E.rpm = 0);
+    const v = Math.abs(N.v || 0),
+      G = [0, 8, 15, 22, 30, 40],
+      th = mia(N) && M_.th > 0 ? 1 : 0,
+      tierra = 1 - N.alas,
+      aire = N.alas;
+    let i = 1;
+    while (i < G.length - 1 && v > G[i]) i++;
+    const rpm = clamp((v - G[i - 1] * 0.6) / (G[i] - G[i - 1] * 0.6), 0, 1);
+    E.rpm += (rpm * 0.8 + th * 0.2 - E.rpm) * Math.min(1, dt * 6);
+    const r = E.rpm;
+    E.ral.poner(cuanto * tierra * 0.5 * (1 - 0.6 * r), { ritmo: 0.95 + 1.1 * r, lp: 1800 + 3500 * r });
+    E.mot.poner(cuanto * tierra * (0.05 + 0.3 * r + 0.1 * th), { ritmo: 0.55 + 0.75 * r, lp: 700 + 2600 * r + 900 * th });
+    E.piso.poner(N.vuela ? 0 : cuanto * clamp(v / 22, 0, 1) * 0.6, { ritmo: 0.8 + 0.5 * clamp(v / 30, 0, 1) });
+    E.goma.poner(
+      !N.vuela && v > 3.5 ? cuanto * Math.min(0.5, (clamp((N.patina - 0.15) * 2.5, 0, 1) + (N.clava ? 0.6 : 0)) * 0.4) : 0,
+      { ritmo: 0.8 + v / 60 },
+    );
+    // en el espacio no hay aire: queda lo que se siente adentro
+    const vacio = enL(N.x) ? 1 : sube01(2600, 9000, N.y),
+      emp = N.empuje || 0,
+      c = clamp(Math.hypot(N.vx || 0, N.vy || 0, N.vz || 0) / 90, 0, 1);
+    E.tur.poner(cuanto * aire * (0.22 + 0.55 * emp) * (1 - 0.5 * vacio), {
+      ritmo: 0.6 + 0.65 * emp,
+      lp: (700 + 5000 * emp) * (1 - 0.8 * vacio) + 200,
+    });
+    E.aire.poner(cuanto * aire * (0.08 + 0.5 * c) * (1 - vacio), { ritmo: 0.9 + 0.7 * c, lp: 1200 + 5000 * c });
   }
   // ---------- la pantalla de vuelo, como en "Dos planetas" ----------
   // La mira (un círculo donde apunta la nave, y el puntito que la dirige), la velocidad y la altura con la raya de la velocidad elegida, qué se
@@ -18936,7 +18725,7 @@ C.blancos.push(r => {
           t,
           texto: 'Llenar',
           nombre: 'Regadera',
-          hacer: () => (pedir('llenaR', manos()[reg][1]), suena('agua', 0.7), AGUA.chapuzon(X, Z, 0.12)),
+          hacer: () => (pedir('llenaR', manos()[reg][1]), MOTOR.ruido('llena', 0.8), AGUA.chapuzon(X, Z, 0.12)),
         };
       if (Y < AGUA.piso(X, Z) - 0.1 && a === null) break;
     }
@@ -18968,7 +18757,7 @@ function hacerHuerta(k, q) {
     const m = manos()[q.i],
       quedan = cuantasS(m[1]) - 1;
     pedir('huerta', k, 'planta', m[1], q.c);
-    suena('mano', 0.5);
+    MOTOR.ruido('planta', 0.9);
     MOTOR.chispas({
       x,
       y: y + 0.25,
@@ -18991,7 +18780,7 @@ function hacerHuerta(k, q) {
     return;
   }
   if (q.que === 'deshace') {
-    suena('sordo', 0.8);
+    MOTOR.ruido('ara', 0.8);
     return pedir('huerta', k, 'deshace');
   }
   // cosechar: cuántas salen se tira acá, con la suerte de cada planta
@@ -19031,8 +18820,7 @@ function hacerHuerta(k, q) {
       miraT = 0;
     }
   }
-  suena('mano', 0.8);
-  T.ruido(0.16, 1500, 0.05, 0.02);
+  MOTOR.ruido('cosecha', 0.9);
   MOTOR.chispas({
     x,
     y: y + 0.2,
@@ -19052,8 +18840,7 @@ function hacerHuerta(k, q) {
 // la hoja de la azada llegó al suelo
 function pegaAzada(j, g) {
   const [x, y, z] = g.a.suelo;
-  T.ruido(0.2, 420, 0.12 * oigo(x, z, 40), 0.004);
-  suena('sordo', 0.7 * oigo(x, z, 40));
+  MOTOR.ruido('ara', 1, { x, z, alcance: 40 });
   MOTOR.chispas({
     x,
     y: y + 0.05,
@@ -19073,8 +18860,7 @@ function pegaAzada(j, g) {
 }
 function regar_(j, x, y, z) {
   RIEGAN.set(j, 1);
-  suena('agua', 0.35 * oigo(x, z, 30));
-  T.ruido(0.5, 2600, 0.03 * oigo(x, z, 30), 0.05);
+  MOTOR.ruido('riega', 0.7, { x, z, alcance: 30 });
   RIEGA_A.push({ x, y, z, t: 0, j });
 }
 const RIEGA_A = [];
@@ -20499,77 +20285,17 @@ window.MINERIA = { grietas: GRIETAS, rocas: rocasEn, crater: rocasDe, golpes: go
   };
 
   // ---------- los ruidos ----------
-  const RUIDOS_V = {};
-  function suenaV(que, v = 1, ritmo = 1) {
-    if (!(v > 0.01)) return;
-    try {
-      const a = MOTOR.audio(),
-        sr = a.sampleRate;
-      if (!RUIDOS_V[que]) {
-        const d = new Float32Array(
-            sr * { tiro: 1.5, seco: 0.12, tic: 0.05, abre: 0.3, cierra: 0.35, mete: 0.16, saca: 0.16, carga: 0.4 }[que],
-          ),
-          golpe = (t0, f, k, dura) => {
-            const i0 = Math.floor(t0 * sr);
-            for (let i = 0; i + i0 < d.length && i < dura * 7 * sr; i++)
-              d[i + i0] += Math.sin((6.283 * f * i) / sr) * k * Math.exp(-i / (dura * sr)) * Math.min(1, i / 12);
-          },
-          aire = (t0, dura, corte, k, pot = 2) => {
-            const i0 = Math.floor(t0 * sr),
-              n = dura * sr,
-              g = 1 - Math.exp((-6.283 * corte) / sr);
-            let b = 0;
-            for (let i = 0; i < n && i + i0 < d.length; i++) {
-              b += (Math.random() * 2 - 1 - b) * g;
-              d[i + i0] += b * k * (1 - i / n) ** pot;
-            }
-          },
-          // hierro contra hierro
-          lata = (t, k, b = 1) => {
-            for (const [f, w, s] of [
-              [1420, 0.5, 0.012],
-              [2670, 0.42, 0.009],
-              [4130, 0.3, 0.006],
-              [5900, 0.16, 0.004],
-            ])
-              golpe(t, f * b, k * w, s);
-            aire(t, 0.012, 6000, k * 0.9);
-          };
-        if (que === 'tiro') {
-          // el chasquido, un golpe abajo, y la descarga que cae y se apaga
-          (aire(0, 0.02, 12000, 2.4, 1.4), aire(0.002, 0.16, 2600, 2.2, 3), aire(0.01, 1.3, 700, 0.9, 5));
-          (golpe(0, 68, 1.5, 0.06), golpe(0, 131, 0.8, 0.035));
-          let f = 0;
-          for (let i = 0; i < sr * 0.34; i++) {
-            const t = i / sr;
-            f += (6.283 * (180 + 3600 * Math.exp(-t * 26))) / sr;
-            d[i] += (Math.sin(f) + 0.4 * Math.sign(Math.sin(f * 2.01))) * 0.62 * Math.exp(-t * 17);
-          }
-          for (let i = 0; i < 9; i++) aire(0.05 + Math.random() ** 1.5 * 0.4, 0.006, 9000, 0.5 * Math.random());
-        } else if (que === 'seco') (lata(0.001, 0.9, 0.8), golpe(0.001, 330, 0.5, 0.012));
-        else if (que === 'tic') lata(0.001, 0.8, 1.25);
-        else if (que === 'abre')
-          (lata(0.001, 0.7), aire(0.02, 0.14, 3200, 0.5), lata(0.17, 0.9, 0.7), golpe(0.17, 240, 0.4, 0.02));
-        else if (que === 'cierra')
-          (aire(0, 0.08, 3000, 0.4, 1), lata(0.09, 1.2, 0.75), lata(0.105, 0.8, 1.1), golpe(0.09, 190, 0.8, 0.03));
-        else if (que === 'mete') (aire(0, 0.06, 4500, 0.5, 1), lata(0.055, 0.7, 1.05), golpe(0.055, 520, 0.4, 0.01));
-        else if (que === 'saca') (lata(0.001, 0.5, 1.3), aire(0.004, 0.09, 5200, 0.55, 1.4));
-        else
-          for (let i = 0; i < d.length; i++)
-            d[i] += Math.sin((6.283 * i * (260 + (i / d.length) * 520)) / sr) * 0.4 * Math.sin((Math.PI * i) / d.length) ** 2;
-        const mx = d.reduce((m, q) => Math.max(m, Math.abs(q)), 0.01);
-        for (let i = 0; i < d.length; i++) d[i] *= (0.9 / mx) * Math.min(1, (d.length - i) / 400);
-        (RUIDOS_V[que] = a.createBuffer(1, d.length, sr)).copyToChannel(d, 0);
-      }
-      const s = a.createBufferSource(),
-        g = a.createGain();
-      s.buffer = RUIDOS_V[que];
-      s.playbackRate.value = ritmo;
-      g.gain.value = v;
-      s.connect(g).connect(a.destination);
-      s.start();
-    } catch (_) {}
-  }
+  const RUIDOS_V = {
+      tiro: 'tiro',
+      seco: 'gatillo',
+      tic: 'traba',
+      abre: 'revAbre',
+      cierra: 'revCierra',
+      mete: 'revMete',
+      saca: 'revSaca',
+      carga: 'chispa',
+    },
+    suenaV = (que, v = 1, ritmo = 1) => MOTOR.ruido(RUIDOS_V[que], v * (que === 'tiro' ? 1.5 : 1.2), { ritmo });
 
   // ---------- el de cada jugador ----------
   // sube: 0 colgando, 1 apuntando. abre: el tambor. ang: cuánto giró. t: desde el último gatillo
@@ -21524,4 +21250,273 @@ float k=min(1.,uK),q=min(1.,a*1.5)*k;o=vec4(mix(vec3(.02,.22,1.25),vec3(.45,.82,
     rayo: rayoV,
     rayos: RAYOS,
   };
+}
+// ==================== cómo suena el mundo ====================
+// (29/12/2026, pedido por él: "darle sonidos a todo en el juego", y que sean realistas.) Todo son grabaciones: mundo/ruidos.js.
+// Acá va lo que no tiene dueño: los pasos según lo que se pisa, saltar y caer, las ramas al pasar, los pájaros, los grillos, el viento, las máquinas,
+// el celular, la plata, y un ruidito de mano para lo que se usa con la E y no tiene uno propio
+{
+  // ---------- si uno está adentro de algo, lo de afuera llega tapado ----------
+  let adT = 0;
+  const mirarAdentro = () => {
+    const x = casa.P.x + casa.WR.x,
+      z = casa.P.z + casa.WR.z,
+      y = (casa.P.g || 0) + casa.P.y,
+      A = MOTOR.adentro;
+    let k = 0,
+      que = '';
+    if (AGUA.ojoAbajo) [k, que] = [0.93, 'agua'];
+    else if (/pilotear|acompaña/.test(casa.paso?.name || '')) [k, que] = [0.55, 'auto'];
+    else if (C.algo()) {
+      if (C.cuarto(x, z, y)) [k, que] = [0.8, 'casa'];
+      else for (let h = 2; h < 7 && !k; h += 0.4) if (C.solido(x, y + h, z)) [k, que] = [0.35, 'casa'];
+    }
+    // de a poco, como al cruzar una puerta
+    A.k += (k - A.k) * 0.45;
+    if (que || A.k < 0.05) A.que = que;
+  };
+  // ---------- qué se pisa ----------
+  const DURO = {
+    parquet: 'pasoMadera',
+    espiga: 'pasoMadera',
+    deck: 'pasoMadera',
+    alfombrado: 'pasoPiso',
+    tierra: 'pasoTierra',
+    cesped: 'pasoPasto',
+    laja: 'pasoPiedra',
+    hormigon: 'pasoPiedra',
+    ladrillopiso: 'pasoPiedra',
+  };
+  function pisada(j) {
+    const x = j.P.x + j.WR.x,
+      z = j.P.z + j.WR.z,
+      y = (j.P.g || 0) + j.P.y,
+      a = AGUA.aguaEn ? AGUA.aguaEn(x, z, y + 0.6) : null;
+    if (enL(x) && MUNDO_P) return 'pasoLuna';
+    for (const B of BARCOS.values())
+      if (Math.hypot(B.x - x, B.z - z) < 6.5 && y > AGUA.nivel + 0.25 && y < AGUA.nivel + 4) return 'pasoMadera';
+    // en el agua, las salpicaduras las pone la playa
+    if (a !== null && a - y > 0.03) return null;
+    for (const N of window.NAVE?.todas?.() || []) if (Math.hypot(N.x - x, N.z - z) < 2.8 && y > N.y + 0.9) return 'pasoChapa';
+    if (C.algo()) {
+      const f = C.pisoEn?.(x, z, y);
+      if (f) return DURO[f] || 'pasoPiso';
+      // un techo, una escalera, un muelle
+      if (y > AGUA.piso(x, z) + 0.25 && y > 0.1) return 'pasoMadera';
+    }
+    if (!MUNDO_P && Math.abs(x) < 7) return 'pasoPiedra';
+    if (AGUA.nieve?.(x, z)) return 'pasoNieve';
+    if (AGUA.costa(x, z) > 2 - AGUA.anchoEn(x, z)) return 'pasoArena';
+    if (MUNDO_P) {
+      const gx = AGUA.relieve(x + 0.7, z) - AGUA.relieve(x - 0.7, z),
+        gz = AGUA.relieve(x, z + 0.7) - AGUA.relieve(x, z - 0.7);
+      if (Math.hypot(gx, gz) / 1.4 > 0.8) return 'pasoPiedra';
+      if (bosqueEn(x, z) > 0.35) return 'pasoHojas';
+    }
+    return 'pasoPasto';
+  }
+  const CAE = {
+    pasoPasto: 'caePasto',
+    pasoHojas: 'caeHojas',
+    pasoTierra: 'caeTierra',
+    pasoArena: 'caeTierra',
+    pasoNieve: 'caePasto',
+    pasoLuna: 'pasoLuna',
+  };
+  // cada pie: el que venía por el aire y pasa a ser el de abajo es el que acaba de apoyar
+  const PIES = new WeakMap();
+  function pasos(dt) {
+    for (const j of TODOS()) {
+      const q = PIES.get(j) || PIES.set(j, { lado: 0, aire: 0, vy: 0, roll: false, t: 0 }).get(j),
+        mio = j === casa,
+        p = j.P,
+        donde_ = mio ? {} : { x: p.x + j.WR.x, z: p.z + j.WR.z, y: (p.g || 0) + p.y, alcance: 32 };
+      q.t += dt;
+      if (
+        AGUA.nada(j) ||
+        DUERMEN.has(j) ||
+        (mio && window.ICARO?.volando) ||
+        (!mio && Math.hypot(donde_.x - casa.P.x - casa.WR.x, donde_.z - casa.P.z - casa.WR.z) > 34)
+      ) {
+        q.aire = q.vy = 0;
+        continue;
+      }
+      const v = Math.hypot(p.vx || 0, p.vz || 0),
+        arriba = p.y > 0.04,
+        rueda = j.AC.roll > 0;
+      // el impulso, y la caída: más fuerte de más alto
+      if (arriba) {
+        if (!q.aire && (p.vy || 0) > 1.5) MOTOR.ruido('salto', 0.55, donde_);
+        q.aire += dt;
+        q.vy = Math.min(q.vy, p.vy || 0);
+        continue;
+      }
+      if (q.aire) {
+        const f = clamp(-q.vy / 8, 0, 1.4),
+          s = q.aire > 0.12 && f > 0.15 && !(j.paso && mio) && pisada(j);
+        if (s) (MOTOR.ruido(CAE[s] || 'caeDuro', 0.35 + 0.8 * f, donde_), CAE[s] || MOTOR.ruido(s, 0.6, donde_));
+        q.aire = q.vy = 0;
+        q.t = 0;
+      }
+      if (rueda && !q.roll)
+        (MOTOR.ruido('tela', 0.7, donde_),
+          MOTOR.ruido('cuerpo', 0.5, { ...donde_, cuando: 0.18 }),
+          MOTOR.ruido('arrastre', 0.5, { ...donde_, cuando: 0.3 }));
+      q.roll = rueda;
+      if (rueda || v < 0.35 || (mio && j.paso)) continue;
+      const B = j.BN,
+        alto = i => B[(11 + i) * 12 + 4] * (i ? -2 : 2) * PXL + B[(11 + i) * 12 + 7],
+        d = alto(0) - alto(1),
+        lado = d > 0.022 ? 1 : d < -0.022 ? -1 : q.lado;
+      if (lado === q.lado) continue;
+      const antes = q.lado;
+      q.lado = lado;
+      if (!antes || q.t < 0.13) continue;
+      q.t = 0;
+      const s = pisada(j);
+      if (!s) continue;
+      const f = clamp(v / 7, 0, 1);
+      MOTOR.ruido(s, (0.3 + 0.55 * f) * (j.AC.cro ? 0.35 : 1), { ...donde_, ritmo: 0.95 + 0.12 * f, callado: true });
+    }
+  }
+  // ---------- las matas que uno abre al pasar ----------
+  let mataT = 0;
+  function rozar(dt) {
+    if ((mataT -= dt) > 0 || casa.paso || !MUNDO_P || casa.P.y > 0.5) return;
+    const v = Math.hypot(casa.P.vx || 0, casa.P.vz || 0);
+    if (v < 0.7) return;
+    mataT = 0.12;
+    const x = casa.P.x + casa.WR.x,
+      z = casa.P.z + casa.WR.z;
+    for (const q of matasCerca(x, z, 1.1))
+      if (Math.hypot(q[1] - x, q[2] - z) < Math.min(0.9, MATAS_R[q[0]] * q[3]) + 0.1) {
+        mataT = 0.42 - 0.02 * v;
+        return MOTOR.ruido('mata', 0.35 + 0.06 * v, { callado: true });
+      }
+  }
+  // ---------- la naturaleza ----------
+  const N_ = Object.fromEntries(
+    ['pajaros', 'grillos', 'ranas', 'gaviotas', 'arboles', 'viento'].map(n => [n, MOTOR.bucle(n, { amb: true })]),
+  );
+  let natT = 0,
+    buhoT = 20,
+    reloj = 0;
+  // racha: sube y baja despacio, nunca igual
+  const racha = (t, s) => 0.5 + 0.5 * Math.sin(t * 0.11 + s) * Math.sin(t * 0.047 + s * 2.3);
+  function naturaleza(dt) {
+    reloj += dt;
+    if ((natT += dt) < 0.25) return;
+    const x = casa.P.x + casa.WR.x,
+      z = casa.P.z + casa.WR.z,
+      y = (casa.P.g || 0) + casa.P.y,
+      o = { suave: 0.8 },
+      luna = MUNDO_P && enL(x),
+      // en la luna no hay aire, y arriba de todo tampoco
+      aire = luna ? 0 : clamp(1 - (y - 900) / 1500, 0, 1),
+      suelo = MUNDO_P ? AGUA.relieve(x, z) : 0,
+      cerca = clamp(1 - (y - suelo - 6) / 60, 0, 1) * aire,
+      bo = MUNDO_P ? bosqueEn(x, z) : 0,
+      nieve = AGUA.nieve?.(x, z) ? 1 : 0,
+      costa = AGUA.costa(x, z),
+      tierra = clamp((-costa - 25) / 60, 0, 1),
+      llueve = window.CLIMA?.lluvia || 0,
+      to = window.CLIMA?.tormenta || 0,
+      h = HOUR,
+      dia = 1 - NIGHT,
+      canta = dia * (h < 10 ? 1 : h < 16.5 ? 0.55 : 0.85) * (1 - llueve) * (1 - 0.8 * to) * (1 - nieve);
+    N_.pajaros.poner(cerca * tierra * canta * (0.12 + 0.3 * bo) * (0.6 + 0.4 * racha(reloj, 1)), o);
+    N_.gaviotas.poner(
+      cerca * dia * (1 - llueve) * clamp(1 - Math.abs(costa + 15) / 90, 0, 1) * 0.3 * clamp(racha(reloj, 4) * 2 - 0.6, 0, 1),
+      o,
+    );
+    N_.grillos.poner(cerca * tierra * NIGHT * (1 - llueve) * (1 - nieve) * (0.36 - 0.12 * bo), o);
+    N_.ranas.poner(cerca * tierra * NIGHT * (1 - nieve) * clamp(1 - suelo / 12, 0, 1) * bo * 0.14 * racha(reloj, 7), o);
+    N_.arboles.poner(cerca * bo * (0.16 + 0.3 * to + 0.22 * racha(reloj, 2)), o);
+    const alto = clamp((y - 35) / 160, 0, 1);
+    N_.viento.poner(
+      aire *
+        (window.ICARO?.volando || casa.paso?.name === 'pilotear' ? 0 : 0.05 + 0.4 * alto + 0.35 * to + 0.12 * nieve) *
+        (0.55 + 0.6 * racha(reloj, 3)) *
+        (1 - 0.5 * bo),
+      { ...o, lp: 900 + 5000 * alto + 3000 * to },
+    );
+    // un búho, cada tanto, desde algún lado del bosque
+    if ((buhoT -= natT) < 0) {
+      buhoT = 28 + Math.random() * 70;
+      const a = Math.random() * 6.283;
+      if (NIGHT > 0.7 && bo > 0.3 && !nieve && llueve < 0.3)
+        MOTOR.ruido('buho', 0.9, { x: x + Math.cos(a) * 32, z: z + Math.sin(a) * 32, alcance: 90, amb: true });
+    }
+    natT = 0;
+  }
+  // ---------- las máquinas ----------
+  const ZUMBA_H = MOTOR.bucle('heladera'),
+    ASPAS = MOTOR.bucle('aspas');
+  let maqT = 0;
+  function maquinas(dt) {
+    if ((maqT += dt) < 0.3) return;
+    maqT = 0;
+    const x = casa.P.x + casa.WR.x,
+      z = casa.P.z + casa.WR.z;
+    let H_ = null,
+      M_2 = null;
+    for (const m of C.muebles()) {
+      const d = Math.hypot(m.x - x, m.z - z);
+      if (
+        d < 7 &&
+        /heladera|freezer/.test(m.mueble) &&
+        (!FRIOS[m.mueble] || !progresion() || m.estado === 1) &&
+        !(H_ && H_.d < d)
+      )
+        H_ = { d, m };
+      if (d < 26 && /^electrical:molino/.test(m.mueble) && !(M_2 && M_2.d < d)) M_2 = { d, m };
+    }
+    if (H_) ZUMBA_H.poner(0.2, { x: H_.m.x, z: H_.m.z, y: H_.m.y + 0.6, alcance: 7 });
+    if (M_2) ASPAS.poner(0.4, { x: M_2.m.x, z: M_2.m.z, alcance: 26, ritmo: 0.7 + 0.5 * (window.CLIMA?.tormenta || 0) });
+  }
+  // ---------- el celular, los botones y la plata ----------
+  addEventListener(
+    'click',
+    e => {
+      const b = e.target?.closest?.('button, [role=button], summary');
+      if (b && !b.disabled && !b.closest('#bt')) MOTOR.ruido('boton', 0.4, { callado: true });
+    },
+    true,
+  );
+  let menuAntes = false,
+    credAntes = null,
+    credT = 0;
+  function pantallas(dt) {
+    const m = !!MOTOR.menuAbierto?.();
+    if (m !== menuAntes) ((menuAntes = m), JUGANDO && MOTOR.ruido(m ? 'celular' : 'celularNo', 0.6));
+    if ((credT += dt) < 0.15) return;
+    credT = 0;
+    const c = JUGANDO && progresion() ? CUENTA.cred : null;
+    if (c !== null && credAntes !== null && c !== credAntes)
+      MOTOR.ruido(c > credAntes ? 'cobro' : 'compra', c > credAntes ? 0.6 : 0.8);
+    credAntes = c;
+  }
+  // lo que se usa y no dijo nada: por lo menos la mano
+  const usar = () => {
+    const b = document.getElementById('coUsa');
+    const t = performance.now();
+    if (b && !b.hidden && JUGANDO) setTimeout(() => MOTOR.sono() < t && MOTOR.ruido('mano', 0.7), 160);
+  };
+  addEventListener('keydown', e => e.code === 'KeyE' && !e.repeat && usar(), true);
+  document.getElementById('busa')?.addEventListener('pointerdown', usar, true);
+
+  MOTOR.cuando(
+    'cuadro',
+    dt => {
+      if (!JUGANDO) return void (credAntes = null);
+      if ((adT += dt) > 0.2) ((adT = 0), mirarAdentro());
+      pasos(dt);
+      rozar(dt);
+      naturaleza(dt);
+      maquinas(dt);
+      pantallas(dt);
+    },
+    60,
+  );
+  window.AMBIENTE = { pisada: () => pisada(casa) };
 }

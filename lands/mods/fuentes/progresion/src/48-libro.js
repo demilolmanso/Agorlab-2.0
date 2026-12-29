@@ -615,7 +615,7 @@ function pintarLibro(mueve = 0) {
   ANT.hidden = LIB.i <= 0;
   SIG.hidden = LIB.i + (LIB.dos ? 2 : 1) >= HOJAS.length;
 }
-const ruidoHoja = () => suena('tela', 0.35);
+const ruidoHoja = () => suena('papel', 0.7);
 function irAHoja(i) {
   const n = clamp(LIB.dos ? i - (i % 2) : i, 0, HOJAS.length - 1),
     d = Math.sign(n - LIB.i);
@@ -650,14 +650,14 @@ function abrirLibro() {
   for (const k in K) K[k] = false;
   LIBRO.hidden = false;
   pintarLibro();
-  suena('mano', 0.6);
+  suena('libro', 0.7);
 }
 function cerrarLibro() {
   if (!LIB.on) return;
   LIB.on = false;
   LIBRO.hidden = true;
   C.ocupado = false;
-  suena('mano', 0.5);
+  suena('libro', 0.55);
 }
 // un toque afuera lo cierra, y no le llega al juego. Tiene que empezar y terminar afuera: arrastrar desde la hoja no cuenta
 let afuera = false;

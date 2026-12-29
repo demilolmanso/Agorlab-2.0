@@ -19,6 +19,7 @@ Motor de juegos en 3D para el navegador, hecho de piezas. Hoy trae un juego: **L
 | `controles/` | Cámara, teclado y mouse, táctil, joystick y gestos |
 | `pantalla/` | El teléfono del juego, menú y paneles, ajustes, guardarropa, creador de personajes, rayos de luz y efecto de cine |
 | `red/` | Partidas en línea, nombres, chat de voz y pantalla dividida |
+| `sonidos/` | Las grabaciones del juego, y la receta con que se arman |
 | `lib/` | Código de otros (la caminata, con su licencia) |
 | `mods/` | Lo que es del juego pero está escrito como los mods: Construir, Pesca, Cocina, Electrical, Chat, Waypoints y Progresión. Se cargan siempre (`JUEGO.partes`, en `juego/juego.js`), no aparecen en la app Mods y no se apagan |
 | `ejemplo/` | Una pieza y un mod chiquitos para copiar |
