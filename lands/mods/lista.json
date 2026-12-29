@@ -73,12 +73,12 @@
   {
     "id": "psx",
     "nombre": "PSX Style",
-    "version": "3",
+    "version": "4",
     "autor": "Demián",
-    "descripcion": "El juego como en una PlayStation 1 o 2: píxeles grandes, pocos colores con punteado, dibujos que tiemblan un poco y rayos de luz falsos. Mucho más fácil de correr. Lo sacás y todo vuelve a ser como si",
+    "descripcion": "El juego como en una PlayStation 1 o 2: píxeles grandes, colores suaves con punteado y rayos de luz falsos. Mucho más fácil de correr. Lo sacás y todo vuelve a ser como siempre.",
     "necesita": [],
     "motor": 6,
-    "h": "e96d0c8d8b4fb8aa14c33f36cca4b5dcdd5cdc563d63df5758ab341341b7c76e"
+    "h": "66800e4d57fda6ae249122234a638a9a4f33eb2c122b3d3e110435cb26e84bce"
   },
   {
     "id": "waypoints",

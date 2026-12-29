@@ -1,8 +1,8 @@
 // @mod psx
 // @nombre PSX Style
-// @version 3
+// @version 4
 // @autor Demián
-// @descripcion El juego como en una PlayStation 1 o 2: píxeles grandes, pocos colores con punteado, dibujos que tiemblan un poco y rayos de luz falsos. Mucho más fácil de correr. Lo sacás y todo vuelve a ser como siempre.
+// @descripcion El juego como en una PlayStation 1 o 2: píxeles grandes, colores suaves con punteado y rayos de luz falsos. Mucho más fácil de correr. Lo sacás y todo vuelve a ser como siempre.
 // @motor 6
 
 MOTOR.pieza('psx', ['graficos', 'hora', 'nubes', 'cielo', 'suelo', 'rayos', 'cine', 'interfaz']);
@@ -11,14 +11,10 @@ MOTOR.pieza('psx', ['graficos', 'hora', 'nubes', 'cielo', 'suelo', 'rayos', 'cin
 // No toca el motor. Prende el camino liviano en todos los niveles, dibuja a pocas líneas, y a los shaders que más pesan (arena, mar, suelo,
 // cielo) les cambia las cuentas por unas de juguete, sobre el texto ya terminado: así vale también para lo que les suman los otros mods.
 
-// ==================== 1. ajustes ====================
-let listoPsx = false;
-MOTOR.ajuste({ id: 'psxt', orden: 42, texto: 'PSX: los dibujos tiemblan', tipo: 'si', original: true, alCambiar: () => listoPsx && rehacerPsx() });
+// ==================== 1. el tamaño ====================
+// Sin ajustes, a pedido suyo. El temblor de los dibujos se probó y lo hizo sacar del todo (28/12/2026)
 // píxeles grandes, siempre: cambiarlos jugando rehacía todos los dibujos de golpe y trababa todo (pedido suyo, 28/12/2026)
 const lineas = () => 240;
-function rehacerPsx() {
-  for (const p of PROGS) p.rehacer();
-}
 // en cualquier nivel de gráficos se usan los dibujos simples
 for (const q of CALIDAD) {
   q[1] = 0.45;
@@ -98,20 +94,24 @@ const PS_SUELO = f => {
  }o=vec4(c,1.);}`.replaceAll('psFin', (f.match(/c=mix\(c,hR,smoothstep\(([\d.]+),([\d.]+),dist\)\)/)?.[2] / 0.98 || 5000).toFixed(1)),
   );
 };
+const PS_COPETE = 'float cPuff(vec2 m,float l){return textureLod(uNb,m/1700.,l+1.8).g*.62+textureLod(uNb,mat2(.6,.8,-.8,.6)*(m+uMo.yx*.25)/640.+.21,l+3.2).g*.38;}';
 const PS_CIELO = f => {
-  const vol = /uniform float [^;]*\buVol\b/.test(f),
-    nub = /uniform vec2 uNub/.test(f);
+  const vol = /uniform float [^;]*\buVol\b/.test(f);
   return conMain(
     f,
-    `void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y),hr=mix(uHorB,uHor,smoothstep(-.7,1.,dot(d.xz/max(length(d.xz),1e-4),uSH)));float CL=1.,h=max(d.y,0.);
+    `${/\buAl\b/.test(f) ? '' : 'uniform float uAl;'}${f.includes('float cPuff(') ? '' : PS_COPETE}void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y),hr=mix(uHorB,uHor,smoothstep(-.7,1.,dot(d.xz/max(length(d.xz),1e-4),uSH)));float CL=1.,h=max(d.y,0.);
  // el cielo va en franjas, como cuando se pintaba con pocos colores
  vec3 c=mix(hr,uTop,floor((pow(h,.45)-.06)*14.+.5)/14.);
  float sv=smoothstep(-.06,.04,uSun.y)*(1.-uCld*.95),sd=dot(d,uSun),sa=acos(clamp(sd,-1.,1.));vec3 sw=mix(vec3(1.,.62,.38),vec3(1.,.95,.82),smoothstep(0.,.25,uSun.y));
  c=mix(c,sw,clamp(exp(-sa*sa/.015)*.42+exp(-sa/.16)*.30,0.,1.)*sv);c=mix(c,vec3(1.,.97,.86),step(sa,.045)*sv);
  float md=dot(d,uMoon),mk=0.;if(md>.9&&uNight>.01){float r=acos(min(md,1.))/.034;mk=step(r,1.)*uNight*smoothstep(-.02,.05,uMoon.y);c+=vec3(.30,.36,.50)*exp(-r*.5)*.4*uNight;vec3 e1=normalize(cross(uMoon,vec3(1e-4,1.,1e-4))),e2=cross(e1,uMoon);vec2 p=floor(vec2(dot(d,e1),dot(d,e2))/.034*5.)/5.;c=mix(c,vec3(.96,.95,.88)*(.82+.18*step(.45,fract(sin(dot(p,vec2(12.7,31.1)))*437.5))),mk);}
  if(uNight>.05&&d.y>0.)c+=lactea(d*uGi)*uNight*(1.-uCld)*(1.-mk)*smoothstep(.02,.45,d.y);
- if(d.y>.02${vol ? '&&uVol+uLim<1.999' : ''}){vec2 b=d.xz/(d.y+.06),m=b*860.+uCO;float l=clamp(3.2+log2(1./(d.y+.06)),2.8,7.),n=cBase(m,l)+(textureLod(uNb,m/1700.,l+1.5).g-.5)*.16${nub ? '' : ''},a=smoothstep(.60,.70,n)*smoothstep(.02,.14,d.y)${vol ? '*(1.-uVol)' : ''};
-  float s=clamp(.62+(cBase(m+uLt*420.,l)-n)*-2.6-clamp(n-.70,0.,.4)*1.1,0.,1.);s=floor(s*4.+.5)/4.;c=mix(c,mix(mix(uClD,uClC,s),hr,.30*(1.-smoothstep(.02,.35,d.y))),floor(a*3.+.5)/3.*.95);CL=1.-a;}
+ // las nubes (esponjosas, a pedido suyo: los copos se marcan con luz y sombra): el mismo lugar y la misma forma que las de volumen, y se acercan al subir. Antes quedaban pintadas y, al llegar, la que se iba a buscar no estaba
+ if(d.y>.012${vol ? '&&uVol<.999' : ''}){float k=max(d.y,.004)+.04*(1.-smoothstep(.03,.13,d.y)),fd=smoothstep(.012,.12,d.y),A=0.,H0=max(800.-uAl,60.),l=clamp(log2(.35*uTan.y/(120.*k*k)*H0/5400.*512.),0.,4.5);vec2 b=d.xz/k;vec3 C=vec3(0.);float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  for(int i=0;i<5;i++){float t=(float(i)+jt)*.19,H=800.*(1.+t*.29);if(H-uAl<8.)continue;vec2 m=b*(H-uAl)+uCO;float n=cBase(m,l),th=.60+.17*t*t+.05*pow(1.-t,8.);if(n<=th)continue;
+   float pf=cPuff(m+vec2(t*260.,-t*190.),l),x=n-th-(1.-pf)*(.13+.13*t);if(x<=0.)continue;
+   float su=clamp((n-cBase(m+uLt*420.,l))*3.2+(pf-cPuff(m+uLt*110.,l))*1.7,-.55,.6),li=clamp(.46+.46*t+su*.85+(pf-.5)*.35-clamp(n-.66,0.,.4)*.9*(1.-t),0.,1.),a=smoothstep(0.,.075,x)*(1.-A);li=floor(li*7.+jt)/7.;C+=mix(uClD,uClC,li)*a;A+=a;if(A>.96)break;}
+  if(A>0.){float a=min(A*1.03,1.)*fd${vol ? '*(1.-uVol)' : ''};c=mix(c,mix(C/A,hr,.34*(1.-smoothstep(.02,.35,d.y))),a);CL=1.-a;}}
  if(d.y<0.)c=hr;oC=vec4(c,CL);}`,
   );
 };
@@ -139,13 +139,6 @@ const VIVO = [
   ['if(dl<1.15&&uPl.y<1.2){float pr=1.-dl/1.15;', 'if(dl<1.5&&uPl.y<1.2){float pr=1.-dl/1.5;'],
 ];
 const avivar = v => VIVO.reduce((t, [de, a]) => t.replaceAll(de, a), v);
-// los puntos de cada dibujo caen en un punto justo de la pantalla: por eso temblaban los de la PlayStation
-const temblar = v => {
-  if (!AJ.psxt || !v.includes('uVP') || /SIN_CURVA|gl_PointSize/.test(v) || !/void\s+main\s*\(\s*\)/.test(v)) return v;
-  const l = lineas(),
-    g = [((l * Math.max(innerWidth, 1)) / Math.max(innerHeight, 1)) * 0.5, l * 0.5].map(q => q.toFixed(1));
-  return v.replace(/void\s+main\s*\(\s*\)(?![\s\S]*void\s+main\s*\(\s*\))/, 'void mainQuieto()') + `\nvoid main(){mainQuieto();if(gl_Position.w>.3){const vec2 g=vec2(${g});gl_Position.xy=floor(gl_Position.xy/gl_Position.w*g+.5)/g*gl_Position.w;}}`;
-};
 // lo que cae entero en la playa (la tierra) o tierra adentro (la arena y el mar) no se manda: se descartaba punto por punto
 const recortar = v => {
   const sacar = c => v.replace(/\}\s*$/, c + 'gl_Position=vec4(2.,2.,2.,1.);}');
@@ -172,7 +165,7 @@ MOTOR.reemplazar('armarProg', antes => (v, f) => {
   let v2 = v,
     f2 = f;
   try {
-    v2 = temblar(avivar(recortar(v)));
+    v2 = avivar(recortar(v));
     f2 = cambiarFs(f);
     return antes(v2, f2);
   } catch (e) {
@@ -262,10 +255,10 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec3 c=textureLod(uC,vU,0.).rgb;float
   if(z>=1.){float sa=acos(clamp(mu,-1.,1.));c+=uVF*(.14*exp(-sa*sa/.012)+.07*exp(-sa*sa/.07))*(1.-uNo)*step(0.,uSun.y);}}
  if(uVol>.004){vec4 nb=textureLod(uNube,vU,0.);c=c*(1.-nb.a)+nb.rgb;}
  vec3 h=max(c-.82,0.);c=min(c,.82)+.18*(1.-exp(-h/.18));
- // un poco más de color y de contraste
- float Y=dot(c,vec3(.3,.59,.11));c=max(mix(vec3(Y),c,1.14),0.);c*=.96;c=mix(c,c*c*(3.-2.*c),.22);
+ // los colores, suaves: pidió "un poquito más suave" (28/12/2026). Antes eran 32 tonos, con más color y contraste
+ float Y=dot(c,vec3(.3,.59,.11));c=max(mix(vec3(Y),c,1.0),0.);c*=.96;c=mix(c,c*c*(3.-2.*c),.08);
  int x4=p.x&3,y4=p.y&3,k=x4^y4;float by=(float(((k&1)<<3)|((y4&1)<<2)|(k&2)|((y4&2)>>1))+.5)/16.;
- o=vec4(floor(clamp(c,0.,1.)*31.+by)/31.,1.);}`,
+ o=vec4(floor(clamp(c,0.,1.)*44.+by)/44.,1.);}`,
   'psx final',
 );
 MOTOR.reemplazar('cine', () => v => {
@@ -303,5 +296,4 @@ MOTOR.reemplazar('cine', () => v => {
   gl.activeTexture(gl.TEXTURE0);
   v.mostrado = true;
 });
-listoPsx = true;
 fit();

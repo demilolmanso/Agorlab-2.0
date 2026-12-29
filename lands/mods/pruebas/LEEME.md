@@ -52,6 +52,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `subida.js <nombre> <tierra o luna> alturas…` | Fotos a cada altura: que el planeta no se estire, y que en la luna nada flote |
 | `libre-luna.js [tienda o luna]` | El modo libre: la Tienda gratis, y volar uno mismo hasta la luna, bajar y volver |
 | `espacio-flota.js [flota, luna o derrape]` | Soltarse volando en la Tierra, en el medio y en la luna; ir derecho sobre la luna; el fondo del celular ahí; las marcas de derrape |
+| `psx-nubes.js [con o sin]` | PSX Style: sube volando hacia una nube, de 20 a 1300 m; tiene que ser la misma nube todo el camino |
 | `psx.js [con o sin] [cel]`, `psx-lugares.js` | PSX Style: fotos y tiempos con y sin el mod; en una casa, en el agua, con tormenta, volando, en el espacio y en la luna |
 | `luna-una.js <nombre> <cabeceo> alturas…` | La luna mirada desde cada altura: tiene que ser siempre la misma |
 | `porton.js` | El portón se abre solo con la camioneta: despacio, a fondo, marcha atrás, en una casa torcida |
