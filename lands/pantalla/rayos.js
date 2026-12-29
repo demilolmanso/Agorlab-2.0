@@ -101,7 +101,7 @@ MOTOR.pase('rayos', 400, ({ eye, R, U, F, ty, asp, n, f }) => {
   gl.uniform3fv(u.uVF, VF);
   gl.uniform3fv(u.uVS, VS);
   // de noche queda como siempre, para no tapar las estrellas
-  const [bruma, rayos] = AIRE[AJ.gra].map(x => x + (1 - x) * NIGHT);
+  const [bruma, rayos] = AIRE[0].map(x => x + (1 - x) * NIGHT);
   gl.uniform1f(u.uDn, bruma * (1 - 0.4 * NIGHT));
   gl.uniform1f(u.uRy, rayos);
   gl.uniform1f(u.uVD, clamp((SUN[1] + 0.04) / 0.08, 0, 1));

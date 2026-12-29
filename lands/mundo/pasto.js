@@ -255,7 +255,7 @@ MUNDO.camaraMin = x => (Math.abs(x) > 7 && !MUNDO.sinRuta ? 0.85 : 0.3);
 MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
   // menos matas y más anchas, así alcanza para que llegue lejos
   const liv = enLiviano();
-  GR.q = liv ? (MOBILE ? 0.24 : 0.15) : Math.min(1.35, GQ * CALIDAD[AJ.gra][1]) * 0.62;
+  GR.q = liv ? (MOBILE ? 0.24 : 0.15) : 0.4;
   const { p, u } = PG();
   gl.useProgram(p);
   luz(u);

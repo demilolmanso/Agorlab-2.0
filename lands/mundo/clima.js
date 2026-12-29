@@ -133,7 +133,7 @@ MOTOR.pieza('clima', ['graficos', 'hora', 'nubes', 'cielo', 'jugadores', 'interf
     U_HB = [0.7, 0.73, 0.72]; // el claro que queda abierto en el horizonte
   // con pocas nubes el aire está limpio: sin esto, el sol parejo deja todo el cielo blanco
   MOTOR.reemplazar('rayos', antes => v => {
-    const a = AIRE[AJ.gra],
+    const a = AIRE[0],
       b = a[0];
     a[0] = b * (1 - 0.8 * paso01(0.08, 0.5, -C.nub)) * (1 - 0.62 * C.te); // con el cielo cerrado no hay sol que prenda el aire, y si no, tapa las nubes
     try {
@@ -756,7 +756,7 @@ void main(){vec2 k=vU*2.-1.;vec3 c=uF+uR*k.x*uTan.x+uU*k.y*uTan.y;float cl=lengt
     gl.bindVertexArray(V_GOTA);
     const px = (2 * v.ty) / bh,
       real = [v.eye[0] + WR.x, v.eye[1], v.eye[2] + WR.z],
-      parte = [0.45, 0.65, 1, 1][AJ.gra] * (0.35 + 0.65 * m),
+      parte = (MOBILE ? 0.65 : 1) * (0.35 + 0.65 * m),
       // toma la luz del aire, y con el relámpago se ven blancas
       luzG = HOR.map((c, i) => Math.min(1, c * 0.85 + AMB[i] * 0.35 + LUZ.f * 0.5)),
       comun = u => {

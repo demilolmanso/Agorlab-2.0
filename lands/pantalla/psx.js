@@ -1,33 +1,12 @@
-// @mod psx
-// @nombre PSX Style
-// @version 6
-// @autor Demián
-// @descripcion El juego como en una PlayStation 1 o 2: píxeles grandes, colores suaves con punteado y rayos de luz falsos. Mucho más fácil de correr. Lo sacás y todo vuelve a ser como siempre.
-// @motor 6
-
+// PSX STYLE: la imagen del juego, como en una PlayStation 1 o 2. Va después de todo lo que dibuja el mundo.
+// Nació como mod (28/12/2026, "que todo sea más fácil de correr y que pase a ser un estilo más PlayStation 1, PlayStation 2") y Demián lo hizo parte
+// del motor el 29/12/2026: "que sea el estilo a partir de ahora para el juego, está mejor optimizado y me gusta". No tiene ajustes, a pedido suyo.
+// El tamaño (240 líneas) y los dibujos livianos están en motor/graficos.js. Acá: a los shaders que más pesan (arena, mar, suelo, cielo) les cambia las
+// cuentas por unas de juguete, sobre el texto ya terminado: así vale también para lo que les suman los mods. Y los rayos falsos y la pasada final.
+// El temblor de los dibujos se probó y lo hizo sacar del todo: no volver a ponerlo.
 MOTOR.pieza('psx', ['graficos', 'hora', 'nubes', 'cielo', 'suelo', 'rayos', 'cine', 'interfaz']);
-
-// Pedido de Demián (28/12/2026): "que todo sea más fácil de correr y que pase a ser un estilo más PlayStation 1, PlayStation 2".
-// No toca el motor. Prende el camino liviano en todos los niveles, dibuja a pocas líneas, y a los shaders que más pesan (arena, mar, suelo,
-// cielo) les cambia las cuentas por unas de juguete, sobre el texto ya terminado: así vale también para lo que les suman los otros mods.
-
-// ==================== 1. el tamaño ====================
-// Sin ajustes, a pedido suyo. El temblor de los dibujos se probó y lo hizo sacar del todo (28/12/2026)
-// píxeles grandes, siempre: cambiarlos jugando rehacía todos los dibujos de golpe y trababa todo (pedido suyo, 28/12/2026)
-const lineas = () => 240;
-// en cualquier nivel de gráficos se usan los dibujos simples
-for (const q of CALIDAD) {
-  q[1] = 0.45;
-  q[2] = true;
-}
-// siempre la misma cantidad de líneas, en cualquier pantalla
-MOTOR.reemplazar('fit', () => () => {
-  const k = Math.min(1, lineas() / Math.max(1, Math.min(innerWidth, innerHeight)));
-  cv.width = Math.max(2, Math.round(innerWidth * k));
-  cv.height = Math.max(2, Math.round(innerHeight * k));
-});
-
-// ==================== 2. los shaders ====================
+{
+// ==================== 1. los shaders ====================
 // psT: una textura de cuadraditos, sin suavizar. psNi: la bruma de siempre
 const PS_RUIDO = `float psT(highp vec2 p,float k){return texelFetch(uNz,ivec2(floor(p*k))&63,0).r;}
 `,
@@ -178,7 +157,7 @@ MOTOR.reemplazar('armarProg', antes => (v, f) => {
 // el cielo se calcula directo: el mapa de nubes no hace falta
 MOTOR.reemplazar('mapa del cielo', () => () => {});
 
-// ==================== 3. los rayos falsos ====================
+// ==================== 2. los rayos falsos ====================
 // En vez de recorrer el aire punto por punto, se mira hacia cada lado en una imagen chiquita: cuánto sol hay para ese lado. No sabe qué hay adelante,
 // y por eso sale parejo y sin cuadraditos; qué tan lejos está cada cosa lo pone la pasada final. Las manchas de sol son las mismas del piso
 const P_LADOS = prog(
@@ -239,7 +218,7 @@ MOTOR.reemplazar('rayos', () => ({ eye, R, U, F, ty, asp }) => {
   gl.activeTexture(gl.TEXTURE0);
 });
 
-// ==================== 4. la pasada final ====================
+// ==================== 3. la pasada final ====================
 // el aire, los rayos y los pocos colores con punteado: 32 tonos de cada uno, como en la consola
 const P_FINAL = prog(
   VQ,
@@ -297,4 +276,4 @@ MOTOR.reemplazar('cine', () => v => {
   gl.activeTexture(gl.TEXTURE0);
   v.mostrado = true;
 });
-fit();
+}

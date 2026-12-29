@@ -288,7 +288,7 @@ void main(){vec2 u=vU+vec2(sin(vU.y*12.566+1.),cos(vU.x*12.566))*.018+vec2(sin(v
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.activeTexture(gl.TEXTURE0 + U_OL);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, TEX_OL);
-    const q = MOBILE ? 2 : AJ.gra > 2 ? 8 : 4;
+    const q = MOBILE ? 2 : 4;
     if (FILTRO && filtro !== q) gl.texParameterf(gl.TEXTURE_2D_ARRAY, FILTRO.TEXTURE_MAX_ANISOTROPY_EXT, (filtro = q));
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   }

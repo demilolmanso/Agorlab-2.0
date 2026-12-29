@@ -182,43 +182,9 @@ tex(2, gl.R8, 64, 64, gl.RED, gl.UNSIGNED_BYTE, nz, gl.LINEAR);
 tex(3, gl.RGBA, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4), gl.NEAREST);
 
 // ---------- tamaño de la imagen: dibujada chica y agrandada en píxeles ----------
-// El camino liviano (shaders aparte) es solo para celulares. En compu, Liviano es lo mismo que Rápido con menos píxeles y menos pasto:
-// compilar los otros shaders de golpe podía voltear la placa de una compu floja
-const CALIDAD = [MOBILE ? [3.1, 0.48, true] : [3.8, 0.4], [3.1, 0.55], [2.2, 1], [1.6, 1.35]]; // [tamaño del píxel, cantidad de detalle, liviano]
-// celulares con placa muy chica o 2 GB de memoria (Moto E6 Play y parecidos): arrancan en liviano
-const FLOJO = (() => {
-  if (!MOBILE) return false;
-  const e = gl.getExtension('WEBGL_debug_renderer_info'),
-    r = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-  return navigator.deviceMemory <= 2 || /GE8[0-3]\d\d|Mali-(4\d\d|T\d|G31)|Adreno[^\d]*(3\d\d|4\d\d|50\d)\b/i.test(r);
-})();
-// el ajuste se llamaba "cal" y no tenía liviano: se respeta lo que cada uno había elegido, salvo en los celulares flojos
-if (AJG.gra === undefined && AJG.cal !== undefined && !FLOJO) AJG.gra = AJG.cal + 1;
-MOTOR.ajuste({
-  id: 'gra',
-  orden: 40,
-  texto: 'Gráficos',
-  tipo: 'opciones',
-  opciones: ['Liviano', 'Rápido', 'Normal', 'Detallado'],
-  original: FLOJO ? 0 : 2,
-  alCambiar: () => fit(),
-});
-// si al cambiar los gráficos la placa se cae, la próxima vez se vuelve a los de antes (ver sinPlaca en nucleo.js)
-let graAhora = AJ.gra,
-  graT = 0;
-const graBien = () => {
-  if (!gl.isContextLost()) poner('gra-antes', null);
-};
-MOTOR.cuando('ajuste', (id, v) => {
-  if (id !== 'gra' || v === graAhora) return;
-  if (!graT) poner('gra-antes', String(graAhora));
-  graAhora = v;
-  graT = 8;
-});
-MOTOR.cuando('cuadro', dt => {
-  if (graT && (graT = Math.max(0, graT - dt)) === 0) graBien();
-});
-addEventListener('pagehide', graBien);
+// Siempre a 240 líneas (el lado corto de la pantalla) y con los dibujos livianos, en compu y en celular: es el estilo del juego (pantalla/psx.js).
+// Hasta el 29/12/2026 había un ajuste, Gráficos, con cuatro niveles; con este estilo daban todos lo mismo
+const LINEAS = 240;
 cv.addEventListener('webglcontextlost', e => {
   e.preventDefault();
   let hace = 1e9;
@@ -234,9 +200,9 @@ cv.addEventListener('webglcontextlost', e => {
   // la primera vez vuelve solo; si se repite, espera a que lo pida
   if (hace > 60000) setTimeout(() => location.reload(), 1500);
 });
-const liviano = () => !!CALIDAD[AJ.gra][2];
-// Liviano elegido, en celular o en compu. Para achicar lo que no necesita preparar otro shader: en compu, prepararlos todos juntos trababa el navegador
-const enLiviano = () => liviano() || AJ.gra === 0;
+// los shaders tienen una versión liviana y otra que ya no se usa. Quedan estas dos preguntas porque las hacen muchas piezas y los mods
+const liviano = () => true,
+  enLiviano = liviano;
 // dos versiones de lo mismo, la normal y la liviana. Cada una se prepara recién cuando hace falta
 const segunModo = (normal, simple) => {
   const h = [];
@@ -247,12 +213,11 @@ const segunModo = (normal, simple) => {
 };
 let bw = 2,
   bh = 2,
-  SC = null,
-  AFINE = 1; // en liviano, la pieza "fluidez" agranda o achica el píxel según cómo venga el aparato
+  SC = null;
 function fit() {
-  const d = Math.min(devicePixelRatio || 1, 3) / (CALIDAD[AJ.gra][0] * (liviano() ? AFINE : 1));
-  cv.width = Math.max(2, Math.ceil(innerWidth * d));
-  cv.height = Math.max(2, Math.ceil(innerHeight * d));
+  const k = Math.min(1, LINEAS / Math.max(1, Math.min(innerWidth, innerHeight)));
+  cv.width = Math.max(2, Math.round(innerWidth * k));
+  cv.height = Math.max(2, Math.round(innerHeight * k));
 }
 addEventListener('resize', fit);
 fit();

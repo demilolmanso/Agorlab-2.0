@@ -726,7 +726,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(uN0,0)-1,b=min(p/2,m);v
     }
   });
   const lienzoNubes = i => {
-    const e = [0.75, 0.85, 1, 1][AJ.gra] * nitidez,
+    const e = (MOBILE ? 0.8 : 1) * nitidez,
       w = Math.max(4, Math.ceil(bw * e)),
       h = Math.max(4, Math.ceil(bh * e)),
       n = VISTAS[i];

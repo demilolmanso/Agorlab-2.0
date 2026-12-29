@@ -525,7 +525,7 @@ CAPITULOS.push({
           ...(hayMod('electrical:solar') ? [['Hay una luz roja', 'Falta enchufarlo, o la batería se vació.']] : []),
           ['La trampa no se engancha', 'Está muy playo. Probá más adentro del mar.'],
           ['No encuentro lo que compré', 'La caja llega al otro día. Si es un mueble, después de abrirla está en Construir.'],
-          ['Anda lento', 'En la pausa, Ajustes, poné los Gráficos en Liviano.'],
+          ['Anda lento', 'Cerrá las otras pestañas y programas, y achicá la ventana del navegador.'],
         ])}`,
     ],
   ],

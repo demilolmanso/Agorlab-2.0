@@ -29,17 +29,6 @@ function sinPlaca(titulo, texto) {
 }
 const VOLVER_PLACA =
   'Para prenderla otra vez, cerrá el navegador del todo y volvé a abrirlo. En Chrome alcanza con escribir chrome://restart en la barra de direcciones.\nTus mods, tu skin y tus ajustes siguen guardados.';
-// gráficos recién cambiados que no llegaron a andar: se vuelve a los de antes
-try {
-  const k = JUEGO.clave + '-gra-antes',
-    v = localStorage.getItem(k);
-  if (v !== null) {
-    localStorage.removeItem(k);
-    const a = JSON.parse(localStorage.getItem(JUEGO.clave + '-ajustes') || '{}');
-    if (/^\d$/.test(v)) a.gra = +v;
-    localStorage.setItem(JUEGO.clave + '-ajustes', JSON.stringify(a));
-  }
-} catch (_) {}
 if (!gl) {
   if (window.WebGL2RenderingContext)
     sinPlaca(

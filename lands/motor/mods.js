@@ -194,7 +194,7 @@ async function traerMods() {
   }
   // los que pasaron a ser parte del juego ya no hacen falta
   const n = MODS.mios.length;
-  MODS.mios = MODS.mios.filter(x => !PARTES.has(leerMod(x.t).id));
+  MODS.mios = MODS.mios.filter(x => !PARTES.has(leerMod(x.t).id) && !MOTOR.tiene(leerMod(x.t).id));
   if (MODS.mios.length < n) await guardarMods();
   vuelta.deBase = vuelta.mods === true;
   if (vuelta.deBase) vuelta.mods = (await base('readonly', m => m.get('vuelta')).catch(() => null)) || [];

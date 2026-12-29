@@ -124,9 +124,9 @@ Si una pieza falla, la consola dice cuál es. Si falla siempre, se apaga ese ped
 
 **Shaders.** Incluir `${GLSL.aire}`, `${GLSL.sombras}`, `${GLSL.nubes}` y `${GLSL.ruido}` para tener la misma luz que todo lo demás, y llamar a `cargarLuz(u, v)` antes de dibujar. El molde más simple es `mundo/carretera.js`.
 
-**Modos de gráficos.** `AJ.gra`: 0 liviano, 1 rápido, 2 normal, 3 detallado. `liviano()` dice si está usando los shaders livianos: solo pasa en celulares. En compu, Liviano usa los normales con menos píxeles. Los celulares flojos (`FLOJO` en `motor/graficos.js`) arrancan en liviano, y `motor/fluidez.js` regula el tamaño del píxel. Una pieza que dibuja puede tener dos versiones: `const PR = segunModo(() => prog(...), () => prog(...))` y al dibujar `const { p, u } = PR()`. En la liviana: `GLSL.sombrasLiv` en vez de `GLSL.sombras`, nada de `discard`, pocas texturas por píxel, y no cambiar de lienzo entre los pases 150 y 300. En liviano no existe la unidad 11: el aire lo suma "cine" en su única pasada (`v.aire`).
+**El estilo del juego.** PSX Style (`pantalla/psx.js`, desde el 29/12/2026): siempre a 240 líneas, dibujos livianos, colores suaves con punteado y rayos falsos, igual en compu y en celular. No hay ajuste de gráficos. `liviano()` y `enLiviano()` dan siempre verdadero: una pieza nueva puede tener una sola versión, la liviana (`GLSL.sombrasLiv` en vez de `GLSL.sombras`, nada de `discard`, pocas texturas por píxel). Las versiones normales que quedan en los demás archivos ya no se preparan nunca.
 
-**Si se cae la placa.** `motor/graficos.js` escucha la caída y reabre el juego una vez; si se repite, `sinPlaca` (`motor/nucleo.js`) explica cómo volver. Un cambio de gráficos que tira la placa se deshace solo (`gra-antes`).
+**Si se cae la placa.** `motor/graficos.js` escucha la caída y reabre el juego una vez; si se repite, `sinPlaca` (`motor/nucleo.js`) explica cómo volver.
 
 **Tope de cuadros.** `motor/ahorro.js`: `MOTOR.saltear(ms)` decide qué cuadros no se dibujan. En automático va a 30 con batería y a 60 enchufada; en el celular no pone tope. Se cambia en Ajustes (`AJ.fps`).
 

@@ -53,9 +53,9 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `libre-luna.js [tienda o luna]` | El modo libre: la Tienda gratis, y volar uno mismo hasta la luna, bajar y volver |
 | `espacio-flota.js [flota, luna o derrape]` | Soltarse volando en la Tierra, en el medio y en la luna; ir derecho sobre la luna; el fondo del celular ahí; las marcas de derrape |
 | `inventario.js` | El inventario del jugador: X, guardar y sacar, la ruedita, su clic, y la cámara con el clic derecho |
-| `una-tierra.js con o sin SALIDA [alturas] [gra]` | La subida de la Tierra al espacio, una foto por altura (`GI` y `CB`: para dónde mira); tiene que ser el mismo planeta todo el camino |
-| `psx-nubes.js [con o sin]` | PSX Style: sube volando hacia una nube, de 20 a 1300 m; tiene que ser la misma nube todo el camino |
-| `psx.js [con o sin] [cel]`, `psx-lugares.js` | PSX Style: fotos y tiempos con y sin el mod; en una casa, en el agua, con tormenta, volando, en el espacio y en la luna |
+| `una-tierra.js con SALIDA [alturas] [gra]` | La subida de la Tierra al espacio, una foto por altura (`GI` y `CB`: para dónde mira); tiene que ser el mismo planeta todo el camino |
+| `psx-nubes.js con` | El estilo del juego: sube volando hacia una nube, de 20 a 1300 m; tiene que ser la misma nube todo el camino |
+| `psx.js con [cel]`, `psx-lugares.js` | El estilo del juego: fotos y tiempos; en una casa, en el agua, con tormenta, volando, en el espacio y en la luna |
 | `luna-una.js <nombre> <cabeceo> alturas…` | La luna mirada desde cada altura: tiene que ser siempre la misma |
 | `porton.js` | El portón se abre solo con la camioneta: despacio, a fondo, marcha atrás, en una casa torcida |
 | `entrepiso.js` | Abajo de un techo inclinado no queda entrepiso (salvo altillo o algo arriba), y la pared de arriba choca. También en la luna |

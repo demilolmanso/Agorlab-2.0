@@ -19,7 +19,6 @@ const JUEGO = {
     'motor/graficos', // *
     'pantalla/interfaz', // *
     'motor/medidor',
-    'motor/fluidez',
     'motor/ahorro',
     'pantalla/ajustes',
 
@@ -75,6 +74,7 @@ const JUEGO = {
     'personaje/icaro',
     'personaje/cuadros',
     'mundo/playa',
+    'pantalla/psx', // la imagen del juego: después de todo lo que dibuja el mundo
 
     'motor/guia-mods',
     'motor/mods',
