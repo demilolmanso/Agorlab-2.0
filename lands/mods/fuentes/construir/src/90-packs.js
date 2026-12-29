@@ -143,6 +143,8 @@ window.CONSTRUIR = {
   //   rotulo('mueble' | 'pared' | 'puerta' | 'ventana', id) -> lo que se agrega al nombre; pista(herramienta) -> lo que va adelante de la ayuda }
   //   cambios: [[clave, lo que había o null, lo que queda o null], ...]. Lo que ponen los mods con cambiar() no se cobra
   caja: null,
+  // alMover(mueble, valor, giro) -> [[clave, valor], ...]: lo que cambia de lugar junto con un mueble que se deja con Mover. Se deshace todo junto
+  alMover: null,
   ficha(que, id) {
     const d = { mueble: MUEBLES, pared: PAREDES, abertura: ABERTURAS }[que]?.get(id);
     return d ? { id, nombre: d.nombre, categoria: d.categoria, luz: d.luz !== undefined, caja: d.caja, ancho: d.ancho, baja: !!d.dibujar, escondido: !!d.escondido, colores: d.colores, asiento: d.asiento } : null;

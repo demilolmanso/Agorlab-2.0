@@ -1,6 +1,6 @@
 // @mod construir
 // @nombre Construir
-// @version 53
+// @version 54
 // @autor Demián
 // @descripcion Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre pilotes o bajo el agua, y piletas. Con la tecla B. Se puede jugar libre o con parcelas, y otros mods le pueden sumar piezas.
 // @motor 6
@@ -11080,6 +11080,9 @@ const TOOLS = {
           w[5] = (((o.v[5] + v[5] - e.v[5]) % 8) + 8) % 8;
           l.push([o.k, w]);
         }
+        // y lo que otro mod quiera que lo siga
+        for (const o of window.CONSTRUIR.alMover?.(contextoDe(e), v, angulo(v[5])) || [])
+          if (!l.some(q => q[0] === o[0])) l.push(o);
         hacer(l);
         pintarBarra();
         return;
@@ -15939,6 +15942,8 @@ window.CONSTRUIR = {
   //   rotulo('mueble' | 'pared' | 'puerta' | 'ventana', id) -> lo que se agrega al nombre; pista(herramienta) -> lo que va adelante de la ayuda }
   //   cambios: [[clave, lo que había o null, lo que queda o null], ...]. Lo que ponen los mods con cambiar() no se cobra
   caja: null,
+  // alMover(mueble, valor, giro) -> [[clave, valor], ...]: lo que cambia de lugar junto con un mueble que se deja con Mover. Se deshace todo junto
+  alMover: null,
   ficha(que, id) {
     const d = { mueble: MUEBLES, pared: PAREDES, abertura: ABERTURAS }[que]?.get(id);
     return d

@@ -732,6 +732,8 @@ const TOOLS = {
           w[5] = (((o.v[5] + v[5] - e.v[5]) % 8) + 8) % 8;
           l.push([o.k, w]);
         }
+        // y lo que otro mod quiera que lo siga
+        for (const o of window.CONSTRUIR.alMover?.(contextoDe(e), v, angulo(v[5])) || []) if (!l.some(q => q[0] === o[0])) l.push(o);
         hacer(l);
         pintarBarra();
         return;

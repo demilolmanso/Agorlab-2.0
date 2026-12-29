@@ -652,6 +652,52 @@ function maderaDeLosDe(b) {
   if (ops.length) C.cambiar(ops);
   return [n, c];
 }
+// al mover un baúl o contenedor con Construir, lo que se vende y está al lado va con él (29/12/2026, pedido por él: lo corría para talar más cerca, y los
+// troncos que ya había dejado quedaban lejos). Lo que tiene otro baúl a mano se queda: la camioneta se lo lleva igual
+C.alMover = (b, v, giro) => {
+  if (!esBaul(b)) return [];
+  const M = C.muebles(),
+    cerca = (m, q) => Math.hypot(m.x - q.x, m.z - q.z) <= MADERA_CERCA,
+    otros = M.filter(m => m.clave !== b.clave && esBaul(m)),
+    van = M.filter(m => /^progresion:(troncos|hallado|atado)$/.test(m.mueble) && !/^m\|h.$/.test(m.clave) && cerca(m, b) && !otros.some(o => cerca(m, o))).sort((p, q) => p.y - q.y),
+    claves = new Set(van.map(m => m.clave)),
+    salvo = m => claves.has(m.clave),
+    n = { ...b, nivel: v[1], x: v[2], y: v[3], z: v[4], giro },
+    datos = new Map(van.length ? JSON.parse(C.exportar()) : []),
+    piso = (q, x, z) => (q.nivel ? q.y : AGUA.piso(x, z)),
+    S = Math.sin(giro - b.giro),
+    K = Math.cos(giro - b.giro),
+    puestos = [],
+    ops = [];
+  for (const m of van) {
+    const d = datos.get(m.clave)?.slice();
+    if (!d) continue;
+    const dx = m.x - b.x,
+      dz = m.z - b.z,
+      alto = Math.max(0, m.y - piso(b, m.x, m.z)),
+      libre = (x, z) => !puestos.some(q => Math.hypot(q[0] - x, q[1] - z) < 0.7);
+    let x = n.x + dx * K + dz * S,
+      z = n.z - dx * S + dz * K,
+      y = huecoAl(n, x, z, 0.35, salvo),
+      h = alto;
+    // si ahí hay algo, o es agua, al costado como cuando se deja a mano
+    if (y === null)
+      for (const [u, w] of COSTADOS(n, m.mueble.slice(11))) {
+        const [a, , c] = alMundo(n, u, 0, w),
+          q = libre(a, c) ? huecoAl(n, a, c, 0.35, salvo) : null;
+        if (q === null) continue;
+        [x, y, z, h] = [a, q, c, 0];
+        break;
+      }
+    if (y === null) y = piso(n, x, z);
+    puestos.push([x, z]);
+    d[1] = n.nivel;
+    [d[2], d[3], d[4]] = [num(x), +(y + h).toFixed(3), num(z)];
+    d[5] = (((d[5] + Math.round((giro - b.giro) / (Math.PI / 4))) % 8) + 8) % 8;
+    ops.push([m.clave, d]);
+  }
+  return ops;
+};
 // ---------- los ruidos ----------
 // el golpe del hacha, la madera que cruje cuando empieza a ceder, y el árbol contra el suelo
 const RUIDOS_T = {};

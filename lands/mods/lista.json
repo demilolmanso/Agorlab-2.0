@@ -25,12 +25,12 @@
   {
     "id": "construir",
     "nombre": "Construir",
-    "version": "53",
+    "version": "54",
     "autor": "Demián",
     "descripcion": "Casas como en los Sims: cuartos de un tirón, puertas y ventanas en la pared, pisos, pintura, escaleras, techos y más de 120 muebles. Teles y pantallas para ver YouTube con amigos. Muelles, casas sobre",
     "necesita": [],
     "motor": 6,
-    "h": "119aee398b40ea83ee292c056c093a9138f97ccfc90d53ab383c4a5c31ac3b34"
+    "h": "3c8f215ca426b82f48b3e7d5c206fcf75207629034045414a4651096743a7a64"
   },
   {
     "id": "electrical",
@@ -59,7 +59,7 @@
   {
     "id": "progresion",
     "nombre": "Progresión",
-    "version": "85",
+    "version": "86",
     "autor": "Demián",
     "descripcion": "Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando ",
     "necesita": [
@@ -68,7 +68,7 @@
       "cocina"
     ],
     "motor": 6,
-    "h": "22907414b06569640d613078af909d8cba85913d9bd3a1e0921378d2b1440aad"
+    "h": "c11ced73e857e22f595ac7e04a7e6ffa21ff8d4b40de493469c8d8b4a166380c"
   },
   {
     "id": "waypoints",

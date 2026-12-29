@@ -95,6 +95,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `tajo.js f abedul` | El golpe y el tronco afinándose, de costado y en primera persona |
 | `talar.js f` | Talar cuadro por cuadro, llevar los troncos, la carretilla y la venta |
 | `hachacamp.js` | La partida nueva arranca con un hacha en el campamento, y cada uno que entra trae la suya |
+| `mover-baul.js` | Al mover el baúl con Construir, lo que se vende al lado va con él; deshacer, con otro baúl cerca, y que se venda donde quedó |
 | `costado.js`, `costadopared.js` | Lo que se vende queda al costado del baúl o del contenedor, sin meterse en una carpa, otro contenedor ni una pared |
 | `nube.js` | Las partidas en la cuenta de Google, con un Firebase de mentira: dos aparatos, sin internet, la misma partida cambiada en los dos, borrar, otra persona, sin permiso |
 | `hallar.js` | Dónde aparecen las cosas para encontrar, juntarlas y venderlas; el cartel con precio para un pescado y un balde |
