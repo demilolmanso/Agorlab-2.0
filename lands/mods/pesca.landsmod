@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 29
+// @version 30
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -172,6 +172,9 @@ window.PESCA = {
   cuantas: k => dentro(k).length + (CAJONES.get(k) || []).length + (TABLAS.get(k) ? 1 : 0),
   poner: (k, l) => ponerDentro(k, l),
   abrir: m => abrirVentana(m),
+  // PESCA.inventario() -> lo que hay en el del jugador, [[qué, su clave, ...]]. PESCA.verInventario() lo abre o lo cierra
+  inventario: () => enInv().slice(),
+  verInventario: () => verInventario(),
   //   soloSacar: true si uno no puede meter nada (una trampa)
   //   llenaCubos: true si con un balde o una carretilla vacíos se saca de a muchos; con algo adentro, se vuelcan ahí (la bodega de un barco)
   // PESCA.frescura = true prende que los pescados se pasen. Fresco, pasado (se come, no se vende) y podrido (nada)
@@ -3370,6 +3373,7 @@ const esFrio = m => m.mueble === 'pesca:freezer' || !!HELADERAS[m.mueble],
 const llenaCubo = (m, q) => !!HELADERAS[m.mueble]?.llenaCubos && esCubo(q) && !dentro(q[1]).length && dentro(m.clave).length > 0;
 // por qué no se puede guardar eso ahí, o '' si se puede
 function porQueNo(m, q) {
+  if (m === INV && (q[0] === 'carretilla' || OTROS.get(q[0])?.afuera)) return 'No entra';
   if (OTROS.get(q[0])?.afuera && esFrio(m)) return 'Va al lado, no adentro';
   // de una trampa solo se saca, y con un balde se saca de a muchos
   if (HELADERAS[m.mueble]?.soloSacar) return !esCubo(q) ? 'Acá no se guarda' : loDe(m).length ? '' : 'No hay nada para pasar';
@@ -3499,6 +3503,8 @@ function recorte(id, a, b) {
   return u;
 }
 const CABEZA_IZQ = true;
+// la caña es tan fina que en una foto chica no se ve: va dibujada
+const FOTO_CANA = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><g fill="none" stroke-linecap="round"><path d="M7 34 33 5" stroke="#6d2f22" stroke-width="2.2"/><path d="M5 36l8-9" stroke="#c99a62" stroke-width="4"/><path d="M33 5q3 10 1 19" stroke="#e8edf2" stroke-width=".8"/></g><circle cx="16" cy="28" r="3.4" fill="#39424c" stroke="#9aa6b2"/><circle cx="34" cy="26" r="2" fill="#e2503c"/></svg>');
 function fotoEn(i, q) {
   let u;
   if (q[0] === 'pez') {
@@ -3506,8 +3512,9 @@ function fotoEn(i, q) {
       cocido = Math.max(p[5], p[6]);
     u = recorte(p[0], p[2], p[3]);
     if (cocido > 0.5) i.style.filter = cocido > 2 ? 'brightness(.3)' : 'sepia(1) saturate(2.2) brightness(.85)';
-  } else u = C.foto?.(muebleDe(q[0]), typeof q[2] === 'string' ? q[2] : '');
-  if (u) i.style.backgroundImage = `url(${u})`;
+  } else if (q[0] === 'cana') u = FOTO_CANA;
+  else u = OTROS.get(q[0])?.foto || C.foto?.(muebleDe(q[0]), typeof q[2] === 'string' ? q[2] : '');
+  if (u) i.style.backgroundImage = `url("${u}")`;
   return !!u;
 }
 const mayus = t => t[0].toUpperCase() + t.slice(1);
@@ -3628,6 +3635,7 @@ function pintarVentana() {
       : l.length
         ? 'Tocá algo para agarrarlo. Lo que tenés en las manos, tocalo para guardarlo.'
         : 'Lo que tenés en las manos, tocalo para guardarlo.';
+  if (m === INV && !MOBILE && manoLibre()) V_P.textContent += ' La ruedita cambia de herramienta, y su clic la guarda o la saca.';
   V_MAN.replaceChildren(
     ...[0, 1].map(i =>
       h[i]
@@ -3679,6 +3687,7 @@ let ventT = 0;
 MOTOR.cuando('cuadro', dt => {
   if (!VENT.m || (ventT += dt) < 0.12) return;
   ventT = 0;
+  if (VENT.m === INV) return MOTOR.menuAbierto && MOTOR.menuAbierto() ? cerrarVentana() : pintarVentana();
   const [x, z] = lugarDe(casa),
     m = enSuSitio(C.muebles().find(o => o.clave === VENT.m.clave));
   if (!m || Math.hypot(m.x - x, m.z - z) > alcanceDe(m) || HELADERAS[m.mueble]?.cierra?.(m) || (MOTOR.menuAbierto && MOTOR.menuAbierto())) return cerrarVentana();
@@ -3693,6 +3702,164 @@ MOTOR.tecla('KeyE', e => (VENT.m ? ((e && e.repeat) || cerrarVentana(true), 'alt
 MOTOR.tecla('Escape', () => (VENT.m ? (cerrarVentana(), 'alto') : undefined), 0);
 
 C.blancos.push(dejarSobre);
+
+// ==================== el inventario del jugador ====================
+// (29/12/2026, pedido de Demián: "tocando la tecla X debería abrir un inventario del jugador"; las cosas que se usan "deberían cambiarse
+// automáticamente con la ruedita"; y el clic del medio activa o desactiva la herramienta, "liberando la mano pero guardándola en el inventario")
+// Es un cajón más, sin mueble: se guarda con el mundo, bajo una clave de cada jugador. El dueño tiene siempre la misma; el que viene de visita, una
+// suya, y si vuelve encuentra lo que dejó
+const YO_INV = (() => {
+    let k = '';
+    try {
+      k = localStorage.getItem('lands-inventario') || '';
+      if (!/^[a-z0-9]{10}$/.test(k)) localStorage.setItem('lands-inventario', (k = Array.from({ length: 10 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[(Math.random() * 36) | 0]).join('')));
+    } catch (_) {
+      k = k || 'visitante0';
+    }
+    return k;
+  })(),
+  INV = {
+    mueble: 'pesca:inventario',
+    nombre: 'Tu inventario',
+    get clave() {
+      return visita ? 'm|inv' + YO_INV : 'm|invcasa';
+    },
+  },
+  // las que se usan, en el orden en que pasan con la ruedita. Otro mod suma la suya con usa: número en PESCA.llevar
+  USAN = { cana: 1, cuchillo: 6 },
+  usa = q => (q && (USAN[q[0]] ?? OTROS.get(q[0])?.usa)) || 0,
+  enInv = () => CAJONES.get(INV.clave) || [];
+let ultimaH = null; // la clave de la última que se guardó
+const herramientas = () =>
+    [...(MANOS.get(casa) || []).map((q, i) => ({ q, mano: i })), ...enInv().map((q, i) => ({ q, i }))].filter(o => usa(o.q)).sort((a, b) => usa(a.q) - usa(b.q) || (a.q[1] < b.q[1] ? -1 : 1)),
+  // la que está en uso: primero la derecha
+  activa = () => [1, 0].find(i => usa((MANOS.get(casa) || [])[i])),
+  // con la línea en el agua, cortando, empujando la carretilla o con el cuerpo en otra cosa, no se cambia
+  puedeInv = () =>
+    !CORTO && !VENT.m && !casa.paso && !llevaCarro(casa) && !C.ocupado && !(MOTOR.menuAbierto && MOTOR.menuAbierto()) && !/\b(obra|creando)\b/.test(document.body.className) && !window.NAVE?.pilotando?.() && (CANAS.get(casa)?.fase ?? 'nada') === 'nada' && !CANAS.get(casa)?.carga;
+function ponerManosInv(sale, entra) {
+  // sale: qué mano se vacía hacia el inventario; entra: la clave de lo que se saca. Todo junto, así con el inventario lleno igual se cambia
+  const h = [0, 1].map(i => (MANOS.get(casa) || [])[i] || 0),
+    l = enInv().slice();
+  let q = 0;
+  if (entra) {
+    const i = l.findIndex(o => o[1] === entra);
+    if (i < 0) return false;
+    [q] = l.splice(i, 1);
+  }
+  if (sale !== undefined) {
+    l.push(h[sale]);
+    ultimaH = h[sale][1];
+    h[sale] = 0;
+  }
+  if (q && h[0] && h[1]) return false;
+  if (l.length > GUARDAN[INV.mueble][0]) return false;
+  ponerCajon(INV.clave, l);
+  // la herramienta va en la derecha, y lo que hubiera ahí pasa a la otra
+  cambiarManos(casa, !q ? h : !h[1] ? [h[0], q] : q[0] === 'cana' ? [h[1], q] : [q, h[1]]);
+  suenaCosa(q ? q[0] : 'cana', 0.35);
+  return true;
+}
+function rotarH(paso) {
+  const l = herramientas(),
+    a = activa();
+  if (!l.length) return false;
+  if (a === undefined && !manoLibre()) return (golpe(0.04), aviso('Tenés las dos manos ocupadas', 1800), true);
+  const yo = a === undefined ? -1 : l.findIndex(o => o.mano === a);
+  // la próxima que no esté ya en la otra mano
+  for (let n = 1; n <= l.length; n++) {
+    const o = l[yo < 0 ? (paso > 0 ? n - 1 : l.length - n) : (yo + paso * n + l.length * n) % l.length];
+    if (o.mano !== undefined) continue;
+    ponerManosInv(a, o.q[1]);
+    break;
+  }
+  mostrarH();
+  return true;
+}
+function alternarH() {
+  const a = activa(),
+    l = enInv();
+  if (a !== undefined) {
+    if (!ponerManosInv(a)) return (golpe(0.04), aviso('No hay más lugar en el inventario', 2200));
+  } else {
+    if (!manoLibre()) return (golpe(0.04), aviso('Tenés las dos manos ocupadas', 1800));
+    const q = l.find(o => usa(o) && o[1] === ultimaH) || herramientas()[0]?.q;
+    if (!q) return void aviso('No tenés herramientas en el inventario (X)', 2200);
+    ponerManosInv(undefined, q[1]);
+  }
+  mostrarH();
+}
+// la tirita que se ve un momento al cambiar
+MOTOR.estilo(`#peH{position:fixed;z-index:2;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:5px;pointer-events:none;opacity:0;transition:opacity .25s}#peH.va{opacity:1;transition:none}#peH i{width:46px;height:46px;border-radius:8px;background:#0f1520a8 center/80% no-repeat;opacity:.6}#peH i.es{opacity:1;box-shadow:inset 0 0 0 2px #ffc56b}
+#peH b{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);white-space:nowrap;color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 2px #000}`);
+const H_EL = document.createElement('div');
+H_EL.id = 'peH';
+H_EL.setAttribute('aria-live', 'polite');
+document.body.append(H_EL);
+let hT = 0;
+function mostrarH() {
+  const a = activa(),
+    l = herramientas(),
+    n = document.createElement('b');
+  n.textContent = a === undefined ? 'Manos libres' : nombreDe(MANOS.get(casa)[a][0]) + (OTROS.get(MANOS.get(casa)[a][0])?.detalle ? ' · ' + (OTROS.get(MANOS.get(casa)[a][0]).detalle(MANOS.get(casa)[a][1]) || '') : '').replace(/ · $/, '');
+  H_EL.replaceChildren(
+    n,
+    ...l.map(o => {
+      const i = document.createElement('i');
+      fotoEn(i, o.q);
+      if (o.mano === a && a !== undefined) i.className = 'es';
+      return i;
+    }),
+  );
+  H_EL.classList.add('va');
+  clearTimeout(hT);
+  hT = setTimeout(() => H_EL.classList.remove('va'), 1600);
+}
+const verInventario = () => (VENT.m ? cerrarVentana(true) : puedeInv() && abrirVentana(INV));
+MOTOR.tecla(
+  'KeyX',
+  e => {
+    if (/\b(obra|creando)\b/.test(document.body.className)) return;
+    if (!(e && e.repeat)) verInventario();
+    return 'alto';
+  },
+  2,
+);
+// la ruedita cambia de herramienta. Sin ninguna, o con el clic derecho apretado, acerca y aleja la cámara como siempre
+let ruedaA = 0,
+  ruedaT = 0,
+  derecho = false;
+for (const q of ['pointerdown', 'mousedown']) addEventListener(q, e => e.button === 2 && (derecho = true), true);
+for (const q of ['pointerup', 'mouseup']) addEventListener(q, e => e.button === 2 && (derecho = false), true);
+addEventListener('blur', () => (derecho = false));
+addEventListener(
+  'wheel',
+  e => {
+    if (e.target !== cv || derecho || e.ctrlKey || !puedeInv() || !herramientas().length) return;
+    e.stopImmediatePropagation();
+    const t = performance.now();
+    if (t - ruedaT > 260) ruedaA = 0;
+    ruedaA += e.deltaMode ? e.deltaY * 40 : e.deltaY;
+    if (Math.abs(ruedaA) < 45 || t - ruedaT < 90) return;
+    ruedaT = t;
+    rotarH(Math.sign(ruedaA));
+    ruedaA = 0;
+  },
+  { capture: true, passive: true },
+);
+// el clic de la ruedita: guarda la herramienta o la vuelve a sacar
+addEventListener(
+  'mousedown',
+  e => {
+    if (e.button !== 1 || e.target !== cv || !puedeInv()) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    alternarH();
+  },
+  true,
+);
+MOTOR.boton({ id: 'peInv', texto: 'Inventario', orden: 72, tocar: () => (limpiar(true), setTimeout(verInventario, 80)) });
+MOTOR.ayuda(126, 'X: tu inventario. La ruedita cambia de herramienta, y su clic la guarda o la saca (con el clic derecho apretado, la ruedita acerca la cámara)');
 
 // ==================== en Construir: Muebles, Pesca ====================
 // acostada, para el piso y para la pared
@@ -3828,6 +3995,7 @@ C.mueble({
   usos: USA_TABLA,
 });
 for (const id in GUARDAN) C.uso(id, USA_CAJON);
+GUARDAN['pesca:inventario'] = [24, 1]; // no es un mueble: el del jugador
 C.mueble({
   categoria: 'pesca',
   id: 'cuchillo',

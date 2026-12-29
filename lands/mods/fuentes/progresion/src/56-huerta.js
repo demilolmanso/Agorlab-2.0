@@ -157,10 +157,11 @@ const enManoS = (id, dibujo, baja) => () => {
 };
 mueble({ id: 'azada', nombre: 'Azada', pasa: true, modelo: acostar(AZADA), caja: [-0.1, 0.1, 0, 0.28, -0.5, 0.52], usos: AGARRAR });
 mueble({ id: 'regadera', nombre: 'Regadera', pasa: true, modelo: REGADERA, caja: [-0.12, 0.12, 0, 0.32, -0.14, 0.36], usos: AGARRAR });
-window.PESCA.llevar('azada', { mueble: 'progresion:azada', nombre: 'Azada', radio: 0.3, enMano: () => ({ mover() {}, quitar() {} }) }); // la dibuja moverHachas
+window.PESCA.llevar('azada', { mueble: 'progresion:azada', nombre: 'Azada', usa: 3, radio: 0.3, enMano: () => ({ mover() {}, quitar() {} }) }); // la dibuja moverHachas
 // jugador -> cómo va regando, de 1 a 0
 const RIEGAN = new Map();
 window.PESCA.llevar('regadera', {
+  usa: 4,
   mueble: 'progresion:regadera',
   nombre: 'Regadera',
   radio: 0.2,
@@ -202,7 +203,7 @@ for (const [c, q] of Object.entries(CULTIVOS)) {
       },
     ],
   });
-  window.PESCA.llevar(q.semilla, { mueble: 'progresion:' + q.semilla, nombre, radio: 0.1, enMano: enManoS('bolsita' + c, BOLSITAS[c], 0.1), detalle: k => cuantasS(k) + ' semillas' });
+  window.PESCA.llevar(q.semilla, { mueble: 'progresion:' + q.semilla, nombre, usa: 5, radio: 0.1, enMano: enManoS('bolsita' + c, BOLSITAS[c], 0.1), detalle: k => cuantasS(k) + ' semillas' });
   PRECIOS['progresion:' + q.semilla] = 50 * EN_BOLSITA;
   DE_MANO['progresion:' + q.semilla] = q.semilla;
 }

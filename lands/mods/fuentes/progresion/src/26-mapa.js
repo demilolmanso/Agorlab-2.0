@@ -518,7 +518,7 @@ void main(){`,
 // nada cambia de forma al subir ("tiene que ser exactamente como en mi juego, no quiero más transiciones raras").
 // Hasta la 71 el suelo se curvaba entre los 1900 y los 7000 m, y se veía el planeta estirarse; hasta la 77, el cambio pasaba adentro de una bruma
 const UNA = { sube: [110, 480] }, // entre qué alturas aparece la bola atrás del suelo cercano
-  BOLA = { a: 0, R: 1, k: 1, lon: 0, lat: 0, H: 0, ojo: null, neb: 0, sube: UNA.sube, cerca: [1500, 2700], cielo: [640, 1000], nubes: [2000, 3400], bruma: [300, 800], curvaNubes: 0, vacio: [2200, 8200] }, // vacio: de acá a acá se apaga el celeste
+  BOLA = { a: 0, R: 1, k: 1, lon: 0, lat: 0, H: 0, ojo: null, neb: 0, sube: UNA.sube, cerca: [1500, 2700], cielo: [520, 800], nubes: [2000, 3400], bruma: [300, 800], curvaNubes: 0, vacio: [560, 1600] }, // vacio: de acá a acá se apaga el celeste. Con 2200 a 8200 acompañaba demasiado a la nave (29/12/2026)
   ARRIBA = 7000;
 MOTOR.pase('', 102, v => {
   if (!MUNDO_P) return;

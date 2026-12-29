@@ -414,7 +414,7 @@ PARTES['progresion:troncos'] = m => {
   if (Math.abs(h - m.y) < 0.3) c = -Math.atan((AGUA.piso(m.x + dx, m.z + dz) - AGUA.piso(m.x - dx, m.z - dz)) / (2 * e));
   return [[mallaTroncos(s), 0, -0.02, 0, 0, c]];
 };
-window.PESCA.llevar('hacha', { mueble: 'progresion:hacha', nombre: 'Hacha', radio: 0.3, enMano: () => ({ mover() {}, quitar() {} }) }); // la dibuja moverHachas
+window.PESCA.llevar('hacha', { mueble: 'progresion:hacha', nombre: 'Hacha', usa: 2, foto: FOTO_HACHA?.src || FOTO_HACHA, radio: 0.3, enMano: () => ({ mover() {}, quitar() {} }) }); // la dibuja moverHachas
 // si el montón va en la batea de alguien, y no en la mano
 const conC = k => JUG.some(j => (MANOS.get(j) || [])[0]?.[0] === 'carretilla' && MANOS.get(j)[1]?.[1] === k);
 window.PESCA.llevar('troncos', {

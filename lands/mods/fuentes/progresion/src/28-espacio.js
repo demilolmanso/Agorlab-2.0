@@ -148,7 +148,7 @@ function husoDe(x, z) {
 const horaEn = (x, z) => mod24(HOUR + husoDe(x, z));
 // La hora es de la Tierra y de ningún otro lado (28/12/2026, de Demián: "la hora solamente existe en la Tierra y solamente se puede saber la de la
 // Tierra"). Afuera no es de día ni de noche: el reloj muestra la de la última base de la Tierra, y dice que es de ahí
-const fueraT = () => !!MUNDO_P && (enLuna() || altoAca() > 2600);
+const fueraT = () => !!MUNDO_P && (enLuna() || altoAca() > 1700);
 MUNDO.fuera = fueraT;
 function husoAca() {
   if (!MUNDO_P || !progresion()) return 0;

@@ -218,6 +218,9 @@ MOTOR.pase('', 199, v => {
   MOTOR.curva?.({ v, R: CURVA_L.R, libre });
 });
 MOTOR.pase('', 398, () => MOTOR.curva?.(null));
+// mirando el mar al ras, la vista entra al agua y vuelve a salir sin tocar el fondo: ahí atrás no hay nada dibujado, y se veía negro
+MOTOR.pase('', 149, () => MUNDO_P && !enLuna() && gl.clearColor(HOR[0] * 0.8, HOR[1] * 0.84, HOR[2] * 0.86, 1));
+MOTOR.pase('', 151, () => gl.clearColor(0, 0, 0, 0));
 C.hunde = d => (CURVA_L.va ? hundeL(d) : 0);
 // ---------- una sola luna ----------
 // (28/12/2026, pedido de Demián: "como en No Man's Sky".) Antes, de lejos era una bola con pozos inventados, y al bajar aparecía otra. Ahora la
@@ -392,13 +395,13 @@ MOTOR.reemplazar('suelo', antes => v => {
 MUNDO.gravedad = () => {
   if (!MUNDO_P) return 1;
   const y = altoAca();
-  return enLuna() ? 0.3 * (1 - suaveR(900, 2400, y)) : 1 - suaveR(3500, 8000, y);
+  return enLuna() ? 0.3 * (1 - suaveR(900, 2400, y)) : 1 - suaveR(1700, 3800, y);
 };
 MUNDO.sinAire = () => !!enLuna();
 // ---------- el fondo del celular: la luna, o el espacio ----------
 MOTOR.reemplazar('fondo', antes => () => {
   const l = MUNDO_P && enLuna();
-  if (!MUNDO_P || (!l && altoAca() < 6000)) return antes();
+  if (!MUNDO_P || (!l && altoAca() < 1700)) return antes();
   const c = $('fo'),
     g = c.getContext('2d'),
     W = c.width,

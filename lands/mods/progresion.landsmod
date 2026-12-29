@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 78
+// @version 79
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -1355,12 +1355,12 @@ const UNA = { sube: [110, 480] }, // entre qué alturas aparece la bola atrás d
     neb: 0,
     sube: UNA.sube,
     cerca: [1500, 2700],
-    cielo: [640, 1000],
+    cielo: [520, 800],
     nubes: [2000, 3400],
     bruma: [300, 800],
     curvaNubes: 0,
-    vacio: [2200, 8200],
-  }, // vacio: de acá a acá se apaga el celeste
+    vacio: [560, 1600],
+  }, // vacio: de acá a acá se apaga el celeste. Con 2200 a 8200 acompañaba demasiado a la nave (29/12/2026)
   ARRIBA = 7000;
 MOTOR.pase('', 102, v => {
   if (!MUNDO_P) return;
@@ -1596,7 +1596,7 @@ function husoDe(x, z) {
 const horaEn = (x, z) => mod24(HOUR + husoDe(x, z));
 // La hora es de la Tierra y de ningún otro lado (28/12/2026, de Demián: "la hora solamente existe en la Tierra y solamente se puede saber la de la
 // Tierra"). Afuera no es de día ni de noche: el reloj muestra la de la última base de la Tierra, y dice que es de ahí
-const fueraT = () => !!MUNDO_P && (enLuna() || altoAca() > 2600);
+const fueraT = () => !!MUNDO_P && (enLuna() || altoAca() > 1700);
 MUNDO.fuera = fueraT;
 function husoAca() {
   if (!MUNDO_P || !progresion()) return 0;
@@ -13800,6 +13800,8 @@ PARTES['progresion:troncos'] = m => {
 window.PESCA.llevar('hacha', {
   mueble: 'progresion:hacha',
   nombre: 'Hacha',
+  usa: 2,
+  foto: FOTO_HACHA?.src || FOTO_HACHA,
   radio: 0.3,
   enMano: () => ({ mover() {}, quitar() {} }),
 }); // la dibuja moverHachas
@@ -17650,6 +17652,9 @@ MOTOR.pase('', 199, v => {
   MOTOR.curva?.({ v, R: CURVA_L.R, libre });
 });
 MOTOR.pase('', 398, () => MOTOR.curva?.(null));
+// mirando el mar al ras, la vista entra al agua y vuelve a salir sin tocar el fondo: ahí atrás no hay nada dibujado, y se veía negro
+MOTOR.pase('', 149, () => MUNDO_P && !enLuna() && gl.clearColor(HOR[0] * 0.8, HOR[1] * 0.84, HOR[2] * 0.86, 1));
+MOTOR.pase('', 151, () => gl.clearColor(0, 0, 0, 0));
 C.hunde = d => (CURVA_L.va ? hundeL(d) : 0);
 // ---------- una sola luna ----------
 // (28/12/2026, pedido de Demián: "como en No Man's Sky".) Antes, de lejos era una bola con pozos inventados, y al bajar aparecía otra. Ahora la
@@ -17837,13 +17842,13 @@ MOTOR.reemplazar('suelo', antes => v => {
 MUNDO.gravedad = () => {
   if (!MUNDO_P) return 1;
   const y = altoAca();
-  return enLuna() ? 0.3 * (1 - suaveR(900, 2400, y)) : 1 - suaveR(3500, 8000, y);
+  return enLuna() ? 0.3 * (1 - suaveR(900, 2400, y)) : 1 - suaveR(1700, 3800, y);
 };
 MUNDO.sinAire = () => !!enLuna();
 // ---------- el fondo del celular: la luna, o el espacio ----------
 MOTOR.reemplazar('fondo', antes => () => {
   const l = MUNDO_P && enLuna();
-  if (!MUNDO_P || (!l && altoAca() < 6000)) return antes();
+  if (!MUNDO_P || (!l && altoAca() < 1700)) return antes();
   const c = $('fo'),
     g = c.getContext('2d'),
     W = c.width,
@@ -18085,12 +18090,14 @@ mueble({
 window.PESCA.llevar('azada', {
   mueble: 'progresion:azada',
   nombre: 'Azada',
+  usa: 3,
   radio: 0.3,
   enMano: () => ({ mover() {}, quitar() {} }),
 }); // la dibuja moverHachas
 // jugador -> cómo va regando, de 1 a 0
 const RIEGAN = new Map();
 window.PESCA.llevar('regadera', {
+  usa: 4,
   mueble: 'progresion:regadera',
   nombre: 'Regadera',
   radio: 0.2,
@@ -18142,6 +18149,7 @@ for (const [c, q] of Object.entries(CULTIVOS)) {
   window.PESCA.llevar(q.semilla, {
     mueble: 'progresion:' + q.semilla,
     nombre,
+    usa: 5,
     radio: 0.1,
     enMano: enManoS('bolsita' + c, BOLSITAS[c], 0.1),
     detalle: k => cuantasS(k) + ' semillas',
