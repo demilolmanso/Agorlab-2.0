@@ -44,6 +44,8 @@ function leerCuenta(q) {
     huD: q.huD ? 1 : 0,
     piD: q.piD ? 1 : 0,
     av: q.av && typeof q.av === 'object' ? Object.fromEntries(Object.keys(q.av).slice(0, 50).map(k => [k, 1])) : {},
+    // los revólveres: qué hay en cada lugar del tambor, cuál está arriba, y las de repuesto (58-revolver)
+    rev: Object.fromEntries(Object.entries(q.rev && typeof q.rev === 'object' ? q.rev : {}).filter(([k, v]) => /^m\|\w{1,30}$/.test(k) && /^[012]{6}\|[0-5]\|\d{1,2}\|\d{1,2}$/.test(v)).slice(-60)),
     tr: Object.fromEntries(Object.entries(textos(q.tr)).map(([k, v]) => [k, n(v)])),
     tro: Object.fromEntries(Object.entries(q.tro && typeof q.tro === 'object' ? q.tro : {}).filter(([, v]) => typeof v === 'string' && /^[pabrcsA-Z]{1,60}$/.test(v)).slice(-1500)),
     // baterías sueltas: cuánto tienen, en diezmilésimos. Y las que lleva cada barco: [[cuál, cuánto], ...]
@@ -57,7 +59,7 @@ function leerCuenta(q) {
 }
 const contarCuenta = () => {
   // en libre lo único que hay que recordar son las baterías y las mejoras de los barcos
-  if (!progresion() && !visita() && ACTUAL) poner('progresion-libre', JSON.stringify({ bat: CUENTA.bat, bb: CUENTA.bb, mb: CUENTA.mb }));
+  if (!progresion() && !visita() && ACTUAL) poner('progresion-libre', JSON.stringify({ bat: CUENTA.bat, bb: CUENTA.bb, mb: CUENTA.mb, rev: CUENTA.rev }));
   enviar(['progresion-cuenta', CUENTA]);
   MOTOR.pintar('tienda');
 };
@@ -487,11 +489,11 @@ function llegaronCajas() {
 }
 
 // ---------- la Tienda, en el celular ----------
-const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!hacha$|pico$|azada$|regadera$|semilla|conservadora|contenedor|barco$|nave$|dron$|trampa$|panelbarco$|molinobarco$|motorav$))/;
+const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!hacha$|pico$|azada$|regadera$|semilla|conservadora|contenedor|barco$|nave$|dron$|trampa$|revolver$|panelbarco$|molinobarco$|motorav$))/;
 // las mejoras del barco cargan sus baterías: sin Electrical no harían nada
 const seVende = f => !!f && f.id !== (progresion() ? 'progresion:nave' : 'progresion:motorav') && !(/^progresion:(panel|molino)barco$/.test(f.id) && !window.ELECTRICAL) && !NO_SE_VENDE.test(f.id) && !enElMomento(f);
 const SECCIONES = [
-  ['Para empezar', ['progresion:hacha', 'progresion:pico', 'progresion:azada', 'progresion:regadera', 'progresion:semillapapa', 'progresion:semillatomate', 'progresion:conservadora', 'progresion:trampa', 'electrical:solar', 'electrical:bateria', 'progresion:dron', 'progresion:contenedor', 'progresion:barco', 'progresion:nave', 'progresion:motorav', 'progresion:panelbarco', 'progresion:molinobarco', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
+  ['Para empezar', ['progresion:hacha', 'progresion:pico', 'progresion:azada', 'progresion:regadera', 'progresion:semillapapa', 'progresion:semillatomate', 'progresion:conservadora', 'progresion:trampa', 'progresion:revolver', 'electrical:solar', 'electrical:bateria', 'progresion:dron', 'progresion:contenedor', 'progresion:barco', 'progresion:nave', 'progresion:motorav', 'progresion:panelbarco', 'progresion:molinobarco', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
 ];
 let TI = { sec: 0, ver: null, carro: false };
 function secciones() {
