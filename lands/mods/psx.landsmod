@@ -1,6 +1,6 @@
 // @mod psx
 // @nombre PSX Style
-// @version 2
+// @version 3
 // @autor Demián
 // @descripcion El juego como en una PlayStation 1 o 2: píxeles grandes, pocos colores con punteado, dibujos que tiemblan un poco y rayos de luz falsos. Mucho más fácil de correr. Lo sacás y todo vuelve a ser como siempre.
 // @motor 6
@@ -12,11 +12,10 @@ MOTOR.pieza('psx', ['graficos', 'hora', 'nubes', 'cielo', 'suelo', 'rayos', 'cin
 // cielo) les cambia las cuentas por unas de juguete, sobre el texto ya terminado: así vale también para lo que les suman los otros mods.
 
 // ==================== 1. ajustes ====================
-const LINEAS = [180, 240, 320, 480];
 let listoPsx = false;
-MOTOR.ajuste({ id: 'psxl', orden: 41, texto: 'PSX: píxeles', tipo: 'opciones', opciones: ['Enormes', 'Grandes', 'Medianos', 'Chicos'], original: FLOJO ? 0 : 1, alCambiar: () => listoPsx && (fit(), rehacerPsx()) });
 MOTOR.ajuste({ id: 'psxt', orden: 42, texto: 'PSX: los dibujos tiemblan', tipo: 'si', original: true, alCambiar: () => listoPsx && rehacerPsx() });
-const lineas = () => LINEAS[AJ.psxl] || 240;
+// píxeles grandes, siempre: cambiarlos jugando rehacía todos los dibujos de golpe y trababa todo (pedido suyo, 28/12/2026)
+const lineas = () => 240;
 function rehacerPsx() {
   for (const p of PROGS) p.rehacer();
 }
