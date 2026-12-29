@@ -58,7 +58,6 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `psx.js [con o sin] [cel]`, `psx-lugares.js` | PSX Style: fotos y tiempos con y sin el mod; en una casa, en el agua, con tormenta, volando, en el espacio y en la luna |
 | `luna-una.js <nombre> <cabeceo> alturas…` | La luna mirada desde cada altura: tiene que ser siempre la misma |
 | `porton.js` | El portón se abre solo con la camioneta: despacio, a fondo, marcha atrás, en una casa torcida |
-| `nave-dobla.js` | Cuánto dobla la camioneta volando: despacio, a fondo, con turbo y con el mouse |
 | `entrepiso.js` | Abajo de un techo inclinado no queda entrepiso (salvo altillo o algo arriba), y la pared de arriba choca. También en la luna |
 | `techos.js` | Techos sobre vidrio, pared negra, ladrillo y mezclas |
 | `filos.js` | Una casa negra: que no quede ningún filo blanco |
@@ -66,10 +65,10 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `cucheta.js`, `cucheta-de-a-dos.js` | Dormir en el barco, recargar, y que uno maneje con el otro acostado |
 | `otra-base.js` | El muelle, vender en otra costa, los paquetes donde se durmió y el waypoint |
 | `espacio.js` | Subir volando y ver el planeta |
-| `nave.js`, `nave-vuelo.js`, `nave-campo.js [cel]`, `nave-de-a-dos.js`, `nave-tienda.js` | La camioneta voladora: manejar, derrapar, cambiar de modo, ir al espacio y volver, que el otro la vea, comprarla y que quede guardada |
+| `nave-vuelo-dos.js` | El vuelo de "Dos planetas": despega sola, velocidad, puntito, flechas, rodar, nivelarse, turbo, salir, fijar un astro, llegar, dar la vuelta y estacionar |
+| `nave.js`, `nave-campo.js [cel]`, `nave-de-a-dos.js`, `nave-tienda.js` | La camioneta voladora: manejar, derrapar, cambiar de modo, ir al espacio y volver, que el otro la vea, comprarla y que quede guardada |
 | `nave-espacio.js`, `nave-espacio-de-a-dos.js`, `nave-hora-del-lugar.js [cel]` | Ir a la luna y al sol y volver, que los dos se vean en el mismo lugar allá arriba, la hora según dónde se esté, y dormir en la nave (en tierra y en órbita) y despertar ahí al recargar |
-| `nave-camara.js` | Volando, que el mouse solo gire la vista alrededor de la nave, y con el clic derecho apretado la dirija |
-| `nave-ras.js`, `nave-al-lado.js` | El acelerador que queda puesto, que no tiemble, y el agua al pasar al ras; dos en la misma nave, y que a la visita le corra la hora pareja |
+| `nave-al-lado.js` | Dos en la misma nave, y que a la visita le corra la hora pareja |
 | `bosque.js`, `bosque2.js` | El bosque: fotos y cuánto pesa; y que no crezca sobre lo construido y los troncos frenen |
 | `mapab.js` | Un mapa de dónde hay bosque y borde, y cuántos árboles grandes quedaron casi solos |
 | `ruta3.js` | El mundo con ruta sigue sin árboles |

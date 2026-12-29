@@ -10,6 +10,7 @@ const TOPE_Y = 12000,
   // la luna no está justo enfrente del sol: así, desde ella, el planeta se ve con su borde iluminado
   LADO_LUNA = (25 * Math.PI) / 180,
   ESPACIO = { extra: 0 },
+  ORBITA_T = [800, 1000], // hasta acá, ir derecho es dar la vuelta a la Tierra; desde acá, alejarse
   LEJOS_T = [2800, 3600], // desde esta altura, las cosas de la Tierra se ubican en el espacio y no sobre el mapa
   sube_ = (a, b, x) => {
     const k = clamp((x - a) / (b - a), 0, 1);
@@ -45,7 +46,7 @@ const alPlaneta = (F, v) => [0, 1, 2].map(i => F[0][i] * v[0] + F[1][i] * v[1] +
 // ---- la luna, para caminarla ----
 // Es otro pedazo del mismo mapa plano, lejísimos para el lado de la x: ahí todo (pisar, construir, la nave) anda igual que en el planeta.
 // Da la vuelta cada 12.288 m en x, y en z llega hasta los polos, a 3072. enL(x): ¿eso queda en la luna?
-const LUNA_M = { X: 204800, VUELTA: 12288, POLO: 3072, RP: 12288 / (2 * Math.PI), R: ASTROS.luna.R, ENTRA: 2600, SALE: 3200 }, // hasta esa altura se la sobrevuela siguiendo su curva
+const LUNA_M = { X: 204800, VUELTA: 12288, POLO: 3072, RP: 12288 / (2 * Math.PI), R: ASTROS.luna.R, ENTRA: 900, SALE: 1200 }, // hasta esa altura se la sobrevuela siguiendo su curva
   enL = x => x > 100000 && x < 900000,
   enLuna = (j = casa) => MUNDO_P && enL(j.P.x + j.WR.x),
   LUGAR_L = n => alPlaneta(marcoCampo(), haciaDe[n](HOUR)).map(v => v * ASTROS[n].D);
@@ -220,7 +221,7 @@ const deMatriz = m => {
 // N: { x, y, z, vx, vy, vz, giro, cab, rollo, hora }. Lo mueve dt segundos derecho en el espacio, y le corrige para dónde mira:
 // abajo suyo el planeta es redondo, así que ir derecho es alejarse. Bien arriba deja de girar con el planeta, y lo ve girar
 function moverEnEspacio(N, dt, girar) {
-  const k = sube_(2600, 4200, N.y),
+  const k = sube_(...ORBITA_T, N.y),
     R = PL.R,
     pasa = (wrap(((HOUR - (N.hora ?? HOUR)) * Math.PI) / 12) * 12) / Math.PI;
   N.hora = HOUR;
@@ -258,8 +259,8 @@ function moverEnEspacio(N, dt, girar) {
     Object.assign(N, deEspacio(p));
   }
   const G = marcoEn(N.x, N.z),
-    // sobrevolándolo, derecho es siguiendo la curva: recién bien lejos se va en línea recta (28/12/2026, de Demián)
-    q = parteDe(deMatriz(F.map(e => deAca(G, gira(e)))), sube_(9000, 17000, N.y));
+    // adentro del aire, derecho es siguiendo la curva; afuera, en línea recta, como en su juego (29/12/2026)
+    q = parteDe(deMatriz(F.map(e => deAca(G, gira(e)))), sube_(...ORBITA_T, N.y));
   [N.vx, N.vy, N.vz] = qrot(q, N.vx, N.vy, N.vz);
   girar(N, q);
 }

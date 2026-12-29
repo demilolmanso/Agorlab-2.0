@@ -6,7 +6,7 @@
 // el sol. Arranca por donde uno está. cu: de cuál es el mapa. sis: se está mirando todo el espacio
 const MAPA = { lon: 0, lat: 0, mpp: 6, cu: 'planeta', sis: false, sigue: true, toca: null, sucio: true, visto: null, cambio: false },
   CUERPOS = {
-    planeta: { n: 'Planeta', V: PL.VUELTA, POLO: PL.POLO, R: PL.R, r: PL.R },
+    planeta: { n: 'Tierra', V: PL.VUELTA, POLO: PL.POLO, R: PL.R, r: PL.R },
     luna: { n: 'Luna', V: LUNA_M.VUELTA, POLO: LUNA_M.POLO, R: LUNA_M.RP, r: LUNA_M.R },
     sol: { n: 'Sol', r: ASTROS.sol.R },
   },
