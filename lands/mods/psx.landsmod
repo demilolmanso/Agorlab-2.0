@@ -1,6 +1,6 @@
 // @mod psx
 // @nombre PSX Style
-// @version 4
+// @version 5
 // @autor Demián
 // @descripcion El juego como en una PlayStation 1 o 2: píxeles grandes, colores suaves con punteado y rayos de luz falsos. Mucho más fácil de correr. Lo sacás y todo vuelve a ser como siempre.
 // @motor 6
@@ -66,7 +66,7 @@ const PS_MAR = f =>
  float nv=max(mix(dot(n,v),v.y,.3),.02),F=(.03+.75*pow(1.-nv,4.))*smoothstep(0.,.3,co),op=clamp(1.-exp(-co*.55),.0,.93);vec3 lm=lu*min(1.,.98/max(lu.r,max(lu.g,lu.b)));
  vec3 ag=uMd*(1.55+.5*(b-.5)+.35*(g-.5))*lm*1.25+vec3(.0,.05,.045)*clamp((vW.y-uMr.w)*1.4,0.,1.)*lu,c=ag*op;
  vec3 R=reflect(-v,n);R.y=abs(R.y)+.03;vec3 re=mix(hz(R),uTop,clamp(pow(R.y,.45)-.06,0.,1.));c=c*(1.-F)+re*F;op=op*(1.-F)+F;
- float sp=step(.55,pow(max(dot(normalize(v+uSun),n),0.),90.)*(.55+.9*a))*so*step(0.,uSun.y);c+=uSunC*sp*.75;
+ float sp=step(.55,pow(max(dot(normalize(v+uSun),n),0.),90.)*(.55+.9*a))*so*step(0.,uSun.y)*smoothstep(25.,60.,dist);c+=uSunC*sp*.75; // de cerca no va: era una mancha blanca con forma de círculo cortado, y todo lo demás es a cuadraditos (28/12/2026)
  float es=clamp(step(.62,e*.95+(a-.5)*.55+(b-.5)*.35)+step(co,.10+.10*a)*step(1.5,d+3.)*.8,0.,1.)*mix(1.,.6,smoothstep(80.,300.,dist));c=mix(c,vec3(.94,.97,.97)*lu*.84,es*.9);op=mix(op,1.,es*.9);
  float f=clamp((dist-24.)/196.,0.,1.),nb=f*.42+.40*smoothstep(260.,1300.*uGk,dist);c=c*(1.-nb)+hz(-v)*mix(1.,.9,f)*nb*op;${PS_ALTO('c', 'op')}o=vec4(c,op);}`,
   );
@@ -100,8 +100,8 @@ const PS_CIELO = f => {
   return conMain(
     f,
     `${/\buAl\b/.test(f) ? '' : 'uniform float uAl;'}${f.includes('float cPuff(') ? '' : PS_COPETE}void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y),hr=mix(uHorB,uHor,smoothstep(-.7,1.,dot(d.xz/max(length(d.xz),1e-4),uSH)));float CL=1.,h=max(d.y,0.);
- // el cielo va en franjas, como cuando se pintaba con pocos colores
- vec3 c=mix(hr,uTop,floor((pow(h,.45)-.06)*14.+.5)/14.);
+ // el azul pasa de a poco: en franjas, mirando para arriba se veían círculos (28/12/2026)
+ vec3 c=mix(hr,uTop,clamp(pow(h,.45)-.06,0.,1.));
  float sv=smoothstep(-.06,.04,uSun.y)*(1.-uCld*.95),sd=dot(d,uSun),sa=acos(clamp(sd,-1.,1.));vec3 sw=mix(vec3(1.,.62,.38),vec3(1.,.95,.82),smoothstep(0.,.25,uSun.y));
  c=mix(c,sw,clamp(exp(-sa*sa/.015)*.42+exp(-sa/.16)*.30,0.,1.)*sv);c=mix(c,vec3(1.,.97,.86),step(sa,.045)*sv);
  float md=dot(d,uMoon),mk=0.;if(md>.9&&uNight>.01){float r=acos(min(md,1.))/.034;mk=step(r,1.)*uNight*smoothstep(-.02,.05,uMoon.y);c+=vec3(.30,.36,.50)*exp(-r*.5)*.4*uNight;vec3 e1=normalize(cross(uMoon,vec3(1e-4,1.,1e-4))),e2=cross(e1,uMoon);vec2 p=floor(vec2(dot(d,e1),dot(d,e2))/.034*5.)/5.;c=mix(c,vec3(.96,.95,.88)*(.82+.18*step(.45,fract(sin(dot(p,vec2(12.7,31.1)))*437.5))),mk);}
