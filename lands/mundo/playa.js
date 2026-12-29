@@ -761,8 +761,10 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
     }
   });
   const lejosDe = v => 1380 * crece(v.eye[1]);
+  // metido en un cuarto desde donde no se ve nada de afuera
+  const encerrado = v => !!MUNDO.desdeAdentro?.(v.eye[0] + WR.x, v.eye[1], v.eye[2] + WR.z)?.nada;
   MOTOR.pase('playa arena', 231, v => {
-    if (!hayMar) return;
+    if (!hayMar || encerrado(v)) return;
     const { p, u } = P_ARENA(),
       r = RUEDAS();
     gl.useProgram(p);
@@ -809,7 +811,7 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
     gl.viewport(0, 0, bw, bh);
   }
   MOTOR.pase('playa mar', 240, v => {
-    if (!hayMar || drenar) return;
+    if (!hayMar || drenar || encerrado(v)) return;
     // sin la copia, el mar no busca qué reflejar de lo que hay cerca ni tuerce lo de abajo
     const copia = !enLiviano() && v.eye[1] < 60 && CERCA_D > -90;
     if (copia) copiar();

@@ -128,5 +128,6 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `luna.js`, `luna-de-a-dos.js` | Ir a la luna, bajar, manejar, saltar, construir, dar la vuelta y despegar; dos allá, y dormir en la camioneta y volver a abrir la partida |
 | `casa-girada.js`, `casa-girada-de-a-dos.js` | Una casa a 30 grados: chocar, entrar, adentro es adentro, moverla y torcerla con el mouse, volverla a la grilla, una pared y un mueble adentro; y la visita la ve igual |
 | `casa.js` | Cuánto cuesta cada cosa adentro de una casa de vidrio en la playa |
+| `interior.js`, `ventanas.js` | Cuánto cuesta cada cosa adentro de una casa en tamaño de celular; y que desde adentro no falte nada de lo que se ve por las ventanas (se le puede pasar el giro de la casa: `node ventanas.js 0.6`) |
 
 La última línea son los errores: tiene que ser `[]`. Avisos de que no se pudo llegar a Google o a Firebase son de la red, no del juego.

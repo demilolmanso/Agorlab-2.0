@@ -105,6 +105,7 @@ function pasarGiradas(v, vidrio) {
       [x, z] = aLaCasaG(G, v.eye[0] + WR.x, v.eye[2] + WR.z);
     listarG(G, VP, [x - G.bx, v.eye[1], z], VER_MUEBLES, 0.0032);
     if (!VISTOS.length) continue;
+    if (!vidrio) pasarFondo(VP, [0, 0, 0], v, x, z);
     const { p, u } = vidrio ? P_VIDRIO() : ED.on ? P_CASA() : P_CASA_J();
     gl.useProgram(p);
     cargarG(G, p, u, v);

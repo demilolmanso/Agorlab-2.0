@@ -294,6 +294,7 @@ MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
   gl.uniform4f(u.uFog, 24, 289, 1, 0); // la misma bruma que la tierra
   set1('uTile', CELL);
   const TL = [],
+    adentro = MUNDO.desdeAdentro?.(eye[0] + WR.x, eye[1], eye[2] + WR.z), // metido en una casa, solo lo que se ve por las aberturas
     costa = window.AGUA?.costa,
     Fx = F[0],
     Fy = F[1],
@@ -314,6 +315,7 @@ MOTOR.pase('pasto', 220, ({ t, eye, R, U, F, VP, ty, a, b }) => {
         vx = Math.abs(dx * R[0] + dy * R[1] + dz * R[2]),
         vy = Math.abs(dx * U[0] + dy * U[1] + dz * U[2]);
       if (vz < -rr || (vx - vz / a) / lx > rr || (vy - vz / b) / ly > rr) return -1;
+      if (adentro && !adentro.ve(x0 + C / 2 + WR.x, z0 + C / 2 + WR.z, C * 0.71 + 1.2)) return -1;
       // en la arena y en el mar no crece nada: esas parcelas ni se mandan. Mirando al mar eran casi todas (-26 es el mismo límite que usa playa.js)
       return costa && costa(x0 + C / 2 + WR.x, z0 + C / 2 + WR.z) - C * 0.8 > -26 ? -1 : dn;
     },

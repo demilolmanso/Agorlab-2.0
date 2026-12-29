@@ -42,6 +42,7 @@ const asegurar = n => {
   while (MINN > n) NIV[--MINN] = nuevoNivel();
 };
 function vaciarIndice() {
+  cambiosV++;
   for (const T of TROZOS.values()) soltarTrozo(T), soltarDibujos(T), (T.piletas = new Map()), T.agua && armarAgua(T);
   if (LLANAS.size) llanasViejas = true;
   secosV = null;
@@ -197,6 +198,7 @@ function aplicarIndice(cambios) {
     ORIGEN = [Math.round(r[0]), Math.round(r[1])];
     HAY = true;
   }
+  cambiosV++;
   for (const [k, antes, v] of cambios) {
     const q = partir(k),
       t = q[0];

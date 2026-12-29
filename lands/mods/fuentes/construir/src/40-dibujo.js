@@ -129,11 +129,12 @@ const FS_CO = (liv, vidrio) => `#version 300 es
 precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW,vN,vP;in vec2 vT;in vec3 vC,vL;in float vA;flat in ivec4 vM;flat in vec2 vI;out vec4 o;
 uniform sampler2DArray uTx;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC,uOf,uCie;uniform vec4 uFan,uMa[96];uniform float uBase,uT,uHondo;
 /*IMP*/uniform int uImN;uniform highp vec4 uImA[8],uImB[8];
-${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes}${liv ? '' : GLSL.ruido}
+${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes.replace(/texture\(uCS,(.+?\+\.5)\)/, 'textureLod(uCS,$1,0.)')}${liv ? '' : GLSL.ruido}
 // una casa girada se dibuja en su grilla. Lo que es del mundo (nubes, copas, sombras de la gente, la playa, el horizonte) se busca girando el punto. uGi: coseno - 1, seno, y de cuánto se corre. En cero no hace nada
 uniform highp vec4 uGi;highp vec3 gW(highp vec3 w){return w+vec3(uGi.x*w.x+uGi.y*w.z+uGi.z,0.,uGi.x*w.z-uGi.y*w.x+uGi.w);}vec3 gD(vec3 d){return d+vec3(uGi.x*d.x+uGi.y*d.z,0.,uGi.x*d.z-uGi.y*d.x);}
 ${conTomas(liv).replace('bool coPl(highp vec3 w){', 'bool coPl(highp vec3 w){w=gW(w);')}${MAR ? MAR.glsl.hondo + 'uniform sampler2DArray uOl;' : ''}
-vec3 li(vec3 c){return pow(max(c,0.),vec3(2.2));}
+// en liviano, de 0 a 2 da lo mismo que elevar a 2,2 (se aparta un 1%) y le cuesta mucho menos a la placa de un teléfono
+${liv ? 'vec3 li(vec3 c){c=max(c,0.);return c*c*(.4358+3.1862*c)/(1.+2.5295*c);}' : 'vec3 li(vec3 c){return pow(max(c,0.),vec3(2.2));}'}
 // el cielo, el horizonte y el piso reflejados, más borrosos cuanto más áspero
 vec3 entorno(vec3 r,float ru){float b=.04+ru*.7;vec3 h=hz(r),c=mix(h,uCie,smoothstep(-b*.3,.5+b,r.y)),p=mix(uAmb*vec3(.34,.35,.24),h*.5,smoothstep(-.5-b,0.,r.y));return li(mix(p,c,smoothstep(-b,b,r.y)));}
 float golpe(float nh,float nl,float nv,float ru){float a=ru*ru,a2=a*a,d=nh*nh*(a2-1.)+1.,k=(ru+1.)*(ru+1.)/8.;return a2/(d*d)*.25/((nl*(1.-k)+k)*(nv*(1.-k)+k));}
@@ -167,11 +168,13 @@ void main(){int m=vM.x;float im=0.;
  }
  if(fuera&&pared){float s=exp(-max(vW.y,0.)*3.2);k*=mix(vec3(1.),vec3(.66,.60,.50),s*(.25+.9*z)*.8);ao*=1.-.4*exp(-max(vW.y,0.)*7.);}
  if(h<.3)ru=mix(max(ru,.8),ru,h/.3);
- float cl=mix(.3,1.,cloudSun(gW(vW))),d=dot(np,uSun),g=dot(n,uSun),s=smoothstep(-.03,.12,g);if(s>0.)s*=chSh(gW(vW+n*.03))*coSombra(vW+n*.045);
+ float d=dot(np,uSun),g=dot(n,uSun),s=smoothstep(-.03,.12,g);if(s>0.)s*=coSombra(vW+n*.045);if(s>0.)s*=chSh(gW(vW+n*.03));
+ // adentro y donde no da el sol, que es casi todo un cuarto, ni el sol ni el cielo cambian nada: no se calculan
+ bool sol=s>0.,aire=ad<.999;float cl=1.;if(${vidrio ? 'true' : 'sol||aire'})cl=mix(.3,1.,cloudSun(gW(vW)));
  vec3 a=(mix(uAmb,vec3(dot(uAmb,vec3(.3,.59,.11)))*vec3(1.08,1.,.92),ad*.6)*mix(1.,.86,ad)+uSunC*.08*ad)*(.86+.26*np.y+.05*np.x)*mix(1.,pil?1.:coHondo(vW+n*.03),uHondo),
   // lámparas de adentro, y lo que se escapa por las ventanas
-  f=vL*(1.+(np.y-n.y)*.7);if(!fuera)f+=coAfuera(vW)*(.3+.7*max(np.y,0.))*(1.-ad);
- vec3 A=li(a),S=max(li(uAmb+uSunC*cl)-li(uAmb),0.),F=max(li(a+f)-A,0.);ao=pow(ao,1.5);
+  f=vL*(1.+(np.y-n.y)*.7);if(!fuera&&aire)f+=coAfuera(vW)*(.3+.7*max(np.y,0.))*(1.-ad);
+ vec3 A=li(a),S=vec3(0.),F=max(li(a+f)-A,0.);if(${vidrio ? 'true' : 'sol'})S=max(li(uAmb+uSunC*cl)-li(uAmb),0.);ao*=sqrt(max(ao,0.));
  ${
    MAR && !vidrio
      ? `// en un cuarto abajo del mar, la luz de afuera llega azulada, y el sol, bailando
@@ -179,7 +182,7 @@ void main(){int m=vM.x;float im=0.;
      : ''
  }
  // el pasto y el piso soleados devuelven luz para arriba
- A+=li(uSunC*cl)*max(uSun.y,0.)*vec3(.16,.17,.09)*(.5-.5*np.y)*exp(-max(vW.y,0.)*.3)*(1.-ad);
+ if(aire)A+=li(uSunC*cl)*max(uSun.y,0.)*vec3(.16,.17,.09)*(.5-.5*np.y)*exp(-max(vW.y,0.)*.3)*(1.-ad);
  float nl=max(d,0.),nv=clamp(dot(np,v),.03,1.),me=M.y;vec3 C=li(k),f0=mix(vec3(.04),C,me);C*=(1.-me)*.94;
  vec3 hv=normalize(uSun+v),R=reflect(-v,np);
  ${
@@ -189,10 +192,10 @@ void main(){int m=vM.x;float im=0.;
      : ''
  }
  vec3 x=C*(A*ao+S*nl*s+F*ao);
- vec3 fs=f0+(1.-f0)*pow(1.-max(dot(v,hv),0.),5.);x+=S*s*min(golpe(max(dot(np,hv),0.),max(nl,.001),nv,max(ru,.1))*nl,5.)*fs;
+ if(sol){vec3 fs=f0+(1.-f0)*pow(1.-max(dot(v,hv),0.),5.);x+=S*s*min(golpe(max(dot(np,hv),0.),max(nl,.001),nv,max(ru,.1))*nl,5.)*fs;}
  // el reflejo del cielo o, adentro, del cuarto
  vec4 r4=ru*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(r4.x*r4.x,exp2(-9.28*nv))*r4.x+r4.y;vec2 fg=vec2(-1.04,1.04)*a4+r4.zw;
- x+=mix(entorno(gD(R),ru),(A+F)*mix(.35,.8,smoothstep(-.2,.7,R.y)),ad)*(f0*fg.x+fg.y)*ao;
+ vec3 re6=(A+F)*mix(.35,.8,smoothstep(-.2,.7,R.y));if(aire)re6=mix(entorno(gD(R),ru),re6,ad);x+=re6*(f0*fg.x+fg.y)*ao;
  ${
    MAR && !liv
      ? `if((vM.y&8)!=0&&vW.y<${P_AGUA}){float hu=${P_AGUA}-vW.y;vec2 q=vW.xz+(pared?vec2(vW.y*.6):vec2(0.))+uSunK.xz*hu*.7,z2=(textureLod(uOl,vec3(q/9.,0.),log2(1.+dist*.25)).rg-.5)*.7;float t=uMt.z*.05,l5=log2(1.+dist*.18)+hu*.3,a5=textureLod(uOl,vec3((q+z2)/6.1+vec2(t,t*.6),1.),l5).x,b5=textureLod(uOl,vec3(mat2(.8,.6,-.6,.8)*(q-z2)/4.7-vec2(t*.8,-t),1.),l5).x,k5=smoothstep(.40,.95,min(a5,b5));x*=mix(1.,.86+k5*k5*1.5,smoothstep(.02,.4,hu)*(1.-smoothstep(25.,70.,dist)));}`
@@ -233,6 +236,13 @@ const P_CASA = segunModo(
     `#version 300 es
 precision highp float;void main(){}`,
     'construir sombra',
+  ),
+  // lo mismo que se va a pintar, pero solo a qué distancia queda: después la placa calcula un color por punto y no los de todo lo que está atrás de una pared
+  P_FONDO = prog(
+    VS_CO('') + CUERPO_VS,
+    `#version 300 es
+precision highp float;void main(){}`,
+    'construir fondo',
   );
 
 // ---------- lo que está en la placa ----------
@@ -1332,6 +1342,25 @@ MOTOR.cuando(
   },
   40,
 );
+// va apenas más atrás, para que al pintar no compita consigo mismo. of: dónde está la casa. x, z: el ojo en la grilla. Solo desde adentro de un cuarto, que es donde se amontona una cosa atrás de otra
+function pasarFondo(VP, of, v, x, z) {
+  if (!habitacion(Math.floor(v.eye[1] / H), Math.floor(x), Math.floor(z))) return;
+  if (ED.on || (impN && CO.obra)) return; // con paredes cortadas, o algo a medio salir, hay partes que no se ven
+  const { p, u } = P_FONDO;
+  gl.useProgram(p);
+  gl.uniformMatrix4fv(u.uVP, false, VP);
+  gl.uniform3f(u.uOf, ...of);
+  if (u.uEye) gl.uniform3fv(u.uEye, v.eye);
+  if (u.uCorte) gl.uniform1f(u.uCorte, 0);
+  gl.colorMask(false, false, false, false);
+  gl.enable(gl.POLYGON_OFFSET_FILL);
+  gl.polygonOffset(1, 2);
+  dibujarTrozos(null, false);
+  dibujarCopias(null, false);
+  gl.polygonOffset(0, 0);
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.colorMask(true, true, true, true);
+}
 const cargarCasa = (u, v) => {
   cargarLuz(u, v);
   gl.uniform1i(u.uTx, U_TX);
@@ -1354,6 +1383,7 @@ MOTOR.pase('construccion', 203, v => {
   if (!VISTOS.length && !LINDES.n) return;
   // jugando, lo que imprime un amigo se ve salir solo si ya se entró a construir: si no, habría que armar otro shader y se traba
   if (ED.on) CO.obra = true;
+  pasarFondo(v.VP, [ox, 0, oz], v, v.eye[0] + WR.x, v.eye[2] + WR.z);
   const { p, u } = ED.on || (impN && CO.obra) ? P_CASA() : P_CASA_J();
   gl.useProgram(p);
   cargarCasa(u, v);

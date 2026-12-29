@@ -480,6 +480,7 @@ MOTOR.pase('bosque', 218, v => {
     L = BOS.C * BOS.T,
     liv = enLiviano(),
     ver = liv ? 130 : BOS.VER,
+    adentro = MUNDO.desdeAdentro?.(ex, v.eye[1], ez), // metido en una casa, solo lo que se ve por las aberturas; la sombra sí, que cae para cualquier lado
     lx = Math.hypot(1 / v.a, 1),
     Q = [],
     ATRAS = [];
@@ -513,15 +514,16 @@ MOTOR.pase('bosque', 218, v => {
         n = d < D[0] ? 0 : d < D[1] ? 1 : 2,
         paso = n ? (d / D[n - 1] - 1) * 3 : 1; // de 0 a 1 en la franja
       // el que se está talando lo dibuja 52-talar, con el tronco comido
+      const tapado = adentro && !adentro.ve(x, z, r + 1);
       const herido = HERIDOS.size && d < 60 && HERIDOS.has(id);
-      if (paso < 1 && F.hasta > 60 && !herido) {
+      if (paso < 1 && F.hasta > 60 && !herido && !tapado) {
         const quita = k => Math.round(clamp(k, 0, 1) * 20) * 4;
         F.l[n - 1].l.push(x - WR.x, F.tronco ? inclinar(f, g, hu) : 0, z - WR.z, s, Math.sin(g), Math.cos(g), cl + quita(paso * 2 - 1), am);
         cl += quita(1 - paso * 2);
       }
-      if (!herido) F.l[n].l.push(x - WR.x, 0, z - WR.z, s, Math.sin(g), Math.cos(g), cl, am);
+      if (!herido && !tapado) F.l[n].l.push(x - WR.x, 0, z - WR.z, s, Math.sin(g), Math.cos(g), cl, am);
       // casi todos un poco; uno de cada tantos, algo más (0,15 son unos 9 grados: con 20 le pareció demasiado). Lo chico, en cualquier posición
-if (!herido && (F.tronco || F.hasta < 60)) { const q = F.l[n].l; q[q.length - 7] = inclinar(f, g, hu); }
+if (!herido && !tapado && (F.tronco || F.hasta < 60)) { const q = F.l[n].l; q[q.length - 7] = inclinar(f, g, hu); }
       if (ALTO_B[f] && d < 130) SOM_B.l.push(x - WR.x, (ALTO_B[f] % 100) * s * (0.88 + 0.3 * ((am * 7) % 1)) + (ALTO_B[f] > 100 ? 100 : 0), z - WR.z, F.sombra * s);
       if (F.sombra && d < 130) SOM_B.l.push(x - WR.x, 0, z - WR.z, F.sombra * s * (F.tronco ? 0.62 : 1));
     }
