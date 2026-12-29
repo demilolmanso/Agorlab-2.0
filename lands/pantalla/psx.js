@@ -7,6 +7,7 @@
 MOTOR.pieza('psx', ['graficos', 'hora', 'nubes', 'cielo', 'suelo', 'rayos', 'cine', 'interfaz']);
 {
 // ==================== 1. los shaders ====================
+// /*FOCO …*/ es donde entran las luces sueltas (mundo/focos.js): sin eso, ni la fogata ni un tiro iluminan el piso, como pasó hasta el 29/12/2026
 // psT: una textura de cuadraditos, sin suavizar. psNi: la bruma de siempre
 const PS_RUIDO = `float psT(highp vec2 p,float k){return texelFetch(uNz,ivec2(floor(p*k))&63,0).r;}
 `,
@@ -30,7 +31,7 @@ const PS_ARENA = f =>
  b*=chAo(vW);highp vec2 pD=plDir(vW.xz);vec3 nn=normalize(vec3(-vP.x*pD.x,1.,-(vP.x*pD.y+vP.y)));
  float so=chSh(vW)*mix(.3,1.,cloudSun(vW)),l=mix(.55,1.,smoothstep(0.,.5,uSun.y))*clamp(dot(nn,uSun)/max(uSun.y,.12),0.,1.5);vec3 lu=uAmb+uSunC*so*l,c=b*lu*.96;
  float x=vO.x+d;if(x>0.&&d<4.){c=mix(c,hz(vec3(0.,1.,0.)),.16);c=mix(c,vec3(.93,.95,.95)*lu*.86,step(x,.30+.5*f1)*.85*smoothstep(.2,1.2,vO.x));}
- c=plHondo(c,vW,uEye);${PS_NIEBLA}mix(.74,.5,smoothstep(-6.,30.,d)));${PS_ALTO(f, 'c')}o=vec4(c,1.);}`,
+ /*FOCO c;b;vW*/c=plHondo(c,vW,uEye);${PS_NIEBLA}mix(.74,.5,smoothstep(-6.,30.,d)));${PS_ALTO(f, 'c')}o=vec4(c,1.);}`,
   );
 const PS_MAR = f =>
   conMain(
@@ -46,6 +47,7 @@ const PS_MAR = f =>
  vec3 ag=uMd*(1.55+.5*(b-.5)+.35*(g-.5))*lm*1.25+vec3(.0,.05,.045)*clamp((vW.y-uMr.w)*1.4,0.,1.)*lu,c=ag*op;
  vec3 R=reflect(-v,n);R.y=abs(R.y)+.03;vec3 re=mix(hz(R),uTop,clamp(pow(R.y,.45)-.06,0.,1.));c=c*(1.-F)+re*F;op=op*(1.-F)+F;
  float sp=step(.55,pow(max(dot(normalize(v+uSun),n),0.),90.)*(.55+.9*a))*so*step(0.,uSun.y)*smoothstep(25.,60.,dist);c+=uSunC*sp*.75; // de cerca no va: era una mancha blanca con forma de círculo cortado, y todo lo demás es a cuadraditos (28/12/2026)
+ vec3 la=vec3(0.);/*FOCO la;vec3(1.);vW*/c+=la*(uMd*1.5+.12*a*a)*op;
  float es=clamp(step(.62,e*.95+(a-.5)*.55+(b-.5)*.35)+step(co,.10+.10*a)*step(1.5,d+3.)*.8,0.,1.)*mix(1.,.6,smoothstep(80.,300.,dist));c=mix(c,vec3(.94,.97,.97)*lu*.84,es*.9);op=mix(op,1.,es*.9);
  float f=clamp((dist-24.)/196.,0.,1.),nb=f*.42+.40*smoothstep(260.,1300.*uGk,dist);c=c*(1.-nb)+hz(-v)*mix(1.,.9,f)*nb*op;${PS_ALTO(f, 'c', 'op')}o=vec4(c,op);}`,
   );
@@ -65,7 +67,7 @@ const PS_SUELO = f => {
  lz=mix(1.,clamp(dot(nR,uSun)/max(uSun.y,.2),.16,1.7),smoothstep(1.,.985,nR.y)*.9);`
      : ''
  }
- b*=chAo(vW);vec3 c=b*(uAmb+uSunC*lz*chSh(vW)*mix(.55,1.,smoothstep(0.,.5,uSun.y))*mix(.3,1.,cloudSun(vW))*mix(uPa,.80,smoothstep(12.,34.,dist)))*.93;
+ b*=chAo(vW);vec3 c=b*(uAmb+uSunC*lz*chSh(vW)*mix(.55,1.,smoothstep(0.,.5,uSun.y))*mix(.3,1.,cloudSun(vW))*mix(uPa,.80,smoothstep(12.,34.,dist)))*.93;/*FOCO c;b;vW*/
  ${
    re
      ? `float f=clamp((dist-24.)/196.,0.,1.),aR=smoothstep(15.,80.,vW.y)*smoothstep(260.,700.,dist);vec3 hR=hz(vW-uEye);c=mix(c,hR*mix(1.,.86,f),f*mix(.74,.10,aR)*(1.-.62*vAi));c=mix(c,hR*vec3(.80,.87,.98),(1.-exp(-max(dist-220.,0.)/2100.))*mix(.7,.15,aR)*(1.-.3*vAi));c=mix(c,hR,smoothstep(psFin*.8,psFin*.98,dist));`
@@ -131,8 +133,11 @@ const recortar = v => {
   const a = MOTOR.pases.find(q => q.nombre === 'playa arena');
   if (a) ((a.orden = 229), MOTOR.pases.sort((x, y) => x.orden - y.orden));
 }
-const cambiarFs = f => {
-  if (f.includes('mainViejo')) return f;
+// las luces sueltas y las de las casas, en los dibujos rehechos: se ponen acá, porque esto corre después de que focos.js y Construir las reparten
+const conLuces = f =>
+  f.replace(/\/\*FOCO (\w+);(.+?);(\w+)\*\//g, (_, c, b, w) => ['focos', 'coAfuera'].map(n => (new RegExp('vec3 ' + n + '\\(').test(f) ? `${c}+=(${b})*${n}(${w});` : '')).join(''));
+const cambiarFs = f => (f.includes('mainViejo') ? f : conLuces(rehacerFs(f)));
+const rehacerFs = f => {
   if (f.includes('in highp float vD;in vec2 vP;in vec3 vO;')) return PS_ARENA(f);
   if (f.includes('in vec2 vI;in float vR;') && f.includes('in highp vec2 vD;')) return PS_MAR(f);
   if (f.includes('float grassSh(') && f.includes('in vec3 vW;') && /\bgc=mix/.test(f)) return PS_SUELO(f);
