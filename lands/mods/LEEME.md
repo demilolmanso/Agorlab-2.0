@@ -81,7 +81,7 @@ Para un mod nuevo: la guía es `motor/guia-mods.js` y hay un ejemplo en `ejemplo
 Son **grabaciones**, no cuentas: pidió que nada suene "a juguete". No volver a fabricar sonidos con osciladores ni ruido: si falta uno, se suma una receta en `lands/sonidos/fuente/armar.py`, se corre y se sube `JUEGO.sonidos`. Lo que los toca es `mundo/ruidos.js` (`MOTOR.ruido`, `MOTOR.bucle`). El ambiente, los pasos y lo que no tiene dueño, en Progresión `59-ambiente.js`.
 
 - Golpes, pasos, puertas, armas: **FilmCow Royalty Free Sound Effects Library** (https://filmcow.itch.io/filmcow-sfx). Gratis para cualquier proyecto, también comercial, sin tener que nombrarlo. No repartir los archivos como colección de sonidos.
-- Pájaros, grillos, viento, lluvia, truenos, mar, fuego, pasos en la nieve: las del proyecto **Moodist** (https://github.com/remvze/moodist), que vienen de Pixabay (Pixabay Content License) y CC0. Las dos dejan usarlas en juegos, también pagos.
+- Viento, lluvia, truenos, mar, fuego, pasos en la nieve: las del proyecto **Moodist** (https://github.com/remvze/moodist), que vienen de Pixabay (Pixabay Content License) y CC0. Las dos dejan usarlas en juegos, también pagos.
 - El motor exigido: de PSX Style Cars, de GGBot (CC0).
 
 ### Progresión 33 y Waypoints 5: el mapa (26/12/2026)

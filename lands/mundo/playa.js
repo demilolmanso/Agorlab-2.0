@@ -2657,8 +2657,8 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
   });
 
   // ==================== 8. cómo suena ====================
-  // Grabaciones (mundo/ruidos.js): el mar parejo de fondo, y otra vuelta de lo mismo que sube justo cuando rompe la ola que uno ve
-  const MARS = { mar: MOTOR.bucle('mar'), rompe: MOTOR.bucle('mar'), abajo: MOTOR.bucle('abajoAgua'), roce: MOTOR.bucle('lluvia') };
+  // Grabaciones (mundo/ruidos.js): un solo mar, que sube justo cuando rompe la ola que uno ve (dos vueltas de lo mismo encimadas sonaban raro)
+  const MARS = { mar: MOTOR.bucle('mar'), abajo: MOTOR.bucle('abajoAgua'), roce: MOTOR.bucle('lluvia') };
   // un golpe de agua: v volumen, l largo en segundos
   const sonarAgua = (x, z, v, l) =>
     MOTOR.ruido(l > 1.2 ? 'zambulleGrande' : l > 0.4 ? 'zambulle' : l > 0.2 ? 'brazada' : 'pasoAgua', l > 0.4 ? 0.5 + v : v * 3.4, { x, z, alcance: 60, lp: ojoAbajo ? 700 : 0 });
@@ -2687,10 +2687,9 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
       d = costa(x, z),
       alto = Math.max(0, q.y + q.g - 3),
       lejos = Math.hypot(Math.max(0, -d - 4, (d - 30) * 0.8), alto),
-      v = hayMar ? AJ.marSuena * (0.12 + 0.88 / (1 + (lejos / 26) ** 2)) * sua(420, 90, lejos) * (1 - 0.6 * MOTOR.adentro.k) : 0,
+      v = hayMar ? AJ.marSuena * (0.06 + 0.94 / (1 + (lejos / 26) ** 2)) * sua(170, 60, lejos) * (1 - 0.6 * MOTOR.adentro.k) : 0,
       lp = (ojoAbajo ? 260 : 16000 / (1 + lejos / 45)) * (1 - 0.9 * MOTOR.adentro.k) + 200;
     MARS.abajo.poner(ojoAbajo ? AJ.marSuena * 1.1 : 0);
-    MARS.mar.poner(v * (0.55 + 0.3 * FU), { lp });
     // cada ola suena cuando rompe de verdad acá enfrente
     const p = (VEL_OLA * t) / LARGO_OLA + desfase(z);
     let e = 0;
@@ -2699,7 +2698,7 @@ precision mediump float;in vec2 vU;in float vA;uniform vec3 uLz;uniform float uC
         n = vuelta(Math.floor((p - i) / 2) * 2 + i);
       e = Math.max(e, (0.35 + 0.65 * az(n, 1)) * Math.pow(sua(0.25, 0.62, f), 2) * (1 - sua(0.62, 1.7, f)));
     }
-    MARS.rompe.poner(v * e * (0.4 + 0.7 * FU), { ritmo: 0.86, lp: lp * (0.4 + 0.6 * e), suave: 0.1 });
+    MARS.mar.poner(v * (0.5 + 0.2 * FU + e * (0.6 + 0.4 * FU)), { lp: lp * (0.55 + 0.45 * e), suave: 0.2 });
   });
 
   // ==================== 9. la app ====================

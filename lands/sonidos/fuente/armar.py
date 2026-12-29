@@ -39,18 +39,26 @@ def tomas(q, desde):
     if q in SECAS:  # sin las que quedan zumbando en una nota
         def nota(y): S = np.abs(np.fft.rfft(y * np.hanning(len(y)))); return S.max() / np.sort(S)[int(len(S) * .98)]
         l = sorted(l, key=nota)[:max(6, len(l) // 2)]
+    sanas = [y for y in l if (np.abs(y) > np.abs(y).max() * .985).sum() <= 12]  # sin las que ya vienen reventadas de origen
+    if len(sanas) >= 3: l = sanas
     memo[k] = [y / tope(y) for y in l]
     return memo[k]
 def c(q, g=0, r=1, t=0, lp=None, hp=60, desde=-20, i=0, max=None, cae=None): return dict(q=q, g=g, r=r, t=t, lp=lp, hp=hp, desde=desde, i=i, max=max, cae=cae)
-def mezclar(capas, k, largo):
+# los que tienen que caer justo con lo que se ve (un pie que apoya): arrancan en el golpe, sin el roce de antes
+def pegar(o):
+    e, n = env(o, 5); i = max(0, int(np.argmax(e > e.max() * .6)) * n - int(.008 * SR)); return o[i:]
+def mezclar(capas, k, largo, justo=False):
     o = np.zeros(int(SR * (largo + .02)))
     for a in capas:
         l = tomas(a['q'], a['desde']); y = filtro(ritmo(l[(k + a['i']) % len(l)], a['r'] * (1 + .03 * ((k % 3) - 1))), a['lp'], a['hp'])
         if a['max']: y = y[:int(a['max'] * SR)] * np.minimum(1, np.linspace(a['max'] / .05, 0, min(len(y), int(a['max'] * SR))))
         if a['cae']: y = y * np.exp(-np.arange(len(y)) / SR / a['cae'])
         y = y / tope(y) * 10 ** (a['g'] / 20); i = int(a['t'] * SR); y = y[:len(o) - i]; o[i:i + len(y)] += y
-    o = recortar(o, -34, -48); n = min(len(o), int(largo * SR)); o = o[:n]; f = min(n, int(.03 * SR if n < SR * .3 else .09 * SR)); o[-f:] *= np.linspace(1, 0, f) ** 1.5; o[:40] *= np.linspace(0, 1, 40)
-    return np.tanh(o / tope(o) * .3 * 1.15) / 1.15
+    o = recortar(o, -34, -48)
+    if justo: o = pegar(o)
+    n = min(len(o), int(largo * SR)); o = o[:n]; f = min(n, int(.03 * SR if n < SR * .3 else .09 * SR)); o[-f:] *= np.linspace(1, 0, f) ** 1.5; o[:40] *= np.linspace(0, 1, 40)
+    # parejos de volumen, sin achatar nunca un golpe: si el pico no entra, baja el sonido entero
+    return o * min(.3 / tope(o), .85 / np.abs(o).max())
 R = {
   # ---- pisar ----
   'pasoPasto': (8, .5, [c('footstep grass', lp=7000, hp=120), c('footstep dirt', -7, lp=900)]),
@@ -163,14 +171,13 @@ R = {
   'compra': (3, .7, [c('metal button', -2, lp=5000, max=.3), c('paper picked up', -4, t=.12, max=.5, desde=-12)]),
   'imprime': (3, .75, [c('laser printer printing', lp=5000, max=.7, desde=-10), c('plastic grinding', -10, max=.6)]),
   'trueno': (3, 14, [c('=moodist/public/sounds/rain/thunder.mp3|.9|14;21.18|11;47.3|14', hp=30)]),
-  'buho': (2, 3, [c('=moodist/public/sounds/animals/owl.mp3|3.3|2.4;9.9|2.9', hp=200)]),
   'chispa': (3, .5, [c('match', r=1.8, hp=1800, max=.4)]),
 }
 # lo que se repite: (grabación, segundos, filtros, velocidad)
 M = 'moodist/public/sounds/'
 B = {
-  'grillos': (M + 'animals/crickets.mp3', 40, {}, 1), 'pajaros': (M + 'animals/birds.mp3', 75, dict(hp=700), 1),
-  'ranas': (M + 'animals/frog.mp3', 35, {}, 1), 'gaviotas': (M + 'animals/seagulls.mp3', 50, dict(hp=350), 1), 'arboles': (M + 'nature/wind-in-trees.mp3', 45, {}, 1),
+  # animales no: en el juego no hay ninguno de estos, y él pidió que no suene lo que no está (29/12/2026)
+  'arboles': (M + 'nature/wind-in-trees.mp3', 45, {}, 1),
   'viento': (M + 'nature/howling-wind.mp3', 45, {}, 1), 'mar': (M + 'nature/waves.mp3', 50, {}, 1), 'lluvia': (M + 'rain/heavy-rain.mp3', 30, {}, 1),
   'lluviaHojas': (M + 'rain/rain-on-leaves.mp3', 30, {}, 1), 'lluviaTecho': (M + 'rain/rain-on-tent.mp3', 30, {}, 1), 'lluviaAuto': (M + 'rain/rain-on-car-roof.mp3', 30, {}, 1), 'fuego': (M + 'nature/campfire.mp3', 40, {}, 1),
   'abajoAgua': (M + 'places/underwater.mp3', 30, {}, 1), 'freir': (M + 'rain/rain-on-umbrella.mp3', 12, dict(hp=2600), 1.25), 'casco': (M + 'transport/sailboat.mp3', 35, {}, 1),
@@ -188,7 +195,7 @@ def main():
         if solo and n not in solo: continue
         l = []
         for i in range(k):
-            y = mezclar(capas, i, largo); mp3(y, '/tmp/_g.mp3', 64); b = open('/tmp/_g.mp3', 'rb').read(); l.append([len(bin_), len(b)]); bin_ += b; tot += len(y) / SR
+            y = mezclar(capas, i, largo, n.startswith('paso') or n in ('caePasto', 'caeTierra', 'caeHojas', 'caeDuro', 'cuerpo', 'ara', 'planta')); mp3(y, '/tmp/_g.mp3', 64); b = open('/tmp/_g.mp3', 'rb').read(); l.append([len(bin_), len(b)]); bin_ += b; tot += len(y) / SR
             if os.environ.get('WAV'): np.save(f'/tmp/son/wav_{n}_{i}.npy', y)
         ind[n] = l
     if not solo:
@@ -199,9 +206,9 @@ def main():
         x = ritmo(filtro(abrir(F + '/' + ruta), **fl), r); X = min(2, s * .25); w = int((s + X) * SR)
         if len(x) < w: w = len(x) - 10; X = min(X, w / SR * .25)
         # el pedazo más parejo
-        e, m = env(x, 250); q = w // m; ini = min(range(0, max(1, len(e) - q), max(1, len(e) // 60)), key=lambda i: e[i:i + q].std() / e[i:i + q].mean()) * m if n not in ('gaviotas', 'mar', 'dron', 'patina') else (min(range(0, len(e) - q), key=lambda i: e[i:i + q].std() * 2 - e[i:i + q].mean()) * m if n in ('dron', 'patina') else 0)
+        e, m = env(x, 250); q = w // m; ini = min(range(0, max(1, len(e) - q), max(1, len(e) // 60)), key=lambda i: e[i:i + q].std() / e[i:i + q].mean()) * m if n not in ('mar', 'dron', 'patina') else (min(range(0, len(e) - q), key=lambda i: e[i:i + q].std() * 2 - e[i:i + q].mean()) * m if n in ('dron', 'patina') else 0)
         y = x[ini:ini + w]; c_ = int(X * SR); t = np.linspace(0, 1, c_); o = y[c_:].copy(); o[-c_:] = o[-c_:] * np.sqrt(1 - t) + y[:c_] * np.sqrt(t)
-        o *= .1 / np.sqrt((o ** 2).mean()); o = np.tanh(o); L[n] = round(len(o) / SR, 4); mp3(np.concatenate([o, o[:int(.35 * SR)]]), f'{A}/bucles/{n}.mp3', 64)
+        o *= min(.1 / np.sqrt((o ** 2).mean()), .9 / np.abs(o).max()); L[n] = round(len(o) / SR, 4); mp3(np.concatenate([o, o[:int(.35 * SR)]]), f'{A}/bucles/{n}.mp3', 64)
     if not solo:
         json.dump({'golpes': ind, 'bucles': L}, open(A + '/banco.json', 'w'), separators=(',', ':')); print('bucles', L, sum(os.path.getsize(f) for f in glob.glob(A + '/bucles/*')) // 1024, 'KB')
 main()

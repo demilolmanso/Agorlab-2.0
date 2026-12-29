@@ -9,6 +9,7 @@ MOTOR.ajuste({ id: 'ambVol', orden: 95, texto: 'Sonido de la naturaleza', tipo: 
 MOTOR.adentro = { k: 0, que: '' };
 {
   const DIR = 'sonidos/',
+    MUDO = 0.024,
     HZ = MOBILE ? 22050 : 44100; // en el teléfono los que se repiten van a la mitad: ocupan la mitad de memoria
   let ind = null,
     todo = null,
@@ -36,16 +37,20 @@ MOTOR.adentro = { k: 0, que: '' };
     const g = () => C.createGain(),
       fin = C.createDynamicsCompressor(),
       f = C.createBiquadFilter();
-    fin.threshold.value = -12;
-    fin.ratio.value = 5;
+    // solo toca lo que se pasaría. Este nodo sube un poco todo para compensar (1,22 veces, medido): "baja" lo deja como entró
+    fin.threshold.value = -3;
+    fin.knee.value = 0;
+    fin.ratio.value = 20;
     fin.attack.value = 0.002;
-    fin.release.value = 0.18;
+    fin.release.value = 0.12;
+    const baja = g();
+    baja.gain.value = 0.82;
     f.type = 'lowpass';
     f.frequency.value = 18000;
     BUS = { C, golpes: g(), amb: g(), f };
     BUS.golpes.connect(fin);
     BUS.amb.connect(f).connect(fin);
-    fin.connect(C.destination);
+    fin.connect(baja).connect(C.destination);
     volumenes(true);
     return BUS;
   }
@@ -54,8 +59,8 @@ MOTOR.adentro = { k: 0, que: '' };
     const t = BUS.C.currentTime,
       k = MOTOR.adentro.k,
       p = (q, v) => (ya ? (q.value = v) : q.setTargetAtTime(v, t, 0.25));
-    p(BUS.golpes.gain, AJ.ruiVol * 1.4);
-    p(BUS.amb.gain, AJ.ambVol * 1.4 * (1 - 0.55 * k));
+    p(BUS.golpes.gain, AJ.ruiVol);
+    p(BUS.amb.gain, AJ.ambVol * (1 - 0.55 * k));
     p(BUS.f.frequency, 18000 * (1 - k) ** 2 + 750);
   }
   MOTOR.cuando('ajuste', () => volumenes(true));
@@ -70,10 +75,17 @@ MOTOR.adentro = { k: 0, que: '' };
       a = o.alcance || 30;
     return { v: clamp(1 - d / a, 0, 1) ** 1.7, p: d > 0.6 ? clamp(((dx * Math.cos(j.P.yaw) + dz * Math.sin(j.P.yaw)) / d) * Math.min(1, d / 4), -1, 1) * 0.75 : 0, lp: Math.min(o.lp || 2e4, d > a * 0.25 ? 14000 * (1 - d / a) + 600 : 2e4) };
   }
-  function tocar(b, v, o, q) {
+  // no se amontonan: el mismo sonido no se repite enseguida, y nunca hay más de ocho golpes juntos
+  const RECIEN = new Map();
+  let SUENAN = 0;
+  function tocar(b, v, o, q, que) {
     const S = buses(),
-      C = S.C;
+      C = S.C,
+      va = C.currentTime + (o.cuando || 0);
     if (C.state !== 'running') return;
+    if (Math.abs(va - (RECIEN.get(que) ?? -9)) < 0.07 || (SUENAN >= 8 && v * q.v < 0.8)) return;
+    RECIEN.set(que, va);
+    SUENAN++;
     const s = C.createBufferSource(),
       g = C.createGain();
     s.buffer = b;
@@ -92,7 +104,9 @@ MOTOR.adentro = { k: 0, que: '' };
       n = n.connect(p);
     }
     n.connect(g).connect(o.amb ? S.amb : S.golpes);
-    s.start(C.currentTime + (o.cuando || 0));
+    s.onended = () => SUENAN--;
+    // el mp3 agrega un silencio al principio: se saltea, así suena en el momento
+    s.start(va, MUDO);
   }
   MOTOR.ruido = (que, v = 1, o = {}) => {
     try {
@@ -109,19 +123,26 @@ MOTOR.adentro = { k: 0, que: '' };
       if (i >= m.u) i++;
       if (l.length === 1) i = 0;
       m.u = i;
-      if (m.t[i]?.duration) return tocar(m.t[i], v, o, q);
+      if (m.t[i]?.duration) return tocar(m.t[i], v, o, q, que);
       const t0 = performance.now();
       (m.t[i] ||= abrir(todo.slice(l[i][0], l[i][0] + l[i][1]), 44100)).then(
         b => {
           m.t[i] = b;
           // la primera vez tarda unos milisegundos en abrirse. Si tardó demasiado, ya no va
-          if (performance.now() - t0 < 350) tocar(b, v, o, q);
+          if (performance.now() - t0 < (o.justo ? 60 : 350)) tocar(b, v, o, q, que);
         },
         () => (m.t[i] = null),
       );
     } catch (_) {}
   };
   MOTOR.sono = () => ULT;
+  // abrir de antes las tomas de algo que tiene que sonar justo
+  const preparar = que => {
+    const l = todo && ind.golpes[que];
+    if (!l || TOMAS.get(que)?.t.every(Boolean)) return;
+    const m = TOMAS.get(que) || TOMAS.set(que, { t: Array(l.length).fill(null), u: -1 }).get(que);
+    l.forEach((p, i) => (m.t[i] ||= abrir(todo.slice(p[0], p[0] + p[1]), 44100)).then?.(b => (m.t[i] = b), () => (m.t[i] = null)));
+  };
   MOTOR.bucle = (que, { amb = false } = {}) => {
     const B = { que, v: 0, quieto: 0, poner };
     let datos = null,
@@ -194,5 +215,5 @@ MOTOR.adentro = { k: 0, que: '' };
     }
     vT = 0;
   });
-  window.RUIDOS = { listo: () => !!todo, nombres: () => ind && Object.keys(ind.golpes), bucles: () => [...BUCLES.keys()].filter(b => b.v).map(b => b.que + ' ' + b.v.toFixed(3)), tomas: TOMAS };
+  window.RUIDOS = { preparar, listo: () => !!todo, nombres: () => ind && Object.keys(ind.golpes), bucles: () => [...BUCLES.keys()].filter(b => b.v).map(b => b.que + ' ' + b.v.toFixed(3)), tomas: TOMAS };
 }

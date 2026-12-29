@@ -6,7 +6,7 @@ const JUEGO = {
   maxJugadores: 8,
   inicio: { x: 2.5, z: 0 }, // dónde aparecés
   hora: 17.2,
-  sonidos: 1, // se sube al rehacer lands/sonidos: así nadie se queda con los viejos guardados
+  sonidos: 2, // se sube al rehacer lands/sonidos: así nadie se queda con los viejos guardados
   velocidad: { caminar: 1.45, correr: 7.6 },
 
   // Lo que es del juego pero está escrito como los mods, cada uno en mods/<nombre>.landsmod: se carga siempre, no aparece en la app Mods

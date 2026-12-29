@@ -1264,7 +1264,7 @@ vec3 re1(vec3 w,vec4 r){vec2 e=(w.xz-uEye.xz-r.xy)/max(r.z,1.);float q=dot(e,e);
       o = { suave: 0.5 };
     // adentro no moja, pero se la oye igual
     const af = Math.max(n, (LLUEVE[cual] || ll > 0.05 ? ll : 0) * AJ.lluVol * ad);
-    LLS.aire.poner(af * (0.45 + 0.35 * cerca) * (1 - 0.45 * bo), { ...o, lp: 2500 + 12000 * cerca });
+    LLS.aire.poner(af * (0.45 + 0.35 * cerca) * (1 - 0.9 * bo), { ...o, lp: 2500 + 12000 * cerca });
     LLS.hojas.poner(af * bo * cerca * 0.7, o);
     LLS.techo.poner(que === 'casa' ? af * ad * 0.7 : 0, o);
     LLS.auto.poner(que === 'auto' ? af * ad * 0.9 : 0, o);

@@ -210,8 +210,7 @@ function apoyo(E, x, y, z, nieve, cerca = 1) {
   const n = Math.floor((E.fase - SUELTO) * 2);
   if (n === E.ru) return;
   E.ru = n;
-  MOTOR.ruido(nieve ? 'pasoNieve' : 'piedrita', 0.4 * cerca, { x, z, alcance: 30 });
-  MOTOR.ruido('mano', 0.35 * cerca, { x, z, alcance: 16 });
+  MOTOR.ruido(nieve ? 'pasoNieve' : 'piedrita', 0.25 * cerca, { x, z, alcance: 30 });
   if (Math.random() < 0.45)
     MOTOR.chispas({ x, y: y + 1.1, z, cuantas: 3, brilla: false, color: nieve ? [235, 240, 250] : [128, 122, 114], vel: 0.6, dir: [0, -1, 0], abre: 0.7, vida: 0.8, tam: nieve ? 0.025 : 0.02, peso: 8 });
 }

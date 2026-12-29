@@ -1410,9 +1410,9 @@ function sonarNave(N, cuanto, dt) {
   const rpm = clamp((v - G[i - 1] * 0.6) / (G[i] - G[i - 1] * 0.6), 0, 1);
   E.rpm += (rpm * 0.8 + th * 0.2 - E.rpm) * Math.min(1, dt * 6);
   const r = E.rpm;
-  E.ral.poner(cuanto * tierra * 0.5 * (1 - 0.6 * r), { ritmo: 0.95 + 1.1 * r, lp: 1800 + 3500 * r });
+  E.ral.poner(cuanto * tierra * 0.4 * (1 - 0.95 * r), { ritmo: 0.95 + 1.1 * r, lp: 1800 + 3500 * r });
   E.mot.poner(cuanto * tierra * (0.05 + 0.3 * r + 0.1 * th), { ritmo: 0.55 + 0.75 * r, lp: 700 + 2600 * r + 900 * th });
-  E.piso.poner(N.vuela ? 0 : cuanto * clamp(v / 22, 0, 1) * 0.6, { ritmo: 0.8 + 0.5 * clamp(v / 30, 0, 1) });
+  E.piso.poner(N.vuela ? 0 : cuanto * clamp(v / 22, 0, 1) * 0.3, { ritmo: 0.8 + 0.5 * clamp(v / 30, 0, 1) });
   E.goma.poner(!N.vuela && v > 3.5 ? cuanto * Math.min(0.5, (clamp((N.patina - 0.15) * 2.5, 0, 1) + (N.clava ? 0.6 : 0)) * 0.4) : 0, { ritmo: 0.8 + v / 60 });
   // en el espacio no hay aire: queda lo que se siente adentro
   const vacio = enL(N.x) ? 1 : sube01(2600, 9000, N.y),

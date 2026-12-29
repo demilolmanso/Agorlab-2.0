@@ -1,7 +1,7 @@
 // ==================== cómo suena el mundo ====================
 // (29/12/2026, pedido por él: "darle sonidos a todo en el juego", y que sean realistas.) Todo son grabaciones: mundo/ruidos.js.
-// Acá va lo que no tiene dueño: los pasos según lo que se pisa, saltar y caer, las ramas al pasar, los pájaros, los grillos, el viento, las máquinas,
-// el celular, la plata, y un ruidito de mano para lo que se usa con la E y no tiene uno propio
+// Acá va lo que no tiene dueño: los pasos según lo que se pisa, saltar y caer, las ramas al pasar, el viento, las máquinas, el celular y la plata.
+// Pocos y bajos: la primera versión tenía demasiados juntos ("muy saturados, ta raro"). Nada de animales que no estén en el juego
 {
   // ---------- si uno está adentro de algo, lo de afuera llega tapado ----------
   let adT = 0;
@@ -52,11 +52,11 @@
     return 'pasoPasto';
   }
   const CAE = { pasoPasto: 'caePasto', pasoHojas: 'caeHojas', pasoTierra: 'caeTierra', pasoArena: 'caeTierra', pasoNieve: 'caePasto', pasoLuna: 'pasoLuna' };
-  // cada pie: el que venía por el aire y pasa a ser el de abajo es el que acaba de apoyar
   const PIES = new WeakMap();
+  let abiertos = false; // las tomas de los pasos se abren de antes: si no, los primeros llegan tarde
   function pasos(dt) {
     for (const j of TODOS()) {
-      const q = PIES.get(j) || PIES.set(j, { lado: 0, aire: 0, vy: 0, roll: false, t: 0 }).get(j),
+      const q = PIES.get(j) || PIES.set(j, { h: [0, 0], alto: [false, false], aire: 0, vy: 0, roll: false, t: 0 }).get(j),
         mio = j === casa,
         p = j.P,
         donde_ = mio ? {} : { x: p.x + j.WR.x, z: p.z + j.WR.z, y: (p.g || 0) + p.y, alcance: 32 };
@@ -70,7 +70,6 @@
         rueda = j.AC.roll > 0;
       // el impulso, y la caída: más fuerte de más alto
       if (arriba) {
-        if (!q.aire && (p.vy || 0) > 1.5) MOTOR.ruido('salto', 0.55, donde_);
         q.aire += dt;
         q.vy = Math.min(q.vy, p.vy || 0);
         continue;
@@ -78,26 +77,32 @@
       if (q.aire) {
         const f = clamp(-q.vy / 8, 0, 1.4),
           s = q.aire > 0.12 && f > 0.15 && !(j.paso && mio) && pisada(j);
-        if (s) (MOTOR.ruido(CAE[s] || 'caeDuro', 0.35 + 0.8 * f, donde_), CAE[s] || MOTOR.ruido(s, 0.6, donde_));
+        if (s) MOTOR.ruido(CAE[s] || 'caeDuro', 0.15 + 0.6 * f, donde_);
         q.aire = q.vy = 0;
         q.t = 0;
       }
-      if (rueda && !q.roll) (MOTOR.ruido('tela', 0.7, donde_), MOTOR.ruido('cuerpo', 0.5, { ...donde_, cuando: 0.18 }), MOTOR.ruido('arrastre', 0.5, { ...donde_, cuando: 0.3 }));
+      if (rueda && !q.roll) MOTOR.ruido('cuerpo', 0.35, { ...donde_, cuando: 0.18 });
       q.roll = rueda;
       if (rueda || v < 0.35 || (mio && j.paso)) continue;
+      // cada pie: suena cuando la suela llega al piso. BN tiene el pie tal cual se dibuja; el punto más bajo es el talón o la punta
       const B = j.BN,
-        alto = i => B[(11 + i) * 12 + 4] * (i ? -2 : 2) * PXL + B[(11 + i) * 12 + 7],
-        d = alto(0) - alto(1),
-        lado = d > 0.022 ? 1 : d < -0.022 ? -1 : q.lado;
-      if (lado === q.lado) continue;
-      const antes = q.lado;
-      q.lado = lado;
-      if (!antes || q.t < 0.13) continue;
+        g = (p.g || 0) + p.y;
+      let toca = false;
+      for (let i = 0; i < 2; i++) {
+        const o = (11 + i) * 12,
+          h = B[o + 7] - Math.abs(B[o + 6]) * 2 * PXL - g,
+          baja = Math.max(0, (q.h[i] - h) / Math.max(dt, 0.004));
+        q.h[i] = h;
+        if (h > 0.03) q.alto[i] = true;
+        // un pelito antes, que es lo que tarda en salir por el parlante
+        if (q.alto[i] && baja > 0 && h - baja * 0.03 < 0.012) ((q.alto[i] = false), (toca = true));
+      }
+      if (!toca || q.t < 0.16) continue;
       q.t = 0;
       const s = pisada(j);
       if (!s) continue;
       const f = clamp(v / 7, 0, 1);
-      MOTOR.ruido(s, (0.3 + 0.55 * f) * (j.AC.cro ? 0.35 : 1), { ...donde_, ritmo: 0.95 + 0.12 * f, callado: true });
+      MOTOR.ruido(s, (0.2 + 0.22 * f) * (j.AC.cro ? 0.35 : 1), { ...donde_, callado: true, justo: true });
     }
   }
   // ---------- las matas que uno abre al pasar ----------
@@ -111,14 +116,13 @@
       z = casa.P.z + casa.WR.z;
     for (const q of matasCerca(x, z, 1.1))
       if (Math.hypot(q[1] - x, q[2] - z) < Math.min(0.9, MATAS_R[q[0]] * q[3]) + 0.1) {
-        mataT = 0.42 - 0.02 * v;
-        return MOTOR.ruido('mata', 0.35 + 0.06 * v, { callado: true });
+        mataT = 0.9;
+        return MOTOR.ruido('mata', 0.15 + 0.03 * v, { callado: true });
       }
   }
   // ---------- la naturaleza ----------
-  const N_ = Object.fromEntries(['pajaros', 'grillos', 'ranas', 'gaviotas', 'arboles', 'viento'].map(n => [n, MOTOR.bucle(n, { amb: true })]));
+  const N_ = Object.fromEntries(['arboles', 'viento'].map(n => [n, MOTOR.bucle(n, { amb: true })]));
   let natT = 0,
-    buhoT = 20,
     reloj = 0;
   // racha: sube y baja despacio, nunca igual
   const racha = (t, s) => 0.5 + 0.5 * Math.sin(t * 0.11 + s) * Math.sin(t * 0.047 + s * 2.3);
@@ -136,26 +140,11 @@
       cerca = clamp(1 - (y - suelo - 6) / 60, 0, 1) * aire,
       bo = MUNDO_P ? bosqueEn(x, z) : 0,
       nieve = AGUA.nieve?.(x, z) ? 1 : 0,
-      costa = AGUA.costa(x, z),
-      tierra = clamp((-costa - 25) / 60, 0, 1),
       llueve = window.CLIMA?.lluvia || 0,
-      to = window.CLIMA?.tormenta || 0,
-      h = HOUR,
-      dia = 1 - NIGHT,
-      canta = dia * (h < 10 ? 1 : h < 16.5 ? 0.55 : 0.85) * (1 - llueve) * (1 - 0.8 * to) * (1 - nieve);
-    N_.pajaros.poner(cerca * tierra * canta * (0.12 + 0.3 * bo) * (0.6 + 0.4 * racha(reloj, 1)), o);
-    N_.gaviotas.poner(cerca * dia * (1 - llueve) * clamp(1 - Math.abs(costa + 15) / 90, 0, 1) * 0.3 * clamp(racha(reloj, 4) * 2 - 0.6, 0, 1), o);
-    N_.grillos.poner(cerca * tierra * NIGHT * (1 - llueve) * (1 - nieve) * (0.36 - 0.12 * bo), o);
-    N_.ranas.poner(cerca * tierra * NIGHT * (1 - nieve) * clamp(1 - suelo / 12, 0, 1) * bo * 0.14 * racha(reloj, 7), o);
-    N_.arboles.poner(cerca * bo * (0.16 + 0.3 * to + 0.22 * racha(reloj, 2)), o);
+      to = window.CLIMA?.tormenta || 0;
+    N_.arboles.poner(cerca * bo * (0.08 + 0.2 * to + 0.12 * racha(reloj, 2)) * (1 - 0.7 * llueve), o);
     const alto = clamp((y - 35) / 160, 0, 1);
-    N_.viento.poner(aire * (window.ICARO?.volando || casa.paso?.name === 'pilotear' ? 0 : 0.05 + 0.4 * alto + 0.35 * to + 0.12 * nieve) * (0.55 + 0.6 * racha(reloj, 3)) * (1 - 0.5 * bo), { ...o, lp: 900 + 5000 * alto + 3000 * to });
-    // un búho, cada tanto, desde algún lado del bosque
-    if ((buhoT -= natT) < 0) {
-      buhoT = 28 + Math.random() * 70;
-      const a = Math.random() * 6.283;
-      if (NIGHT > 0.7 && bo > 0.3 && !nieve && llueve < 0.3) MOTOR.ruido('buho', 0.9, { x: x + Math.cos(a) * 32, z: z + Math.sin(a) * 32, alcance: 90, amb: true });
-    }
+    N_.viento.poner(aire * (window.ICARO?.volando || casa.paso?.name === 'pilotear' ? 0 : 0.35 * alto + 0.3 * to + 0.1 * nieve) * (0.55 + 0.6 * racha(reloj, 3)) * (1 - 0.5 * bo), { ...o, lp: 900 + 5000 * alto + 3000 * to });
     natT = 0;
   }
   // ---------- las máquinas ----------
@@ -182,7 +171,7 @@
     'click',
     e => {
       const b = e.target?.closest?.('button, [role=button], summary');
-      if (b && !b.disabled && !b.closest('#bt')) MOTOR.ruido('boton', 0.4, { callado: true });
+      if (b && !b.disabled && !b.closest('#bt')) MOTOR.ruido('boton', 0.15, { callado: true });
     },
     true,
   );
@@ -191,27 +180,19 @@
     credT = 0;
   function pantallas(dt) {
     const m = !!MOTOR.menuAbierto?.();
-    if (m !== menuAntes) ((menuAntes = m), JUGANDO && MOTOR.ruido(m ? 'celular' : 'celularNo', 0.6));
+    if (m !== menuAntes) ((menuAntes = m), JUGANDO && MOTOR.ruido(m ? 'celular' : 'celularNo', 0.35));
     if ((credT += dt) < 0.15) return;
     credT = 0;
     const c = JUGANDO && progresion() ? CUENTA.cred : null;
-    if (c !== null && credAntes !== null && c !== credAntes) MOTOR.ruido(c > credAntes ? 'cobro' : 'compra', c > credAntes ? 0.6 : 0.8);
+    if (c !== null && credAntes !== null && c !== credAntes) MOTOR.ruido(c > credAntes ? 'cobro' : 'compra', c > credAntes ? 0.4 : 0.5);
     credAntes = c;
   }
-  // lo que se usa y no dijo nada: por lo menos la mano
-  const usar = () => {
-    const b = document.getElementById('coUsa');
-    const t = performance.now();
-    if (b && !b.hidden && JUGANDO) setTimeout(() => MOTOR.sono() < t && MOTOR.ruido('mano', 0.7), 160);
-  };
-  addEventListener('keydown', e => e.code === 'KeyE' && !e.repeat && usar(), true);
-  document.getElementById('busa')?.addEventListener('pointerdown', usar, true);
-
   MOTOR.cuando(
     'cuadro',
     dt => {
       if (!JUGANDO) return void (credAntes = null);
       if ((adT += dt) > 0.2) ((adT = 0), mirarAdentro());
+      if (!abiertos && window.RUIDOS?.listo()) ((abiertos = true), ['pasoArena', 'pasoPasto', 'pasoHojas', 'pasoPiedra', 'pasoMadera', 'pasoPiso', 'pasoTierra'].forEach(RUIDOS.preparar));
       pasos(dt);
       rozar(dt);
       naturaleza(dt);
