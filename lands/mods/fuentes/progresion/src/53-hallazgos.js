@@ -18,13 +18,15 @@ const HALLAZGOS = {
     R: ['Papa', 80, 'papas', 'huerta', 0],
     J: ['Tomate', 60, 'tomates', 'huerta', 0],
     // de las rocas de la luna (57-mineria). Los precios son de él: 29/12/2026
+    // las piedras de la Tierra valen todas lo mismo (dicho por él, 29/12/2026)
+    N: ['Piedra', 30, 'piedras', 'roca', 0],
     F: ['Hierro lunar', 150, 'hierros lunares', 'luna', 0],
     C: ['Cristal lunar', 500, 'cristales lunares', 'luna', 0],
   },
   CUANTOS_H = { playa: 9, bosque: 9, monte: 7 },
   EN_MANO_H = 8,
   // cuánto pesa cada uno: solo cuenta en el baúl de la camioneta
-  PESA_H = { F: 2, C: 2 },
+  PESA_H = { F: 2, C: 2, N: 2 },
   GRANDE_H = 1.75, // de tamaño natural no se ven desde parado
   nombreHallado = s => (s.length === 1 ? HALLAZGOS[s][0] : new Set(s).size === 1 ? s.length + ' ' + HALLAZGOS[s[0]][2] : s.length + ' cosas');
 // ---------- cómo son ----------

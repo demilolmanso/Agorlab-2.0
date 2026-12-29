@@ -169,6 +169,8 @@ function parcelaB(i, k) {
           if (n === 20 && FORMAS_B[f].tronco && !f.startsWith('roca')) l.at(-1)[9] = p * 8000 + q + 1;
           // y los arbustos y pinitos sin tronco también, para poder romperlos: hay hasta cuatro por casillero
           else if (MATAS_R[f]) l.at(-1)[9] = (n === 20 ? 4 : (n - 40) / 6 + 1) * 1e8 + p * 8000 + q + 1;
+          // y las piedras, para picarlas (57-mineria): la del árbol, la suelta, y abajo la de la montaña
+          else if (f.startsWith('roca')) l.at(-1)[9] = 2e9 + (n === 20 ? 0 : 1e8) + p * 8000 + q + 1;
         },
         [m, borde] = bosqueEn((u + 0.5) * BOS.C, (v + 0.5) * BOS.C, true),
         roca = relieve((u + 0.5) * BOS.C, (v + 0.5) * BOS.C, 2),
@@ -181,7 +183,7 @@ function parcelaB(i, k) {
           z = (v + 0.1 + azB(p, q, 74) * 0.8) * BOS.C,
           e = 0.5 + azB(p, q, 75) ** 4 * 3.2,
           s = Math.hypot(relieve(x + 1, z) - relieve(x - 1, z), relieve(x, z + 1) - relieve(x, z - 1)) / 2;
-        l.push(['roca' + Math.floor(azB(p, q, 76) * 3), x, z, e, azB(p, q, 77) * 6.283, 0.8 + azB(p, q, 78) * 0.25, 0.4, 0, e * (0.32 + 0.6 * Math.min(1.3, s))]);
+        l.push(['roca' + Math.floor(azB(p, q, 76) * 3), x, z, e, azB(p, q, 77) * 6.283, 0.8 + azB(p, q, 78) * 0.25, 0.4, 0, e * (0.32 + 0.6 * Math.min(1.3, s)), 2.2e9 + p * 8000 + q + 1]);
       }
       const cual = (l, n) => l[Math.floor(azB(p, q, n) * l.length)],
         dt = -AGUA.costa((u + 0.5) * BOS.C, (v + 0.5) * BOS.C);

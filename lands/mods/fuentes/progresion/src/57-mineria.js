@@ -1,4 +1,6 @@
-// ==================== minería en la luna ====================
+// ==================== minería ====================
+// En la Tierra se pican las piedras sueltas del bosque, el campo y la montaña (las dibuja 50-bosque): dan piedras, más cuanto más grandes, y todas
+// valen lo mismo (29/12/2026, pedido por él). Su número va arriba de 2e9. En la luna:
 // (29/12/2026, charlado con Demián.) En los cráteres hay rocas con mineral, que brilla un poco. Con el pico se rompen y quedan los pedazos en el
 // suelo: hierro lunar en todos, y cristal lunar solo en los cráteres grandes. Cada pedazo pesa 2 kilos: en el baúl de la camioneta entran 80.
 // Se vende como lo demás que se junta, al lado de cualquier baúl o contenedor, también uno puesto en la luna.
@@ -6,11 +8,12 @@
 // en TALADOS y SIN_TOC, como los tocones, con número arriba de 1e9: se guardan y se mandan con eso, y no vuelven
 const ROCAS_V = 170, // hasta dónde se ven
   DE_ROCA = 1e9,
-  golpesR = r => (r.raro ? 8 : 5),
+  DE_TIERRA = 2e9,
+  golpesR = r => (r.tierra ? 3 + Math.round(2.2 * r.e) : r.raro ? 8 : 5),
   GOLPES_R = new Map(), // roca -> cuántos lleva
   CRATER_R = new Map(), // cráter -> sus rocas
   // qué deja: el raro viene en una roca con hierro alrededor
-  dejaR = r => (r.raro ? 'CC' + 'F'.repeat(1 + (r.n % 2)) : 'F'.repeat(4 + (r.n % 3)));
+  dejaR = r => (r.tierra ? 'N'.repeat(clamp(Math.round(1.2 + 2.6 * r.e ** 1.5), 2, 24)) : r.raro ? 'CC' + 'F'.repeat(1 + (r.n % 2)) : 'F'.repeat(4 + (r.n % 3)));
 function rocasDe(c, i, k) {
   const id = c + '|' + i + '|' + k;
   let l = CRATER_R.get(id);
@@ -43,7 +46,14 @@ function rocasDe(c, i, k) {
 // las que siguen enteras a menos de R de ahí
 function rocasEn(x, z, R) {
   const s = [];
-  if (!MUNDO_P || !enL(x)) return s;
+  if (!MUNDO_P) return s;
+  if (!enL(x)) {
+    const L = BOS.C * BOS.T;
+    for (let i = Math.floor((x - R) / L); i <= Math.floor((x + R) / L); i++)
+      for (let k = Math.floor((z - R) / L); k <= Math.floor((z + R) / L); k++)
+        for (const q of PARCELAS_B.get(i + ',' + k) || []) if (q[9] >= DE_TIERRA && Math.hypot(q[1] - x, q[2] - z) < R) s.push({ id: q[9], x: q[1], z: q[2], y: q[7], tierra: true, e: q[3] });
+    return s;
+  }
   semillaP();
   CRATERES.forEach(([C_, , r1], c) => {
     const M = R + r1;
@@ -69,6 +79,8 @@ for (const [c, base] of [['F', '#6b6763'], ['C', '#5d5a68']])
       paloR(alumbra(t), A, [A[0] * 1.5, A[1] + l, A[2] * 1.5], c === 'C' ? 0.011 : 0.017, c === 'C' ? 0 : 0.009, LUZ_R[c], 5);
     }
   };
+// y la piedra común: un cascote gris
+FORMA_H.N = t => bolaR(t, [0, 0.04, 0], [0.07, 0.046, 0.06], (i, k) => tonoR('#8b8984', 0.78 + 0.36 * azR(i * 5 + k * 3 + 2)), d => 0.8 + 0.36 * azR(Math.round(d[0] * 3 + 9) * 7 + Math.round(d[2] * 3) + 5), 8, 5);
 const mallaRoca = (raro, v) =>
   malla('roca' + (raro ? 'C' : 'F') + v, () => {
     const l = [],
@@ -124,7 +136,7 @@ MOTOR.cuando('cuadro', dt => {
   for (const [id, c] of COSAS_R) if (c.golpe) c.escala = (c.e0 ||= c.escala) * (1 - 0.035 * c.golpe);
 });
 // no se atraviesan, ni a pie ni con la camioneta
-const radioR = r => 0.62 * r.e;
+const radioR = r => (r.tierra ? 0.8 : 0.62) * r.e;
 MOTOR.cuando(
   'paso',
   () => {
@@ -164,7 +176,7 @@ mueble({ id: 'pico', nombre: 'Pico', pasa: true, modelo: acostar(PICO), caja: [-
 window.PESCA.llevar('pico', { mueble: 'progresion:pico', nombre: 'Pico', usa: 2.5, radio: 0.3, enMano: () => ({ mover() {}, quitar() {} }) }); // lo dibuja el pase del hacha
 PRECIOS['progresion:pico'] = 150;
 DE_MANO['progresion:pico'] = 'pico';
-QUE_HACE['progresion:pico'] = 'Para la luna. Con el pico en la mano y la otra libre, apuntale a una roca que brille. Lo que sale se vende al lado de un baúl o de un contenedor, y pesa 2 kilos por pedazo. ';
+QUE_HACE['progresion:pico'] = 'Rompe piedras: las rocas de la Tierra, y las que brillan en la luna. Con el pico en la mano y la otra libre, apuntale a una. Lo que sale se vende al lado de un baúl o de un contenedor, y pesa 2 kilos por pedazo. ';
 // ---------- picar ----------
 let CLIC_P = false,
   SOLO_P = null; // con la E o el dedo sigue solo, hasta que se rompe o uno se mueve
@@ -179,7 +191,7 @@ function rocaAdelante(lejos = 1.5) {
     z = casa.P.z + casa.WR.z,
     a = casa.P.yaw;
   let m = null;
-  for (const r of rocasEn(x, z, 3.5)) {
+  for (const r of rocasEn(x, z, 5.5)) {
     const dx = r.x - x,
       dz = r.z - z,
       d = Math.hypot(dx, dz) - radioR(r);
@@ -189,15 +201,16 @@ function rocaAdelante(lejos = 1.5) {
   return m;
 }
 C.blancos.push(r => {
-  if (!enLuna() || casa.paso || C.ocupado || SOLO_P || CLIC_P) return null;
-  const a = rocaAdelante();
-  if (!a) return null;
-  const con = conPico() !== undefined;
+  if (casa.paso || C.ocupado || SOLO_P || CLIC_P || AGUA.nada(casa)) return null;
+  const con = conPico() !== undefined,
+    a = rocaAdelante();
+  // en la Tierra hay piedras por todos lados: sin el pico no dice nada, así no molesta
+  if (!a || (a.r.tierra && !con)) return null;
   return {
     t: Math.min(1.5, r.tapa - 0.1),
     margen: 0.2,
     texto: !con ? 'Necesitás el pico' : otraLibreP() ? 'Picar' : 'Necesitás la otra mano libre',
-    nombre: HALLAZGOS[a.r.raro ? 'C' : 'F'][0],
+    nombre: a.r.tierra ? 'Roca' : HALLAZGOS[a.r.raro ? 'C' : 'F'][0],
     hacer() {
       if (!con || !otraLibreP() || !puedePicar()) return suena('sordo', 0.5);
       SOLO_P = { id: a.r.id };
@@ -210,7 +223,9 @@ const golpeEn = (r, j) => {
   const dx = j.P.x + j.WR.x - r.x,
     dz = j.P.z + j.WR.z - r.z,
     d = Math.hypot(dx, dz) || 1;
-  return [r.x + (dx / d) * radioR(r) * 0.62, r.y + 0.46 * r.e, r.z + (dz / d) * radioR(r) * 0.62];
+  // las grandes son más anchas de lo que chocan
+  const R = r.tierra ? radioR(r) - 0.12 + Math.max(0, r.e - 1) * 0.2 : radioR(r) * 0.62;
+  return [r.x + (dx / d) * R, r.y + (r.tierra ? clamp(0.46 * r.e, 0.25, 0.8) : 0.46 * r.e), r.z + (dz / d) * R];
 };
 const picar = (j, r) => Object.assign(golpeDe(j), { t: 0, pego: false, dist: 1, a: { suelo: golpeEn(r, j), roca: r } });
 MOTOR.cuando(
@@ -247,12 +262,17 @@ function pegaPico(j, g) {
   const dx = j.P.x + j.WR.x - r.x,
     dz = j.P.z + j.WR.z - r.z,
     d = Math.hypot(dx, dz) || 1,
-    luz = r.raro ? [215, 130, 255] : [255, 185, 95];
+    luz = r.raro ? [215, 130, 255] : r.tierra ? [255, 226, 150] : [255, 185, 95];
   MOTOR.chispas({ x, y, z, cuantas: 9, brilla: false, color: [150, 147, 143], color2: [96, 94, 92], vel: 2, dir: [(dx / d) * 0.8, 0.8, (dz / d) * 0.8], abre: 0.7, vida: 1.5, tam: 0.045, peso: 3.6 });
   MOTOR.chispas({ x, y, z, cuantas: 4, color: luz, color2: luz, vel: 2.4, dir: [(dx / d) * 0.8, 0.8, (dz / d) * 0.8], abre: 0.7, vida: 0.7, tam: 0.03, peso: 3.6 });
   if (j === casa && n >= golpesR(r)) (pedir('roca', r.id, num(r.x), num(r.z)), (SOLO_P = null));
 }
 PEDIDOS.roca = (id, x, z) => {
+  // por si quien lleva la cuenta está lejos y no tenía ese pedazo de bosque
+  if (id >= DE_TIERRA && MUNDO_P && Number.isFinite(x) && Number.isFinite(z)) {
+    BOS.faltan = Math.max(BOS.faltan, 4);
+    parcelaB(Math.floor(x / (BOS.C * BOS.T)), Math.floor(z / (BOS.C * BOS.T)));
+  }
   const r = rocaPorId(id, x, z);
   if (!r) return;
   romperRoca(r);
@@ -266,8 +286,11 @@ PEDIDOS.roca = (id, x, z) => {
   miraT = 0;
 };
 MOTOR.mensaje('progresion-roca', m => {
-  const r = visita() && rocaPorId(m[1], m[2], m[3]);
+  if (!visita() || ![m[1], m[2], m[3]].every(Number.isFinite) || m[1] < DE_ROCA) return;
+  const r = rocaPorId(m[1], m[2], m[3]);
   if (r) romperRoca(r);
+  // si está lejos y no la tiene, igual la anota
+  else (TALADOS.set(m[1], DIA.n), SIN_TOC.add(m[1]));
 }, { permiso: () => false });
 function romperRoca(r) {
   const v = oigo(r.x, r.z, 60),
@@ -279,6 +302,10 @@ function romperRoca(r) {
   COSAS_R.delete(r.id);
   rocasT = 9;
   ruidoT('piedra', 0.9 * v);
+  if (r.tierra) {
+    for (const p of PARCELAS_B.values()) if (p.todo.some(o => o[9] === r.id)) sacarObras(p);
+    return MOTOR.chispas({ x: r.x, y: r.y + 0.35 * r.e, z: r.z, cuantas: Math.round(24 + 14 * r.e), disperso: 0.45 * r.e, brilla: false, color: [142, 139, 131], color2: [98, 97, 90], vel: 1.8 + 0.4 * r.e, dir: [0, 0.9, 0], abre: 1, vida: 1.6, tam: 0.07 + 0.015 * r.e, peso: 5 });
+  }
   MOTOR.chispas({ x: r.x, y: r.y + 0.4, z: r.z, cuantas: 34, disperso: 0.4, brilla: false, color: [150, 147, 143], color2: [92, 90, 88], vel: 2.2, dir: [0, 0.9, 0], abre: 1, vida: 2, tam: 0.075, peso: 3.6 });
   MOTOR.chispas({ x: r.x, y: r.y + 0.4, z: r.z, cuantas: 12, disperso: 0.3, color: luz, color2: luz, vel: 2, dir: [0, 1, 0], abre: 1, vida: 1.1, tam: 0.035, peso: 3 });
 }

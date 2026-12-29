@@ -793,7 +793,7 @@ function arbolAdelante(j, lejos = 1.7) {
   for (let i = Math.floor((x - 4) / L); i <= Math.floor((x + 4) / L); i++)
     for (let k = Math.floor((z - 4) / L); k <= Math.floor((z + 4) / L); k++)
       for (const q of (PARCELAS_B.get(i + ',' + k) || []).concat(PARCELAS_B.get(i + ',' + k)?.tocones || [])) {
-        if (q[9] === undefined || (TALADOS.has(q[9]) && creceA(q[9]) < 0.35 && !(TOCONES.get(q[9])?.k >= 1)) || !FORMAS_B[q[0]].tronco || Math.abs(q[1] - x) > 4 || Math.abs(q[2] - z) > 4) continue;
+        if (q[9] === undefined || q[9] > 1e8 || (TALADOS.has(q[9]) && creceA(q[9]) < 0.35 && !(TOCONES.get(q[9])?.k >= 1)) || !FORMAS_B[q[0]].tronco || Math.abs(q[1] - x) > 4 || Math.abs(q[2] - z) > 4) continue;
         const r = radioArbol(q),
           dx = q[1] - x,
           dz = q[2] - z,
@@ -811,13 +811,13 @@ function arbolAdelante(j, lejos = 1.7) {
 const GOLPES_M = new Map(), // arbusto -> cuántos lleva
   altoMata = q => (ALTO_B[q[0]] % 100) * q[3],
   golpesMata = q => (altoMata(q) > 2.4 ? 2 : 1),
-  esMata = id => id > 1e8 && id < 1e9; // de ahí para arriba son las rocas de la luna (57-mineria)
+  esMata = id => id > 1e8 && id < 1e9; // de ahí para arriba son las rocas (57-mineria)
 function matasCerca(x, z, r) {
   const L = BOS.C * BOS.T,
     s = [];
   if (MUNDO_P)
     for (let i = Math.floor((x - r) / L); i <= Math.floor((x + r) / L); i++)
-      for (let k = Math.floor((z - r) / L); k <= Math.floor((z + r) / L); k++) for (const q of PARCELAS_B.get(i + ',' + k) || []) if (q[9] > 1e8 && Math.hypot(q[1] - x, q[2] - z) < r) s.push(q);
+      for (let k = Math.floor((z - r) / L); k <= Math.floor((z + r) / L); k++) for (const q of PARCELAS_B.get(i + ',' + k) || []) if (esMata(q[9]) && Math.hypot(q[1] - x, q[2] - z) < r) s.push(q);
   return s;
 }
 const hojasDe = (q, n) => MOTOR.chispas({ x: q[1], y: q[7] + altoMata(q) * 0.5, z: q[2], cuantas: n, disperso: 0.3 + altoMata(q) * 0.25, brilla: false, color: q[0] === 'pinito' ? [70, 100, 58] : [104, 128, 58], color2: [120, 92, 58], vel: 1.5, dir: [0, 0.8, 0], abre: 1, vida: 1.1, tam: 0.05, peso: 4, roce: 1.4 });

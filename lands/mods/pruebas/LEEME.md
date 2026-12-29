@@ -79,6 +79,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `arriba.js` | El bosque con la cámara lejos, mirando para abajo |
 | `lomas.js` | Mapa de alturas, fotos y cuánto pesa el relieve |
 | `lomas2.js`, `lomasdos.js` | Caminar, saltar y construir en una loma; y que dos se vean bien parados |
+| `piedras.js` | Picar las rocas de la Tierra: cuántas hay, qué dan según el tamaño, y que el hacha no las toque. De a dos: `mineria-de-a-dos.js tierra` |
 | `mineria.js`, `mineria-de-a-dos.js` | Las rocas de la luna: cuántas hay, picar las dos clases, el baúl de la camioneta con su peso, vender en un contenedor puesto en la luna, que sigan rotas al recargar; y que pique un invitado |
 | `matas.js` | El pasto con la lista de matas y sin ella: tiene que decir 0 distintos |
 | `estre.js`, `nubla.js` | El cielo de noche: despejado, nublado, con tormenta y subiendo |
