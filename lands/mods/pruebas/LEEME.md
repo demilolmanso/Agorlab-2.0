@@ -80,6 +80,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `lomas.js` | Mapa de alturas, fotos y cuánto pesa el relieve |
 | `lomas2.js`, `lomasdos.js` | Caminar, saltar y construir en una loma; y que dos se vean bien parados |
 | `revolver.js`, `revolver-tienda.js`, `revolver-apunta.js`, `revolver-cel.js`, `revolver-de-a-dos.js` | El revólver: comprarlo y agarrarlo; tirar con y sin carga, abrirlo, sacar y poner de a una, girarlo fuerte, cargar las gastadas al lado de una batería, que quede guardado; apuntar con el clic derecho y romper un arbusto; los botones del teléfono; y lo que ve el otro |
+| `camara.js` | La V a 60 cuadros por segundo: atrás, de frente y primera, con el revólver y caminando, y que la ruedita no mueva la cámara. Va con el tiempo del juego más lento, porque acá se dibuja despacio y así no se veía que quedaba trabada |
 | `sonidos.js`, `sonidos-camioneta.js` | Qué suena con cada cosa y qué tan fuerte sale en total: pasos por piso, el bosque de día y de noche, la lluvia, el mar, la camioneta contra un árbol, el revólver, el celular y la plata |
 | `grietas.js` | Las grietas de las rocas golpe por golpe, con fotos: una mediana y una grande de la Tierra, y las dos de la luna |
 | `piedras.js` | Picar las rocas de la Tierra: cuántas hay, qué dan según el tamaño, y que el hacha no las toque. De a dos: `mineria-de-a-dos.js tierra` |

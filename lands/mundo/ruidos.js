@@ -47,20 +47,25 @@ MOTOR.adentro = { k: 0, que: '' };
     baja.gain.value = 0.82;
     f.type = 'lowpass';
     f.frequency.value = 18000;
-    BUS = { C, golpes: g(), amb: g(), f };
+    BUS = { C, golpes: g(), amb: g(), fuerte: g(), f };
+    BUS.fuerte.connect(fin);
     BUS.golpes.connect(fin);
     BUS.amb.connect(f).connect(fin);
     fin.connect(baja).connect(C.destination);
     volumenes(true);
     return BUS;
   }
+  // TAPA: después de un tiro, lo demás baja y vuelve de a poco
+  let TAPA = 0;
   function volumenes(ya) {
     if (!BUS) return;
     const t = BUS.C.currentTime,
       k = MOTOR.adentro.k,
-      p = (q, v) => (ya ? (q.value = v) : q.setTargetAtTime(v, t, 0.25));
-    p(BUS.golpes.gain, AJ.ruiVol);
-    p(BUS.amb.gain, AJ.ambVol * (1 - 0.55 * k));
+      p = (q, v) => (ya ? (q.value = v) : q.setTargetAtTime(v, t, TAPA > 0.5 ? 0.015 : 0.25)),
+      m = 1 - 0.75 * TAPA;
+    BUS.fuerte.gain.value = AJ.ruiVol;
+    p(BUS.golpes.gain, AJ.ruiVol * m);
+    p(BUS.amb.gain, AJ.ambVol * m * (1 - 0.55 * k));
     p(BUS.f.frequency, 18000 * (1 - k) ** 2 + 750);
   }
   MOTOR.cuando('ajuste', () => volumenes(true));
@@ -103,7 +108,11 @@ MOTOR.adentro = { k: 0, que: '' };
       p.pan.value = q.p;
       n = n.connect(p);
     }
-    n.connect(g).connect(o.amb ? S.amb : S.golpes);
+    n.connect(g).connect(o.tapa ? S.fuerte : o.amb ? S.amb : S.golpes);
+    if (o.tapa) {
+      TAPA = Math.max(TAPA, o.tapa * q.v);
+      volumenes();
+    }
     s.onended = () => SUENAN--;
     // el mp3 agrega un silencio al principio: se saltea, así suena en el momento
     s.start(va, MUDO);
@@ -204,6 +213,7 @@ MOTOR.adentro = { k: 0, que: '' };
   };
   let vT = 0;
   MOTOR.cuando('cuadro', dt => {
+    TAPA = TAPA > 0.02 ? TAPA * Math.exp(-dt * 3) : 0;
     if ((vT += dt) < 0.2) return;
     volumenes();
     for (const B of BUCLES.keys()) {

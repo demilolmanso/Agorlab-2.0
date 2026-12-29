@@ -47,7 +47,7 @@ def c(q, g=0, r=1, t=0, lp=None, hp=60, desde=-20, i=0, max=None, cae=None): ret
 # los que tienen que caer justo con lo que se ve (un pie que apoya): arrancan en el golpe, sin el roce de antes
 def pegar(o):
     e, n = env(o, 5); i = max(0, int(np.argmax(e > e.max() * .6)) * n - int(.008 * SR)); return o[i:]
-def mezclar(capas, k, largo, justo=False):
+def mezclar(capas, k, largo, justo=False, denso=False):
     o = np.zeros(int(SR * (largo + .02)))
     for a in capas:
         l = tomas(a['q'], a['desde']); y = filtro(ritmo(l[(k + a['i']) % len(l)], a['r'] * (1 + .03 * ((k % 3) - 1))), a['lp'], a['hp'])
@@ -57,6 +57,9 @@ def mezclar(capas, k, largo, justo=False):
     o = recortar(o, -34, -48)
     if justo: o = pegar(o)
     n = min(len(o), int(largo * SR)); o = o[:n]; f = min(n, int(.03 * SR if n < SR * .3 else .09 * SR)); o[-f:] *= np.linspace(1, 0, f) ** 1.5; o[:40] *= np.linspace(0, 1, 40)
+    if denso:  # un tiro: el golpe seco queda arriba y el cuerpo sube hasta alcanzarlo, para que sea lo más fuerte del juego
+        e = np.sqrt(np.convolve(o ** 2, np.ones(441) / 441, 'same')) + 1e-4; o = o * (e.max() / e) ** .35
+        o[-int(.4 * SR):] *= np.linspace(1, 0, int(.4 * SR)); o /= np.abs(o).max(); return np.tanh(o * 2.6) / np.tanh(2.6) * .8
     # parejos de volumen, sin achatar nunca un golpe: si el pico no entra, baja el sonido entero
     return o * min(.3 / tope(o), .85 / np.abs(o).max())
 R = {
@@ -195,7 +198,7 @@ def main():
         if solo and n not in solo: continue
         l = []
         for i in range(k):
-            y = mezclar(capas, i, largo, n.startswith('paso') or n in ('caePasto', 'caeTierra', 'caeHojas', 'caeDuro', 'cuerpo', 'ara', 'planta')); mp3(y, '/tmp/_g.mp3', 64); b = open('/tmp/_g.mp3', 'rb').read(); l.append([len(bin_), len(b)]); bin_ += b; tot += len(y) / SR
+            y = mezclar(capas, i, largo, n.startswith('paso') or n in ('caePasto', 'caeTierra', 'caeHojas', 'caeDuro', 'cuerpo', 'ara', 'planta'), n == 'tiro'); mp3(y, '/tmp/_g.mp3', 64); b = open('/tmp/_g.mp3', 'rb').read(); l.append([len(bin_), len(b)]); bin_ += b; tot += len(y) / SR
             if os.environ.get('WAV'): np.save(f'/tmp/son/wav_{n}_{i}.npy', y)
         ind[n] = l
     if not solo:

@@ -515,6 +515,7 @@ MUNDO.alto = (x, z) => (MUNDO_P ? relieve(x + WR.x, z + WR.z) : 0);
   const LEJOS_R = new WeakMap(),
     SUBE_R = new WeakMap();
   MOTOR._sumar(MOTOR.vistas, { orden: 95, fn: c => {
+    if (c.lejos < 0.1) LEJOS_R.delete(c.j);
     if (!MUNDO_P || c.lejos < 0.1 || enCueva() || (RE.camara && c.j === casa)) return; // escalando, de eso se ocupa 51-escalar
     const j = c.j,
       cp = Math.cos(c.pitch),
@@ -523,12 +524,14 @@ MUNDO.alto = (x, z) => (MUNDO_P ? relieve(x + WR.x, z + WR.z) : 0);
       x = j.P.x + j.WR.x,
       z = j.P.z + j.WR.z,
       y = j.P.y + (j.P.g || 0) + 1.52;
-    let l = c.lejos,
+    // se mira hasta donde quiere llegar la cámara, no hasta donde está: si no, lo que la acorta aparece y desaparece
+    const D = j.CAM.fp ? c.lejos : Math.max(c.lejos, j.CAM.d);
+    let l = D,
       sube = 0;
     if (AGUA.piso(x, z) > 0.3 || AGUA.piso(x - F[0] * l, z - F[2] * l) > 0.3) {
       // cuánto tendría que subir para que a tantos metros no toque nada, ella ni los costados de lo que muestra
       for (let k = 0, d = 0.2; ; d += 0.2) {
-        const e = Math.min(d, c.lejos),
+        const e = Math.min(d, D),
           s = Math.min(1, e / 2) * 0.42,
           X = x - F[0] * e + R[0] * s,
           Z = z - F[2] * e + R[1] * s,
@@ -538,8 +541,8 @@ MUNDO.alto = (x, z) => (MUNDO_P ? relieve(x + WR.x, z + WR.z) : 0);
           l = Math.max(0.02, e - 0.2);
           break;
         }
-        sube = k * e;
-        if (d >= c.lejos) break;
+        sube = k * Math.min(e, c.lejos);
+        if (d >= D) break;
       }
     }
     const v = SUBE_R.get(j) || 0,
@@ -550,8 +553,9 @@ MUNDO.alto = (x, z) => (MUNDO_P ? relieve(x + WR.x, z + WR.z) : 0);
       n = l < a ? l : a + (l - a) * 0.12;
     LEJOS_R.set(j, n);
     c.lejos = Math.min(c.lejos, n);
-    // pegada a la espalda, el cuerpo taparía todo: así el motor no lo dibuja
-    if (n < 1.3) j.CAM.c = Math.min(j.CAM.c, 0.7);
+    // pegada a la espalda, el cuerpo taparía todo: así el motor no lo dibuja. Solo si algo la acorta: sin eso, al salir de primera persona
+    // CAM.c volvía a 0,7 en cada cuadro y a 60 por segundo no se alejaba nunca (29/12/2026)
+    if (l < D - 0.05 && n < 1.3) j.CAM.c = Math.min(j.CAM.c, 0.7);
   } });
   // volando sin nada construido: la altura se cuenta desde el suelo que se tiene abajo (con algo construido lo hace Construir)
   let hv = null;

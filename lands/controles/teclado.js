@@ -37,13 +37,7 @@ for (const n of ['pointerup', 'pointercancel'])
   addEventListener(n, e => {
     if (arrastre && e.pointerId === arrastre.id) arrastre = null;
   });
-addEventListener(
-  'wheel',
-  e => {
-    if (e.target === cv) zoom(Math.exp(e.deltaY * 0.0012));
-  },
-  { passive: true },
-);
+// la ruedita no mueve la cámara (lo sacó él el 29/12/2026): cambia de herramienta
 
 // al cerrar el celular, la pausa, un mueble o Construir, el mouse vuelve solo al juego: no hay que hacer otro clic
 const hayMenu = () =>

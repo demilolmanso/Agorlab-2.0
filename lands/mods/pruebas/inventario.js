@@ -26,7 +26,7 @@ const B = require('./base.js');
   await rueda(-100); await est('rueda arriba');
   await medio(); await est('F'); await medio(); await est('otra vez');
   await abrir(); await p.evaluate(() => document.querySelector('#peV .hue button').click()); await W(300); await est('sacó de la ventana'); await rueda(100); await abrir(); await rueda(100); await est('rueda');
-  const zoom = await p.evaluate(() => CAM.c); await p.evaluate(() => { const c = document.querySelector('canvas'); c.dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true })); c.dispatchEvent(new WheelEvent('wheel', { deltaY: 300, bubbles: true })); c.dispatchEvent(new MouseEvent('mouseup', { button: 2, bubbles: true })); }); await W(900); console.log('clic derecho y rueda: cámara', zoom, '→', await p.evaluate(() => CAM.c));
+  const zoom = await p.evaluate(() => CAM.c); await p.evaluate(() => { const c = document.querySelector('canvas'); c.dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true })); c.dispatchEvent(new WheelEvent('wheel', { deltaY: 300, bubbles: true })); c.dispatchEvent(new MouseEvent('mouseup', { button: 2, bubbles: true })); }); await W(900); console.log('clic derecho y rueda: la cámara no se mueve', zoom, '→', await p.evaluate(() => CAM.c));
   // en progresión se guarda al dormir, junto con todo lo de Pesca (pesca-cajones)
   await est('al final'); console.log('guardado', await p.evaluate(() => Object.keys(localStorage).filter(k => k.endsWith('pesca-cajones')).map(k => localStorage[k]).join().slice(0, 200)));
   console.log('ERRORES', p.E.slice(0, 5)); await b.close(); process.exit();

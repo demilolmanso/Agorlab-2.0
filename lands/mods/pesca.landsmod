@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 35
+// @version 36
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -3811,7 +3811,7 @@ MOTOR.tecla(
   },
   2,
 );
-// la ruedita cambia de herramienta. Sin ninguna, o con el clic derecho apretado, acerca y aleja la cámara como siempre
+// la ruedita cambia de herramienta. La cámara no la mueve (lo sacó él el 29/12/2026)
 let ruedaA = 0,
   ruedaT = 0,
   derecho = false;
@@ -3835,7 +3835,7 @@ addEventListener(
 );
 // la F guarda la herramienta o la vuelve a sacar (era el clic de la ruedita; lo cambió él el 29/12/2026). Volando la usa la camioneta
 MOTOR.tecla('KeyF', e => void ((e && e.repeat) || (puedeInv() && alternarH())), 2);
-MOTOR.ayuda(126, 'X: tu inventario. La ruedita cambia de herramienta, y la F la guarda o la saca (con el clic derecho apretado, la ruedita acerca la cámara)');
+MOTOR.ayuda(126, 'X: tu inventario. La ruedita cambia de herramienta, y la F la guarda o la saca');
 
 // ==================== en Construir: Muebles, Pesca ====================
 // acostada, para el piso y para la pared

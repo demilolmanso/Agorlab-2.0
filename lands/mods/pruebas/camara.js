@@ -1,10 +1,16 @@
-// la cámara contra la ladera, y el bosque visto desde el aire. node camara.js
-const B=require('./basev');(async()=>{const P=9100+Math.floor(Math.random()*300);await B.server(P);const b=await B.abrir();const p=await B.pagina(b,{port:P});await p.setViewportSize({width:1366,height:620});await p.ir();await p.boton('Nueva partida');await p.waitForTimeout(500);await p.boton('Empezar');await p.waitForTimeout(4000);
-await p.evaluate(()=>{MOTOR.cambiar('gra',2);CLIMA.elegir('pocas');setHour(11)});
-const c=await p.evaluate(()=>RELIEVE.centro);
-// en cada lugar parado gira la vista entera y mide cuánto aire hay alrededor del ojo
-const R=await p.evaluate(async c=>{const q=JUG[0],o={n:0,adentro:0,min:9,peor:null,altura:0};for(let i=0;i<14;i++){const a=i*2.4,r=c.r*(.08+.5*((i*.618)%1)),x=c.x+Math.cos(a)*r,z=c.z+Math.sin(a)*r;q.P.x=x-q.WR.x;q.P.z=z-q.WR.z;q.P.y=0;await new Promise(f=>setTimeout(f,1500));for(let k=0;k<20;k++){q.P.yaw=k*.314*3;q.P.pitch=[-.6,-.1,.3,.7][k%4];q.P.x=x-q.WR.x;q.P.z=z-q.WR.z;let v=null;const l=MOTOR.vistas;await new Promise(f=>setTimeout(f,20));v=armarVista(0,0,0,0);const e=v.eye;let m=9;for(const[u,w]of[[0,0],[.2,0],[-.2,0],[0,.2],[0,-.2]])m=Math.min(m,e[1]-AGUA.piso(e[0]+q.WR.x+u,e[2]+q.WR.z+w));o.n++;if(m<.05){o.adentro++}if(m<o.min){o.min=m;o.peor=[x|0,z|0,k]}}}return o},c);console.log('cámara',JSON.stringify(R));
-const foto=async(n,x,z,yaw,pi,y)=>{await p.evaluate(([x,z,yaw,pi])=>{const q=JUG[0];q.P.x=x-q.WR.x;q.P.z=z-q.WR.z;q.P.yaw=yaw;q.P.pitch=pi},[x,z,yaw,pi]);if(y)await p.evaluate(y=>{MOTOR.vista(c=>{c.mover=[0,y,0]})},y);await p.waitForTimeout(9000);await p.screenshot({path:'/tmp/ca-'+n+'.png'})};
-const L=await p.evaluate(c=>{let m=null;for(let i=0;i<900;i++){const a=i*2.4,r=c.r*(.2+.6*((i*.618)%1)),x=c.x+Math.cos(a)*r,z=c.z+Math.sin(a)*r,h=RELIEVE.nat(x,z),s=Math.hypot(RELIEVE.nat(x+4,z)-h,RELIEVE.nat(x,z+4)-h)/4;if(h>90&&s>.5&&s<1.1&&(!m||Math.abs(s-.75)<Math.abs(m.s-.75)))m={x,z,s,h}}return m},c);
-await foto('pared',L.x,L.z,Math.atan2(c.x-L.x,-(c.z-L.z)),.25);await foto('costado',L.x,L.z,Math.atan2(c.x-L.x,-(c.z-L.z))+1.4,-.2);
-await foto('aire',-150,-640,-1.2,-.5,120);console.log(p.E.slice(0,3));process.exit()})().catch(e=>{console.log(String(e).slice(0,500));process.exit()})
+// la V a la velocidad de una compu de verdad (60 cuadros por segundo): el tiempo del juego va más lento, porque acá dibuja despacio.
+// Las tres vistas, con y sin algo en la mano, parado y caminando; y que la ruedita no mueva la cámara. node camara.js
+const B = require('./base.js');
+(async () => {
+  const P = 8900 + Math.floor(Math.random() * 90); await B.server(P); const b = await B.abrir(), p = await B.pagina(b, { port: P }), W = ms => p.waitForTimeout(ms);
+  await p.addInitScript(() => { window.LENTO = 1; let u = null, v = 0; const n = performance.now.bind(performance), r = requestAnimationFrame.bind(window); performance.now = () => { const t = n(); v += (u === null ? 0 : t - u) / LENTO; u = t; return v; }; window.requestAnimationFrame = f => r(() => f(performance.now())); });
+  await p.ir(); await p.boton('Nueva partida'); await W(800); await p.boton('Empezar'); await W(5000); await p.mouse.click(500, 300); await W(500);
+  console.log('ms por cuadro', await p.evaluate(async () => { LENTO = 5; let l = []; await new Promise(ok => { let a = performance.now(), k = 0; const f = t => { l.push(t - a); a = t; ++k < 12 ? requestAnimationFrame(f) : ok(); }; requestAnimationFrame(f); }); return (l.reduce((a, b) => a + b) / 12).toFixed(0); }));
+  let mal = 0; const ver = async (n, fp, fr) => { const c = await p.evaluate(() => { const c = JUG[0].CAM; return [c.fp, c.fr, +c.d.toFixed(2), +c.c.toFixed(2)]; }); const ok = c[0] === fp && c[1] === fr && (fp ? c[3] < 0.1 : c[3] > 2.5); mal += !ok; console.log(ok ? 'bien' : 'MAL ', n, c.join(' ')); };
+  const V = async (n, fp, fr) => { await p.keyboard.press('v'); await W(4500); await ver(n, fp, fr); };
+  await ver('arranca', false, false); await V('de frente', false, true); await V('primera', true, false); await V('atrás', false, false); await p.screenshot({ path: '/tmp/lands-fotos/camara-atras.png' });
+  for (let k = 0; k < 14; k++) await p.mouse.wheel(0, -300); await W(1500); await ver('la ruedita no la mueve', false, false);
+  await p.evaluate(() => PESCA.taller().cambiarManos(JUG[0], [0, ['revolver', 'm|rev1']])); await W(1500); await V('con el revólver, de frente', false, true); await V('con el revólver, primera', true, false); await V('con el revólver, atrás', false, false); await p.screenshot({ path: '/tmp/lands-fotos/camara-rev.png' });
+  await V('de frente', false, true); await V('primera', true, false); await p.keyboard.down('w'); await V('atrás, caminando', false, false); await p.keyboard.up('w');
+  console.log(mal ? 'MAL: ' + mal : 'TODO BIEN', p.E.slice(0, 5)); await b.close(); process.exit(mal ? 1 : 0);
+})().catch(e => { console.log(String(e).slice(0, 600)); process.exit(1); });

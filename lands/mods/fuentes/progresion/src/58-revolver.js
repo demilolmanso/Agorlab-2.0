@@ -267,7 +267,8 @@
 
   // ---------- los ruidos ----------
   const RUIDOS_V = { tiro: 'tiro', seco: 'gatillo', tic: 'traba', abre: 'revAbre', cierra: 'revCierra', mete: 'revMete', saca: 'revSaca', carga: 'chispa' },
-    suenaV = (que, v = 1, ritmo = 1) => MOTOR.ruido(RUIDOS_V[que], v * (que === 'tiro' ? 1.5 : 1.2), { ritmo });
+    // el tiro es lo más fuerte del juego: además, por un momento lo demás se oye menos (tapa)
+    suenaV = (que, v = 1, ritmo = 1) => MOTOR.ruido(RUIDOS_V[que], v * (que === 'tiro' ? 2 : 1.9), { ritmo, tapa: que === 'tiro' ? Math.min(1, v) : 0 });
 
   // ---------- el de cada jugador ----------
   // sube: 0 colgando, 1 apuntando. abre: el tambor. ang: cuánto giró. t: desde el último gatillo

@@ -1,4 +1,4 @@
-// CÁMARA: atrás, de frente o en primera persona, con zoom. Tecla V.
+// CÁMARA: atrás, de frente o en primera persona. Tecla V. El zoom es solo del teléfono, con dos dedos.
 // Da: girar(dx, dy, sensibilidad), zoom(k), camara() y armarVista (los datos con los que se dibuja cada cuadro).
 MOTOR.pieza('camara', ['jugadores', 'graficos']);
 
@@ -43,13 +43,17 @@ function zoom(k) {
     CAM.d = clamp(CAM.d * k, 1.2, 9);
     if (CAM.d < 1.3 && k < 1) {
       CAM.fp = true;
+      CAM.fr = false;
       return true;
     }
   }
   return false;
 }
 function camara() {
-  if (CAM.fp) CAM.fp = CAM.fr = false;
+  if (CAM.fp) {
+    CAM.fp = CAM.fr = false;
+    CAM.d = Math.max(3.4, CAM.d);
+  }
   else if (CAM.fr) {
     CAM.fr = false;
     CAM.fp = true;
