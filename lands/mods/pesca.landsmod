@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 31
+// @version 32
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -3635,7 +3635,7 @@ function pintarVentana() {
       : l.length
         ? 'Tocá algo para agarrarlo. Lo que tenés en las manos, tocalo para guardarlo.'
         : 'Lo que tenés en las manos, tocalo para guardarlo.';
-  if (m === INV && !MOBILE && manoLibre()) V_P.textContent += ' La ruedita cambia de herramienta, y su clic la guarda o la saca.';
+  if (m === INV && !MOBILE && manoLibre()) V_P.textContent += ' La ruedita cambia de herramienta, y la F la guarda o la saca.';
   V_MAN.replaceChildren(
     ...[0, 1].map(i =>
       h[i]
@@ -3847,18 +3847,9 @@ addEventListener(
   },
   { capture: true, passive: true },
 );
-// el clic de la ruedita: guarda la herramienta o la vuelve a sacar
-addEventListener(
-  'mousedown',
-  e => {
-    if (e.button !== 1 || e.target !== cv || !puedeInv()) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    alternarH();
-  },
-  true,
-);
-MOTOR.ayuda(126, 'X: tu inventario. La ruedita cambia de herramienta, y su clic la guarda o la saca (con el clic derecho apretado, la ruedita acerca la cámara)');
+// la F guarda la herramienta o la vuelve a sacar (era el clic de la ruedita; lo cambió él el 29/12/2026). Volando la usa la camioneta
+MOTOR.tecla('KeyF', e => void ((e && e.repeat) || (puedeInv() && alternarH())), 2);
+MOTOR.ayuda(126, 'X: tu inventario. La ruedita cambia de herramienta, y la F la guarda o la saca (con el clic derecho apretado, la ruedita acerca la cámara)');
 
 // ==================== en Construir: Muebles, Pesca ====================
 // acostada, para el piso y para la pared

@@ -235,10 +235,15 @@ function apoyarN(N, dt) {
 // números y las cuentas son los de ahí. El mouse o las flechas mueven un puntito (N.mira) que la dirige y vuelve solo al medio; W y S suben y
 // bajan la velocidad, que queda donde se la deja (N.mando, de 0 a 1); A y D la ruedan; Shift es el turbo. Adentro de la atmósfera se nivela sola
 // y, si va derecho, da la vuelta al planeta a la misma altura: para irse hay que apuntar para arriba. Con la F se fija un astro y la trompa lo sigue
-const AJ_V = { velBase: 70, velPorAltura: 0.35, velMax: 420, turboBase: 170, turboPorAltura: 0.9, turboMax: 1200, giro: 1.35, rolar: 2, mouse: 0.0045 / 0.0024 },
+// Las velocidades (en m/s) son propias desde el 29/12/2026: "dentro del planeta es demasiado". Adentro del aire se pasea; saliendo, crece de a poco
+const AJ_V = { aire: [45, 0.025], aireT: [80, 0.05], sale: [600, 2500], vacio: [60, 0.08, 220], vacioT: [100, 0.2, 600], giro: 1.35, rolar: 2, mouse: 0.0045 / 0.0024 },
   aireDe = N => (enL(N.x) ? 550 : 1000), // hasta dónde llega el aire de cada uno
   estacionaDe = N => aireDe(N) * 0.65, // desde esta altura se puede estacionar
-  escalaDe = N => clamp(Math.sqrt((enL(N.x) ? LUNA_M.R : PL.R) / 700), 0.45, 1.6),
+  // hasta cuánto va, según lo lejos que esté de todo. lejos: acá los astros están mucho más lejos que en su juego, y pasando los 6 km el tope sigue creciendo
+  topeDeV = (alto, lejos, turbo) => {
+    const [a, b] = turbo ? AJ_V.aireT : AJ_V.aire, [c, d, max] = turbo ? AJ_V.vacioT : AJ_V.vacio, k = sube01(...AJ_V.sale, alto);
+    return (a + Math.min(alto, 1000) * b) * (1 - k) + (Math.min(max, c + alto * d) + Math.max(0, lejos - 6000) * (turbo ? 0.07 : 0.025)) * k;
+  },
   frenteN = N => { const c = Math.cos(N.cab); return [Math.sin(N.giro) * c, -Math.sin(N.cab), Math.cos(N.giro) * c]; },
   qDeN = N => qmul(gY(N.giro), qmul(gX(N.cab), gZ(N.rollo))),
   ponerQ = (N, q) => { const e = enTres(q); [N.giro, N.cab, N.rollo] = [e.giro, e.cabeceo, e.vuelco]; },
@@ -314,7 +319,7 @@ function volarN(N, dt) {
     N.rollo -= wrap(N.rollo) * suaveN(dt, 2.6);
     const k = Math.exp(-2 * dt);
     [N.vx, N.vy, N.vz] = [N.vx * k, N.vel, N.vz * k];
-    if (h > 14) ((N.despega = 0), (N.mando = Math.max(N.mando, 0.3)));
+    if (h > 14) ((N.despega = 0), (N.mando = Math.max(N.mando, 0.5)));
   } else if (N.baja) {
     // frena, se endereza y baja derecho, cada vez más despacio. Si abajo hay algo, se corre hasta el lugar libre que eligió
     if (th > 0.3) N.baja = false;
@@ -329,11 +334,9 @@ function volarN(N, dt) {
   } else {
     if (th > 0.3) ((N.mando = Math.min(1, N.mando + 0.7 * dt)), (N.tocoM = N.t));
     if (th < -0.3) ((N.mando = Math.max(0, N.mando - 0.9 * dt)), (N.tocoM = N.t));
-    const e = escalaDe(N), alto = Math.max(0, luna ? h : MUNDO_P ? Math.min(lejosDeTodo(N, 0), Math.max(h, 0)) : h),
-      // acá los astros están mucho más lejos que en su juego: pasando los 6 km de todo, el tope sigue creciendo
-      extra = MUNDO_P ? Math.max(0, lejosDeTodo(N, 0) - 6000) * 0.12 : 0,
-      topeN = Math.min(AJ_V.velMax, AJ_V.velBase * e + alto * AJ_V.velPorAltura) + extra * 0.35,
-      topeT = Math.min(AJ_V.turboMax, AJ_V.turboBase * e + alto * AJ_V.turboPorAltura) + extra;
+    const lejos = MUNDO_P ? lejosDeTodo(N, 0) : 0, alto = Math.max(0, luna ? h : MUNDO_P ? Math.min(lejos, Math.max(h, 0)) : h),
+      topeN = topeDeV(alto, lejos, false),
+      topeT = topeDeV(alto, lejos, true);
     N.vel += ((turbo ? topeT : N.flota ? 0 : N.mando * topeN) - N.vel) * suaveN(dt, turbo ? 1.1 : 1.8);
     N.vel = Math.min(N.vel, topeT); // frena sola al acercarse a un planeta
     // cerca del centro la mira es más fina

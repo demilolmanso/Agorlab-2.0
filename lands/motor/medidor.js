@@ -1,4 +1,4 @@
-// MEDIDOR: cuadros por segundo y cuánto tarda cada pase en la placa de video. Tecla F.
+// MEDIDOR: cuadros por segundo y cuánto tarda cada pase en la placa de video. Se prende desde los ajustes (la F era suya hasta el 29/12/2026).
 MOTOR.pieza('medidor', ['graficos', 'interfaz']);
 
 MOTOR.estilo(
@@ -69,7 +69,6 @@ function medidor(v) {
   MD.ms = {};
 }
 MOTOR.ajuste({ id: 'med', orden: 90, texto: 'Medidor de rendimiento', tipo: 'si', original: false, alCambiar: medidor });
-MOTOR.tecla('KeyF', () => MOTOR.cambiar('med', !AJ.med));
 MOTOR.cuando('listo', () => {
   if (AJ.med) medidor(true);
 });

@@ -65,7 +65,7 @@ const PRECIOS = {
     'progresion:dron': 3000,
     'progresion:contenedor': 2200,
     'progresion:barco': 25000,
-    'progresion:nave': 100000,
+    'progresion:nave': 50000, // pedido por él el 29/12/2026
     'progresion:panelbarco': 1500,
     'progresion:molinobarco': 2200,
     'pesca:cuchillo': 110,

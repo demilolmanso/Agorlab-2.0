@@ -19,8 +19,8 @@ const B = require('./base.js');
   await T('Space', 1); await W(400); await foto('5'); console.log('marcas', await p.evaluate(() => [...document.querySelectorAll('#hudNave .ma')].filter(e => !e.hidden).map(e => e.textContent))); await T('Space', 0);
   await p.evaluate(() => { const N = NAVE.todas()[0]; N.cab = -0.9; N.mando = 1; }); await T('ShiftLeft', 1); await W(9000); await est('se va'); await foto('6');
   // mirar la luna y fijarla
-  await p.evaluate(() => { const N = NAVE.todas()[0], c = MUNDO.cuerpos().haciaLuna; N.giro = Math.atan2(c[0], c[2]) + 0.3; N.cab = -Math.asin(c[1]) + 0.2; N.rollo = 0; }); await W(900); await toca('KeyF'); await W(2500); await est('fijada la luna'); await T('Space', 1); await W(300); await foto('7'); await T('Space', 0);
-  for (let i = 0; i < 14; i++) { await W(3000); if (await p.evaluate(() => NAVE.todas()[0].x > 1e5)) break; } await T('ShiftLeft', 0); await est('llegó'); await foto('8'); await W(5000); await est('da la vuelta'); await foto('9');
+  await p.evaluate(() => { const N = NAVE.todas()[0], c = MUNDO.cuerpos().haciaLuna; N.giro = Math.atan2(c[0], c[2]) + 0.3; N.cab = -Math.asin(c[1]) + 0.2; N.rollo = 0; }); await W(900); await toca('KeyF'); await W(2500); await est('fijada la luna'); await p.setViewportSize({ width: 320, height: 200 }); await T('Space', 1); await W(300); await foto('7'); await T('Space', 0);
+  for (let i = 0; i < 110; i++) { await W(3000); if (await p.evaluate(() => NAVE.todas()[0].x > 1e5)) break; } await T('ShiftLeft', 0); await p.setViewportSize({ width: 960, height: 600 }); await est('llegó'); await foto('8'); await W(5000); await est('da la vuelta'); await foto('9');
   await p.evaluate(() => { const N = NAVE.todas()[0]; N.mando = 0; N.y = AGUA.piso(N.x, N.z) + 90; }); await W(1500); await est('baja a 90'); await toca('KeyE'); await W(2500); await est('estaciona'); await W(6000); await est('estacionada'); await foto('10');
   console.log('ERRORES', p.E.slice(0, 5)); await b.close(); process.exit();
 })().catch(e => { console.log(String(e).slice(0, 900)); process.exit(1); });

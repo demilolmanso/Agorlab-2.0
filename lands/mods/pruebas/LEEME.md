@@ -53,7 +53,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `libre-luna.js [tienda o luna]` | El modo libre: la Tienda gratis, y volar uno mismo hasta la luna, bajar y volver |
 | `espacio-flota.js [flota, luna o derrape]` | Soltarse volando en la Tierra, en el medio y en la luna; ir derecho sobre la luna; el fondo del celular ahí; las marcas de derrape |
 | `inventario-cel.js` | El inventario en el teléfono: la mochila lo abre, un toque cambia de herramienta y mantenido la guarda o la saca |
-| `inventario.js` | El inventario del jugador: X, guardar y sacar, la ruedita, su clic, y la cámara con el clic derecho |
+| `inventario.js` | El inventario del jugador: X, guardar y sacar, la ruedita, la F, y la cámara con el clic derecho |
 | `una-tierra.js con SALIDA [alturas] [gra]` | La subida de la Tierra al espacio, una foto por altura (`GI` y `CB`: para dónde mira); tiene que ser el mismo planeta todo el camino |
 | `psx-nubes.js con` | El estilo del juego: sube volando hacia una nube, de 20 a 1300 m; tiene que ser la misma nube todo el camino |
 | `psx.js con [cel]`, `psx-lugares.js` | El estilo del juego: fotos y tiempos; en una casa, en el agua, con tormenta, volando, en el espacio y en la luna |
@@ -66,7 +66,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `cucheta.js`, `cucheta-de-a-dos.js` | Dormir en el barco, recargar, y que uno maneje con el otro acostado |
 | `otra-base.js` | El muelle, vender en otra costa, los paquetes donde se durmió y el waypoint |
 | `espacio.js` | Subir volando y ver el planeta |
-| `nave-vuelo-dos.js` | El vuelo de "Dos planetas": despega sola, velocidad, puntito, flechas, rodar, nivelarse, turbo, salir, fijar un astro, llegar, dar la vuelta y estacionar |
+| `nave-vuelo-dos.js` | El vuelo de "Dos planetas": despega sola, velocidad, puntito, flechas, rodar, nivelarse, turbo, salir, fijar un astro, llegar, dar la vuelta y estacionar (tarda unos 4 minutos) |
 | `nave.js`, `nave-campo.js [cel]`, `nave-de-a-dos.js`, `nave-tienda.js` | La camioneta voladora: manejar, derrapar, cambiar de modo, ir al espacio y volver, que el otro la vea, comprarla y que quede guardada |
 | `nave-espacio.js`, `nave-espacio-de-a-dos.js`, `nave-hora-del-lugar.js [cel]` | Ir a la luna y al sol y volver, que los dos se vean en el mismo lugar allá arriba, la hora según dónde se esté, y dormir en la nave (en tierra y en órbita) y despertar ahí al recargar |
 | `nave-al-lado.js` | Dos en la misma nave, y que a la visita le corra la hora pareja |
@@ -97,6 +97,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `hallar.js` | Dónde aparecen las cosas para encontrar, juntarlas y venderlas; el cartel con precio para un pescado y un balde |
 | `hallados.js` | Lo mismo de a dos: junta y vende un invitado desde el celular |
 | `ramas.js` | Los atados de la orilla se venden a 10 |
+| `matas.js`, `matas-de-a-dos.js` | Romper arbustos y pinitos sin tronco, a mano y con el hacha; que los rompa un invitado, los dos lo vean, quede un solo atado y no vuelvan |
 | `talados.js` | Tala un invitado desde el celular: los dos ven lo mismo, y el que entra después también |
 | `talag.js` | Que lo talado se guarde, y vuelva a crecer |
 | `imprime.js` | Cuadros de un cuarto, un mueble y un techo saliendo de la impresora |

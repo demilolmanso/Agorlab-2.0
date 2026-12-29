@@ -145,7 +145,8 @@ function acompanado(u, v) {
   return false;
 }
 // ---- qué hay en cada parcela: [forma, x, z, tamaño, giro, claridad, amarillo] ----
-const FORMAS_B = {}; // forma -> { tronco: radio para chocar, hasta: a cuántos metros se deja de ver, l: [cerca, medio, lejos] }
+const MATAS_R = { pinito: 0.6, mata: 0.75, mataflor: 0.75 }, // los que se rompen a mano, y su ancho
+  FORMAS_B = {}; // forma -> { tronco: radio para chocar, hasta: a cuántos metros se deja de ver, l: [cerca, medio, lejos] }
 function parcelaB(i, k) {
   const c = i + ',' + k;
   let l = PARCELAS_B.get(c);
@@ -166,6 +167,8 @@ function parcelaB(i, k) {
           l.push([f, x, z, n === 20 ? e * clamp(1.35 - alto / 220, 0.55, 1) : e, azB(p, q, n + 2) * 6.283, 0.86 + azB(p, q, n + 3) * 0.26, azB(p, q, n + 4)]);
           // los árboles llevan su número: el casillero donde están, dando la vuelta al planeta
           if (n === 20 && FORMAS_B[f].tronco && !f.startsWith('roca')) l.at(-1)[9] = p * 8000 + q + 1;
+          // y los arbustos y pinitos sin tronco también, para poder romperlos: hay hasta cuatro por casillero
+          else if (MATAS_R[f]) l.at(-1)[9] = (n === 20 ? 4 : (n - 40) / 6 + 1) * 1e8 + p * 8000 + q + 1;
         },
         [m, borde] = bosqueEn((u + 0.5) * BOS.C, (v + 0.5) * BOS.C, true),
         roca = relieve((u + 0.5) * BOS.C, (v + 0.5) * BOS.C, 2),

@@ -662,7 +662,7 @@ function ruidoT(que, v, cuando = 0) {
       sr = a.sampleRate,
       az = () => Math.random() * 2 - 1;
     if (!RUIDOS_T[que]) {
-      const d = new Float32Array(sr * { golpe: 0.5, cruje: 3.2, cae: 2.6 }[que]),
+      const d = new Float32Array(sr * { golpe: 0.5, cruje: 3.2, cae: 2.6, rama: 0.6 }[que]),
         tono = (t0, f, k, dura) => {
           const i0 = Math.floor(t0 * sr);
           for (let i = 0; i + i0 < d.length && i < dura * 7 * sr; i++) d[i + i0] += Math.sin((6.283 * f * i) / sr) * k * Math.exp(-i / (dura * sr)) * Math.min(1, i / 40);
@@ -696,6 +696,13 @@ function ruidoT(que, v, cuando = 0) {
           f += (6.283 * (62 + 26 * Math.sin(t * 9) + 9 * Math.sin(t * 61))) / sr;
           d[i] += Math.sign(Math.sin(f)) * Math.max(0, Math.sin(f * 0.5)) ** 8 * 0.1 * Math.sin(Math.PI * t);
         }
+      } else if (que === 'rama') {
+        // dos o tres ramitas que se quiebran, y las hojas
+        for (const t of [0.004, 0.06, 0.15]) {
+          for (const [f, k] of [[610, 0.4], [1130, 0.3], [1870, 0.2]]) tono(t, f * (0.9 + Math.random() * 0.25), k * (1 - t * 3), 0.007);
+          soplo(t, 0.03, 4200, 1.5 * (1 - t * 3), q => (1 - q) ** 2);
+        }
+        soplo(0, 0.5, 6500, 0.5, t => Math.min(1, t * 12) * (1 - t) ** 2 * (0.5 + 0.5 * Math.random()));
       } else {
         for (const [f, k, s] of [[38, 0.9, 0.16], [57, 0.7, 0.12], [83, 0.4, 0.08]]) tono(0.01, f, k, s);
         soplo(0, 0.5, 420, 3.4, t => (1 - t) ** 2.2);
@@ -739,6 +746,70 @@ function arbolAdelante(j, lejos = 1.7) {
         if (!mejor || d < mejor.d) mejor = { q, r, d, dx, dz, toc: TOCONES.get(q[9]) };
       }
   return mejor;
+}
+// ---------- los arbustos ----------
+// (29/12/2026, pedido por él: que los arbustos y arbolitos que no dan tronco "den ramitas" y se rompan fácil, "por si no querés que estorbe").
+// A mano o con el hacha. Dejan un atado de ramas y no vuelven a crecer: van en la misma lista que los árboles a los que se les sacó el tocón
+const GOLPES_M = new Map(), // arbusto -> cuántos lleva
+  altoMata = q => (ALTO_B[q[0]] % 100) * q[3],
+  golpesMata = q => (altoMata(q) > 2.4 ? 2 : 1),
+  esMata = id => id > 1e8;
+function matasCerca(x, z, r) {
+  const L = BOS.C * BOS.T,
+    s = [];
+  if (MUNDO_P)
+    for (let i = Math.floor((x - r) / L); i <= Math.floor((x + r) / L); i++)
+      for (let k = Math.floor((z - r) / L); k <= Math.floor((z + r) / L); k++) for (const q of PARCELAS_B.get(i + ',' + k) || []) if (q[9] > 1e8 && Math.hypot(q[1] - x, q[2] - z) < r) s.push(q);
+  return s;
+}
+const hojasDe = (q, n) => MOTOR.chispas({ x: q[1], y: q[7] + altoMata(q) * 0.5, z: q[2], cuantas: n, disperso: 0.3 + altoMata(q) * 0.25, brilla: false, color: q[0] === 'pinito' ? [70, 100, 58] : [104, 128, 58], color2: [120, 92, 58], vel: 1.5, dir: [0, 0.8, 0], abre: 1, vida: 1.1, tam: 0.05, peso: 4, roce: 1.4 });
+function golpeMata(q) {
+  const n = (GOLPES_M.get(q[9]) || 0) + 1;
+  if (n < golpesMata(q)) return (GOLPES_M.set(q[9], n), ruidoT('rama', 0.5), hojasDe(q, 10));
+  GOLPES_M.delete(q[9]);
+  pedir('mata', q[9], num(q[1]), num(q[2]));
+}
+PEDIDOS.mata = (id, x, z) => {
+  if (![id, x, z].every(Number.isFinite) || !esMata(id) || TALADOS.has(id)) return;
+  romperMata(id, x, z);
+  if (visita()) return;
+  enviar(['progresion-mata', id, x, z]);
+  const y = AGUA.piso(x, z);
+  C.cambiar([[claveNueva(), ['progresion:atado', Math.max(0, Math.round(y / 3)), num(x), +y.toFixed(3), num(z), Math.floor(Math.random() * 8), 0, 0, 0]]]);
+};
+MOTOR.mensaje('progresion-mata', m => visita() && m.slice(1, 4).every(Number.isFinite) && esMata(m[1]) && !TALADOS.has(m[1]) && romperMata(m[1], m[2], m[3]), { permiso: () => false });
+function romperMata(id, x, z) {
+  const q = matasCerca(x, z, 2).find(q => q[9] === id);
+  TALADOS.set(id, DIA.n);
+  SIN_TOC.add(id);
+  if (q) (hojasDe(q, 26), ruidoT('rama', 0.9 * oigo(x, z, 40)));
+  for (const p of PARCELAS_B.values()) if (p.todo.some(o => o[9] === id)) sacarObras(p);
+}
+C.blancos.push(r => {
+  if (casa.paso || AGUA.nada(casa) || C.ocupado || CLIC_H || SOLO_H) return null;
+  let m = null;
+  for (const q of matasCerca(r.x, r.z, 2.3)) {
+    const h = altoMata(q),
+      R = Math.min(0.9, MATAS_R[q[0]] * q[3]),
+      // el puntito, contra un cilindro: a lo ancho y a lo alto
+      p = [q[1] - r.o[0], q[2] - r.o[2]],
+      f = Math.hypot(r.F[0], r.F[2]) || 1e-6,
+      a = (p[0] * r.F[0] + p[1] * r.F[2]) / (f * f),
+      y = r.o[1] + r.F[1] * a - q[7];
+    if (a <= r.desde || Math.abs(p[0] * r.F[2] - p[1] * r.F[0]) / f > R || y < -0.6 || y > h + 0.15 || Math.abs(q[7] - (casa.P.g || 0)) > 1.6 || a - R > r.tapa) continue;
+    if (!m || a < m.a) m = { q, a };
+  }
+  return m && { t: Math.max(r.desde, Math.min(m.a, r.tapa - 0.05)), margen: 0, texto: 'Romper', nombre: m.q[0] === 'pinito' ? 'Pinito' : 'Arbusto', hacer: () => golpeMata(m.q) };
+});
+// el hacha también los corta, si no hay un árbol adelante
+function hachaMata() {
+  const x = P.x + WR.x,
+    z = P.z + WR.z,
+    q = matasCerca(x, z, 1.9)
+      .filter(q => (q[1] - x) * Math.sin(P.yaw) - (q[2] - z) * Math.cos(P.yaw) > 0 && Math.abs((q[1] - x) * Math.cos(P.yaw) + (q[2] - z) * Math.sin(P.yaw)) < 0.7)
+      .sort((a, b) => Math.hypot(a[1] - x, a[2] - z) - Math.hypot(b[1] - x, b[2] - z))[0];
+  if (q) golpeMata(q);
+  return !!q;
 }
 // ---------- los golpes ----------
 const DURA_G = 0.85, // segundos por golpe
@@ -841,7 +912,7 @@ const comido = a => (a.toc ? Math.min(1, a.toc.k2 || 0) * a.r : Math.min(1, HERI
 function pegar_(j, g) {
   g.pego = true;
   if (g.a?.suelo) return pegaAzada(j, g);
-  if (!g.a) return j === casa && T.ruido(0.16, 700, 0.05, 0.06);
+  if (!g.a) return j === casa && !hachaMata() && T.ruido(0.16, 700, 0.05, 0.06);
   const { q, r } = g.a,
     e = especieDe(q[0], q[1], q[2]),
     x = j.P.x + j.WR.x,
@@ -1253,4 +1324,4 @@ MOTOR.mensaje(
   },
   { permiso: () => false },
 );
-window.TALAR = { arbol: () => arbolAdelante(casa), heridos: HERIDOS, talados: TALADOS, caen: CAEN_A, tocones: TOCONES, hacha: HA, maderas: MADERAS, golpes: golpesDe, da: troncosDe, cuenta: CUENTA };
+window.TALAR = { matas: matasCerca, arbol: () => arbolAdelante(casa), heridos: HERIDOS, talados: TALADOS, caen: CAEN_A, tocones: TOCONES, hacha: HA, maderas: MADERAS, golpes: golpesDe, da: troncosDe, cuenta: CUENTA };
