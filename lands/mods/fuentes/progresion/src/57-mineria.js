@@ -51,7 +51,7 @@ function rocasEn(x, z, R) {
     const L = BOS.C * BOS.T;
     for (let i = Math.floor((x - R) / L); i <= Math.floor((x + R) / L); i++)
       for (let k = Math.floor((z - R) / L); k <= Math.floor((z + R) / L); k++)
-        for (const q of PARCELAS_B.get(i + ',' + k) || []) if (q[9] >= DE_TIERRA && Math.hypot(q[1] - x, q[2] - z) < R) s.push({ id: q[9], x: q[1], z: q[2], y: q[7], tierra: true, e: q[3] });
+        for (const q of PARCELAS_B.get(i + ',' + k) || []) if (q[9] >= DE_TIERRA && Math.hypot(q[1] - x, q[2] - z) < R) s.push({ id: q[9], x: q[1], z: q[2], y: q[7], tierra: true, e: q[3], q });
     return s;
   }
   semillaP();
@@ -81,6 +81,7 @@ for (const [c, base] of [['F', '#6b6763'], ['C', '#5d5a68']])
   };
 // y la piedra común: un cascote gris
 FORMA_H.N = t => bolaR(t, [0, 0.04, 0], [0.07, 0.046, 0.06], (i, k) => tonoR('#8b8984', 0.78 + 0.36 * azR(i * 5 + k * 3 + 2)), d => 0.8 + 0.36 * azR(Math.round(d[0] * 3 + 9) * 7 + Math.round(d[2] * 3) + 5), 8, 5);
+const CARAS_R = new Map(); // las caras de cada una sin las vetas: por ahí van las grietas
 const mallaRoca = (raro, v) =>
   malla('roca' + (raro ? 'C' : 'F') + v, () => {
     const l = [],
@@ -90,6 +91,7 @@ const mallaRoca = (raro, v) =>
     piedra([0, 0.3, 0], [0.62, 0.5, 0.55], 0);
     piedra([0.5, 0.12, 0.25], [0.28, 0.24, 0.26], 40);
     piedra([-0.42, 0.1, -0.36], [0.24, 0.2, 0.26], 80);
+    CARAS_R.set((raro ? 'C' : 'F') + v, l.map(q => q[0]));
     // las vetas asoman por todos lados, para que se vean desde donde se venga
     for (let i = 0; i < (raro ? 11 : 10); i++) {
       const a = i * 2.4 + s,
@@ -128,12 +130,6 @@ MOTOR.cuando('cuadro', dt => {
       if (r) Object.assign(f, { x: r.x, y: r.y + 1, z: r.z, color: r.raro ? [0.82, 0.48, 1] : [1, 0.7, 0.35] });
     }
   }
-  // cada golpe la achica un poco
-  for (const [id, n] of GOLPES_R) {
-    const c = COSAS_R.get(id);
-    if (c) c.golpe = (c.golpe || 0) + ((c.golpe || 0) < n ? Math.min(dt * 8, n - (c.golpe || 0)) : 0);
-  }
-  for (const [id, c] of COSAS_R) if (c.golpe) c.escala = (c.e0 ||= c.escala) * (1 - 0.035 * c.golpe);
 });
 // no se atraviesan, ni a pie ni con la camioneta
 const radioR = r => (r.tierra ? 0.8 : 0.62) * r.e;
@@ -156,6 +152,214 @@ MOTOR.cuando(
 {
   const antes = window.BOSQUE_CHOCA;
   window.BOSQUE_CHOCA = (x, z, y, r) => (MUNDO_P && enL(x) ? (y - AGUA.relieve(x, z) > 2 ? 0 : rocasEn(x, z, 3).reduce((n, q) => n + Math.max(0, radioR(q) + r - Math.hypot(x - q.x, z - q.z)), 0)) : antes(x, z, y, r));
+}
+
+// ---------- las grietas ----------
+// (29/12/2026, pedido por él: "debería irse agrietando hasta que se rompa", como el árbol.) Del lugar donde pega la punta salen rajaduras que con cada
+// golpe llegan más lejos, se abren y se dividen, hasta dar la vuelta. Van dibujadas pegadas a la piedra: el camino se busca una sola vez, tirando
+// rayos desde afuera hacia el medio, y después se dibuja el pedazo que corresponde a los golpes que lleva
+const GRIETAS = new Map(), // roca -> { r, caras, centro, golpes: [para dónde], ramas, k, meta, v, b, n }
+  VECES_G = 3; // rajaduras que ya se ven con el primer golpe
+{
+  const bytesG = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),
+    { cruz: crG } = BOS.ik,
+    P_GR = prog(
+      `#version 300 es
+precision highp float;layout(location=0) in vec4 aP;uniform mat4 uVP;uniform vec3 uO;out float vT;void main(){vT=aP.w;gl_Position=uVP*vec4(aP.xyz+uO,1.);}`,
+      `#version 300 es
+precision mediump float;in float vT;uniform vec3 uLu;out vec4 o;void main(){o=vec4(min(mix(vec3(.045,.042,.040),vec3(.62,.60,.57),vT)*uLu,1.),1.);}`,
+      'grietas',
+    );
+  // las caras de esa roca, ya giradas y del tamaño que tiene, contando desde donde está apoyada
+  function carasG(r) {
+    const o = [],
+      pone = (x, y, z, e, ey, g, dy) => o.push(x * e * Math.cos(g) + z * e * Math.sin(g), y * ey + dy, z * e * Math.cos(g) - x * e * Math.sin(g));
+    if (r.tierra) {
+      const [f, , , e, g, , am, , hu] = r.q,
+        { e: E, v, i } = BOSQUE.f[f][enLiviano() ? 1 : 0],
+        D = new DataView(bytesG(v).buffer);
+      // igual que en el dibujo del bosque
+      for (const n of new Uint16Array(bytesG(i).buffer)) {
+        const [x, y, z] = [0, 2, 4].map(k => Math.max(-1, D.getInt16(n * 20 + k, true) / 32767));
+        pone(x, y, z, E * e, E * e * (0.88 + 0.3 * ((am * 7) % 1)), g, -(hu || 0));
+      }
+    } else {
+      mallaRoca(r.raro, r.n % 3);
+      for (const c of CARAS_R.get((r.raro ? 'C' : 'F') + (r.n % 3)) || []) for (const [x, y, z] of c) pone(x, y, z, r.e, r.e, r.giro, -0.06);
+    }
+    return new Float32Array(o);
+  }
+  // dónde toca la piedra lo que viene de afuera hacia el medio (o desde o, yendo para el otro lado de d)
+  function tocaG(G, d, o) {
+    const { caras: C_, centro: c, R } = G;
+    let t = o ? 6 : R,
+      m = -1;
+    o ||= c.map((q, i) => q + d[i] * R);
+    for (let k = 0; k < C_.length; k += 9) {
+      const ax = C_[k] - o[0], ay = C_[k + 1] - o[1], az_ = C_[k + 2] - o[2],
+        ux = C_[k + 3] - C_[k], uy = C_[k + 4] - C_[k + 1], uz = C_[k + 5] - C_[k + 2],
+        vx = C_[k + 6] - C_[k], vy = C_[k + 7] - C_[k + 1], vz = C_[k + 8] - C_[k + 2],
+        nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx,
+        q = -(nx * d[0] + ny * d[1] + nz * d[2]);
+      if (Math.abs(q) < 1e-9) continue;
+      const s = (nx * ax + ny * ay + nz * az_) / q;
+      if (s < 0 || s >= t) continue;
+      const px = -d[0] * s - ax, py = -d[1] * s - ay, pz = -d[2] * s - az_,
+        nn = nx * nx + ny * ny + nz * nz,
+        b = ((uy * pz - uz * py) * nx + (uz * px - ux * pz) * ny + (ux * py - uy * px) * nz) / nn,
+        a = ((py * vz - pz * vy) * nx + (pz * vx - px * vz) * ny + (px * vy - py * vx) * nz) / nn;
+      if (a < -1e-4 || b < -1e-4 || a + b > 1.0001) continue;
+      ((t = s), (m = k));
+    }
+    if (m < 0) return null;
+    const u = [0, 1, 2].map(i => C_[m + 3 + i] - C_[m + i]),
+      v = [0, 1, 2].map(i => C_[m + 6 + i] - C_[m + i]);
+    let n = norm(crG(u, v));
+    if (n[0] * d[0] + n[1] * d[1] + n[2] * d[2] < 0) n = n.map(q => -q);
+    return { p: o.map((q, i) => q - d[i] * t), n };
+  }
+  // las rajaduras que salen de un golpe
+  function estrellaG(G, d0, sem) {
+    const u = norm(Math.abs(d0[1]) > 0.9 ? crG([1, 0, 0], d0) : crG([0, 1, 0], d0)),
+      v = crG(d0, u),
+      PASO = 0.085,
+      az_ = i => azR(i * 1.7 + sem),
+      camino = (d, t, largo, desde, w, s, hijas) => {
+        const pts = [];
+        for (let i = 0; i <= largo; i++) {
+          const q = tocaG(G, d);
+          if (!q) break;
+          q.i = i;
+          q.d = d;
+          // si dobla de una cara a otra, unos puntos más en el medio: derecho, la cinta se metía adentro de la piedra
+          const an = pts.at(-1);
+          if (an && an.n[0] * q.n[0] + an.n[1] * q.n[1] + an.n[2] * q.n[2] < 0.96)
+            for (const k of [0.33, 0.67]) {
+              const m = tocaG(G, norm(an.d.map((z, e) => z + (d[e] - z) * k)));
+              if (m) (Object.assign(m, { i: i - 1 + k, d }), pts.push(m));
+            }
+          pts.push(q);
+          if (hijas && i > 2 && i % 5 === 3 + (s % 2)) {
+            const l = az_(s + i * 3) < 0.5 ? -1 : 1,
+              x = crG(d, t),
+              a = 0.7 + 0.5 * az_(s + i);
+            camino(d, norm(t.map((q, e) => q * Math.cos(a) + x[e] * Math.sin(a) * l)), 5 + Math.floor(az_(s + i * 7) * 6), desde + ((1 - desde) * i) / largo + 0.06, w * 0.62, s + i * 31, false);
+          }
+          // en zigzag, desparejo
+          const x = crG(d, t),
+            a = (i % 2 ? 1 : -1) * (0.25 + 0.75 * az_(s + i * 11)) + (az_(s + i * 5) - 0.5) * 0.5,
+            r = norm(t.map((q, e) => q * Math.cos(a) + x[e] * Math.sin(a))),
+            D = norm(d.map((q, e) => q * Math.cos(PASO) + r[e] * Math.sin(PASO)));
+          // sigue para donde venía: el quiebre es de ese tramo solo
+          const k = t[0] * D[0] + t[1] * D[1] + t[2] * D[2];
+          t = norm(t.map((q, e) => q - D[e] * k));
+          d = D;
+        }
+        if (pts.length > 1) G.ramas.push({ pts, desde, w, s });
+      };
+    for (let i = 0; i < 8; i++) {
+      const a = ((i * 3) % 8) * 0.785 + (az_(i + 3) - 0.5) * 0.55;
+      camino(d0, norm(u.map((q, e) => q * Math.cos(a) + v[e] * Math.sin(a))), 16 + Math.floor(az_(i + 20) * 14), i < VECES_G ? -0.2 : (i - VECES_G) * 0.15 + 0.08, 0.8 + 0.4 * az_(i + 40), i * 97 + 5, true);
+    }
+  }
+  // la cinta de cada una, hasta donde llegó
+  function cintaG(G) {
+    const V = [],
+      { k, esc } = G;
+    for (const { pts, desde, w, s } of G.ramas) {
+      const f = clamp((k - desde) / Math.max(0.12, 1 - desde), 0, 1);
+      if (f <= 0) continue;
+      const largo = Math.max(1.2, pts.at(-1).i * Math.min(1, f * 1.08)),
+        n0 = pts.findIndex(q => q.i >= largo),
+        n = n0 < 0 ? pts.length - 1 : n0,
+        l = [];
+      for (let i = 0; i <= n; i++) {
+        const q = pts[i],
+          a = pts[Math.max(0, i - 1)].p,
+          b = pts[Math.min(n, i + 1)].p,
+          t = [0, 1, 2].map(e => b[e] - a[e]),
+          x = norm(crG(q.n, t)),
+          // la punta termina en nada, y se abre con los golpes
+          g = i === n ? 0 : esc * w * (0.005 + 0.014 * k) * Math.max(0, 1 - q.i / largo) ** 0.6 * (0.7 + 0.6 * azR(Math.round(q.i) * 3 + s)),
+          e_ = i && q.i > largo ? (largo - pts[i - 1].i) / (q.i - pts[i - 1].i) : 1,
+          p = q.p.map((z, e) => (i ? pts[i - 1].p[e] + (z - pts[i - 1].p[e]) * e_ : z) + q.n[e] * 0.006);
+        l.push([p, x, g]);
+      }
+      const en = (i, m) => l[i][0].map((z, e) => z + l[i][1][e] * l[i][2] * m),
+        tira = (i, a, b, c, d) => V.push(...en(i, a), c, ...en(i, b), d, ...en(i + 1, b), d, ...en(i, a), c, ...en(i + 1, b), d, ...en(i + 1, a), c);
+      for (let i = 0; i < n; i++) {
+        // donde pasa de un bulto a otro, se corta
+        if (Math.hypot(...[0, 1, 2].map(e => l[i][0][e] - l[i + 1][0][e])) > G.R * 0.22) continue;
+        tira(i, -1, 1, 0, 0);
+        // el borde saltado, más claro, de un solo lado
+        tira(i, 1, 1.55 + 0.5 * azR(Math.round(pts[i].i) + s), 0.75, 0.75);
+      }
+    }
+    G.n = V.length / 4;
+    gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ARRAY_BUFFER, G.b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
+  }
+  // un golpe más. punto: dónde pegó, y ojo: desde dónde, en el mundo. Devuelve el lugar justo de la piedra
+  window.AGRIETAR = (r, punto, n, ojo) => {
+    let G = GRIETAS.get(r.id);
+    if (!G) {
+      const caras = carasG(r),
+        m = [1e9, 1e9, 1e9],
+        M = [-1e9, -1e9, -1e9];
+      if (!caras.length) return;
+      for (let i = 0; i < caras.length; i++) ((m[i % 3] = Math.min(m[i % 3], caras[i])), (M[i % 3] = Math.max(M[i % 3], caras[i])));
+      G = { r, y: r.tierra ? r.y : AGUA.relieve(r.x, r.z), caras, R: Math.hypot(...M.map((q, i) => q - m[i])), centro: M.map((q, i) => (q + Math.max(m[i], i === 1 ? 0 : -1e9)) / 2), dirs: [], ramas: [], k: 0, meta: 0, esc: clamp((M[0] - m[0] + M[2] - m[2]) / 2.4, 0.7, 2), v: gl.createVertexArray(), b: gl.createBuffer(), n: 0 };
+      gl.bindVertexArray(G.v);
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.b);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+      gl.bindVertexArray(null);
+      GRIETAS.set(r.id, G);
+    }
+    // las hay muy desparejas: el punto podía quedar adentro, o del otro lado del medio. Se busca por dónde entra la punta viniendo de quien pica
+    const o = [r.x, G.y, r.z],
+      ya = tocaG(G, norm(ojo.map((q, i) => q - punto[i])), ojo.map((q, i) => q - o[i])),
+      en = ya ? ya.p : punto.map((q, i) => q - o[i]),
+      d = norm(en.map((q, i) => q - G.centro[i]));
+    // si le pegan de otro lado, ahí también se raja. Hasta tres
+    if (G.dirs.length < 3 && !G.dirs.some(q => q[0] * d[0] + q[1] * d[1] + q[2] * d[2] > 0.55)) (G.dirs.push(d), estrellaG(G, d, (r.id % 997) + G.dirs.length * 41));
+    G.meta = clamp(n / golpesR(r), 0, 1);
+    return en.map((q, i) => q + o[i]);
+  };
+  window.SIN_GRIETAS = id => {
+    const G = GRIETAS.get(id);
+    if (!G) return;
+    (gl.deleteVertexArray(G.v), gl.deleteBuffer(G.b), GRIETAS.delete(id));
+  };
+  MOTOR.pase('', 218.5, v => {
+    if (!GRIETAS.size) return;
+    const { p, u } = P_GR;
+    let ya = false;
+    for (const G of GRIETAS.values()) {
+      const x = G.r.x - WR.x,
+        z = G.r.z - WR.z;
+      if (Math.hypot(x - v.eye[0], z - v.eye[2]) > 45 || enL(G.r.x) !== enL(v.eye[0] + WR.x)) continue;
+      // se raja de golpe, pero se ve correr
+      if (G.k < G.meta) ((G.k = Math.min(G.meta, G.k + Math.max(0.012, (G.meta - G.k) * 0.4))), cintaG(G));
+      if (!G.n) continue;
+      if (!ya) {
+        ya = true;
+        gl.useProgram(p);
+        gl.uniformMatrix4fv(u.uVP, false, v.VP);
+        gl.uniform3f(u.uLu, ...[0, 1, 2].map(i => AMB[i] * 0.95 + SUNC[i] * 0.45));
+        gl.disable(gl.CULL_FACE);
+        gl.enable(gl.POLYGON_OFFSET_FILL);
+        gl.polygonOffset(-3, -6);
+      }
+      gl.uniform3f(u.uO, x, G.y, z);
+      gl.bindVertexArray(G.v);
+      gl.drawArrays(gl.TRIANGLES, 0, G.n);
+    }
+    if (!ya) return;
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.bindVertexArray(null);
+  });
 }
 
 // ---------- el pico ----------
@@ -252,12 +456,14 @@ MOTOR.mensaje('progresion-pica', (m, id) => {
 });
 // la punta llegó a la roca
 function pegaPico(j, g) {
-  const r = g.a.roca,
-    [x, y, z] = g.a.suelo,
+  const r = g.a.roca;
+  let [x, y, z] = g.a.suelo;
+  const
     v = oigo(x, z, 50),
     n = (GOLPES_R.get(r.id) || 0) + 1;
   if (SIN_TOC.has(r.id)) return;
   GOLPES_R.set(r.id, n);
+  [x, y, z] = AGRIETAR(r, g.a.suelo, n, [j.P.x + j.WR.x, (j.P.g || 0) + j.P.y + 1.3, j.P.z + j.WR.z]) || [x, y, z];
   ruidoT('pico', 0.8 * v);
   const dx = j.P.x + j.WR.x - r.x,
     dz = j.P.z + j.WR.z - r.z,
@@ -298,6 +504,7 @@ function romperRoca(r) {
   TALADOS.set(r.id, DIA.n);
   SIN_TOC.add(r.id);
   GOLPES_R.delete(r.id);
+  SIN_GRIETAS(r.id);
   COSAS_R.get(r.id)?.quitar();
   COSAS_R.delete(r.id);
   rocasT = 9;
@@ -333,4 +540,4 @@ function fotoHallado(c) {
   }
   return FOTOS_HL[c];
 }
-window.MINERIA = { rocas: rocasEn, crater: rocasDe, golpes: golpesR, deja: dejaR };
+window.MINERIA = { grietas: GRIETAS, rocas: rocasEn, crater: rocasDe, golpes: golpesR, deja: dejaR };
