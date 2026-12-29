@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 33
+// @version 34
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -175,6 +175,7 @@ window.PESCA = {
   // PESCA.inventario() -> lo que hay en el del jugador, [[qué, su clave, ...]]. PESCA.verInventario() lo abre o lo cierra
   inventario: () => enInv().slice(),
   verInventario: () => verInventario(),
+  //   deTodo: true si entra también lo que en los demás va al lado (afuera), si dice cuánto pesa
   //   soloSacar: true si uno no puede meter nada (una trampa)
   //   llenaCubos: true si con un balde o una carretilla vacíos se saca de a muchos; con algo adentro, se vuelcan ahí (la bodega de un barco)
   // PESCA.frescura = true prende que los pescados se pasen. Fresco, pasado (se come, no se vende) y podrido (nada)
@@ -3369,19 +3370,23 @@ const esFrio = m => m.mueble === 'pesca:freezer' || !!HELADERAS[m.mueble],
     ...(CAJONES.get(m.clave) || []).map((q, i) => ({ q, i })),
     ...(esFrio(m) ? dentro(m.clave).map((p, i) => ({ q: ['pez', '', larga(p)], i, frio: true })) : []),
   ];
+// lo que pesan las cosas que no son pescado: solo las que lo dicen (PESCA.llevar con kilos: clave -> cuánto)
+const kilosDe = q => OTROS.get(q[0])?.kilos?.(q[1]) || 0,
+  pesaTodo = m => pesa(m.clave) + (CAJONES.get(m.clave) || []).reduce((n, q) => n + kilosDe(q), 0);
 // ¿tocar ese balde lo llena, en vez de volcarlo?
 const llenaCubo = (m, q) => !!HELADERAS[m.mueble]?.llenaCubos && esCubo(q) && !dentro(q[1]).length && dentro(m.clave).length > 0;
 // por qué no se puede guardar eso ahí, o '' si se puede
 function porQueNo(m, q) {
   if (m === INV && (q[0] === 'carretilla' || OTROS.get(q[0])?.afuera)) return 'No entra';
-  if (OTROS.get(q[0])?.afuera && esFrio(m)) return 'Va al lado, no adentro';
+  if (OTROS.get(q[0])?.afuera && esFrio(m) && !(HELADERAS[m.mueble]?.deTodo && OTROS.get(q[0]).kilos)) return 'Va al lado, no adentro';
   // de una trampa solo se saca, y con un balde se saca de a muchos
   if (HELADERAS[m.mueble]?.soloSacar) return !esCubo(q) ? 'Acá no se guarda' : loDe(m).length ? '' : 'No hay nada para pasar';
   if (llenaCubo(m, q)) return '';
   if (loDe(m).length >= lugares(m)) return 'No hay más lugar';
   if (q[0] === 'carretilla' && !(esFrio(m) && dentro(q[1]).length)) return 'No entra';
   if (esFrio(m)) {
-    if (q[0] === 'pez') return pesa(m.clave) + q[2][1] > cabeEn(m.mueble) ? 'Pesa demasiado' : '';
+    if (q[0] === 'pez') return pesaTodo(m) + q[2][1] > cabeEn(m.mueble) ? 'Pesa demasiado' : '';
+    if (OTROS.get(q[0])?.afuera) return pesaTodo(m) + kilosDe(q) > cabeEn(m.mueble) + 1e-6 ? 'Pesa demasiado' : '';
     if (esCubo(q)) return dentro(q[1]).length ? '' : 'No entra';
     return q[0] === 'cana' ? 'No entra' : '';
   }
@@ -3391,7 +3396,7 @@ function volcar(m, de) {
   const D = dentro(de).slice(),
     A = dentro(m.clave).slice(),
     otros = (CAJONES.get(m.clave) || []).length;
-  let kg = pesa(m.clave),
+  let kg = pesaTodo(m),
     n = 0;
   // de a uno, hasta donde entre
   for (let i = D.length - 1; i >= 0; i--)
@@ -3513,6 +3518,7 @@ function fotoEn(i, q) {
     u = recorte(p[0], p[2], p[3]);
     if (cocido > 0.5) i.style.filter = cocido > 2 ? 'brightness(.3)' : 'sepia(1) saturate(2.2) brightness(.85)';
   } else if (q[0] === 'cana') u = FOTO_CANA;
+  else if (typeof OTROS.get(q[0])?.foto === 'function') u = OTROS.get(q[0]).foto(q[1]);
   else u = OTROS.get(q[0])?.foto || C.foto?.(muebleDe(q[0]), typeof q[2] === 'string' ? q[2] : '');
   if (u) i.style.backgroundImage = `url("${u}")`;
   return !!u;
@@ -3609,7 +3615,7 @@ function pintarVentana() {
   VENT.falta = false;
   V_CAB.children[0].textContent = nombreMueble(m);
   V_CAB.children[1].textContent =
-    `${l.length} de ${n}` + (esFrio(m) ? ` · ${kilos(pesa(m.clave)).replace(/^0 g/, '0 kg')} de ${cabeEn(m.mueble)}` : '') + (window.PESCA.total?.(m) || '');
+    `${l.length} de ${n}` + (esFrio(m) ? ` · ${kilos(pesaTodo(m)).replace(/^0 g/, '0 kg')} de ${cabeEn(m.mueble)}` : '') + (window.PESCA.total?.(m) || '');
   const y = V_HUE.scrollTop,
     // los lugares libres se ven vacíos; en un freezer enorme, solo una fila de más
     ver = Math.max(l.length, Math.min(n, Math.max(10, l.length + 5)));

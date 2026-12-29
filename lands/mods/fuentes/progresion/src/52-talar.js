@@ -43,7 +43,7 @@ const especieDe = (f, x, z) => (/^pin/.test(f) ? (AGUA.relieve(x, z) > 28 ? 'a' 
     return conCarro() ? undefined : l.sort((a, b) => (h[a] ? maderaDe(h[a][1]).length : 0) - (h[b] ? maderaDe(h[b][1]).length : 0))[0];
   },
   // la azada se lleva y se mueve como el hacha
-  conMango = j => tieneHacha(j) ?? [1, 0].find(i => (MANOS.get(j) || [])[i] && MANOS.get(j)[i][0] === 'azada'),
+  conMango = j => tieneHacha(j) ?? [1, 0].find(i => (MANOS.get(j) || [])[i] && /^(azada|pico)$/.test(MANOS.get(j)[i][0])),
   enManoT = () => [1, 0].find(i => manos()[i] && manos()[i][0] === 'troncos'),
   conCarro = () => manos()[0] && manos()[0][0] === 'carretilla',
   valeMadera = s => [...s].reduce((n, c) => n + (MADERAS[c] || HALLAZGOS[c])[1], 0),
@@ -662,7 +662,7 @@ function ruidoT(que, v, cuando = 0) {
       sr = a.sampleRate,
       az = () => Math.random() * 2 - 1;
     if (!RUIDOS_T[que]) {
-      const d = new Float32Array(sr * { golpe: 0.5, cruje: 3.2, cae: 2.6, rama: 0.6 }[que]),
+      const d = new Float32Array(sr * { golpe: 0.5, cruje: 3.2, cae: 2.6, rama: 0.6, pico: 0.45, piedra: 1.1 }[que]),
         tono = (t0, f, k, dura) => {
           const i0 = Math.floor(t0 * sr);
           for (let i = 0; i + i0 < d.length && i < dura * 7 * sr; i++) d[i + i0] += Math.sin((6.283 * f * i) / sr) * k * Math.exp(-i / (dura * sr)) * Math.min(1, i / 40);
@@ -695,6 +695,18 @@ function ruidoT(que, v, cuando = 0) {
           const t = i / d.length;
           f += (6.283 * (62 + 26 * Math.sin(t * 9) + 9 * Math.sin(t * 61))) / sr;
           d[i] += Math.sign(Math.sin(f)) * Math.max(0, Math.sin(f * 0.5)) ** 8 * 0.1 * Math.sin(Math.PI * t);
+        }
+      } else if (que === 'pico') {
+        // el hierro contra la piedra: un tintineo corto y el golpe seco
+        for (const [f, k, s] of [[1730, 0.5, 0.035], [2890, 0.34, 0.026], [4410, 0.2, 0.016], [210, 0.5, 0.03]]) tono(0.001, f, k, s);
+        soplo(0, 0.05, 3400, 1.5, t => (1 - t) ** 2.4);
+      } else if (que === 'piedra') {
+        // se parte, y los cascotes caen
+        for (const [f, k, s] of [[74, 0.8, 0.09], [131, 0.6, 0.07], [263, 0.35, 0.04]]) tono(0.001, f, k, s);
+        soplo(0, 0.3, 1500, 2.2, t => (1 - t) ** 2.2);
+        for (let i = 0; i < 16; i++) {
+          const t = 0.08 + Math.random() ** 1.4 * 0.8;
+          (tono(t, 380 + Math.random() * 900, 0.2 * (1.1 - t), 0.008), soplo(t, 0.03, 2400, 0.8 * (1.1 - t), q => (1 - q) ** 2));
         }
       } else if (que === 'rama') {
         // dos o tres ramitas que se quiebran, y las hojas
@@ -753,7 +765,7 @@ function arbolAdelante(j, lejos = 1.7) {
 const GOLPES_M = new Map(), // arbusto -> cuántos lleva
   altoMata = q => (ALTO_B[q[0]] % 100) * q[3],
   golpesMata = q => (altoMata(q) > 2.4 ? 2 : 1),
-  esMata = id => id > 1e8;
+  esMata = id => id > 1e8 && id < 1e9; // de ahí para arriba son las rocas de la luna (57-mineria)
 function matasCerca(x, z, r) {
   const L = BOS.C * BOS.T,
     s = [];
@@ -911,6 +923,7 @@ const comido = a => (a.toc ? Math.min(1, a.toc.k2 || 0) * a.r : Math.min(1, HERI
 // el filo llegó: astillas, ruido, la boca que se agranda, y si era el último, se cae
 function pegar_(j, g) {
   g.pego = true;
+  if (g.a?.roca) return pegaPico(j, g);
   if (g.a?.suelo) return pegaAzada(j, g);
   if (!g.a) return j === casa && !hachaMata() && T.ruido(0.16, 700, 0.05, 0.06);
   const { q, r } = g.a,
@@ -1275,7 +1288,8 @@ MOTOR.pase('', 1.2, v => {
   for (const [j, g] of HA) {
     if (!g.q) continue;
     g.cosa ||= MOTOR.cosa({ malla: mallaHacha(), sombra: false });
-    g.cosa.malla = g.a?.suelo && g.t < 1 ? mallaAzada() : tieneHacha(j) !== undefined ? mallaHacha() : mallaAzada();
+    const que = g.a?.roca && g.t < 1 ? 'pico' : g.a?.suelo && g.t < 1 ? 'azada' : MANOS.get(j)?.[conMango(j)]?.[0];
+    g.cosa.malla = que === 'pico' ? mallaPico() : que === 'azada' ? mallaAzada() : mallaHacha();
     const primera = j === casa && CAM.c < 0.75;
     let [m, dir, filo] = g.q,
       o,

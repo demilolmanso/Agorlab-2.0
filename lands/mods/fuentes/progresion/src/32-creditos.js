@@ -17,6 +17,7 @@ const CUENTA = {
   tro: {}, // cada montón de troncos o de cosas encontradas: clave -> una letra por cada una (52-talar y 53-hallazgos)
   hu: {}, // la huerta: 'x|z' -> [qué hay plantado o '', cuántos días creció, qué día se regó, 1 si ya dio y vuelve a dar] (56-huerta)
   huD: 0, // si ya se dieron la azada y la regadera
+  piD: 0, // y el pico
   tr: {}, // cada trampa puesta: clave -> cuánto hace que no cae nada, en centésimas de hora
 };
 const creditos = n => Math.round(n).toLocaleString('es-AR') + (Math.round(n) === 1 ? ' crédito' : ' créditos');
@@ -41,6 +42,7 @@ function leerCuenta(q) {
         .map(([k, v]) => [k, [v[0], Math.min(40, n(v[1])), n(v[2]), v[3] ? 1 : 0]]),
     ),
     huD: q.huD ? 1 : 0,
+    piD: q.piD ? 1 : 0,
     av: q.av && typeof q.av === 'object' ? Object.fromEntries(Object.keys(q.av).slice(0, 50).map(k => [k, 1])) : {},
     tr: Object.fromEntries(Object.entries(textos(q.tr)).map(([k, v]) => [k, n(v)])),
     tro: Object.fromEntries(Object.entries(q.tro && typeof q.tro === 'object' ? q.tro : {}).filter(([, v]) => typeof v === 'string' && /^[pabrcsA-Z]{1,60}$/.test(v)).slice(-1500)),
@@ -485,11 +487,11 @@ function llegaronCajas() {
 }
 
 // ---------- la Tienda, en el celular ----------
-const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!hacha$|azada$|regadera$|semilla|conservadora|contenedor|barco$|nave$|dron$|trampa$|panelbarco$|molinobarco$|motorav$))/;
+const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!hacha$|pico$|azada$|regadera$|semilla|conservadora|contenedor|barco$|nave$|dron$|trampa$|panelbarco$|molinobarco$|motorav$))/;
 // las mejoras del barco cargan sus baterías: sin Electrical no harían nada
 const seVende = f => !!f && f.id !== (progresion() ? 'progresion:nave' : 'progresion:motorav') && !(/^progresion:(panel|molino)barco$/.test(f.id) && !window.ELECTRICAL) && !NO_SE_VENDE.test(f.id) && !enElMomento(f);
 const SECCIONES = [
-  ['Para empezar', ['progresion:hacha', 'progresion:azada', 'progresion:regadera', 'progresion:semillapapa', 'progresion:semillatomate', 'progresion:conservadora', 'progresion:trampa', 'electrical:solar', 'electrical:bateria', 'progresion:dron', 'progresion:contenedor', 'progresion:barco', 'progresion:nave', 'progresion:motorav', 'progresion:panelbarco', 'progresion:molinobarco', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
+  ['Para empezar', ['progresion:hacha', 'progresion:pico', 'progresion:azada', 'progresion:regadera', 'progresion:semillapapa', 'progresion:semillatomate', 'progresion:conservadora', 'progresion:trampa', 'electrical:solar', 'electrical:bateria', 'progresion:dron', 'progresion:contenedor', 'progresion:barco', 'progresion:nave', 'progresion:motorav', 'progresion:panelbarco', 'progresion:molinobarco', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
 ];
 let TI = { sec: 0, ver: null, carro: false };
 function secciones() {

@@ -70,6 +70,7 @@ window.PESCA.guarda(NA, {
   suena: 'puerta',
   dura: [12, 12, 24, 12],
   sinUso: true,
+  deTodo: true, // también lo que se junta: minerales, caracolas, papas. Los minerales pesan
   alcance: 4.2,
   sitio: m => { const N = NAVES.get(m.clave); return N && { x: N.x, y: N.y, z: N.z, giro: N.giro }; },
   cierra: m => { const N = NAVES.get(m.clave); return !N || !!N.vuela || Math.abs(N.v) > 1 || !!casa.paso; },

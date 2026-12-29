@@ -17,9 +17,14 @@ const HALLAZGOS = {
     // lo de la huerta, a lo que vale en Stardew Valley
     R: ['Papa', 80, 'papas', 'huerta', 0],
     J: ['Tomate', 60, 'tomates', 'huerta', 0],
+    // de las rocas de la luna (57-mineria). Los precios son de él: 29/12/2026
+    F: ['Hierro lunar', 150, 'hierros lunares', 'luna', 0],
+    C: ['Cristal lunar', 500, 'cristales lunares', 'luna', 0],
   },
   CUANTOS_H = { playa: 9, bosque: 9, monte: 7 },
   EN_MANO_H = 8,
+  // cuánto pesa cada uno: solo cuenta en el baúl de la camioneta
+  PESA_H = { F: 2, C: 2 },
   GRANDE_H = 1.75, // de tamaño natural no se ven desde parado
   nombreHallado = s => (s.length === 1 ? HALLAZGOS[s][0] : new Set(s).size === 1 ? s.length + ' ' + HALLAZGOS[s[0]][2] : s.length + ' cosas');
 // ---------- cómo son ----------
@@ -181,6 +186,18 @@ const CARAS_H = {},
       FORMA_H[c]((a, b, d, col, doble) => (l.push([a, b, d, col]), doble && l.push([a, d, b, col])));
       return l;
     })());
+// l: [[los tres puntos], color]. Un color con media transparencia (#rrggbb80) brilla solo
+const mallaCaras = l => {
+  // una rayita de color por cada uno que haya
+  const cols = [...new Set(l.map(q => q[1]))],
+    k = document.createElement('canvas'),
+    g = k.getContext('2d');
+  k.width = 32;
+  k.height = Math.ceil(cols.length / 16) * 2;
+  cols.forEach((c, i) => ((g.fillStyle = c), g.fillRect((i % 16) * 2, Math.floor(i / 16) * 2, 2, 2)));
+  const de = new Map(cols.map((c, i) => [c, [((i % 16) * 2 + 1) / 32, (Math.floor(i / 16) * 2 + 1) / k.height]]));
+  return MOTOR.modelo({ puntos: l.flatMap(q => q[0].flat()), uv: l.flatMap(q => [...de.get(q[1]), ...de.get(q[1]), ...de.get(q[1])]), imagen: k });
+};
 // un montoncito: en círculos, y de a ocho por piso
 const mallaHallado = (s, enFila) =>
   malla('hallado' + (enFila || '') + s, () => {
@@ -197,15 +214,7 @@ const mallaHallado = (s, enFila) =>
         C_ = Math.cos(g) * GRANDE_H;
       for (const [p, q, w, col] of carasH(c)) l.push([[p, q, w].map(([X, Y, Z]) => [x + X * C_ + Z * S, Y * GRANDE_H + piso * 0.1, z - X * S + Z * C_]), col]);
     });
-    // una rayita de color por cada uno que haya
-    const cols = [...new Set(l.map(q => q[1]))],
-      k = document.createElement('canvas'),
-      g = k.getContext('2d');
-    k.width = 32;
-    k.height = Math.ceil(cols.length / 16) * 2;
-    cols.forEach((c, i) => ((g.fillStyle = c), g.fillRect((i % 16) * 2, Math.floor(i / 16) * 2, 2, 2)));
-    const de = new Map(cols.map((c, i) => [c, [((i % 16) * 2 + 1) / 32, (Math.floor(i / 16) * 2 + 1) / k.height]]));
-    return MOTOR.modelo({ puntos: l.flatMap(q => q[0].flat()), uv: l.flatMap(q => [...de.get(q[1]), ...de.get(q[1]), ...de.get(q[1])]), imagen: k });
+    return mallaCaras(l);
   });
 // ---------- agarrarlas ----------
 const manoHallado = () => {
@@ -248,6 +257,10 @@ window.PESCA.llevar('hallado', {
   nombre: 'Lo que juntaste',
   radio: 0.22,
   afuera: true,
+  // cuánto pesa, cómo se llama y su foto, para el baúl de la camioneta
+  kilos: k => [...maderaDe(k)].reduce((n, c) => n + (PESA_H[c] || 0.2), 0),
+  detalle: k => nombreHallado(maderaDe(k) || 'K'),
+  foto: k => fotoHallado(maderaDe(k)[0]),
   enMano(k) {
     let c = null,
       de = '';

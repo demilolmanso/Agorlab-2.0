@@ -88,6 +88,8 @@ exports.pagina = async (b, o = {}) => {
       await p.waitForTimeout(700);
       await p.boton0('Empezar acá');
       // las pruebas de la camioneta ponen la suya y vuelan. Con { deCero: true } queda lo que trae la partida nueva
+      // (recién a los dos segundos y medio: al arrancar, a quien no tiene camioneta se le da una)
+      if (!o.deCero) await p.waitForTimeout(2500);
       if (!o.deCero)
         await p.evaluate(() => {
           if (!window.TALAR || !window.CONSTRUIR) return;

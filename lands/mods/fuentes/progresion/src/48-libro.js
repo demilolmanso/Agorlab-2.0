@@ -216,6 +216,8 @@ const HECHOS = {
     leno: () => ({ im: MODELOS.im.madera, l: [[mallaLeno()]] }),
     cuaderno: () => ({ l: [[mallaLibro()]], mira: [0.4, 0.8, 0.6] }),
     playa: () => ({ l: [[mallaHallado('KEDOT', 3)]], mira: [0.3, 0.9, 0.7] }),
+    pico: () => ({ l: [[mallaPico(), 0, 0, 0, 0.5, 1.45]], mira: [0.75, 0.5, 0.5], raya: 0.6 }),
+    rocas: () => ({ l: [[mallaRoca(false, 0), -0.85, 0, 0], [mallaRoca(true, 1), 0.85, 0, 0]], mira: [0.25, 0.5, 0.85] }),
     cristales: () => ({ l: [[mallaHallado('QMA', 3)]], mira: [0.3, 0.6, 0.9] }),
     'pesca:balde': () => ({ ...T.mallasDe('balde'), mira: [0.5, 0.42, 0.75] }),
     'pesca:carretilla': () => ({ ...T.mallasDe('carretilla'), mira: [0.8, 0.45, 0.5] }),
@@ -402,6 +404,7 @@ const CAPITULOS = [
     d: 'M6 0h1v2h3v1H7v2h5L10 8H2L0 5h6z',
     p: [
       ['La camioneta', () => `${dibs(['motorav', 'Motor antigravedad', 150, 110])}${puntos_(`Está en tu campamento desde el primer día. Apuntale a una puerta y ${USAR()}. Van cuatro: dos adentro y dos en el techo.`, 'Atrás tiene un <b>baúl</b> para 160 cosas y 160 kilos.', `Para <b>volar</b> necesita el <b>motor antigravedad</b>: ${cr('progresion:motorav')} créditos en la Tienda. Llega en una caja, lo llevás en la mano, apuntás a la camioneta y ${USAR()}.`, `Con el motor puesto, ${MOBILE ? 'la flecha de dos puntas' : 'la <kbd>R</kbd>'} despega. Con ella llegás hasta la luna.`)}`],
+      ['Minería en la luna', () => `${dibs(['pico', '', 130, 90], ['rocas', '', 190, 90])}${pasos('En los <b>cráteres</b> hay rocas que brillan.', `Con el <b>pico</b> en una mano y la otra libre, apuntale a una y ${MOBILE ? 'tocá la mano' : 'mantené el <b>clic</b>, o <kbd>E</kbd>'}.`, 'Juntá los pedazos y llevalos al <b>baúl</b> de la camioneta. Pesan 2 kilos: entran 80.', 'Se venden al lado de un baúl o un contenedor, como los troncos. También de uno puesto <b>en la luna</b>.')}${tabla(['Qué', 'Cada pedazo'], [['Hierro lunar', HALLAZGOS.F[1]], ['Cristal lunar', HALLAZGOS.C[1]]])}${nota('el cristal está solo en los cráteres grandes.', 'dato')}`],
       ['El barco', () => `${dibs(['barco', '', 250, 150])}<p>Se compra en la Tienda. A la mañana está en el agua, contra tu <b>muelle</b> si tenés uno.</p>${puntos_(`Del muelle se baja caminando. Para volver, mirá el muelle y ${USAR()}.`, 'Desde el agua se sube por la <b>escalerita</b> de atrás' + (MOBILE ? '.' : ', o por el costado con <b>Espacio</b>.'), `En el timón, ${USAR()} y manejalo como si caminaras. ${MOBILE ? 'Con la mano' : 'Con otra E'} lo soltás.`, `Adelante tiene una <b>cucheta</b>: se duerme y se guarda en medio del mar. Las compras te esperan en tu última base.`)}`],
       ...(hayMod('electrical:solar')
         ? [

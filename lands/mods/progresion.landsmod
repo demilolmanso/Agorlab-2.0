@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 84
+// @version 85
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -681,6 +681,8 @@ function mundoNuevo() {
     ['m|cana1', ['pesca:cana', 0, X0 + 2.5, 0, Z0 + 2.6, 3, 0, 0, 0]],
     // la misma que se vende en la Tienda (27/12/2026)
     ['m|hacha1', ['progresion:hacha', 0, X0 + 2.7, 0, Z0 + 4.1, 1, 0, 0, 0]],
+    // para la luna (29/12/2026)
+    ['m|pico1', ['progresion:pico', 0, X0 + 3.4, 0, Z0 + 4.5, 1, 0, 0, 0]],
     // para la huerta (28/12/2026)
     ['m|azada1', ['progresion:azada', 0, X0 + 1.5, 0, Z0 + 4.3, 1, 0, 0, 0]],
     ['m|regadera1', ['progresion:regadera', 0, X0 + 1.1, 0, Z0 + 3.2, 1, 0, 0, 0]],
@@ -2310,6 +2312,7 @@ const CUENTA = {
   tro: {}, // cada montón de troncos o de cosas encontradas: clave -> una letra por cada una (52-talar y 53-hallazgos)
   hu: {}, // la huerta: 'x|z' -> [qué hay plantado o '', cuántos días creció, qué día se regó, 1 si ya dio y vuelve a dar] (56-huerta)
   huD: 0, // si ya se dieron la azada y la regadera
+  piD: 0, // y el pico
   tr: {}, // cada trampa puesta: clave -> cuánto hace que no cae nada, en centésimas de hora
 };
 const creditos = n => Math.round(n).toLocaleString('es-AR') + (Math.round(n) === 1 ? ' crédito' : ' créditos');
@@ -2341,6 +2344,7 @@ function leerCuenta(q) {
         .map(([k, v]) => [k, [v[0], Math.min(40, n(v[1])), n(v[2]), v[3] ? 1 : 0]]),
     ),
     huD: q.huD ? 1 : 0,
+    piD: q.piD ? 1 : 0,
     av:
       q.av && typeof q.av === 'object'
         ? Object.fromEntries(
@@ -2861,7 +2865,7 @@ function llegaronCajas() {
 
 // ---------- la Tienda, en el celular ----------
 const NO_SE_VENDE =
-  /^(lona|huerta|pesca:canapared|progresion:(?!hacha$|azada$|regadera$|semilla|conservadora|contenedor|barco$|nave$|dron$|trampa$|panelbarco$|molinobarco$|motorav$))/;
+  /^(lona|huerta|pesca:canapared|progresion:(?!hacha$|pico$|azada$|regadera$|semilla|conservadora|contenedor|barco$|nave$|dron$|trampa$|panelbarco$|molinobarco$|motorav$))/;
 // las mejoras del barco cargan sus baterías: sin Electrical no harían nada
 const seVende = f =>
   !!f &&
@@ -2874,6 +2878,7 @@ const SECCIONES = [
     'Para empezar',
     [
       'progresion:hacha',
+      'progresion:pico',
       'progresion:azada',
       'progresion:regadera',
       'progresion:semillapapa',
@@ -8985,6 +8990,14 @@ const HECHOS = {
     leno: () => ({ im: MODELOS.im.madera, l: [[mallaLeno()]] }),
     cuaderno: () => ({ l: [[mallaLibro()]], mira: [0.4, 0.8, 0.6] }),
     playa: () => ({ l: [[mallaHallado('KEDOT', 3)]], mira: [0.3, 0.9, 0.7] }),
+    pico: () => ({ l: [[mallaPico(), 0, 0, 0, 0.5, 1.45]], mira: [0.75, 0.5, 0.5], raya: 0.6 }),
+    rocas: () => ({
+      l: [
+        [mallaRoca(false, 0), -0.85, 0, 0],
+        [mallaRoca(true, 1), 0.85, 0, 0],
+      ],
+      mira: [0.25, 0.5, 0.85],
+    }),
     cristales: () => ({ l: [[mallaHallado('QMA', 3)]], mira: [0.3, 0.6, 0.9] }),
     'pesca:balde': () => ({ ...T.mallasDe('balde'), mira: [0.5, 0.42, 0.75] }),
     'pesca:carretilla': () => ({ ...T.mallasDe('carretilla'), mira: [0.8, 0.45, 0.5] }),
@@ -9325,6 +9338,17 @@ const CAPITULOS = [
         'La camioneta',
         () =>
           `${dibs(['motorav', 'Motor antigravedad', 150, 110])}${puntos_(`Está en tu campamento desde el primer día. Apuntale a una puerta y ${USAR()}. Van cuatro: dos adentro y dos en el techo.`, 'Atrás tiene un <b>baúl</b> para 160 cosas y 160 kilos.', `Para <b>volar</b> necesita el <b>motor antigravedad</b>: ${cr('progresion:motorav')} créditos en la Tienda. Llega en una caja, lo llevás en la mano, apuntás a la camioneta y ${USAR()}.`, `Con el motor puesto, ${MOBILE ? 'la flecha de dos puntas' : 'la <kbd>R</kbd>'} despega. Con ella llegás hasta la luna.`)}`,
+      ],
+      [
+        'Minería en la luna',
+        () =>
+          `${dibs(['pico', '', 130, 90], ['rocas', '', 190, 90])}${pasos('En los <b>cráteres</b> hay rocas que brillan.', `Con el <b>pico</b> en una mano y la otra libre, apuntale a una y ${MOBILE ? 'tocá la mano' : 'mantené el <b>clic</b>, o <kbd>E</kbd>'}.`, 'Juntá los pedazos y llevalos al <b>baúl</b> de la camioneta. Pesan 2 kilos: entran 80.', 'Se venden al lado de un baúl o un contenedor, como los troncos. También de uno puesto <b>en la luna</b>.')}${tabla(
+            ['Qué', 'Cada pedazo'],
+            [
+              ['Hierro lunar', HALLAZGOS.F[1]],
+              ['Cristal lunar', HALLAZGOS.C[1]],
+            ],
+          )}${nota('el cristal está solo en los cráteres grandes.', 'dato')}`,
       ],
       [
         'El barco',
@@ -11476,7 +11500,7 @@ const sacarObras = l => {
   return l;
 };
 // lo suelto que se deja en el piso no es una obra: alrededor sigue creciendo todo
-const SUELTO_B = /^progresion:(nave|troncos|leno|atado|hacha|hallado|motorav)$/;
+const SUELTO_B = /^progresion:(nave|troncos|leno|atado|hacha|pico|hallado|motorav)$/;
 function mirarObras(ya) {
   const t = CONSTRUIR.exportar(),
     // una casa girada que se corre no cambia el largo
@@ -13368,7 +13392,7 @@ const especieDe = (f, x, z) =>
       : l.sort((a, b) => (h[a] ? maderaDe(h[a][1]).length : 0) - (h[b] ? maderaDe(h[b][1]).length : 0))[0];
   },
   // la azada se lleva y se mueve como el hacha
-  conMango = j => tieneHacha(j) ?? [1, 0].find(i => (MANOS.get(j) || [])[i] && MANOS.get(j)[i][0] === 'azada'),
+  conMango = j => tieneHacha(j) ?? [1, 0].find(i => (MANOS.get(j) || [])[i] && /^(azada|pico)$/.test(MANOS.get(j)[i][0])),
   enManoT = () => [1, 0].find(i => manos()[i] && manos()[i][0] === 'troncos'),
   conCarro = () => manos()[0] && manos()[0][0] === 'carretilla',
   valeMadera = s => [...s].reduce((n, c) => n + (MADERAS[c] || HALLAZGOS[c])[1], 0),
@@ -14146,7 +14170,7 @@ function ruidoT(que, v, cuando = 0) {
       sr = a.sampleRate,
       az = () => Math.random() * 2 - 1;
     if (!RUIDOS_T[que]) {
-      const d = new Float32Array(sr * { golpe: 0.5, cruje: 3.2, cae: 2.6, rama: 0.6 }[que]),
+      const d = new Float32Array(sr * { golpe: 0.5, cruje: 3.2, cae: 2.6, rama: 0.6, pico: 0.45, piedra: 1.1 }[que]),
         tono = (t0, f, k, dura) => {
           const i0 = Math.floor(t0 * sr);
           for (let i = 0; i + i0 < d.length && i < dura * 7 * sr; i++)
@@ -14187,6 +14211,29 @@ function ruidoT(que, v, cuando = 0) {
           const t = i / d.length;
           f += (6.283 * (62 + 26 * Math.sin(t * 9) + 9 * Math.sin(t * 61))) / sr;
           d[i] += Math.sign(Math.sin(f)) * Math.max(0, Math.sin(f * 0.5)) ** 8 * 0.1 * Math.sin(Math.PI * t);
+        }
+      } else if (que === 'pico') {
+        // el hierro contra la piedra: un tintineo corto y el golpe seco
+        for (const [f, k, s] of [
+          [1730, 0.5, 0.035],
+          [2890, 0.34, 0.026],
+          [4410, 0.2, 0.016],
+          [210, 0.5, 0.03],
+        ])
+          tono(0.001, f, k, s);
+        soplo(0, 0.05, 3400, 1.5, t => (1 - t) ** 2.4);
+      } else if (que === 'piedra') {
+        // se parte, y los cascotes caen
+        for (const [f, k, s] of [
+          [74, 0.8, 0.09],
+          [131, 0.6, 0.07],
+          [263, 0.35, 0.04],
+        ])
+          tono(0.001, f, k, s);
+        soplo(0, 0.3, 1500, 2.2, t => (1 - t) ** 2.2);
+        for (let i = 0; i < 16; i++) {
+          const t = 0.08 + Math.random() ** 1.4 * 0.8;
+          (tono(t, 380 + Math.random() * 900, 0.2 * (1.1 - t), 0.008), soplo(t, 0.03, 2400, 0.8 * (1.1 - t), q => (1 - q) ** 2));
         }
       } else if (que === 'rama') {
         // dos o tres ramitas que se quiebran, y las hojas
@@ -14263,7 +14310,7 @@ function arbolAdelante(j, lejos = 1.7) {
 const GOLPES_M = new Map(), // arbusto -> cuántos lleva
   altoMata = q => (ALTO_B[q[0]] % 100) * q[3],
   golpesMata = q => (altoMata(q) > 2.4 ? 2 : 1),
-  esMata = id => id > 1e8;
+  esMata = id => id > 1e8 && id < 1e9; // de ahí para arriba son las rocas de la luna (57-mineria)
 function matasCerca(x, z, r) {
   const L = BOS.C * BOS.T,
     s = [];
@@ -14485,6 +14532,7 @@ const comido = a => (a.toc ? Math.min(1, a.toc.k2 || 0) * a.r : Math.min(1, HERI
 // el filo llegó: astillas, ruido, la boca que se agranda, y si era el último, se cae
 function pegar_(j, g) {
   g.pego = true;
+  if (g.a?.roca) return pegaPico(j, g);
   if (g.a?.suelo) return pegaAzada(j, g);
   if (!g.a) return j === casa && !hachaMata() && T.ruido(0.16, 700, 0.05, 0.06);
   const { q, r } = g.a,
@@ -14983,7 +15031,8 @@ MOTOR.pase('', 1.2, v => {
   for (const [j, g] of HA) {
     if (!g.q) continue;
     g.cosa ||= MOTOR.cosa({ malla: mallaHacha(), sombra: false });
-    g.cosa.malla = g.a?.suelo && g.t < 1 ? mallaAzada() : tieneHacha(j) !== undefined ? mallaHacha() : mallaAzada();
+    const que = g.a?.roca && g.t < 1 ? 'pico' : g.a?.suelo && g.t < 1 ? 'azada' : MANOS.get(j)?.[conMango(j)]?.[0];
+    g.cosa.malla = que === 'pico' ? mallaPico() : que === 'azada' ? mallaAzada() : mallaHacha();
     const primera = j === casa && CAM.c < 0.75;
     let [m, dir, filo] = g.q,
       o,
@@ -15084,9 +15133,14 @@ const HALLAZGOS = {
     // lo de la huerta, a lo que vale en Stardew Valley
     R: ['Papa', 80, 'papas', 'huerta', 0],
     J: ['Tomate', 60, 'tomates', 'huerta', 0],
+    // de las rocas de la luna (57-mineria). Los precios son de él: 29/12/2026
+    F: ['Hierro lunar', 150, 'hierros lunares', 'luna', 0],
+    C: ['Cristal lunar', 500, 'cristales lunares', 'luna', 0],
   },
   CUANTOS_H = { playa: 9, bosque: 9, monte: 7 },
   EN_MANO_H = 8,
+  // cuánto pesa cada uno: solo cuenta en el baúl de la camioneta
+  PESA_H = { F: 2, C: 2 },
   GRANDE_H = 1.75, // de tamaño natural no se ven desde parado
   nombreHallado = s =>
     s.length === 1 ? HALLAZGOS[s][0] : new Set(s).size === 1 ? s.length + ' ' + HALLAZGOS[s[0]][2] : s.length + ' cosas';
@@ -15329,6 +15383,22 @@ const CARAS_H = {},
       FORMA_H[c]((a, b, d, col, doble) => (l.push([a, b, d, col]), doble && l.push([a, d, b, col])));
       return l;
     })());
+// l: [[los tres puntos], color]. Un color con media transparencia (#rrggbb80) brilla solo
+const mallaCaras = l => {
+  // una rayita de color por cada uno que haya
+  const cols = [...new Set(l.map(q => q[1]))],
+    k = document.createElement('canvas'),
+    g = k.getContext('2d');
+  k.width = 32;
+  k.height = Math.ceil(cols.length / 16) * 2;
+  cols.forEach((c, i) => ((g.fillStyle = c), g.fillRect((i % 16) * 2, Math.floor(i / 16) * 2, 2, 2)));
+  const de = new Map(cols.map((c, i) => [c, [((i % 16) * 2 + 1) / 32, (Math.floor(i / 16) * 2 + 1) / k.height]]));
+  return MOTOR.modelo({
+    puntos: l.flatMap(q => q[0].flat()),
+    uv: l.flatMap(q => [...de.get(q[1]), ...de.get(q[1]), ...de.get(q[1])]),
+    imagen: k,
+  });
+};
 // un montoncito: en círculos, y de a ocho por piso
 const mallaHallado = (s, enFila) =>
   malla('hallado' + (enFila || '') + s, () => {
@@ -15346,19 +15416,7 @@ const mallaHallado = (s, enFila) =>
       for (const [p, q, w, col] of carasH(c))
         l.push([[p, q, w].map(([X, Y, Z]) => [x + X * C_ + Z * S, Y * GRANDE_H + piso * 0.1, z - X * S + Z * C_]), col]);
     });
-    // una rayita de color por cada uno que haya
-    const cols = [...new Set(l.map(q => q[1]))],
-      k = document.createElement('canvas'),
-      g = k.getContext('2d');
-    k.width = 32;
-    k.height = Math.ceil(cols.length / 16) * 2;
-    cols.forEach((c, i) => ((g.fillStyle = c), g.fillRect((i % 16) * 2, Math.floor(i / 16) * 2, 2, 2)));
-    const de = new Map(cols.map((c, i) => [c, [((i % 16) * 2 + 1) / 32, (Math.floor(i / 16) * 2 + 1) / k.height]]));
-    return MOTOR.modelo({
-      puntos: l.flatMap(q => q[0].flat()),
-      uv: l.flatMap(q => [...de.get(q[1]), ...de.get(q[1]), ...de.get(q[1])]),
-      imagen: k,
-    });
+    return mallaCaras(l);
   });
 // ---------- agarrarlas ----------
 const manoHallado = () => {
@@ -15406,6 +15464,10 @@ window.PESCA.llevar('hallado', {
   nombre: 'Lo que juntaste',
   radio: 0.22,
   afuera: true,
+  // cuánto pesa, cómo se llama y su foto, para el baúl de la camioneta
+  kilos: k => [...maderaDe(k)].reduce((n, c) => n + (PESA_H[c] || 0.2), 0),
+  detalle: k => nombreHallado(maderaDe(k) || 'K'),
+  foto: k => fotoHallado(maderaDe(k)[0]),
   enMano(k) {
     let c = null,
       de = '';
@@ -15607,6 +15669,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
     suena: 'puerta',
     dura: [12, 12, 24, 12],
     sinUso: true,
+    deTodo: true, // también lo que se junta: minerales, caracolas, papas. Los minerales pesan
     alcance: 4.2,
     sitio: m => {
       const N = NAVES.get(m.clave);
@@ -19230,3 +19293,471 @@ window.HUERTA = {
   miro: () => MIRO_HU,
   regando: RIEGAN,
 };
+// ==================== minería en la luna ====================
+// (29/12/2026, charlado con Demián.) En los cráteres hay rocas con mineral, que brilla un poco. Con el pico se rompen y quedan los pedazos en el
+// suelo: hierro lunar en todos, y cristal lunar solo en los cráteres grandes. Cada pedazo pesa 2 kilos: en el baúl de la camioneta entran 80.
+// Se vende como lo demás que se junta, al lado de cualquier baúl o contenedor, también uno puesto en la luna.
+// Dónde hay rocas sale de la misma cuenta que los cráteres (CRATERES, en 55-luna), así que para todos son las mismas. Las que ya se rompieron van
+// en TALADOS y SIN_TOC, como los tocones, con número arriba de 1e9: se guardan y se mandan con eso, y no vuelven
+const ROCAS_V = 170, // hasta dónde se ven
+  DE_ROCA = 1e9,
+  golpesR = r => (r.raro ? 8 : 5),
+  GOLPES_R = new Map(), // roca -> cuántos lleva
+  CRATER_R = new Map(), // cráter -> sus rocas
+  // qué deja: el raro viene en una roca con hierro alrededor
+  dejaR = r => (r.raro ? 'CC' + 'F'.repeat(1 + (r.n % 2)) : 'F'.repeat(4 + (r.n % 3)));
+function rocasDe(c, i, k) {
+  const id = c + '|' + i + '|' + k;
+  let l = CRATER_R.get(id);
+  if (l && l.sem === BOS.sem) return l;
+  l = [];
+  l.sem = BOS.sem;
+  const [C_, r0, r1, hay, n] = CRATERES[c],
+    w = LUNA_M.VUELTA / C_,
+    q = ((i % w) + w) % w;
+  if (azB(q, k, n) <= hay) {
+    const r = r0 + (r1 - r0) * azB(q, k, n + 10) ** 2,
+      x0 = LUNA_M.X + (i + 0.25 + 0.5 * azB(q, k, n + 20)) * C_,
+      z0 = (k + 0.25 + 0.5 * azB(q, k, n + 30)) * C_,
+      cuantas = c === 0 ? 8 + Math.floor(r / 20) : c === 1 ? 2 + Math.floor(r / 14) : azB(q, k, n + 40) < 0.5 ? 1 : 0;
+    for (let j = 0; j < cuantas; j++) {
+      const m = 100 + n * 40 + j * 5,
+        a = azB(q, k, m) * 6.2832,
+        d = Math.sqrt(azB(q, k, m + 1)) * 0.72 * r,
+        x = x0 + Math.cos(a) * d,
+        z = z0 + Math.sin(a) * d;
+      if (Math.abs(z) > LUNA_M.POLO - 60) continue;
+      const u = azB(q, k, m + 2);
+      l.push({
+        id: DE_ROCA + ((c * 128 + q) * 128 + k + 64) * 32 + j,
+        x,
+        z,
+        y: AGUA.relieve(x, z),
+        raro: c === 0 && u < 0.16,
+        n: Math.floor(azB(q, k, m + 3) * 60),
+        e: 0.85 + 0.45 * azB(q, k, m + 4),
+        giro: a * 7,
+      });
+    }
+  }
+  CRATER_R.set(id, l);
+  if (CRATER_R.size > 900) CRATER_R.delete(CRATER_R.keys().next().value);
+  return l;
+}
+// las que siguen enteras a menos de R de ahí
+function rocasEn(x, z, R) {
+  const s = [];
+  if (!MUNDO_P || !enL(x)) return s;
+  semillaP();
+  CRATERES.forEach(([C_, , r1], c) => {
+    const M = R + r1;
+    for (let i = Math.floor((x - LUNA_M.X - M) / C_); i <= Math.floor((x - LUNA_M.X + M) / C_); i++)
+      for (let k = Math.floor((z - M) / C_); k <= Math.floor((z + M) / C_); k++)
+        for (const r of rocasDe(c, i, k)) if (Math.hypot(r.x - x, r.z - z) < R && !SIN_TOC.has(r.id)) s.push(r);
+  });
+  return s;
+}
+
+// ---------- cómo son ----------
+const LUZ_R = { F: '#ffb45a', C: '#d27bff' },
+  // el color con media transparencia brilla solo
+  alumbra = t => (a, b, c, col, d) => t(a, b, c, col.slice(0, 7) + '80', d),
+  { bola: bolaR, palo: paloR, tono: tonoR, az: azR } = HACER_H;
+// lo que se lleva en la mano: un cascote con la veta que brilla
+for (const [c, base] of [
+  ['F', '#6b6763'],
+  ['C', '#5d5a68'],
+])
+  FORMA_H[c] = t => {
+    bolaR(
+      t,
+      [0, 0.036, 0],
+      [0.066, 0.042, 0.056],
+      (i, k) => tonoR(base, 0.82 + 0.36 * azR(i * 5 + k * 3)),
+      d => 0.84 + 0.3 * azR(Math.round(d[0] * 3 + 9) * 7 + Math.round(d[2] * 3)),
+      8,
+      5,
+    );
+    for (let i = 0; i < (c === 'C' ? 5 : 4); i++) {
+      const a = i * 1.7 + 0.4,
+        A = [Math.cos(a) * 0.034, 0.046, Math.sin(a) * 0.03],
+        l = c === 'C' ? 0.05 + 0.03 * azR(i) : 0.026;
+      paloR(alumbra(t), A, [A[0] * 1.5, A[1] + l, A[2] * 1.5], c === 'C' ? 0.011 : 0.017, c === 'C' ? 0 : 0.009, LUZ_R[c], 5);
+    }
+  };
+const mallaRoca = (raro, v) =>
+  malla('roca' + (raro ? 'C' : 'F') + v, () => {
+    const l = [],
+      t = (a, b, c, col) => l.push([[a, b, c], col]),
+      s = v * 31 + (raro ? 7 : 0),
+      piedra = (c, r, k) =>
+        bolaR(
+          t,
+          c,
+          r,
+          (i, e) => tonoR('#7d7b78', 0.74 + 0.4 * azR(i * 5 + e * 3 + k + s)),
+          d => 0.8 + 0.36 * azR(Math.round(d[0] * 2 + 9) * 7 + Math.round(d[1] * 2 + 5) * 3 + Math.round(d[2] * 2) + k + s),
+          9,
+          6,
+        );
+    piedra([0, 0.3, 0], [0.62, 0.5, 0.55], 0);
+    piedra([0.5, 0.12, 0.25], [0.28, 0.24, 0.26], 40);
+    piedra([-0.42, 0.1, -0.36], [0.24, 0.2, 0.26], 80);
+    // las vetas asoman por todos lados, para que se vean desde donde se venga
+    for (let i = 0; i < (raro ? 11 : 10); i++) {
+      const a = i * 2.4 + s,
+        h = 0.2 + 0.62 * azR(i + s),
+        q = Math.sqrt(Math.max(0.05, 1 - ((h - 0.3) / 0.56) ** 2)),
+        d = norm([Math.cos(a) * q, (h - 0.3) * 1.5, Math.sin(a) * q]),
+        A = [Math.cos(a) * 0.5 * q, h, Math.sin(a) * 0.44 * q],
+        L = raro ? 0.16 + 0.2 * azR(i + 9 + s) : 0.09 + 0.05 * azR(i + 9 + s),
+        r = raro ? 0.04 + 0.025 * azR(i + 4) : 0.06 + 0.035 * azR(i + 4);
+      paloR(
+        alumbra(t),
+        A,
+        A.map((p, e) => p + d[e] * L),
+        r,
+        raro ? 0 : r * 0.55,
+        LUZ_R[raro ? 'C' : 'F'],
+        5,
+      );
+    }
+    return mallaCaras(l);
+  });
+// las que se ven, y la luz de las dos más cercanas
+const COSAS_R = new Map(),
+  FOCOS_R = [];
+let rocasT = 9;
+MOTOR.cuando('cuadro', dt => {
+  if ((rocasT += dt) > 0.4) {
+    rocasT = 0;
+    const x = casa.P.x + casa.WR.x,
+      z = casa.P.z + casa.WR.z,
+      l =
+        enLuna() && altoAca() < 420
+          ? rocasEn(x, z, ROCAS_V)
+              .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))
+              .slice(0, 40)
+          : [],
+      van = new Set(l.map(r => r.id));
+    for (const [id, c] of COSAS_R) if (!van.has(id)) (c.quitar(), COSAS_R.delete(id));
+    for (const r of l)
+      if (!COSAS_R.has(r.id)) {
+        r.y = AGUA.relieve(r.x, r.z);
+        COSAS_R.set(
+          r.id,
+          MOTOR.cosa({
+            malla: mallaRoca(r.raro, r.n % 3),
+            sombra: false,
+            proyecta: true,
+            x: r.x,
+            y: r.y - 0.06,
+            z: r.z,
+            giro: r.giro,
+            escala: r.e,
+          }),
+        );
+      }
+    for (let i = 0; i < 2; i++) {
+      const r = l[i];
+      if (!r && !FOCOS_R[i]) continue;
+      const f = (FOCOS_R[i] ||= MOTOR.foco({ alcance: 5, fuerza: 0 }));
+      f.fuerza = r ? 0.55 : 0;
+      if (r) Object.assign(f, { x: r.x, y: r.y + 1, z: r.z, color: r.raro ? [0.82, 0.48, 1] : [1, 0.7, 0.35] });
+    }
+  }
+  // cada golpe la achica un poco
+  for (const [id, n] of GOLPES_R) {
+    const c = COSAS_R.get(id);
+    if (c) c.golpe = (c.golpe || 0) + ((c.golpe || 0) < n ? Math.min(dt * 8, n - (c.golpe || 0)) : 0);
+  }
+  for (const [id, c] of COSAS_R) if (c.golpe) c.escala = (c.e0 ||= c.escala) * (1 - 0.035 * c.golpe);
+});
+// no se atraviesan, ni a pie ni con la camioneta
+const radioR = r => 0.62 * r.e;
+MOTOR.cuando(
+  'paso',
+  () => {
+    if (!COSAS_R.size || casa.paso) return;
+    const x = casa.P.x + casa.WR.x,
+      z = casa.P.z + casa.WR.z;
+    for (const r of rocasEn(x, z, 2)) {
+      const d = Math.hypot(x - r.x, z - r.z),
+        a = radioR(r) + 0.28;
+      if (d >= a || d < 0.001 || (casa.P.g || 0) + casa.P.y > r.y + 0.85 * r.e) continue;
+      casa.P.x = r.x - casa.WR.x + ((x - r.x) * a) / d;
+      casa.P.z = r.z - casa.WR.z + ((z - r.z) * a) / d;
+    }
+  },
+  24.1,
+);
+{
+  const antes = window.BOSQUE_CHOCA;
+  window.BOSQUE_CHOCA = (x, z, y, r) =>
+    MUNDO_P && enL(x)
+      ? y - AGUA.relieve(x, z) > 2
+        ? 0
+        : rocasEn(x, z, 3).reduce((n, q) => n + Math.max(0, radioR(q) + r - Math.hypot(x - q.x, z - q.z)), 0)
+      : antes(x, z, y, r);
+}
+
+// ---------- el pico ----------
+// como el hacha: la mano va en el cero, el hierro arriba, y la punta mira a +z
+const PICO = pegar(
+    cajaB([0, 0.2, 0], [0.036, 0.98, 0.036], 0.011, '#a87846'),
+    cajaB([0, 0.68, 0], [0.056, 0.09, 0.07], 0.012, '#4c5357'),
+    ...[-1, 1].flatMap(s => [
+      cajaB([0, 0.69, s * 0.08], [0.042, 0.05, 0.12], 0.008, '#5f686d'),
+      cajaB([0, 0.675, s * 0.17], [0.034, 0.04, 0.1], 0.007, '#747d83'),
+      cajaB([0, 0.652, s * 0.245], [0.024, 0.03, 0.08], 0.005, '#8f989d'),
+      cajaB([0, 0.63, s * 0.3], [0.013, 0.018, 0.05], 0.003, '#c3cbcf'),
+    ]),
+  ),
+  mallaPico = () => malla('pico', () => conColores(PICO)),
+  conPico = () => [1, 0].find(i => manos()[i] && manos()[i][0] === 'pico');
+mueble({ id: 'pico', nombre: 'Pico', pasa: true, modelo: acostar(PICO), caja: [-0.1, 0.1, 0, 0.5, -0.5, 0.52], usos: AGARRAR });
+window.PESCA.llevar('pico', {
+  mueble: 'progresion:pico',
+  nombre: 'Pico',
+  usa: 2.5,
+  radio: 0.3,
+  enMano: () => ({ mover() {}, quitar() {} }),
+}); // lo dibuja el pase del hacha
+PRECIOS['progresion:pico'] = 150;
+DE_MANO['progresion:pico'] = 'pico';
+QUE_HACE['progresion:pico'] =
+  'Para la luna. Con el pico en la mano y la otra libre, apuntale a una roca que brille. Lo que sale se vende al lado de un baúl o de un contenedor, y pesa 2 kilos por pedazo. ';
+// ---------- picar ----------
+let CLIC_P = false,
+  SOLO_P = null; // con la E o el dedo sigue solo, hasta que se rompe o uno se mueve
+const puedePicar = () =>
+    conPico() !== undefined &&
+    !casa.paso &&
+    !C.ocupado &&
+    !document.body.classList.contains('obra') &&
+    !MOTOR.menuAbierto?.() &&
+    !(casa.AC.roll > 0),
+  otraLibreP = () => !manos()[conPico() ? 0 : 1];
+addEventListener(
+  'pointerdown',
+  e =>
+    e.pointerType === 'mouse' && e.button === 0 && document.pointerLockElement && puedePicar() && otraLibreP() && (CLIC_P = true),
+  true,
+);
+addEventListener('pointerup', e => e.button === 0 && (CLIC_P = false), true);
+addEventListener('blur', () => (CLIC_P = false));
+// la roca que se tiene adelante
+function rocaAdelante(lejos = 1.5) {
+  const x = casa.P.x + casa.WR.x,
+    z = casa.P.z + casa.WR.z,
+    a = casa.P.yaw;
+  let m = null;
+  for (const r of rocasEn(x, z, 3.5)) {
+    const dx = r.x - x,
+      dz = r.z - z,
+      d = Math.hypot(dx, dz) - radioR(r);
+    if (
+      dx * Math.sin(a) - dz * Math.cos(a) < 0 ||
+      Math.abs(dx * Math.cos(a) + dz * Math.sin(a)) > radioR(r) + 0.25 ||
+      d > lejos ||
+      Math.abs(r.y - (casa.P.g || 0)) > 1.6
+    )
+      continue;
+    if (!m || d < m.d) m = { r, d };
+  }
+  return m;
+}
+C.blancos.push(r => {
+  if (!enLuna() || casa.paso || C.ocupado || SOLO_P || CLIC_P) return null;
+  const a = rocaAdelante();
+  if (!a) return null;
+  const con = conPico() !== undefined;
+  return {
+    t: Math.min(1.5, r.tapa - 0.1),
+    margen: 0.2,
+    texto: !con ? 'Necesitás el pico' : otraLibreP() ? 'Picar' : 'Necesitás la otra mano libre',
+    nombre: HALLAZGOS[a.r.raro ? 'C' : 'F'][0],
+    hacer() {
+      if (!con || !otraLibreP() || !puedePicar()) return suena('sordo', 0.5);
+      SOLO_P = { id: a.r.id };
+    },
+  };
+});
+MOTOR.tecla('KeyE', e => (SOLO_P && !(e && e.repeat) ? ((SOLO_P = null), 'alto') : undefined), 1);
+// dónde pega: en la cara que mira al que pica
+const golpeEn = (r, j) => {
+  const dx = j.P.x + j.WR.x - r.x,
+    dz = j.P.z + j.WR.z - r.z,
+    d = Math.hypot(dx, dz) || 1;
+  return [r.x + (dx / d) * radioR(r) * 0.62, r.y + 0.46 * r.e, r.z + (dz / d) * radioR(r) * 0.62];
+};
+const picar = (j, r) => Object.assign(golpeDe(j), { t: 0, pego: false, dist: 1, a: { suelo: golpeEn(r, j), roca: r } });
+MOTOR.cuando(
+  'paso',
+  () => {
+    if (SOLO_P) {
+      const a = rocaAdelante(1.9);
+      if (!puedePicar() || !otraLibreP() || !a || a.r.id !== SOLO_P.id || Math.hypot(casa.P.vx || 0, casa.P.vz || 0) > 1.4)
+        SOLO_P = null;
+    }
+    if (conPico() === undefined) return void (CLIC_P = false);
+    if (!(CLIC_P || SOLO_P) || !puedePicar() || !otraLibreP() || golpeDe(casa).t < 1) return;
+    const a = rocaAdelante(1.9);
+    if (!a) return void Object.assign(golpeDe(casa), { t: 0, pego: false, dist: 1.1, a: null });
+    picar(casa, a.r);
+    enviar(['progresion-pica', a.r.id, num(a.r.x), num(a.r.z)]);
+  },
+  26.7,
+);
+const rocaPorId = (id, x, z) =>
+  [id, x, z].every(Number.isFinite) && id >= DE_ROCA ? rocasEn(x, z, 3).find(r => r.id === id) : null;
+MOTOR.mensaje('progresion-pica', (m, id) => {
+  const j = porId(id),
+    r = rocaPorId(m[1], m[2], m[3]);
+  if (j && j !== casa && r) picar(j, r);
+});
+// la punta llegó a la roca
+function pegaPico(j, g) {
+  const r = g.a.roca,
+    [x, y, z] = g.a.suelo,
+    v = oigo(x, z, 50),
+    n = (GOLPES_R.get(r.id) || 0) + 1;
+  if (SIN_TOC.has(r.id)) return;
+  GOLPES_R.set(r.id, n);
+  ruidoT('pico', 0.8 * v);
+  const dx = j.P.x + j.WR.x - r.x,
+    dz = j.P.z + j.WR.z - r.z,
+    d = Math.hypot(dx, dz) || 1,
+    luz = r.raro ? [215, 130, 255] : [255, 185, 95];
+  MOTOR.chispas({
+    x,
+    y,
+    z,
+    cuantas: 9,
+    brilla: false,
+    color: [150, 147, 143],
+    color2: [96, 94, 92],
+    vel: 2,
+    dir: [(dx / d) * 0.8, 0.8, (dz / d) * 0.8],
+    abre: 0.7,
+    vida: 1.5,
+    tam: 0.045,
+    peso: 3.6,
+  });
+  MOTOR.chispas({
+    x,
+    y,
+    z,
+    cuantas: 4,
+    color: luz,
+    color2: luz,
+    vel: 2.4,
+    dir: [(dx / d) * 0.8, 0.8, (dz / d) * 0.8],
+    abre: 0.7,
+    vida: 0.7,
+    tam: 0.03,
+    peso: 3.6,
+  });
+  if (j === casa && n >= golpesR(r)) (pedir('roca', r.id, num(r.x), num(r.z)), (SOLO_P = null));
+}
+PEDIDOS.roca = (id, x, z) => {
+  const r = rocaPorId(id, x, z);
+  if (!r) return;
+  romperRoca(r);
+  if (visita()) return;
+  enviar(['progresion-roca', id, x, z]);
+  // la clave no puede empezar con h: esas son las que trae la mañana, y las que quedan lejos se van
+  const k = 'm|r' + Math.random().toString(36).slice(2, 12);
+  CUENTA.tro[k] = dejaR(r);
+  C.cambiar([
+    [
+      k,
+      ['progresion:hallado', Math.max(0, Math.round(r.y / 3)), num(r.x), +AGUA.piso(r.x, r.z).toFixed(3), num(r.z), 1, 0, 0, 0],
+    ],
+  ]);
+  contarCuenta();
+  miraT = 0;
+};
+MOTOR.mensaje(
+  'progresion-roca',
+  m => {
+    const r = visita() && rocaPorId(m[1], m[2], m[3]);
+    if (r) romperRoca(r);
+  },
+  { permiso: () => false },
+);
+function romperRoca(r) {
+  const v = oigo(r.x, r.z, 60),
+    luz = r.raro ? [215, 130, 255] : [255, 185, 95];
+  TALADOS.set(r.id, DIA.n);
+  SIN_TOC.add(r.id);
+  GOLPES_R.delete(r.id);
+  COSAS_R.get(r.id)?.quitar();
+  COSAS_R.delete(r.id);
+  rocasT = 9;
+  ruidoT('piedra', 0.9 * v);
+  MOTOR.chispas({
+    x: r.x,
+    y: r.y + 0.4,
+    z: r.z,
+    cuantas: 34,
+    disperso: 0.4,
+    brilla: false,
+    color: [150, 147, 143],
+    color2: [92, 90, 88],
+    vel: 2.2,
+    dir: [0, 0.9, 0],
+    abre: 1,
+    vida: 2,
+    tam: 0.075,
+    peso: 3.6,
+  });
+  MOTOR.chispas({
+    x: r.x,
+    y: r.y + 0.4,
+    z: r.z,
+    cuantas: 12,
+    disperso: 0.3,
+    color: luz,
+    color2: luz,
+    vel: 2,
+    dir: [0, 1, 0],
+    abre: 1,
+    vida: 1.1,
+    tam: 0.035,
+    peso: 3,
+  });
+}
+// en las partidas de antes, el pico aparece al lado del fogón
+let picoT = 0;
+MOTOR.cuando('cuadro', dt => {
+  if (!progresion() || visita() || !JUGANDO || CUENTA.piD || (picoT += dt) < 3) return;
+  const M = C.muebles(),
+    f = M.find(m => m.mueble === 'progresion:fogon') || M.find(m => m.mueble === 'progresion:carpa');
+  if (!f) return;
+  CUENTA.piD = 1;
+  if (!M.some(m => m.mueble === 'progresion:pico') && conPico() === undefined) {
+    const [x, , z] = alMundo(f, -1.3, 0, 1.4);
+    C.cambiar([
+      [
+        claveNueva(),
+        ['progresion:pico', f.nivel, num(x), +Math.max(AGUA.piso(x, z), f.nivel ? f.y : -9).toFixed(3), num(z), 1, 0, 0, 0],
+      ],
+    ]);
+  }
+  contarCuenta();
+});
+// la foto de cada cosa que se junta, para el baúl de la camioneta
+const FOTOS_HL = {};
+for (const c in HALLAZGOS) HECHOS['h' + c] = () => ({ l: [[mallaHallado(c)]], mira: [0.35, 0.65, 0.8] });
+function fotoHallado(c) {
+  if (FOTOS_HL[c] === undefined && HALLAZGOS[c]) {
+    FOTOS_HL[c] = null;
+    retrato('h' + c).then(
+      r => (FOTOS_HL[c] = r.toDataURL ? r.toDataURL() : r.src || r),
+      () => (FOTOS_HL[c] = undefined),
+    );
+  }
+  return FOTOS_HL[c];
+}
+window.MINERIA = { rocas: rocasEn, crater: rocasDe, golpes: golpesR, deja: dejaR };
