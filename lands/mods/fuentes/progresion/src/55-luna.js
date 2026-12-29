@@ -195,23 +195,27 @@ MOTOR.luz(u => {
 // ---------- el suelo ----------
 // De cerca es un terreno de verdad; de lejos, la bola del fondo. A lo lejos se curva, y al subir se deshace en la bola.
 // Se curva todo junto (MOTOR.curva): si no, las casas lejanas y sus marcas quedaban flotando en el cielo (28/12/2026, de Demián)
-const CURVA_L = { libre: 0, x: 0, y: 0, z: 0, va: false },
+// En la Tierra vale lo mismo siempre, también caminando (UNA, en 26-mapa.js): R es el radio de la bola donde uno está
+const CURVA_L = { libre: 0, x: 0, y: 0, z: 0, va: false, R: LUNA_M.R },
   altoDeL = v => v.eye[1] - relieve(v.eye[0] + WR.x, v.eye[2] + WR.z),
   // cuánto baja lo que está a esa distancia
-  hundeL = d => (1 - Math.cos(Math.max(0, d - CURVA_L.libre) / LUNA_M.R)) * (LUNA_M.R + 60),
+  hundeL = d => (1 - Math.cos(Math.max(0, d - CURVA_L.libre) / CURVA_L.R)) * (CURVA_L.R + 60),
   // dónde se ve algo de la luna, estando en ella
   enBolaL = q => {
     const d = Math.hypot(q.x - CURVA_L.x, q.z - CURVA_L.z) || 1,
-      A = Math.max(0, d - CURVA_L.libre) / LUNA_M.R,
-      h = LUNA_M.R + q.y,
+      A = Math.max(0, d - CURVA_L.libre) / CURVA_L.R,
+      h = CURVA_L.R + q.y,
       k = A ? (CURVA_L.libre + h * Math.sin(A)) / d : 1;
-    return { x: CURVA_L.x + (q.x - CURVA_L.x) * k, y: h * Math.cos(A) - LUNA_M.R, z: CURVA_L.z + (q.z - CURVA_L.z) * k, tapa: false };
+    return { x: CURVA_L.x + (q.x - CURVA_L.x) * k, y: h * Math.cos(A) - CURVA_L.R, z: CURVA_L.z + (q.z - CURVA_L.z) * k, tapa: false };
   };
 MOTOR.pase('', 199, v => {
-  CURVA_L.va = !!vistaL(v);
+  const l = !!vistaL(v),
+    y = v.eye[1];
+  CURVA_L.va = l || !!(MUNDO_P && y + ESPACIO.extra < LEJOS_T[0] + 200);
   if (!CURVA_L.va) return;
-  Object.assign(CURVA_L, { libre: 250 * (1 - suaveR(20, 300, altoDeL(v))), x: v.eye[0] + WR.x, y: v.eye[1], z: v.eye[2] + WR.z });
-  MOTOR.curva?.({ v, R: LUNA_M.R, libre: CURVA_L.libre });
+  const libre = l ? 250 * (1 - suaveR(20, 300, altoDeL(v))) : 0;
+  Object.assign(CURVA_L, { libre, R: l ? LUNA_M.R : PL.R, x: v.eye[0] + WR.x, y, z: v.eye[2] + WR.z });
+  MOTOR.curva?.({ v, R: CURVA_L.R, libre });
 });
 MOTOR.pase('', 398, () => MOTOR.curva?.(null));
 C.hunde = d => (CURVA_L.va ? hundeL(d) : 0);

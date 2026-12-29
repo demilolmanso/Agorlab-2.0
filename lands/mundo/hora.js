@@ -120,6 +120,12 @@ function setHour(h) {
   SUNK = [((LD[0] / l) * w) / y, 0, ((LD[2] / l) * w) / y];
   const M = Math.floor((((HOUR + ((typeof MUNDO !== 'undefined' && MUNDO.husos?.()) || 0)) % 24) + 24) * 60 + 1e-6) % 1440,
     tx = String((M / 60) | 0).padStart(2, '0') + ':' + String(M % 60).padStart(2, '0');
+  // lejos de la Tierra no hay hora propia: es la de la Tierra, y solo para mirarla (MUNDO.fuera, de un mod)
+  const lejos = typeof MUNDO !== 'undefined' && !!MUNDO.fuera?.();
+  if (hv.classList.contains('deLaTierra') !== lejos) {
+    hv.classList.toggle('deLaTierra', lejos);
+    hr.disabled = lejos || !puedoHora();
+  }
   if (hv.textContent !== tx) {
     hv.textContent = tx;
     if (document.activeElement !== hr || RUN) hr.value = M / 60;
@@ -228,7 +234,8 @@ MOTOR.cuando('bienvenida', mandarle => {
 });
 MOTOR.cuando('red', () => {
   const n = !puedoHora();
-  hr.disabled = hp.disabled = n;
+  hp.disabled = n;
+  hr.disabled = n || hv.classList.contains('deLaTierra');
   hr.title = hp.title = n ? 'La hora la maneja quien creó la partida' : '';
 });
 MOTOR.cuando(

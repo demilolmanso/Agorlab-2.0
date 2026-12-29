@@ -87,7 +87,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 
 ## Ahora mismo
 
-Nadie está trabajando.
+29/12/2026, Claude, Progresión: inventario del jugador (X), y después pasar los controles de vuelo de "Dos planetas", el juego de Demián.
 
 (Para anotarse: `Fecha, qué IA, qué mod, qué estoy haciendo`.)
 
@@ -154,6 +154,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **29/12/2026** — Progresión 78, PSX Style 6 y motor (`graficos.js`, `icaro.js`): **una sola Tierra**, como en su juego "Dos planetas" ("pareciera que hubiera dos versiones", "tiene que ser exactamente como en mi juego, no quiero más transiciones raras"). (1) El planeta es redondo **siempre, también caminando**: `MOTOR.curva` con el radio de la Tierra en todos los cuadros (`55-luna.js`, pase 199). No hay más bruma ni cambio de forma. (2) Atrás va la bola del pase `planeta`, que se junta con lo cercano según a cuánto está cada punto (`BOLA.cerca`), leyendo la profundidad: por eso ese pase la suelta un momento del lienzo. (3) La bola pinta el mismo suelo que se pisa: `plTierra`, en `26-mapa.js`, lee la foto grande del relieve y la costa de cerca. (4) Las nubes con volumen bajan con la curva (`uCuN`) y las del planeta visto de lejos son las mismas. (5) **La hora existe solo en la Tierra** (`MUNDO.fuera`): afuera el reloj muestra la de la última base y dice "Hora de la Tierra"; no es de noche, y dormir es descansar 2 horas. Ojo: un shader que aplaste la profundidad de lo lejano (el mar) la tiene recalculada en `conCurva`. Prueba: `una-tierra.js`. Sin probar en su compu ni en el Moto.
 - **28/12/2026** — PSX Style 5, con dos capturas suyas: el azul del cielo pasa de a poco (en franjas se veían círculos mirando para arriba), y el brillo del sol en el agua ya no aparece a menos de 25 m (de cerca era una mancha blanca con forma de círculo cortado).
 - **28/12/2026** — Progresión 77: los árboles cambiaban de modelo "muy, muy notablemente" (en Liviano y con el PSX Style). El cambio era de golpe y a 26 m, y los pinos de lejos, con una rama de cada cinco, quedaban en espiral. Ahora el pino y el abedul lejanos tienen la misma silueta que el del medio con los mismos triángulos (`horno/bosque-hechos.py` los rehace sin la carpeta de Quaternius), el cambio cae a 50 m (32 en celular) y va de a poco también en Liviano, y el tronco se deshace de a puntos. Sin probar en su compu ni en el Moto.
 - **28/12/2026** — PSX Style 4, a pedido suyo. Nubes: las pintadas ignoraban la altura y tenían otra forma, así que al volar hacia una desaparecía al entrar las de volumen (420 a 640 m). Ahora `PS_CIELO` usa el mismo lugar y los mismos umbrales que las del juego (`uAl`, `cBase`, `cPuff`), con 5 capas, y los copos se marcan más ("sensación de esponjosidad"). Colores más suaves (menos saturación y contraste, 45 tonos en vez de 32). El temblor de los dibujos, sacado del todo con su opción: no volver a ponerlo. El mod ya no tiene ajustes. Sin probar en su compu ni en el Moto.

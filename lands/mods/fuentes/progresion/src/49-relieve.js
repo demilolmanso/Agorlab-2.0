@@ -300,7 +300,7 @@ function subirPedazo(n, i, k, t) {
 MOTOR.pase('', 97, v => {
   const O = MUNDO_P && CONSTRUIR.obra();
   RE.corte = O && O.n > 0 ? [Math.round(O.x / 8) * 8, Math.round(O.z / 8) * 8, O.y - 0.06] : null;
-  if (!MUNDO_P || v.vi || v.eye[1] > 1950) return;
+  if (!MUNDO_P || v.vi || v.eye[1] > 7000) return;
   ponerRelieve();
   const x = v.eye[0] + WR.x,
     z = v.eye[2] + WR.z,
@@ -444,7 +444,8 @@ void main(){highp vec2 w=uGr.xy+aP*uGr.z;highp vec4 h;
 }
 let P_SUELO_R = [];
 MOTOR.reemplazar('suelo', antes => v => {
-  if (!MUNDO_P || v.eye[1] > 1900 || !RE.hay[1].size) return antes(v);
+  if (!MUNDO_P || !RE.hay[1].size) return antes(v);
+  if (v.eye[1] > 2750) return; // más arriba ya es todo la bola
   const l = liviano() ? 1 : 0,
     { p, u } = (P_SUELO_R[l] ||= l ? prog(SUELO_R_VS, GROUND_FS_LIV, 'suelo liviano') : prog(SUELO_R_VS, GROUND_FS, 'suelo'));
   gl.useProgram(p);

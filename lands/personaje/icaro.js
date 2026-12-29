@@ -447,7 +447,7 @@ MOTOR.pieza('icaro', ['jugadores', 'interfaz', 'ajustes', 'andar', 'animar', 'ca
   const mezclaNubes = y => paso01(420, 640, y);
   MOTOR.luz(u => {
     if (u.uAl) gl.uniform1f(u.uAl, Math.max(0, OJO - 10));
-    if (u.uVol) gl.uniform1f(u.uVol, u.uNube && enEspacio(OJO) >= 1 ? 0 : mezclaNubes(OJO));
+    if (u.uVol) gl.uniform1f(u.uVol, u.uNube && nubesLejos(OJO) >= 1 ? 0 : mezclaNubes(OJO));
     if (u.uGk) gl.uniform1f(u.uGk, agrandar(OJO));
     if (u.uLim) gl.uniform1f(u.uLim, paso01(25, 380, OJO));
   });
@@ -651,7 +651,7 @@ MOTOR.pieza('icaro', ['jugadores', 'interfaz', 'ajustes', 'andar', 'animar', 'ca
   // Para que no pesen, en cada cuadro se recorre uno de cada cuatro puntos; los otros tres salen del cuadro anterior,
   // corridos según cuánto se movió la cámara (nubesJuntar). Quieto o moviéndose, se ve entero
   const nubesFS = simple => `#version 300 es
-precision highp float;in vec2 vU;uniform sampler2D uD,uNb;uniform vec3 uR,uU,uF,uEye,uSun,uFogC,uClC,uClD,uLz;uniform vec2 uTan,uNF,uE0,uLt;uniform vec4 uMo;uniform float uPx,uNight,uAr;uniform ivec2 uOf,uTa;layout(location=0) out vec4 o;layout(location=1) out vec4 oT;
+precision highp float;in vec2 vU;uniform sampler2D uD,uNb;uniform vec3 uR,uU,uF,uEye,uSun,uFogC,uClC,uClD,uLz;uniform vec2 uTan,uNF,uE0,uLt;uniform vec4 uMo;uniform float uPx,uNight,uAr;uniform highp float uCuN;uniform ivec2 uOf,uTa;layout(location=0) out vec4 o;layout(location=1) out vec4 oT;
 const float B0=${numero(BASE)},ES=${numero(TOPE - BASE)};
 ${cambiar(GLSL.aire, ABAJO)}float cBase(vec2 m,float l){return textureLod(uNb,mat2(.8,.6,-.6,.8)*m/5400.,l).r*.80+textureLod(uNb,mat2(.35,.94,-.94,.35)*(m+uMo.xy)/23000.+.37,max(l-1.6,0.)).r*.34+uMo.w;}
 float cPuff(vec2 m,float l){return textureLod(uNb,m/1700.,l+1.8).g*.62+textureLod(uNb,mat2(.6,.8,-.8,.6)*(m+uMo.yx*.25)/640.+.21,l+3.2).g*.38;}
@@ -668,15 +668,19 @@ float nube(vec3 w,float lr,float fino){float l=clamp(lr,0.,4.5);vec2 m=w.xz+uE0;
 vec4 lejania(float t,float c){float v=sqrt(clamp(t/14000.,0.,1.))*255.;return vec4(floor(v)/255.,fract(v),c,1.);}
 void main(){vec2 pz=floor(gl_FragCoord.xy)*2.+vec2(uOf)+.5,q=pz/vec2(uTa)*2.-1.;vec3 r=uF+uR*q.x*uTan.x+uU*q.y*uTan.y;float rl=length(r);vec3 d=r/rl;if(abs(d.y)<1e-4)d.y=1e-4;o=vec4(0.);oT=lejania(14000.,0.);
  float ta=(B0-uEye.y)/d.y,tb=(B0+ES-uEye.y)/d.y,t0=max(min(ta,tb),0.),t1=max(ta,tb);float ar=smoothstep(B0+ES*.6,B0+ES,uEye.y);
- if(t1<=t0){float v=ar*(1.-smoothstep(.010,.055,d.y))*step(0.,d.y);o=vec4(hz(d)*v,v);return;} // la línea del horizonte, siempre limpia
+ // sobre un planeta redondo, la capa de nubes baja con la distancia igual que el suelo: altura(t) = ojo + d.y t + qc t²
+ highp float qc=uCuN*dot(d.xz,d.xz),plana=1.;if(uCuN>0.){plana=0.;highp float ca=uEye.y-B0,cb=ca-ES,sa=d.y*d.y-4.*qc*ca,sb=d.y*d.y-4.*qc*cb;
+  if(sb<0.||(cb>0.&&d.y>0.))return;highp float va=sqrt(max(sa,0.)),vb=sqrt(sb),arriba=d.y>0.?-2.*cb/(d.y+vb):(vb-d.y)/(2.*qc);
+  if(cb>0.){t0=2.*cb/(vb-d.y);t1=sa>0.?2.*ca/(va-d.y):arriba;}else if(ca>0.){t0=0.;t1=d.y<0.&&sa>0.?2.*ca/(va-d.y):arriba;}else{t0=d.y>0.?-2.*ca/(d.y+va):(va-d.y)/(2.*qc);t1=arriba;}}
+ if(t1<=t0){float v=ar*(1.-smoothstep(.010,.055,d.y))*step(0.,d.y)*plana;o=vec4(hz(d)*v,v);return;} // la línea del horizonte, siempre limpia
  // muy lejos ya es todo del color del horizonte, y en los huecos entre nubes lejanas también hay aire
- float lejos=smoothstep(3200.,8000.,t0)*ar,hueco=smoothstep(1900.,5200.,t1)*ar;t1=min(t1,t0+13000.);
+ float lejos=smoothstep(3200.,8000.,t0)*ar*mix(.6,1.,plana),hueco=smoothstep(1900.,5200.,t1)*ar*plana;t1=min(t1,t0+13000.);
  float j=fract(52.9829189*fract(dot(pz,vec2(.06711056,.00583715)))),A=0.,Tm=0.,t=t0+j*(3.+t0*.004),tv=t0,so=0.,sg=pow(max(dot(d,uSun),0.),8.)*(1.-uNight);vec3 C=vec3(0.),hr=hz(d);
- for(int i=0;i<${simple ? 34 : 76};i++){if(t>t1)break;vec3 w=uEye+d*t;float l=log2(max(t,1.)*uPx/10.5),fi=1.-smoothstep(300.,1200.,t),x=nube(w,l,fi);
+ for(int i=0;i<${simple ? 34 : 76};i++){if(t>t1)break;vec3 w=uEye+d*t;w.y+=qc*t*t;float l=log2(max(t,1.)*uPx/10.5),fi=1.-smoothstep(300.,1200.,t),x=nube(w,l,fi);
   // afuera, el paso es tan largo como falta para la próxima; adentro, corto
   if(x<=0.){tv=t;t+=max(${simple ? '8.+t*.045' : '4.+t*.022'},-x*${simple ? '210.' : '150.'});continue;}
   // recién entró: busca el borde justo, así no se ven escalones
-  if(tv>=0.&&t-tv>5.){float lo=tv,hi=t;for(int b=0;b<${simple ? 2 : 3};b++){float me=(lo+hi)*.5;if(nube(uEye+d*me,l,fi)>0.)hi=me;else lo=me;}t=hi;w=uEye+d*t;x=max(nube(w,l,fi),.01);}tv=-1.;
+  if(tv>=0.&&t-tv>5.){float lo=tv,hi=t;for(int b=0;b<${simple ? 2 : 3};b++){float me=(lo+hi)*.5;if(nube(uEye+d*me+vec3(0.,qc*me*me,0.),l,fi)>0.)hi=me;else lo=me;}t=hi;w=uEye+d*t;w.y+=qc*t*t;x=max(nube(w,l,fi),.01);}tv=-1.;
   float dt=min(${simple ? '11.+t*.03' : '6.5+t*.016'}*(1.+A*1.6),t1-t+1.),h=(w.y-B0)/ES,na=n0,a=(1.-exp(-(x*.42+.007)*dt))*(1.-A);vec2 m=w.xz+uE0;l=clamp(l,0.,4.5);
   float su=uAr>.99?.06:clamp((na-cBase(m+uLt*420.,l))*3.2+(pf0-cPuff(m+uLt*110.,l))*.75,-.5,.6),li=.44+.50*h+su*.75-clamp(na-.66,0.,.4)*.9*(1.-h);
   if(uAr>.01){ // sombra propia: cuánta nube hay entre este punto y la luz. Lo que ya casi no se ve, usa la última
@@ -684,7 +688,7 @@ void main(){vec2 pz=floor(gl_FragCoord.xy)*2.+vec2(uOf)+.5,q=pz/vec2(uTa)*2.-1.;
    li=mix(li,(.12+.98*exp(-so*2.6))*(.72+.38*h)+su*.26,uAr);}
   vec3 k=mix(uClD,uClC*1.04+sg*.12,clamp(li,0.,1.12));k=mix(k,hr,1.-exp(-pow(t/5600.,1.6)));C+=k*a;A+=a;Tm+=a*t;if(A>.965)break;t+=dt;}
  float ce=0.;if(t0<=0.){float x=nube(uEye+d*4.,-2.,1.);if(x>0.)ce=1.-exp(-(x*.42+.007)*12.);}oT=lejania(A>.02?Tm/A:min(t0+300.,t1),ce);
- C+=hr*(1.-A)*hueco;A+=(1.-A)*hueco;C+=hr*max(max(lejos,d.y>0.?ar*(1.-smoothstep(.010,.055,d.y)):0.)-A,0.);A=max(A,max(lejos,d.y>0.?ar*(1.-smoothstep(.010,.055,d.y)):0.)*.999);if(A<.004)return;
+ C+=hr*(1.-A)*hueco;A+=(1.-A)*hueco;float li2=d.y>0.?ar*plana*(1.-smoothstep(.010,.055,d.y)):0.;C+=hr*max(max(lejos,li2)-A,0.);A=max(A,max(lejos,li2)*.999);if(A<.004)return;
  float v=min(A*1.036,1.)*mix(1.,exp(-t0/1900.),1.-smoothstep(B0-20.,B0+30.,uEye.y)); // desde abajo, las del horizonte se pierden en el aire
  vec3 c=mix(C/A,hr,lejos),hh=max(c-.82,0.);c=min(c,.82)+.18*(1.-exp(-hh/.18));o=vec4(c*v,v);}`;
   const nubesJuntar = prog(
@@ -758,7 +762,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(uN0,0)-1,b=min(p/2,m);v
   MOTOR.cuando('cuadro', () => cuadroN++);
   MOTOR.luz(u => u.uNube && gl.uniform1i(u.uNube, 16));
   MOTOR.pase('nubes', 405, v => {
-    if (mezclaNubes(v.eye[1]) < 0.004 || enEspacio(v.eye[1]) >= 1) return;
+    if (mezclaNubes(v.eye[1]) < 0.004 || nubesLejos(v.eye[1]) >= 1) return;
     const N = lienzoNubes(v.vi || 0),
       { p, u } = NUBES(),
       k = N.turno++ % 4,
@@ -791,6 +795,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(uN0,0)-1,b=min(p/2,m);v
     gl.uniform2f(u.uTan, v.ty * v.asp, v.ty);
     gl.uniform2f(u.uE0, ...E);
     gl.uniform1f(u.uPx, (2 * v.ty) / N.h);
+    gl.uniform1f(u.uCuN, MUNDO.bola?.()?.curvaNubes || 0);
     gl.uniform1f(u.uNight, NIGHT);
     // de dónde viene la luz: nunca tan rasante que la sombra no termine más
     gl.uniform3fv(u.uLz, norm([LD[0], Math.max(LD[1], 0.28), LD[2]]));
@@ -821,7 +826,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(uN0,0)-1,b=min(p/2,m);v
     gl.uniform2i(uj.uOf, ...of);
     gl.uniform2i(uj.uTa, N.w, N.h);
     gl.uniform1f(uj.uHay, cuadroN - N.cuadro < 3 ? 1 : 0);
-    gl.uniform1f(uj.uVol, mezclaNubes(v.eye[1]) * (1 - (MUNDO.bola?.() ? enEspacio(v.eye[1]) : paso01(2450, 3800, v.eye[1]))));
+    gl.uniform1f(uj.uVol, mezclaNubes(v.eye[1]) * (1 - (MUNDO.bola?.() ? nubesLejos(v.eye[1]) : paso01(2450, 3800, v.eye[1]))));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     unir(16, N.fin);
     N.VP.set(v.VP);
@@ -838,6 +843,21 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(uN0,0)-1,b=min(p/2,m);v
       const [a, b] = MUNDO.bola?.()?.sube || [2000, 3800];
       return paso01(a, b, y);
     },
+    // cuánto es ya el cielo del planeta, y no el de siempre con sus nubes pintadas. MUNDO.bola().cielo: [desde, hasta]
+    cieloLejos = y => {
+      const [a, b] = MUNDO.bola?.()?.cielo || MUNDO.bola?.()?.sube || [2000, 3800];
+      return paso01(a, b, y);
+    },
+    // cuánto se fue la bruma que hay entre uno y el suelo. MUNDO.bola().bruma: [desde, hasta]. La del planeta la dibuja el planeta
+    sinBruma = y => {
+      const [a, b] = MUNDO.bola?.()?.bruma || [1950, 2600];
+      return paso01(a, b, y);
+    },
+    // cuánto se fueron las nubes con volumen. MUNDO.bola().nubes: [desde, hasta]
+    nubesLejos = y => {
+      const [a, b] = MUNDO.bola?.()?.nubes || [2000, 3800];
+      return paso01(a, b, y);
+    },
     // de 0 (aire) a 1 (espacio). MUNDO.bola().vacio: [desde, hasta], si ese planeta lo hace en otro tramo
     vacio = y => {
       const [a, b] = MUNDO.bola?.()?.vacio || [2600, 11000];
@@ -852,14 +872,14 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(uN0,0)-1,b=min(p/2,m);v
     };
   // lo que ya no se ve no se dibuja
   for (const n of ['suelo', 'ruta', 'cielo', 'sombra de nubes', 'mapa del cielo'])
-    MOTOR.reemplazar(n, antes => v => enEspacio(v.eye[1]) < 1 && antes(v));
+    MOTOR.reemplazar(n, antes => v => cieloLejos(v.eye[1]) < 1 && antes(v));
   const NEUTRO = prog(
     VQ,
     '#version 300 es\nprecision mediump float;out vec4 o;void main(){o=vec4(0.,0.,0.,1.);}',
     'icaro sin aire',
   );
   MOTOR.reemplazar('rayos', antes => v => {
-    const k = paso01(1950, 2600, v.eye[1]);
+    const k = sinBruma(v.eye[1]);
     if (k < 1) antes(v);
     if (k <= 0) return;
     // en el espacio no hay aire que se ilumine
@@ -875,7 +895,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(uN0,0)-1,b=min(p/2,m);v
     gl.disable(gl.BLEND);
   });
   const planetaFS = simple => `#version 300 es
-precision highp float;in vec2 vU;uniform sampler2D uNb;uniform vec3 uR,uU,uF,uSun,uFogC,uTop,uAmb,uSunC,uClC;uniform vec2 uTan,uPos,uNu;uniform vec4 uA,uMo;uniform float uK,uRu,uT;out vec4 o;
+precision highp float;in vec2 vU;uniform sampler2D uNb;uniform vec3 uR,uU,uF,uSun,uFogC,uTop,uAmb,uSunC,uClC;uniform vec2 uTan,uPos,uNu;uniform vec4 uA,uMo;uniform float uK,uRu,uT,uNv;uniform highp sampler2D uZf;uniform highp vec4 uZn;uniform float uKc;out vec4 o;
 ${GLSL.aire}const float N=${numero(512)};float fo;
 float tx(vec2 m,float p,int c){vec4 v=textureLod(uNb,m/p,max(log2(fo*N/p),0.));return c==0?v.r:v.g;}
 uniform mat3 uGi;${VIA_LACTEA}
@@ -896,7 +916,13 @@ float ruido3(highp vec3 p){highp vec3 i=floor(p);vec3 f=p-i;f=f*f*(3.-2.*f);
  return mix(mix(mix(Z(0,0,0),Z(1,0,0),f.x),mix(Z(0,1,0),Z(1,1,0),f.x),f.y),mix(mix(Z(0,0,1),Z(1,0,1),f.x),mix(Z(0,1,1),Z(1,1,1),f.x),f.y),f.z);}
 vec3 suelSol(highp vec3 d,highp float t){highp vec3 n=d*t-uSo.xyz,m=uLm*n;float px=t*uA.w,w=ruido3(m*2.3+uT*.02),gr=0.,s=0.;for(int o=0;o<5;o++){float e=5.*pow(2.3,float(o)),k=pow(.72,float(o))*(1.-smoothstep(.25,.8,px*e));if(k<=0.)break;gr+=k*(1.-abs(ruido3(m*e+w*3.+uT*.03*float(o+1))*2.-1.));s+=k;}
  gr=s>0.?gr/s:.62;float bo=max(-dot(n,d),0.),fr=smoothstep(.30,.78,gr)*(.75+.5*w);return mix(vec3(2.2,2.1,1.9),mix(vec3(.95,.30,.04),mix(vec3(1.25,.72,.20),vec3(1.7,1.45,.95),smoothstep(.55,1.,fr)),smoothstep(0.,.6,fr))*(.45+.85*bo),smoothstep(24.,4.,length(uSo.xyz)));}
-void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);float a=uA.x,R=uA.y,e=uA.z,c=2.*a+a*a,b=-d.y*(1.+a),lj=(1.+a)*length(d.xz),D=1.-lj*lj,dip=asin(sqrt(c)/(1.+a));
+void main(){vec2 q=vU*2.-1.;vec3 d=uF+uR*q.x*uTan.x+uU*q.y*uTan.y;highp float zf=texelFetch(uZf,ivec2(gl_FragCoord.xy),0).r,lf=zf>=1.?1e9:uZn.x*uZn.y/(uZn.y-zf*(uZn.y-uZn.x))*length(d),jz=1.+uA.x,tapa=uK*smoothstep(uZn.z,uZn.w,lf);if(tapa<=0.){o=vec4(0.);return;}d=normalize(d);
+ // arriba del horizonte, el cielo entra aparte (uKc)
+ if(zf>=1.&&(d.y>=0.||jz*jz*dot(d.xz,d.xz)>=1.)){
+  // salvo el borde mismo, donde asomaba una línea del mar
+  tapa=d.y<0.&&jz*jz*dot(d.xz,d.xz)<1.+uA.w*7.*sqrt(jz*jz-1.)?uK:uKc;if(tapa<=0.){o=vec4(0.);return;}}
+ // las montañas pasan a ser las del mapa más lejos que lo llano: a medias se veían dos encimadas
+ else if(zf<1.&&uZn.z<2000.){highp vec3 pz=d*lf;pz.y+=jz*uA.y;tapa=uK*smoothstep(uZn.z+800.*smoothstep(15.,60.,length(pz)-uA.y),uZn.w,lf);if(tapa<=0.){o=vec4(0.);return;}}float a=uA.x,R=uA.y,e=uA.z,c=2.*a+a*a,b=-d.y*(1.+a),lj=(1.+a)*length(d.xz),D=1.-lj*lj,dip=asin(sqrt(c)/(1.+a));
  vec3 hr=hz(d),k,azul=vec3(.30,.54,1.);float es=smoothstep(0.,.62,e);
  if(D<=0.||b<=0.){ // cielo: el mismo de siempre al principio, y se va apagando desde arriba
   float el=max(asin(clamp(d.y,-1.,1.))+dip,0.);k=mix(hr,uTop,max(pow(sin(min(el,1.5707)),.45)-.06,0.));
@@ -925,13 +951,13 @@ void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);flo
   // la carretera, un hilo que se pierde con la altura
   float dx=abs(m.x-uRu),fr=t*R*uA.w/max(ct,.32)*.6,an=max(7.,fr*.75),rl=1.-smoothstep(an*.7,an*1.25,dx);
   sue=mix(sue,vec3(.66,.64,.60)*(ti+no*2.),rl*.85*(1.-smoothstep(.0,.16,e)));
-  k=mix(sue,bl,nu*.95);
+  k=mix(sue,bl,nu*.95*uNv);
   // el aire: poco mirando derecho, mucho hacia el borde
   float ai=1.-exp(-mix(.55,.15,smoothstep(0.,.32,e))/max(ct,.035));vec3 az=mix(vec3(.95,.45,.20),mix(vec3(.34,.56,.98),vec3(.66,.83,1.),ai*ai),smoothstep(-.02,.30,nl))*smoothstep(-.16,.26,nl)+vec3(.012,.026,.07);
   k=mix(k,mix(hr,az,smoothstep(0.,.45,e)),ai);
   highp float tL=bola(d,uLu.xyz);if(tL>0.&&tL*uLu.w<t)k=mix(k,suelLuna(d,tL),smoothstep(0.,.5,e));
   highp float tS=bola(d,uSo.xyz);if(tS>0.&&tS*uSo.w<t)k=suelSol(d,tS);}
- o=vec4(k,uK);}`;
+ o=vec4(k,tapa);}`;
   const PLANETA = segunModo(
       () => prog(VQ, planetaFS(false), 'icaro planeta'),
       () => prog(VQ, planetaFS(true), 'icaro planeta'),
@@ -972,19 +998,21 @@ void main(){vec2 q=vU*2.-1.;vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y);flo
     gl.uniform2f(u.uNu, CT * 3.6, CT * 1.4);
     gl.uniform1f(u.uRu, RUTA0.x);
     gl.uniform1f(u.uK, k);
-    // tapa todo lo que esté a más de 1200 m (el suelo), y nada de lo que esté cerca
-    const z = (v.f + v.n) / (v.f - v.n) - (2 * v.f * v.n) / ((v.f - v.n) * 1200),
-      w = z * 0.5 + 0.5;
+    gl.uniform1f(u.uKc, cieloLejos(y));
+    gl.uniform1f(u.uNv, v.vi !== undefined ? nubesLejos(y) : 1); // las pintadas en el planeta aparecen cuando se van las que tienen volumen
+    // tapa lo que está lejos (el suelo), de a poco entre MUNDO.bola().cerca = [desde, hasta], y nada de lo que esté cerca. Para leer a cuánto
+    // está cada punto hay que soltar un momento la profundidad del lienzo
+    gl.uniform1i(u.uZf, 6);
+    gl.uniform4f(u.uZn, v.n, v.f, ...(MUNDO.bola?.()?.cerca || [1200, 1201]));
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, null, 0);
     gl.bindVertexArray(VAO_PANTALLA);
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthMask(false);
-    gl.depthRange(w, w);
+    gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.BLEND);
-    gl.depthRange(0, 1);
-    gl.depthMask(true);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, SC.d, 0);
+    gl.enable(gl.DEPTH_TEST);
   });
 
   // las estrellas: miles de puntos sueltos, parejos en todo el cielo y más juntos en la Vía Láctea

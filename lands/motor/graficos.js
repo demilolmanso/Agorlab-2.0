@@ -20,9 +20,13 @@ const conCurva = vs =>
     ? vs
     : vs.replace(/void\s+main\s*\(\s*\)/, 'void mainPlano()') +
       `
-uniform highp vec3 uCuq;uniform highp mat3 uCub;uniform highp mat4 uCuv;
+uniform highp vec3 uCuq;uniform highp vec2 uCuz;uniform highp mat3 uCub;uniform highp mat4 uCuv;
+// lo que está más lejos que un cuarto de vuelta queda ahí: el borde de las mallas grandes daba la vuelta al planeta y aparecía del otro lado.
+// Y lejos se hunde apenas: ahí ya se ve la bola que se dibuja atrás, y si no asomaban puntitos por el borde
 // de dónde quedó en la pantalla sale el punto, visto desde el ojo; se lo apoya en la bola, a la misma distancia por el suelo y a la misma altura (lo que está bien arriba, a la distancia que hay ahí: si no, se agrandaría)
-void main(){mainPlano();if(uCuq.x>0.){highp vec3 r=uCub*gl_Position.xyw;highp float d=length(r.xz),e=d-uCuq.y;if(e>0.){highp float y=r.y+uCuq.z,h=uCuq.x+y,A=e/(uCuq.x+y*smoothstep(80.,200.,y));gl_Position+=uCuv*vec4(vec3(r.xz/d*(uCuq.y+h*sin(A)),h*cos(A)-uCuq.x-uCuq.z).xzy-r,0.);}}}`;
+void main(){mainPlano();if(uCuq.x>0.){highp float z0=gl_Position.z,w0=gl_Position.w;highp vec3 r=uCub*gl_Position.xyw;highp float d=length(r.xz),e=min(d-uCuq.y,uCuq.x*1.2);if(e>0.){highp float y=r.y+uCuq.z,h=uCuq.x+y-max(e-1000.,0.)*.01-max(e-2600.,0.)*.12,A=e/(uCuq.x+y*smoothstep(80.,200.,y));gl_Position+=uCuv*vec4(vec3(r.xz/d*(uCuq.y+h*sin(A)),h*cos(A)-uCuq.x-uCuq.z).xzy-r,0.);
+// un shader que aplasta lo lejano contra el fondo (el mar) lo hizo con el lugar de antes: la profundidad se cuenta de nuevo
+if(w0>1000.)gl_Position.z=min(uCuz.x*gl_Position.w+uCuz.y,gl_Position.w*.99999);}}}`;
 MOTOR.curva = q => {
   if (!q && !CURVA.q[0]) return;
   CURVA.n++;
@@ -30,6 +34,7 @@ MOTOR.curva = q => {
   if (!q) return;
   const { R, U, F, ty, asp, VP, eye } = q.v;
   CURVA.q.set([q.R, q.libre, eye[1]]);
+  CURVA.z = [(q.v.f + q.v.n) / (q.v.f - q.v.n), (-2 * q.v.f * q.v.n) / (q.v.f - q.v.n)];
   CURVA.b.set([...R.map(e => e * ty * asp), ...U.map(e => e * ty), ...F]);
   CURVA.v.set(VP);
 };
@@ -42,6 +47,7 @@ MOTOR.curva = q => {
     c.n = CURVA.n;
     gl.uniform3fv(c.q, CURVA.q);
     if (!CURVA.q[0]) return;
+    gl.uniform2fv(c.z, CURVA.z);
     gl.uniformMatrix3fv(c.b, false, CURVA.b);
     gl.uniformMatrix4fv(c.v, false, CURVA.v);
   };
@@ -58,7 +64,7 @@ function armarProg(v, f) {
     const a = gl.getActiveUniform(p, i);
     u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name);
   }
-  if (u.uCuq) CURVOS.set(p, { n: 0, q: u.uCuq, b: u.uCub, v: u.uCuv });
+  if (u.uCuq) CURVOS.set(p, { n: 0, q: u.uCuq, z: u.uCuz, b: u.uCub, v: u.uCuv });
   return { p, u };
 }
 // un shader: { p: programa, u: uniforms }. Se compila recién cuando se usa, con los cambios que hayan pedido (MOTOR.shader)

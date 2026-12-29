@@ -71,9 +71,9 @@ const oscuro = v => (NOCHE.style.opacity = v);
 // Hasta la mañana se duerme desde las ocho de la noche, para que los días no pasen volando. La siesta, a cualquier hora: dos horas, y también guarda.
 // De noche se elige: parado, dormir; agachado, siesta
 const SIESTA = 2,
-  esDeNoche = () => horaAca() >= 20 || horaAca() < 6,
+  esDeNoche = () => !fueraT() && (horaAca() >= 20 || horaAca() < 6), // afuera de la Tierra no hay noche
   siestaYa = () => !esDeNoche() || agachado(),
-  queDormir = () => (!progresion() ? '' : !esDeNoche() ? 'Siesta de 2 horas' : agachado() ? 'Siesta de 2 horas' : 'Dormir hasta mañana (agachado, siesta)');
+  queDormir = () => (!progresion() ? '' : fueraT() ? 'Descansar 2 horas' : !esDeNoche() ? 'Siesta de 2 horas' : agachado() ? 'Siesta de 2 horas' : 'Dormir hasta mañana (agachado, siesta)');
 function acostarse(m) {
   if (!progresion() || DUERMEN.has(casa) || paso_ || casa.paso) return;
   const lugar = gente() > 1 ? ([...DUERMEN.values()].some(d => d.lado === 1) ? -1 : 1) : 0,

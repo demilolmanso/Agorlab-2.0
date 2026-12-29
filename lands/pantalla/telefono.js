@@ -89,7 +89,10 @@ MOTOR.enBarra = (e, orden) => {
   return mudar(e);
 };
 for (const e of [...barra.children]) mudar(e);
-const verPermiso = () => (avisoHora.hidden = !hr.disabled);
+const verPermiso = () => {
+  avisoHora.hidden = !hr.disabled;
+  avisoHora.textContent = hv.classList.contains('deLaTierra') ? 'La hora solo existe en la Tierra' : 'La hora la maneja quien creó la partida';
+};
 new MutationObserver(verPermiso).observe(hr, { attributes: true, attributeFilter: ['disabled'] });
 
 // números de 5x7
@@ -99,9 +102,10 @@ const NUM =
   );
 let horaVista = '';
 function pintarInicio() {
-  const t = hv.textContent;
-  if (t === horaVista || !inicio.abierto) return;
-  horaVista = t;
+  const t = hv.textContent,
+    lejos = hv.classList.contains('deLaTierra');
+  if (t + lejos === horaVista || !inicio.abierto) return;
+  horaVista = t + lejos;
   let d = '',
     x = 0;
   for (const c of t) {
@@ -116,8 +120,8 @@ function pintarInicio() {
     x += 6;
   }
   $('re').innerHTML =
-    `<svg viewBox="0 0 26.5 7.5"><path d="${d}" transform="translate(.5 .5)" fill="#000" fill-opacity=".35"/><path d="${d}" fill="#fff"/></svg>`;
-  $('re').setAttribute('aria-label', 'Son las ' + t);
+    `<svg viewBox="0 0 26.5 7.5"><path d="${d}" transform="translate(.5 .5)" fill="#000" fill-opacity=".35"/><path d="${d}" fill="#fff"/></svg>` + (lejos ? '<small style="display:block;font-size:11px;opacity:.85;text-align:center">Hora de la Tierra</small>' : '');
+  $('re').setAttribute('aria-label', (lejos ? 'En la Tierra son las ' : 'Son las ') + t);
   fondo();
 }
 const azar = (x, y) => {

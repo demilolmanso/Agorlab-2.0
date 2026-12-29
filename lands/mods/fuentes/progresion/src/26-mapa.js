@@ -434,6 +434,9 @@ MOTOR.cuando(
   const CORTE = 'if(uCi.w>.5)return -1.;';
   MOTOR.shader('*', ({ vs, fs }) => (vs.includes(CORTE) || fs.includes(CORTE) ? { vs: vs.replace(CORTE, ''), fs: fs.replace(CORTE, '') } : {}));
 
+  // el agua y la arena lejanas se perdían en el color del horizonte; si atrás está la bola, no (uKb)
+  const ALTO = 'smoothstep(8.,60.,uEye.y)';
+  MOTOR.shader('*', ({ fs }) => (fs.includes(ALTO) && !fs.includes('uKb') ? { fs: fs.split(ALTO).join('(' + ALTO + '*(1.-uKb))').replace(/^(#version 300 es\s*\n)/, '$1uniform mediump float uKb;\n') } : {}));
   // desde el espacio: uPz es { 1 si hay planeta pintado, lon, lat, para dónde está girado }, uPw { altura en radios, radio, cuánto es ya una bola, cuánta bruma }
   const DE = [
     ['float a=uA.x,R=uA.y,', 'highp float a=uPz.x>.5?uPw.x:uA.x,R=uPz.x>.5?uPw.y:uA.y;float '],
@@ -459,25 +462,44 @@ MOTOR.cuando(
     for (const [a, b] of DE.slice(1)) t = t.split(a).join('(uPz.x>.5?' + b.replace(/;.*/, '') + ':' + a.replace(/;.*/, '') + ')' + (/;.*/.exec(a)?.[0] || ''));
     t = t.replace(DE[0][0], () => DE[0][1]).replace(mar, q => 'plD=uPz.x>.5?plBola(ra,s):' + q.slice(4, -1) + ',');
     t = t.replace('smoothstep(100.,9000.,plD)', '(uPz.x>.5?smoothstep(20.,1500.,plD):smoothstep(100.,9000.,plD))');
-    // la bruma: abajo del horizonte, del color del horizonte, y se abre de a manchones, como las nubes
     for (const [a, b] of [
-      // el cielo también se funde en el lugar: si el horizonte bajara de a poco, la bruma parecería achicarse. Y el sol es el mismo que se ve desde abajo
-      ['k=mix(hr,uTop,max(pow(sin(min(el,1.5707)),.45)-.06,0.));', 'k=mix(hr,uTop,max(pow(sin(min(el,1.5707)),.45)-.06,0.));if(uPz.x>.5&&uPw.w>0.)k=mix(k,mix(hr,uTop,max(pow(max(d.y,0.),.45)-.06,0.)),smoothstep(0.,1.,uPw.w));if(uPz.x>.5){float sq=acos(clamp(dot(d,uSun),-1.,1.));k=mix(k,mix(vec3(1.,.62,.38),vec3(1.,.95,.82),smoothstep(0.,.25,uSun.y))*vec3(1.,.985,.95)+.03,clamp(exp(-sq*sq/.012)*.55+exp(-sq/.16)*.45,0.,1.)*smoothstep(-.06,.04,uSun.y));}'],
-      ['k=mix(k,mix(hr,az,smoothstep(0.,.45,e)),ai);', 'k=mix(k,mix(hr,az,smoothstep(0.,.45,e)),ai);if(uPz.x>.5&&uPw.w>0.){float nb=(tx(mc,9000.,0)*.6+tx(mc+700.,2600.,0)*.4)*.65;k=mix(k,hr,smoothstep(nb,nb+.35,uPw.w));}'],
+      // el sol es el mismo que se ve desde abajo
+      ['k=mix(hr,uTop,max(pow(sin(min(el,1.5707)),.45)-.06,0.));', 'k=mix(hr,uTop,max(pow(sin(min(el,1.5707)),.45)-.06,0.));if(uPz.x>.5){float sq=acos(clamp(dot(d,uSun),-1.,1.));k=mix(k,mix(vec3(1.,.62,.38),vec3(1.,.95,.82),smoothstep(0.,.25,uSun.y))*vec3(1.,.985,.95)+.03,clamp(exp(-sq*sq/.012)*.55+exp(-sq/.16)*.45,0.,1.)*smoothstep(-.06,.04,uSun.y));}'],
     ]) {
       if (!t.includes(a)) throw new Error('la bruma no encontró: ' + a);
+      t = t.replace(a, () => b);
+    }
+    // de día y desde el aire, el suelo de la bola es el que se pisa; y el aire que tapa, el justo
+    for (const [a, b] of [
+      ['uMg*vec3(1.6,.80,.84)', '(uPz.x>.5?uMg*vec3(1.6,.80,.84)*1.12:uMg*vec3(1.6,.80,.84))'],
+      ['gc=mix(gc,vec3(.62,.55,.36),(1.-smoothstep(60.+plW,90.+plW*2.,abs(plD+40.)))*.8);', 'if(uPz.x>.5){gc=plTierra(gc,ra,fo);gc=mix(gc,vec3(.70,.60,.42),smoothstep(-plAnB-plW-10.,-plAnB+plW+4.,plD));}else gc=mix(gc,vec3(.62,.55,.36),(1.-smoothstep(60.+plW,90.+plW*2.,abs(plD+40.)))*.8);'],
+      // las nubes son las mismas de cerca y de lejos: antes, al alejarse aparecían otras
+      ['float x=smoothstep(.04,.34,e),', 'float x=uPz.x>.5?0.:smoothstep(.04,.34,e),'],
+      ['exp(-mix(.55,.15,', 'exp(-mix(uPz.x>.5?.26:.55,.15,'],
+    ]) {
+      if (!t.includes(a)) throw new Error('el planeta no encontró: ' + a);
       t = t.replace(a, () => b);
     }
     return {
       fs: t.replace(
         'void main(){',
-        () => `uniform highp vec4 uPz,uPw;uniform highp sampler2DArray uPt;
+        () => `${GLSL_RE}float plAnB;uniform highp vec4 uPz,uPw,uCi,uCj,uCk;uniform highp vec2 uPq;uniform highp sampler2DArray uPt;
 highp float plBola(highp vec2 ra,highp float s){highp float r=max(length(ra),1e-4),c=uPz.w<.5?1.:uPz.w<1.5?0.:uPz.w<2.5?-1.:0.,n=uPz.w<.5?0.:uPz.w<1.5?1.:uPz.w<2.5?0.:-1.;
  highp vec2 g=vec2(ra.x*c-ra.y*n,ra.x*n+ra.y*c),e=g/r,q=g;highp float A=s/${PL.R.toFixed(2)},L=uPz.z/${PL.R.toFixed(2)};
  // el punto de la bola: para arriba, para el este y para el sur de quien mira
  highp vec3 p=vec3(cos(L),sin(L),0.)*cos(A)+(vec3(0.,0.,1.)*e.x+vec3(-sin(L),cos(L),0.)*e.y)*sin(A);
  highp vec2 b=vec2(atan(p.z,p.x)*${PL.R.toFixed(2)},asin(clamp(p.y,-1.,1.))*${PL.R.toFixed(2)}-uPz.z);q=mix(q,b,uPw.z);
- highp vec2 l=vec2(fract((uPz.y+q.x)/${PL.VUELTA}.),clamp((uPz.z+q.y)/${2 * PL.POLO}.+.5,0.,1.));return textureLod(uPt,vec3(l,4.),0.).r;}
+ highp vec2 l=vec2(fract((uPz.y+q.x)/${PL.VUELTA}.),clamp((uPz.z+q.y)/${2 * PL.POLO}.+.5,0.,1.));highp float D=textureLod(uPt,vec3(l,4.),0.).r;
+ // cerca, las mismas fotos de la costa que usa el suelo
+ plAnB=22.; if(uPw.z<1.&&uCi.w>.5){highp vec2 w=uPq+ra,k=abs(w-uCk.xy);highp float m=max(k.x,k.y),f=1.-smoothstep(.34,.42,m/uCj.z);
+  if(f>0.){highp vec2 c=textureLod(uPt,vec3((w+uCj.xy)/uCj.z,uCk.w),0.).rg;highp float h=1.-smoothstep(.36,.42,m/uCi.z);if(h>0.)c=mix(c,textureLod(uPt,vec3((w+uCi.xy)/uCi.z,uCk.z),0.).rg,h);f*=1.-uPw.z;D=mix(D,c.r,f);plAnB=mix(plAnB,c.g,f);}}return D;}
+// y el mismo suelo: bosques, montañas y nieve salen de la foto grande del relieve (49-relieve.js)
+vec3 plTierra(vec3 gc,highp vec2 ra,float px){if(uReO.w<.5||uPw.w<=0.)return gc;highp float r=max(abs(ra.x),abs(ra.y));float f=uPw.w*(1.-smoothstep(2900.,3900.,r));if(f<=0.)return gc;highp vec2 w=uPq+ra;vec4 h=reL(w);
+ vec2 b=mod(w+uReO.xy,8192.);float s1=tx(b,5400.,1),s2=tx(b+300.,1900.,1),dr=smoothstep(.40,.62,s1*.6+s2*.4);vec3 c=mix(vec3(.27,.38,.15),vec3(.50,.46,.24),dr*.8);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.72)*vec3(1.06,.97,.92);
+ c=mix(c,vec3(.115,.165,.085)*(.55+.7*s2),h.y*.92);c*=1.+(h.w-.5)*.55;c=mix(c,vec3(.36,.335,.235),smoothstep(85.,165.,h.x)*.85);
+ vec3 n=normalize(vec3(reL(w-vec2(24.,0.)).x-reL(w+vec2(24.,0.)).x,48.,reL(w-vec2(0.,24.)).x-reL(w+vec2(0.,24.)).x));
+ c=mix(c,vec3(.50,.475,.44),smoothstep(.40,.58,h.z+(s2-.5)*.3)*step(.02,h.z));c=mix(c,vec3(.85,.88,.93),smoothstep(-.1,.4,(h.x+(1.-h.w)*80.-190.)/95.)*smoothstep(.5,.75,n.y));
+ float lu=clamp(dot(n,uSun)/max(uSun.y,.2),.16,1.7);c*=mix(1.,lu,smoothstep(1.,.985,n.y)*.8);return mix(gc,c*1.18,f);}
 void main(){`,
       ),
     };
@@ -490,10 +512,13 @@ void main(){`,
       : {};
   });
 }
-// El suelo es plano y el planeta es una bola: el cambio pasa adentro de una capa de bruma, y de cada lado se ve lo suyo del tamaño que es.
-// Hasta la versión 71 el suelo se iba curvando entre los 1900 y los 7000 m, y se veía el planeta estirarse o achicarse (28/12/2026, de Demián)
-const BRUMA = [1900, 2250, 3200], // de acá a acá se cierra, tapando el suelo plano; y de ahí a ahí se abre, y aparece la bola
-  BOLA = { a: 0, R: 1, k: 1, lon: 0, lat: 0, H: 0, ojo: null, neb: 0, sube: BRUMA, vacio: [2200, 8200] }, // vacio: de acá a acá se apaga el celeste
+// Un solo planeta, como en "Dos planetas", el juego de Demián (28/12/2026: "pareciera que hubiera dos versiones del planeta Tierra, una más redonda y
+// chica y otra que aparece cuando te acercas"). La bola tiene siempre su tamaño y se la ve desde bien abajo; lo de cerca (suelo, árboles, casas, agua)
+// va apoyado encima con MOTOR.curva, y pasa a ser la bola según a cuánto está, no según la altura. Y es redonda siempre, también caminando:
+// nada cambia de forma al subir ("tiene que ser exactamente como en mi juego, no quiero más transiciones raras").
+// Hasta la 71 el suelo se curvaba entre los 1900 y los 7000 m, y se veía el planeta estirarse; hasta la 77, el cambio pasaba adentro de una bruma
+const UNA = { sube: [110, 480] }, // entre qué alturas aparece la bola atrás del suelo cercano
+  BOLA = { a: 0, R: 1, k: 1, lon: 0, lat: 0, H: 0, ojo: null, neb: 0, sube: UNA.sube, cerca: [1500, 2700], cielo: [640, 1000], nubes: [2000, 3400], bruma: [300, 800], curvaNubes: 0, vacio: [2200, 8200] }, // vacio: de acá a acá se apaga el celeste
   ARRIBA = 7000;
 MOTOR.pase('', 102, v => {
   if (!MUNDO_P) return;
@@ -501,14 +526,18 @@ MOTOR.pase('', 102, v => {
   const y = Math.max(1, v.eye[1] + ESPACIO.extra);
   BOLA.a = y / PL.R;
   BOLA.R = PL.R;
-  BOLA.neb = 1 - sube_(BRUMA[1], BRUMA[2], y);
+  BOLA.neb = 0;
+  BOLA.cercano = 1 - sube_(3000, 7000, y); // cuánto se le nota el suelo que se pisa
+  // de cerca, el mapa tal cual se camina; de lejos, el de la bola (cerca de los polos son distintos)
+  BOLA.k = sube_(1500, 7000, y);
+  BOLA.curvaNubes = 1 / (2 * PL.R);
   BOLA.H = y;
   BOLA.ojo = [v.eye[0] + WR.x, v.eye[2] + WR.z];
   BOLA.luna = null;
   if (enL(BOLA.ojo[0])) {
     // en la luna: el fondo es el del espacio, visto desde ahí
     const o = (BOLA.luna = ojoLuna(BOLA.ojo[0], v.eye[1], BOLA.ojo[1]));
-    Object.assign(BOLA, { a: o.s.y / PL.R, R: PL.R, neb: 0, H: o.s.y, ojo: [o.s.x, o.s.z] });
+    Object.assign(BOLA, { a: o.s.y / PL.R, R: PL.R, neb: 0, k: 1, curvaNubes: 0, cercano: 0, H: o.s.y, ojo: [o.s.x, o.s.z] });
   }
   [BOLA.lon, BOLA.lat] = aPlaneta(...BOLA.ojo);
   // sobre qué lugar de la luna está el ojo, y a qué altura: con eso se dibuja con su mapa
@@ -517,10 +546,12 @@ MOTOR.pase('', 102, v => {
 MOTOR.luz(u => {
   // hasta dónde bajan las estrellas: con la bruma, hasta el horizonte de siempre
   if (u.uPa) gl.uniform1f(u.uPa, MUNDO_P ? Math.max(0.0006, 1 / Math.cos(Math.acos(1 / (1 + BOLA.a)) * (1 - BOLA.neb)) - 1) : 0);
+  if (u.uKb) gl.uniform1f(u.uKb, MUNDO_P && !BOLA.luna ? sube_(...BOLA.sube, BOLA.H) : 0);
   if (!u.uPz) return;
   gl.uniform1i(u.uPt, 10);
+  if (u.uPq && BOLA.ojo) gl.uniform2f(u.uPq, BOLA.ojo[0] - WR.x, BOLA.ojo[1] - WR.z);
   gl.uniform4f(u.uPz, MUNDO_P ? 1 : 0, ((BOLA.lon % PL.VUELTA) + PL.VUELTA) % PL.VUELTA, BOLA.lat, MUNDO_P ? MUNDO_P.d.k : 0);
-  gl.uniform4f(u.uPw, BOLA.a, BOLA.R, BOLA.k, BOLA.neb);
+  gl.uniform4f(u.uPw, BOLA.a, BOLA.R, BOLA.k, BOLA.cercano);
 });
 
 // ---- cuál toca: el de esta partida, o el de quien la creó ----
