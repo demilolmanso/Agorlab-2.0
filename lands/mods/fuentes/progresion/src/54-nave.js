@@ -604,7 +604,8 @@ function acompaña(j, dt) {
   if (!N) return void bajarse(1);
   if (DUERMEN.has(casa)) {
     if (!paso_ && performance.now() - desde > 1300 && (Math.hypot(o.f, o.s) > 0.3 || P.jq)) destaparse();
-  } else if (puestaN) mirarN(N, wrap(P.yaw - puestaN[2]), P.pitch - puestaN[3]);
+  } else if (puestaN && !window.REVOLVER?.abierto) mirarN(N, // con el revólver abierto el mouse mueve la mano
+    wrap(P.yaw - puestaN[2]), P.pitch - puestaN[3]);
   P.jq = false;
   P.yaw = wrap(Math.PI - N.giro);
   P.pitch = 0;
@@ -1063,10 +1064,10 @@ C.blancos.push(r => {
 });
 const pilotando = () => casa.paso === pilotear,
   arribaN = () => pilotando() || casa.paso === acompaña;
-MOTOR.tecla('KeyE', e => (arribaN() ? ((e && e.repeat) || bajarse(), 'alto') : undefined), 0);
-MOTOR.tecla('KeyR', e => (pilotando() ? ((e && e.repeat) || DUERMEN.has(casa) || cambiarModo(), 'alto') : arribaN() ? 'alto' : undefined), 0);
+MOTOR.tecla('KeyE', e => (arribaN() && !window.REVOLVER?.abierto ? ((e && e.repeat) || bajarse(), 'alto') : undefined), 0);
+MOTOR.tecla('KeyR', e => (pilotando() ? ((e && e.repeat) || DUERMEN.has(casa) || cambiarModo(), 'alto') : arribaN() && !window.REVOLVER?.mio ? 'alto' : undefined), 0);
 // la F fija un astro, volando
-MOTOR.tecla('KeyF', e => (arribaN() ? ((e && e.repeat) || (pilotando() && fijarAstro()), 'alto') : undefined), 0);
+MOTOR.tecla('KeyF', e => (pilotando() ? ((e && e.repeat) || fijarAstro(), 'alto') : undefined), 0);
 MOTOR.tecla('KeyZ', e => (arribaN() ? ((e && e.repeat) || acostarseN(), 'alto') : undefined), 0);
 for (const k of ['KeyC', 'KeyX', 'KeyQ', 'AltLeft']) MOTOR.tecla(k, () => (arribaN() ? 'alto' : undefined), 0);
 MOTOR.ayuda(131, 'En la camioneta: R despega (si tiene el motor antigravedad), E baja y Z duerme (parada, o en el espacio). Volando: el mouse o las flechas la dirigen, W y S suben y bajan la velocidad, A y D la ruedan, Shift es el turbo, E estaciona (con W se cancela), F fija el planeta que mirás, Espacio apretado muestra los planetas y V cambia la vista');
@@ -1132,6 +1133,7 @@ MOTOR.reemplazar('huesos', antes => j => {
     B[o + 2] *= e;
     B[o + 3] = C0[i] + (B[o + 3] - C0[i]) * e;
   }
+  window.REVOLVER?.achicar?.(j, C0, e);
 });
 // el pasto que queda debajo de la carrocería no se dibuja: si no, crece adentro de la cabina
 for (const n of ['pasto', 'pasto liviano'])
@@ -1623,7 +1625,7 @@ MOTOR.cuando('bienvenida', mandarle => {
     VAN.forEach((p, i) => N[p] && de(N[p], ['progresion-nave-lado', N.clave, i + 1]));
   }
 });
-window.NAVE = { todas: () => [...NAVES.values()], de: naveDe, acompañar, subirse, bajarse, cambiarModo, pilotando, mandos: M_,
+window.NAVE = { todas: () => [...NAVES.values()], pasajero: () => casa.paso === acompaña && !DUERMEN.has(casa), de: naveDe, acompañar, subirse, bajarse, cambiarModo, pilotando, mandos: M_,
   dormir: acostarseN,
   despierta() {
     const N = [...NAVES.values()].find(mia);

@@ -15,6 +15,7 @@
     Z_TAMBOR = 0.014,
     BOCA = [0, 0.072, 0.264],
     MANGO = [0, -0.016, -0.034], // donde va la palma
+    LINEA_V = 0.1015, // la altura de la mira: la punta de adelante y los dos dientes de atrás llegan justo ahí
     { cruz: crz, sumaV } = BOS.ik,
     { tono, az } = HACER_H,
     AZUL = '#58b4ff80',
@@ -76,8 +77,9 @@
       for (let i = 0; i < 6; i++) tubo(l, [0.108 + i * 0.0052, 0.0128], [0.1118 + i * 0.0052, 0.0128], [0, 0.072], 8, COBRE, { sal: i * 5, tapa0: '#6d4123', tapa1: '#6d4123' });
       tubo(l, [0.212, 0.0132], [0.222, 0.0132], [0, 0.072], 8, BRONCE, { tapa0: '#7d6130', tapa1: '#7d6130' });
       bloque(l, [0, 0.0555, 0.15], [0.012, 0.013, 0.1], '#55504c');
-      // mira
-      bloque(l, [0, 0.087, 0.25], [0.0035, 0.011, 0.014], BRONCE, 0.18);
+      // la mira de adelante: una hoja, con la punta que se ve también de noche
+      bloque(l, [0, 0.0905, 0.25], [0.0036, 0.015, 0.014], BRONCE);
+      bloque(l, [0, LINEA_V - 0.0024, 0.2435], [0.0046, 0.0048, 0.005], AZUL2);
       // el armazón: abajo, arriba, adelante, y el respaldo redondo
       bloque(l, [0, 0.0195, 0.045], [0.019, 0.013, 0.13], HIERRO);
       bloque(l, [0, 0.0885, 0.045], [0.016, 0.0085, 0.13], '#585a5c');
@@ -87,7 +89,9 @@
       // chapa remachada de un lado, y tornillos
       bloque(l, [-0.0105, 0.045, -0.014], [0.003, 0.036, 0.02], '#77604c');
       for (const [y, z] of [[0.06, -0.02], [0.031, -0.008]]) for (const s of [-1, 1]) bloque(l, [s * 0.0118, y, z], [0.003, 0.005, 0.005], CLARO);
-      bloque(l, [0, 0.094, -0.004], [0.011, 0.004, 0.012], '#3f4043');
+      // el alza: dos dientes, y se mira por el medio
+      bloque(l, [0, 0.0935, -0.004], [0.0176, 0.004, 0.012], '#3f4043');
+      for (const e of [-1, 1]) bloque(l, [e * 0.0064, LINEA_V - 0.0035, -0.004], [0.0048, 0.007, 0.01], '#3f4043');
       // el guardamonte
       const G = [[0.014, 0.068], [-0.004, 0.066], [-0.0145, 0.05], [-0.0145, 0.03], [-0.004, 0.012], [0.012, 0.006]];
       for (let i = 0; i < 5; i++) {
@@ -171,8 +175,8 @@
     },
     martilloV = () => {
       const l = [];
-      bloque(l, [0, 0.016, -0.002], [0.0075, 0.034, 0.0115], '#6a6764', -0.12);
-      bloque(l, [0, 0.033, -0.0105], [0.0095, 0.007, 0.02], CLARO, 0.35);
+      bloque(l, [0, 0.0105, -0.002], [0.0075, 0.025, 0.0115], '#6a6764', -0.12);
+      bloque(l, [0, 0.0215, -0.0105], [0.0095, 0.006, 0.02], CLARO, 0.35);
       return l;
     },
     gatilloV = () => {
@@ -284,8 +288,10 @@
     angDe = pos => -pos * SEXTO;
 
   // ---------- disparar ----------
-  const puedeV = () =>
-      !!MIO && !ABIERTO && !casa.paso && !C.ocupado && !document.body.classList.contains('obra') && !MOTOR.menuAbierto?.() && !(casa.AC.roll > 0) && !AGUA.nada(casa) && conMango(casa) === undefined && !manos().some(q => q && (q[0] === 'cana' || q[0] === 'carretilla')) && !DUERMEN.has(casa),
+  // los que van en la camioneta sin manejar también tiran (pedido por él el 29/12/2026): el de al lado y los dos del techo
+  const pasajeroV = () => !!window.NAVE?.pasajero?.(),
+    puedeV = () =>
+      !!MIO && !ABIERTO && (!casa.paso || pasajeroV()) && !C.ocupado && !document.body.classList.contains('obra') && !MOTOR.menuAbierto?.() && !(casa.AC.roll > 0) && !AGUA.nada(casa) && conMango(casa) === undefined && !manos().some(q => q && (q[0] === 'cana' || q[0] === 'carretilla')) && !DUERMEN.has(casa),
     tirarV = () => {
       const g = RV.get(casa);
       if (!g || !puedeV() || g.t < 0.34 || g.abre > 0.02) return;
@@ -357,7 +363,7 @@
     if (!v) return;
     // desde el ojo se sabe adónde se apunta, y la luz sale de la boca. Lo que está entre la cámara y uno no cuenta
     const o = [v.eye[0] + casa.WR.x, v.eye[1], v.eye[2] + casa.WR.z],
-      ade = CAM.c < 0.75 ? 0 : Math.max(0, CAM.c * 0.96),
+      ade = CAM.c < 0.75 ? 0 : Math.max(0, (casa.P.x - v.eye[0]) * v.F[0] + (casa.P.y + casa.P.g + 1.3 - v.eye[1]) * v.F[1] + (casa.P.z - v.eye[2]) * v.F[2]),
       r = rayoV(o.map((q, i) => q + v.F[i] * ade), v.F);
     luzV(casa, r.p, r.en?.q);
     enviar(['rev-tiro', 1, ...r.p.map(num), r.en?.q || '']);
@@ -403,6 +409,7 @@
     if (!g) return;
     gatilloDe(g, 0.08);
     g.cae = true;
+    if (m[1] && [m[2], m[3], m[4]].every(Number.isFinite)) g.mira = norm([m[2] - j.P.x - j.WR.x, m[3] - (j.P.g || 0) - j.P.y - 1.2, m[4] - j.P.z - j.WR.z]);
     if (m[1] && [m[2], m[3], m[4]].every(Number.isFinite)) luzV(j, [m[2], m[3], m[4]], typeof m[5] === 'string' ? m[5] : '');
     else suenaV('seco', 0.4 * oigo(j.P.x + j.WR.x, j.P.z + j.WR.z, 18));
   });
@@ -411,6 +418,7 @@
     const j = porId(de),
       g = j && j !== casa && RV.get(j);
     if (g && [0, 1, 2].includes(m[1])) g.modo = m[1];
+    if (g && [m[2], m[3], m[4]].every(Number.isFinite)) g.mira = norm([m[2], m[3], m[4]]);
   });
   MOTOR.mensaje('rev-gira', (m, de) => {
     const g = RV.get(porId(de));
@@ -452,13 +460,14 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
       suenaV('seco', 0.3);
       return void aviso('Para abrirlo necesitás la otra mano libre', 3000);
     }
-    if (casa.P.y > 0.05) return;
+    const pas = pasajeroV();
+    if (casa.P.y > 0.05 && !pas) return;
     AP = false;
-    ABIERTO = { k: 0, sale: false, yaw: casa.P.yaw, pitch: casa.P.pitch, antes: [CAM.fp, CAM.c], x: innerWidth / 2, y: innerHeight / 2, ap: null, t: 0, cola: [] };
+    ABIERTO = { pas, k: 0, sale: false, yaw: casa.P.yaw, pitch: casa.P.pitch, antes: [CAM.fp, CAM.c], x: innerWidth / 2, y: innerHeight / 2, ap: null, t: 0, cola: [] };
     g.ang = angDe(MIO.pos);
     g.w = 0;
     casa.P.vx = casa.P.vz = 0;
-    casa.paso = conRevAbierto;
+    if (!pas) casa.paso = conRevAbierto;
     document.body.classList.add('revAbierto');
     document.getElementById('revo').hidden = false;
     suenaV('abre', 0.6);
@@ -483,7 +492,7 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
     ABIERTO = null;
     if (casa.paso === conRevAbierto) casa.paso = undefined;
     [CAM.fp, CAM.c] = o.antes;
-    casa.P.pitch = o.pitch;
+    if (!o.pas) casa.P.pitch = o.pitch;
     document.body.classList.remove('revAbierto');
     enviar(['rev-modo', 0]);
   }
@@ -658,7 +667,7 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
   // con el mouse tomado por el juego, mueve la mano (la vista queda quieta: conRevAbierto la vuelve a poner)
   addEventListener('mousemove', e => ABIERTO && document.pointerLockElement && mueveV(ABIERTO.x + e.movementX * AJ.sen, ABIERTO.y + e.movementY * AJ.sen), true);
   for (const b of document.querySelectorAll('#revo nav button')) b.addEventListener('click', () => ({ gira: girarFuerte, llena: llenarV, vacia: vaciarV, cierra: () => cerrarV() })[b.dataset.q]());
-  MOTOR.tecla('KeyR', e => (ABIERTO ? ((e && e.repeat) || cerrarV(), 'alto') : MIO && !casa.paso ? ((e && e.repeat) || abrirV(), 'alto') : undefined), 0);
+  MOTOR.tecla('KeyR', e => (ABIERTO ? ((e && e.repeat) || cerrarV(), 'alto') : MIO && (!casa.paso || pasajeroV()) ? ((e && e.repeat) || abrirV(), 'alto') : undefined), 0);
   MOTOR.tecla('Escape', () => (ABIERTO ? (cerrarV(), 'alto') : undefined), 0);
   MOTOR.tecla('KeyE', e => (ABIERTO ? ((e && e.repeat) || llenarV(), 'alto') : undefined), 0);
   MOTOR.tecla('KeyQ', e => (ABIERTO ? ((e && e.repeat) || vaciarV(), 'alto') : undefined), 0);
@@ -676,6 +685,7 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
 
   // ---------- cada cuadro ----------
   let modoV = 0,
+    modoT = 0,
     cargaT = 0,
     dijoR = false,
     dicho = '';
@@ -725,7 +735,7 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
       for (const q of g.van) q.t += dt / (q.d > 0 ? 0.42 : 0.24);
       g.van = g.van.filter(q => q.t < 1);
       // el cuerpo mira para donde se apunta
-      if (g.sube > 0.1 && !j.paso) j.AC.by = wrapA(j.AC.by + wrapA(j.P.yaw - j.AC.by) * (1 - Math.exp(-dt * 16)) * g.sube);
+      if (g.sube > 0.1 && !j.paso) j.AC.by = wrapA(j.AC.by + wrapA(j.P.yaw - j.AC.by) * (1 - Math.exp(-dt * (mio && HOM > 0.3 ? 60 : 16))) * g.sube);
     }
     const o = ABIERTO;
     if (o) {
@@ -761,7 +771,9 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
     }
     if (!o) {
       const m = AP && puedeV() ? 1 : 0;
-      if (m !== modoV && MIO) ((modoV = m), enviar(['rev-modo', m]));
+      // desde la camioneta se apunta para cualquier lado, así que va también para dónde
+      const va = m && pasajeroV() && MOTOR.ojo && (modoT += dt) > 0.2;
+      if (MIO && (m !== modoV || va)) ((modoV = m), (modoT = 0), enviar(['rev-modo', m, ...(pasajeroV() && MOTOR.ojo ? Array.from(MOTOR.ojo.F, v => +v.toFixed(3)) : [])]));
     }
     // cerca de una batería, las gastadas de repuesto se cargan de a una
     if (MIO && MIO.ga && (cargaT += dt) > 0.7) {
@@ -791,23 +803,55 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
     for (const c of g.bats) c.quitar();
   };
 
-  // ---------- la mira ----------
-  // Solo apuntando (pedida por él el 29/12/2026: "cuando no apuntás, medio que estás intentando adivinar"): con el arma en la mano tampoco se ve
-  // el puntito de Construir, salvo que haya algo para usar. En el teléfono, que no tiene con qué apuntar, sale mientras el arma está levantada
-  const MIRA_V = MOTOR.html('<div id="revM" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>');
-  MOTOR.estilo(`#revM{position:fixed;left:50%;top:50%;width:0;height:0;z-index:2;pointer-events:none}#revM[hidden]{display:none}#revM i{position:absolute;background:#fff;box-shadow:0 0 0 1px #000a;width:2px;height:10px;left:-1px;top:calc(-10px - var(--a))}#revM i:nth-child(2){top:var(--a)}#revM i:nth-child(n+3){width:10px;height:2px;top:-1px;left:var(--a)}#revM i:nth-child(4){left:calc(-10px - var(--a))}body.armado #coPunto:not(.ya){display:none}`);
+  // ---------- apuntar ----------
+  // La mira es la del arma, no hay nada dibujado en la pantalla (él, el 29/12/2026: unas rayitas "como que no encajan con el juego"): por la
+  // ranura del alza se ve la punta, y ahí pega. En tercera persona la cámara se pega al hombro y se mira igual. Con el arma en la mano no se ve
+  // el puntito de Construir, salvo que haya algo para usar
+  MOTOR.estilo('body.armado #coPunto:not(.ya){display:none}');
+  const ALTO_V = LINEA_V - MANGO[1], // de la palma a la línea de mira
+    DEL_OJO = 0.6; // en tercera: del ojo a la palma
+  let HOM = 0, // cuánto está pegada al hombro
+    eraFr = false,
+    era3 = false,
+    fluido = false;
+  // dónde va la palma apuntando en tercera, y el ojo atrás de la mira. En coordenadas de P, sin nada que se balancee: si no, tiembla
+  function hombroV() {
+    const P = casa.P,
+      cp = Math.cos(P.pitch),
+      D = [Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp],
+      R = [Math.cos(P.yaw), 0, Math.sin(P.yaw)],
+      U = [-R[2] * D[1], R[2] * D[0] - R[0] * D[2], R[0] * D[1]],
+      m = [P.x + R[0] * 0.42 + D[0] * 0.5, P.y + P.g + 1.3 + casa.AC.eb + D[1] * 0.5, P.z + R[2] * 0.42 + D[2] * 0.5];
+    return { D, U, m, ojo: m.map((q, i) => q + U[i] * ALTO_V * S3 - D[i] * DEL_OJO) };
+  }
+  const tapadoV = () => {
+    const o = hombroV().ojo,
+      x = o[0] + casa.WR.x,
+      z = o[2] + casa.WR.z;
+    return o[1] < AGUA.piso(x, z) + 0.12 || !!C.solido(x, o[1], z);
+  };
   MOTOR.cuando(
     'cuadro',
-    () => {
+    dt => {
       const g = MIO && !ABIERTO && RV.get(casa),
-        ve = !!g && puedeV() && (AP || MOBILE) && g.sube > 0.55;
+        ap = !!g && AP && puedeV();
       document.body.classList.toggle('armado', !!g);
-      if (MIRA_V.hidden === ve) MIRA_V.hidden = !ve;
-      if (!ve || !MOTOR.ojo) return;
-      // se cierra al terminar de levantarla, y se abre con la patada del tiro
-      MIRA_V.style.setProperty('--a', (7 + 26 * (1 - g.sube) + 16 * g.ret).toFixed(1) + 'px');
-      MIRA_V.style.left = ((MOTOR.ojo.ox + bw / 2) / cv.width) * 100 + '%';
-      MIRA_V.style.top = 100 - ((MOTOR.ojo.oy + bh / 2) / cv.height) * 100 + '%';
+      // de frente no se puede apuntar: pasa atrás, y al soltar vuelve
+      if (ap && casa.CAM.fr) ((casa.CAM.fr = false), (eraFr = true));
+      if (!ap && eraFr) ((eraFr = false), (casa.CAM.fr = !casa.CAM.fp));
+      // desde la camioneta, apuntando se mira por el arma en primera persona, y al soltar vuelve
+      const pas = pasajeroV();
+      if (ap && pas && !casa.CAM.fp) casa.CAM.fp = era3 = true;
+      if (!ap && era3 && !ABIERTO) ((era3 = false), (casa.CAM.fp = false));
+      if (ABIERTO?.pas) {
+        casa.CAM.fp = true;
+        casa.CAM.c = 0;
+        if (!MIO || !pas || MOTOR.menuAbierto?.()) cerrarV(true);
+      }
+      const va = ap && !pas && !casa.CAM.fp && !tapadoV();
+      HOM += ((va ? 1 : 0) - HOM) * (1 - Math.exp(-dt * 13));
+      if (HOM < 0.004 && !va) HOM = 0;
+      if (HOM > 0 !== fluido) window.CUADROS?.subido?.(casa, (fluido = HOM > 0));
     },
     61,
   );
@@ -822,8 +866,9 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
       const k = suaveR(0, 1, o.k);
       v.lejos = 0;
       v.cerca = 0.03;
-      v.yaw = o.yaw;
-      v.pitch = o.pitch + (-0.42 - o.pitch) * k;
+      if (!o.pas) v.yaw = o.yaw;
+      const pi = o.pas ? v.pitch : o.pitch;
+      v.pitch = pi + (-0.42 - pi) * k;
       v.fov += (42 - v.fov) * k;
       return;
     }
@@ -831,7 +876,16 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
     // apuntando se acerca un poco, y el tiro patea
     const a = AP ? g.sube : 0;
     v.fov *= 1 - 0.24 * a;
-    if (v.lejos > 0.75) v.lejos *= 1 - 0.35 * a;
+    if (HOM > 0) {
+      const w = suaveR(0, 1, HOM),
+        l = v.lejos * (1 - w),
+        { ojo } = hombroV(),
+        P = casa.P,
+        base = [P.x, P.y + P.g + 1.65 + (casa.AC.eb + (casa.AC.ey - casa.AC.eb) * 0.45) * clamp(1 - l, 0, 1), P.z];
+      v.mover = ojo.map((q, i) => (v.mover?.[i] || 0) * (1 - w) + (q - base[i]) * w);
+      v.lejos = l;
+      v.cerca = Math.min(v.cerca, 0.04);
+    }
     v.pitch += 0.035 * g.ret ** 2;
     v.alabeo += 0.012 * g.ret ** 2;
   });
@@ -858,15 +912,17 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
       dir = (a, b, c) => norm(en([0, 0, 0], a, b, c)),
       mez = (a, b, k) => a.map((q, i) => q + (b[i] - q) * k),
       cp = Math.cos(P.pitch),
-      D = [Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp],
+      sentado = !!window.NAVE?.de?.(j),
+      D = (sentado && (j === casa ? MOTOR.ojo && Array.from(MOTOR.ojo.F) : g.mira)) || [Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp],
       // colgando acompaña el paso
       na = qrot(Q[5], 0, -4 * PXL, 0).map((q, i) => q + qrot(Q[6], 0, -6 * PXL, 0)[i]),
       vai = na[0] * Z[0] + na[2] * Z[2],
       ret = g.ret ** 2;
-    let W = en(S, -0.05, -0.5, 0.12 + vai * 0.45),
-      ez = dir(0, -0.72, 0.62);
+    // sentado, lo lleva sobre las piernas
+    let W = sentado ? en(S, 0.06, -0.34, 0.32) : en(S, -0.05, -0.5, 0.12 + vai * 0.45),
+      ez = sentado ? dir(0.2, -0.2, 0.95) : dir(0, -0.72, 0.62);
     const al = [0, 1, 2].map(i => S[i] + D[i] * (0.52 - 0.08 * ret) + X[i] * 0.1 + Y[i] * (0.02 + 0.05 * ret));
-    W = mez(W, al, g.sube);
+    W = mez(W, j === casa && HOM > 0 ? mez(al, hombroV().m, HOM) : al, g.sube);
     ez = norm(mez(ez, norm([D[0], D[1] + 0.55 * ret, D[2]]), g.sube));
     const ab = j === casa ? (ABIERTO ? ABIERTO.k : 0) : (g.vk = (g.vk || 0) + ((g.modo === 2 ? 1 : 0) - (g.vk || 0)) * 0.15);
     if (ab > 0.01) {
@@ -949,22 +1005,32 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
       const e = revDe(j);
       if (!e) continue;
       if (!(j === casa && (CAM.c < 0.75 || ABIERTO))) {
-        if (g.tercera) armarV(g, e, g.tercera, false);
+        if (g.tercera && j === casa && HOM > 0) {
+          // apuntando desde el hombro: clavada a la línea del ojo, y la patada la levanta
+          const h = hombroV(),
+            k = HOM * g.sube,
+            T = g.tercera,
+            z0 = norm(h.D.map((q, i) => q + h.U[i] * 0.34 * g.ret ** 2)),
+            ez = norm(mezV(T.ez, z0, k)),
+            ex = norm(crz([0, 1, 0], ez));
+          armarV(g, e, { o: mezV(T.o, [h.m[0] + WR.x, h.m[1] + 0.03 * g.ret ** 2, h.m[2] + WR.z], k), ex, ey: crz(ez, ex), ez, s: S3 }, k > 0.3);
+        } else if (g.tercera) armarV(g, e, g.tercera, false);
         continue;
       }
       const { R, U, F } = v,
         ojo = [v.eye[0] + WR.x, v.eye[1], v.eye[2] + WR.z],
         en = (a, b, c) => [0, 1, 2].map(i => R[i] * a + U[i] * b + F[i] * c),
         ret = g.ret ** 2,
-        paso = Math.min(1, Math.hypot(casa.P.vx || 0, casa.P.vz || 0) / 4),
+        // apuntando no se balancea: la punta tiene que quedar donde pega
+        paso = Math.min(1, Math.hypot(casa.P.vx || 0, casa.P.vz || 0) / 4) * (AP ? 1 - g.sube : 1),
         tt = performance.now() / 1000,
         // en la mano: abajo a la derecha. Levantado: al medio. Con clic derecho, la mira queda en el centro
         q = g.sube,
         m = AP ? q : 0;
-      let L = mezV(mezV([0.17, -0.2, 0.36], [0.105, -0.155, 0.4], q), [0, -0.118, 0.36], m),
-        D = norm(mezV(mezV([-0.1, -0.24, 1], [-0.05, 0.012, 1], q), [0, 0.004, 1], m)),
+      let L = mezV(mezV([0.17, -0.2, 0.36], [0.105, -0.155, 0.4], q), [0, -ALTO_V * 0.95, 0.27], m),
+        D = norm(mezV(mezV([-0.1, -0.24, 1], [-0.05, 0.012, 1], q), [0, 0, 1], m)),
         s = 0.95;
-      L = [L[0] + Math.sin(tt * 7) * 0.006 * paso, L[1] + Math.abs(Math.cos(tt * 7)) * 0.008 * paso + Math.sin(tt * 1.6) * 0.0015 + 0.02 * ret, L[2] - 0.05 * ret];
+      L = [L[0] + Math.sin(tt * 7) * 0.006 * paso, L[1] + Math.abs(Math.cos(tt * 7)) * 0.008 * paso + Math.sin(tt * 1.6) * 0.0015 * (AP ? 1 - q : 1) + 0.02 * ret, L[2] - 0.05 * ret];
       D = norm([D[0], D[1] + 0.34 * ret, D[2]]);
       let inc = 0;
       if (ABIERTO) {
@@ -1059,6 +1125,12 @@ float q=a*k;o=vec4(mix(vec3(.2,.6,1.2),vec3(.92,1.,1.12),b)*q+vec3(.1,.38,.85)*h
   });
   HECHOS.revolver = () => ({ l: [[malla('rv-entero', () => mallaCaras(enteroV()))]], mira: [0.95, 0.25, 0.25] });
   window.REVOLVER = {
+    // la camioneta dibuja más chicos a los de adentro de la cabina: el arma va con la mano
+    achicar: (j, C0, e) => {
+      const T = RV.get(j)?.tercera,
+        w = [j.WR.x, 0, j.WR.z];
+      if (T) ((T.o = T.o.map((q, i) => C0[i] + w[i] + (q - C0[i] - w[i]) * e)), (T.s = S3 * e));
+    },
     get mio() {
       return MIO;
     },

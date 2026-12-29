@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 36
+// @version 37
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -3721,7 +3721,7 @@ const herramientas = () =>
   activa = () => [1, 0].find(i => usa((MANOS.get(casa) || [])[i])),
   // con la línea en el agua, cortando, empujando la carretilla o con el cuerpo en otra cosa, no se cambia
   puedeInv = () =>
-    !CORTO && !VENT.m && !casa.paso && !llevaCarro(casa) && !C.ocupado && !(MOTOR.menuAbierto && MOTOR.menuAbierto()) && !/\b(obra|creando)\b/.test(document.body.className) && !window.NAVE?.pilotando?.() && (CANAS.get(casa)?.fase ?? 'nada') === 'nada' && !CANAS.get(casa)?.carga;
+    !CORTO && !VENT.m && (!casa.paso || !!window.NAVE?.pasajero?.()) && !llevaCarro(casa) && !C.ocupado && !(MOTOR.menuAbierto && MOTOR.menuAbierto()) && !/\b(obra|creando)\b/.test(document.body.className) && !window.NAVE?.pilotando?.() && (CANAS.get(casa)?.fase ?? 'nada') === 'nada' && !CANAS.get(casa)?.carga;
 function ponerManosInv(sale, entra) {
   // sale: qué mano se vacía hacia el inventario; entra: la clave de lo que se saca. Todo junto, así con el inventario lleno igual se cambia
   const h = [0, 1].map(i => (MANOS.get(casa) || [])[i] || 0),
