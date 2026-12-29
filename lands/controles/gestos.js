@@ -11,12 +11,12 @@ for (const g of GESTOS) {
 }
 MOTOR.ayuda(70, `1 a ${GESTOS.length} gestos`);
 
-MOTOR.estilo(`#bg{bottom:calc(20px + 48px*var(--tam,1) + env(safe-area-inset-bottom));right:calc(6px + env(safe-area-inset-right))}#ru svg{width:26px;height:26px;display:block;shape-rendering:crispEdges;overflow:visible}
+MOTOR.estilo(`#ru svg{width:26px;height:26px;display:block;shape-rendering:crispEdges;overflow:visible}
 #ru{position:fixed;z-index:3;width:232px;height:232px;right:calc(62px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));border-radius:50%;background:radial-gradient(circle,#0b0f1600 26%,#0b0f16b8 27%);touch-action:none}
 #ru button{position:absolute;width:76px;height:64px;margin:-32px 0 0 -38px;padding:0;border:0;background:none;color:#fff;font:600 12px/1.15 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;touch-action:none;-webkit-tap-highlight-color:transparent}#ru button.so,#ru button[aria-checked=true]{color:#ffc56b}
 @media (max-width:330px),(max-height:260px){#ru{transform:scale(.8);transform-origin:right bottom}}
 #ru{right:calc(14px + 48px*var(--tam,1) + env(safe-area-inset-right))}
-body.zurdo #bg{right:auto;left:calc(6px + env(safe-area-inset-left))}body.zurdo #ru{right:auto;left:calc(14px + 48px*var(--tam,1) + env(safe-area-inset-left))}
+body.zurdo #ru{right:auto;left:calc(14px + 48px*var(--tam,1) + env(safe-area-inset-left))}
 body.ajustando #bg{visibility:hidden}`);
 const ICO_GESTO = {
   cara: [

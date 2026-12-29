@@ -340,7 +340,7 @@ MOTOR.pieza('icaro', ['jugadores', 'interfaz', 'ajustes', 'andar', 'animar', 'ca
     contado = true;
     aviso(
       MOBILE
-        ? 'Vas hacia donde mirás. Palanca al borde: a fondo. Doble toque: soltarte. Cayendo, al borde: de cabeza'
+        ? 'Vas hacia donde mirás. Palanca al borde: a fondo. Dos toques al botón de saltar: soltarte. Cayendo, al borde: de cabeza'
         : 'Vas hacia donde mirás. Shift a fondo, Espacio sube, C baja. Doble Espacio: soltarte. Cayendo, Shift: de cabeza',
       7000,
     );
@@ -1607,7 +1607,7 @@ precision highp float;in float vA;uniform vec3 uC;out vec4 o;void main(){o=vec4(
 
   // ---------- botones ----------
   const siSePuede = t => () => (sePuede() ? t : '');
-  MOTOR.ayuda(41, siSePuede('Doble Espacio (o X): volar y soltarte'), siSePuede('Doble toque: volar y soltarte'));
+  MOTOR.ayuda(41, siSePuede('Doble Espacio (o X): volar y soltarte'), siSePuede('Dos toques al botón de saltar: volar y soltarte'));
   MOTOR.ayuda(
     42,
     siSePuede('Volando: Shift a fondo, Espacio sube, C baja'),

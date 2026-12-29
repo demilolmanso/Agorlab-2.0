@@ -217,7 +217,7 @@ MOTOR.cuando('red', () => {
 });
 
 // ---------- botones ----------
-MOTOR.estilo(`#bt #bmi[hidden]{display:none}#bmi{bottom:calc(26px + 96px*var(--tam,1) + env(safe-area-inset-bottom));right:calc(6px + env(safe-area-inset-right))}body.zurdo #bmi{right:auto;left:calc(6px + env(safe-area-inset-left))}body.ajustando #bmi{visibility:hidden}
+MOTOR.estilo(`#bt #bmi[hidden]{display:none}body.ajustando #bmi{visibility:hidden}
 #pj .mu{margin-left:8px;padding:2px 8px;font-size:12px}body.tactil #pj span{flex-basis:100%;display:flex;align-items:center;justify-content:space-between}body.tactil #pj .mu{min-height:44px;min-width:120px;font-size:14px}`);
 MOTOR.tecla('KeyM', voz);
 MOTOR.ayuda(115, 'M micrófono');

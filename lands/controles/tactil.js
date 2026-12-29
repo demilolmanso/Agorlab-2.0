@@ -1,4 +1,6 @@
-// TÁCTIL: controles del celular. Un lado camina, el otro mira, toque corto salta, dos dedos hacen zoom.
+// TÁCTIL: controles del celular. Un lado camina, el otro mira, dos dedos hacen zoom, y saltar y usar tienen su botón (tocar la
+// pantalla ya no salta, pedido por él el 29/12/2026).
+// Da también lugarTactil(id, x, y, tamaño), para ubicar un botón entre los demás.
 // Da: botonTactil(...) para sumar un icono y el estado de los dedos (joy, look).
 MOTOR.pieza('tactil', ['andar', 'camara', 'interfaz']);
 
@@ -52,7 +54,7 @@ MOTOR.cuando('listo', ponerAjustes);
 const lados = () => (AJ.zur ? ['Derecha', 'Izquierda'] : ['Izquierda', 'Derecha']);
 MOTOR.ayuda(1, '', () => lados()[0] + ': caminar, empujá más para correr');
 MOTOR.ayuda(2, '', () => lados()[1] + ': mirar');
-MOTOR.ayuda(3, '', () => 'Toque corto a la ' + lados()[1].toLowerCase() + ': saltar');
+MOTOR.ayuda(3, '', 'La flecha grande: saltar. La mano: usar lo que tenés adelante, o apoyar lo que llevás mirando al piso');
 MOTOR.ayuda(4, '', 'Dos dedos: zoom');
 
 // ---------- dedos ----------
@@ -143,21 +145,14 @@ addEventListener('pointermove', e => {
   if (joy && e.pointerId === joy.id) palanca();
 });
 const up = e => {
-  const id = e.pointerId,
-    t = performance.now();
+  const id = e.pointerId;
   if (pz && (id === pz.a.id || id === pz.b.id)) {
     pz = null;
     return;
   }
   if (joy && id === joy.id) joy = null;
-  if (seg && id === seg.id) {
-    if (e.type === 'pointerup' && seg.m < 12 && t - seg.t < 260) P.jq = true;
-    seg = null;
-  }
-  if (look && id === look.id) {
-    if (e.type === 'pointerup' && look.tap && look.m < 12 && t - look.t < 260) P.jq = true;
-    look = null;
-  }
+  if (seg && id === seg.id) seg = null;
+  if (look && id === look.id) look = null;
 };
 addEventListener('pointerup', up);
 addEventListener('pointercancel', up);
@@ -173,13 +168,12 @@ MOTOR.mando((i, o) => {
 MOTOR.estilo(`#bt button{position:fixed;z-index:2;width:48px;height:48px;padding:0;border:0;background:none;color:#fff;display:grid;place-items:center;touch-action:none;-webkit-tap-highlight-color:transparent;transition:opacity .15s}
 #bt button:active,#bt button[aria-pressed=true],#bt button[aria-expanded=true]{opacity:1}#bt button[aria-pressed=true]{color:#ffc56b}#bt svg{width:26px;height:26px;display:block;shape-rendering:crispEdges;overflow:visible}
 #bm{top:calc(6px + env(safe-area-inset-top));right:calc(6px + env(safe-area-inset-right))}#bv{top:calc(6px + env(safe-area-inset-top));right:calc(58px + env(safe-area-inset-right))}
-#bc{bottom:calc(14px + env(safe-area-inset-bottom));right:calc(6px + env(safe-area-inset-right))}
 #tq{position:fixed;z-index:1;--r:52px;width:calc(var(--r)*2);height:calc(var(--r)*2);margin:calc(var(--r)*-1) 0 0 calc(var(--r)*-1);border-radius:50%;box-sizing:border-box;border:2px solid #ffffff4d;pointer-events:none;left:0;top:0;transition:border-color .15s}#tq i{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;border-radius:50%;background:#ffffff66}#tq.co{border-color:#ffc56b99}
 #bt button{opacity:var(--ver,.62);width:calc(48px*var(--tam,1));height:calc(48px*var(--tam,1))}#bt svg{width:calc(26px*var(--tam,1));height:calc(26px*var(--tam,1))}#bv{right:calc(10px + 48px*var(--tam,1) + env(safe-area-inset-right))}
 #bt button:active,#bt button[aria-pressed=true],#bt button[aria-expanded=true]{opacity:1}
-#br{bottom:calc(14px + env(safe-area-inset-bottom));right:calc(10px + 48px*var(--tam,1) + env(safe-area-inset-right))}body.zurdo #br{right:auto;left:calc(10px + 48px*var(--tam,1) + env(safe-area-inset-left))}
-body.zurdo #bc{right:auto;left:calc(6px + env(safe-area-inset-left))}
-@media (max-width:560px){body.tactil .pn:not(.centro){max-height:calc(var(--alto)*.62)}}@media (max-height:480px){body.tactil .pn{max-height:calc(var(--alto) - 16px)}body.tactil .pn:not(.centro){right:8px}}body.tactil #al{overflow:visible;flex:none}body.tactil .pn .b{min-height:40px}body.ajustando #bc,body.ajustando #br,body.eligiendo #br{visibility:hidden}
+@media (max-width:560px){body.tactil .pn:not(.centro){max-height:calc(var(--alto)*.62)}}@media (max-height:480px){body.tactil .pn{max-height:calc(var(--alto) - 16px)}body.tactil .pn:not(.centro){right:8px}}body.tactil #al{overflow:visible;flex:none}body.tactil .pn .b{min-height:40px}body.ajustando #bc,body.ajustando #br,body.ajustando #bsal,body.ajustando #busa,body.eligiendo #bt button:not(#bg){visibility:hidden}
+#bt .gran{border-radius:50%;background:#0b0f1666}#bt .gran svg{width:54%;height:54%}#bt .gran:active{background:#0b0f16b0}#bt #busa.ya{color:#ffc56b;opacity:1}body.enNave #bt #bc,body.enNave #bt #br{display:none}
+@media (orientation:portrait){body.tactil #coUsa{bottom:calc(30px + 200px*var(--tam,1))}}
 body.tactil #t{left:auto;right:calc(10px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));transform:none;z-index:3;width:min(300px,calc(100vw - 20px));max-height:calc(var(--alto) - 72px);overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border-radius:10px;background:#0b0f16e8}
 body.tactil #hv{align-self:center;font-size:18px}body.tactil #hp{min-width:0}body.tactil #hr{grid-column:1/-1;width:100%;height:32px;margin:0;order:-1}body.tactil #hv{order:-2}body.tactil #hp{order:-2}body.tactil #t .b,body.tactil #hp{min-height:44px;font-size:14px;white-space:normal}body.tactil #ho{display:none}body.tactil.limpio #t{display:none}
 body.tactil #h{bottom:auto;top:calc(58px + env(safe-area-inset-top));left:12px;transform:none;max-width:min(300px,calc(100vw - 340px));text-align:left;line-height:1.5}@media (max-width:620px){body.tactil #h{top:auto;bottom:calc(14px + env(safe-area-inset-bottom));max-width:calc(100vw - 90px)}}
@@ -213,6 +207,32 @@ const ICO = {
     '.#######...',
     '.....###...',
     '....####...',
+  ],
+  salta: [
+    '.....#.....',
+    '....###....',
+    '...#####...',
+    '..#######..',
+    '.###.#.###.',
+    '.....#.....',
+    '.....#.....',
+    '.....#.....',
+    '...........',
+    '...........',
+    '..#######..',
+  ],
+  mano: [
+    '....#.#....',
+    '..#.#.#....',
+    '..#.#.#.#..',
+    '..#.#.#.#..',
+    '..#######..',
+    '..#######.#',
+    '..#######.#',
+    '..#########',
+    '..########.',
+    '...######..',
+    '...#####...',
   ],
   rodar: [
     '...#####...',
@@ -260,9 +280,53 @@ const bM = botonTactil('bm', ICO.menu, 'Menú', () => {
   limpiar();
 });
 bM.setAttribute('aria-expanded', 'false');
+// Dónde va cada uno, contando desde la esquina de abajo del lado de mirar, en píxeles: x para adentro, y para arriba, y el tamaño. Crece con "Tamaño
+// de los iconos" y en zurdo se da vuelta solo. La esquina: saltar (76) y, al lado, la mano (66); arriba, tres filas de los de siempre
+const lugarTactil = (id, x, y, t = 48) => {
+  const l = `calc(8px + ${x}px*var(--tam,1) + env(safe-area-inset-`;
+  MOTOR.estilo(
+    `#bt #${id}{top:auto;left:auto;right:${l}right));bottom:calc(12px + ${y}px*var(--tam,1) + env(safe-area-inset-bottom));width:calc(${t}px*var(--tam,1));height:calc(${t}px*var(--tam,1))}body.zurdo #bt #${id}{right:auto;left:${l}left))}`,
+  );
+};
+lugarTactil('bsal', 0, 0, 76);
+lugarTactil('busa', 84, 0, 66);
+lugarTactil('bc', 0, 84);
+lugarTactil('br', 50, 84);
+lugarTactil('bg', 0, 134);
+lugarTactil('bmi', 50, 134);
 const bC = botonAndando('bc', ICO.baja, 'Agacharse', () => (AC.cro = !AC.cro));
 bC.setAttribute('aria-pressed', 'false');
 botonAndando('br', ICO.rodar, 'Rodar', () => rodar());
+// Los dos grandes son teclas (29/12/2026). Saltar es la barra espaciadora: mantenido sube (nadando o volando) y frena la camioneta, y dos toques
+// seguidos hacen lo mismo que ahí. La mano es la E: usa lo que se tiene adelante, y mirando al piso apoya lo que se lleva.
+// Se sueltan recién dos cuadros después: con un toque más corto que un cuadro, el doble toque contaba dos veces
+const TECLAS_B = [];
+const botonTecla = (id, filas, etiqueta, code) => {
+  const o = { code, suelta: 0, va: false },
+    manda = v => {
+      if (v === o.va) return;
+      o.va = v;
+      o.suelta = 0;
+      dispatchEvent(new KeyboardEvent(v ? 'keydown' : 'keyup', { code }));
+    },
+    b = botonAndando(id, filas, etiqueta, () => (manda(false), manda(true))),
+    soltar = () => o.va && !o.suelta && (o.suelta = 2);
+  b.className = 'gran';
+  b.addEventListener('pointerdown', e => {
+    try {
+      b.setPointerCapture(e.pointerId);
+    } catch (_) {}
+  });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture', 'click']) b.addEventListener(n, soltar);
+  o.manda = manda;
+  TECLAS_B.push(o);
+  return b;
+};
+MOTOR.cuando('cuadro', () => {
+  for (const o of TECLAS_B) if (o.suelta && !--o.suelta) o.manda(false);
+});
+botonTecla('bsal', ICO.salta, 'Saltar', 'Space');
+botonTecla('busa', ICO.mano, 'Usar', 'KeyE');
 MOTOR.cuando('limpio', on => bM.setAttribute('aria-expanded', String(!on)));
 // tocar el juego cierra el menú
 cv.addEventListener(

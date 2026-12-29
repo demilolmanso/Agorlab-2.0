@@ -287,7 +287,7 @@ async function dibujoDe(id) {
 
 // ---------- lo que dice ----------
 const tecla = (t, dedo) => (MOBILE && dedo !== undefined ? dedo : `<kbd>${t}</kbd>`),
-  USAR = () => (MOBILE ? 'tocá el cartel' : 'apretá <kbd>E</kbd>'),
+  USAR = () => (MOBILE ? 'tocá el botón de la mano' : 'apretá <kbd>E</kbd>'),
   AGACHADO = () => (MOBILE ? 'agachado (el botón del muñequito agachado)' : 'agachado, con <kbd>C</kbd>'),
   CLIC = () => (MOBILE ? 'el botón de la caña' : 'el clic'),
   CEL = () => (MOBILE ? 'Sacá el celular con su botón' : 'Sacá el celular con <kbd>H</kbd>'),
@@ -318,14 +318,14 @@ const CAPITULOS = [
         'Moverse',
         () =>
           MOBILE
-            ? `${puntos_('Un dedo de un lado de la pantalla <b>camina</b>. Empujá más para correr.', 'El dedo del otro lado <b>mira</b>. Un toque corto <b>salta</b>.', 'Con dos dedos acercás o alejás la cámara.', 'Cuando aparece un <b>cartel</b> abajo, tocalo para usar lo que tenés adelante.')}${nota('las dos rayitas de arriba pausan el juego.', 'dato')}`
+            ? `${puntos_('Un dedo de un lado de la pantalla <b>camina</b>. Empujá más para correr.', 'El dedo del otro lado <b>mira</b>.', 'La <b>flecha grande</b> es para saltar. En el agua, mantenela para subir.', 'La <b>mano</b> usa lo que tenés adelante. Se pone amarilla cuando hay algo, y el <b>cartel</b> dice qué.', 'Con dos dedos acercás o alejás la cámara.')}${nota('las dos rayitas de arriba pausan el juego.', 'dato')}`
             : `${tabla(['Tecla', 'Qué hace'], [['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', 'Caminar'], ['<kbd>Shift</kbd>', 'Correr'], ['<kbd>Espacio</kbd>', 'Saltar'], ['<kbd>C</kbd>', 'Agacharse. Otra vez, pararse'], ['<kbd>E</kbd>', 'Usar lo que tenés adelante'], ['<kbd>V</kbd>', 'Cambiar la cámara'], ['<kbd>H</kbd>', 'Sacar y guardar el celular'], ['<kbd>B</kbd>', 'Construir'], ['<kbd>Q</kbd>', 'Este cuaderno'], ['<kbd>Esc</kbd>', 'Pausa']])}${nota('en el agua, mirá para donde querés ir. <kbd>C</kbd> para bucear, <kbd>Espacio</kbd> para subir.', 'dato')}`,
       ],
-      ['Las manos', () => `<p>Todo se lleva en la mano, de a <b>dos cosas</b>: una en cada una.</p>${pasos(`Para <b>agarrar</b> algo, acercate, apuntale y ${USAR()}.`, `Para <b>apoyarlo</b>, mirá al piso o a una mesa y ${MOBILE ? 'tocá el botón de apoyar' : 'apretá <kbd>E</kbd>'}.`, `Lo que se abre, como una conservadora o una caja, se levanta <b>${AGACHADO()}</b>.`)}${dibs(['pesca:balde', 'Balde', 100, 90], ['conservadora', 'Conservadora', 110, 90], ['pesca:tabla', 'Tabla', 110, 80])}${nota('si no te deja agarrar, fijate: seguro tenés las dos manos ocupadas.')}`],
+      ['Las manos', () => `<p>Todo se lleva en la mano, de a <b>dos cosas</b>: una en cada una.</p>${pasos(`Para <b>agarrar</b> algo, acercate, apuntale y ${USAR()}.`, `Para <b>apoyarlo</b>, mirá al piso o a una mesa y ${USAR()}.`, `Lo que se abre, como una conservadora o una caja, se levanta <b>${AGACHADO()}</b>.`)}${dibs(['pesca:balde', 'Balde', 100, 90], ['conservadora', 'Conservadora', 110, 90], ['pesca:tabla', 'Tabla', 110, 80])}${nota('si no te deja agarrar, fijate: seguro tenés las dos manos ocupadas.')}`],
       [
         'La montaña',
         () =>
-          `<p>Lo muy parado no se sube corriendo: se <b>escala</b>.</p>${pasos('Con las manos libres, andá derecho contra la piedra: te agarrás solo.', `${MOBILE ? 'Un toque' : '<kbd>Espacio</kbd>'} te impulsa para arriba.`, `${MOBILE ? 'El botón de agacharse' : '<kbd>C</kbd>'} te suelta.`)}${puntos_('Buscá el camino por la <b>piedra</b>: en la nieve las manos resbalan.', `Saltá y ${MOBILE ? 'tocá otra vez' : 'apretá <kbd>Espacio</kbd> otra vez'} en el aire: <b>te tirás</b>. Por la nieve se resbala lejos. Saltando de nuevo, te parás.`)}`,
+          `<p>Lo muy parado no se sube corriendo: se <b>escala</b>.</p>${pasos('Con las manos libres, andá derecho contra la piedra: te agarrás solo.', `${MOBILE ? 'El botón de saltar' : '<kbd>Espacio</kbd>'} te impulsa para arriba.`, `${MOBILE ? 'El botón de agacharse' : '<kbd>C</kbd>'} te suelta.`)}${puntos_('Buscá el camino por la <b>piedra</b>: en la nieve las manos resbalan.', `Saltá y ${MOBILE ? 'tocá el botón otra vez' : 'apretá <kbd>Espacio</kbd> otra vez'} en el aire: <b>te tirás</b>. Por la nieve se resbala lejos. Saltando de nuevo, te parás.`)}`,
       ],
       ['Dormir', () => `<p>En la carpa, en cualquier cama o en la cucheta del barco.</p>${dibs(['cama1', '', 150, 110])}${puntos_(`Desde las <b>20</b>, ${USAR()} y dormís hasta las <b>6 de la mañana</b>.`, `A cualquier hora podés dormir una <b>siesta</b> de 2 horas. De noche, ${AGACHADO()}.`, 'Mientras dormís todo sigue: la camioneta, las trampas y los drones.', 'Con amigos, se tienen que acostar todos.')}${nota('<b>dormir es lo que guarda la partida.</b> Con una siesta alcanza.')}`],
     ],
@@ -355,7 +355,7 @@ const CAPITULOS = [
     c: '#5f7f3a',
     d: 'M2 1h4v1h1v1h2v3H8v1H6V6H5v1H4v1H3v1H2v1H0V9h1V8h1V7h1V6h1V5H3V4H2z',
     p: [
-      ['Cortar un árbol', () => `<p>El <b>hacha</b> está en el campamento. En la Tienda hay más.</p>${dibs(['hacha', cr('progresion:hacha'), 170, 110])}${pasos('Con el hacha en una mano y la <b>otra libre</b>, apuntale a un árbol.', `${MOBILE ? 'Tocá el cartel y sigue solo. Si te movés, para' : 'Mantené apretado el <b>clic</b>. O <kbd>E</kbd>, y sigue solo hasta que te movés'}.`, 'Cuando <b>cruje</b>, está por caer: para el otro lado de donde estás.', 'Quedan los <b>troncos</b> en el suelo. El <b>tocón</b> te da uno más.')}${nota('si dejás el tocón, a los cuatro días vuelve a crecer.', 'dato')}`],
+      ['Cortar un árbol', () => `<p>El <b>hacha</b> está en el campamento. En la Tienda hay más.</p>${dibs(['hacha', cr('progresion:hacha'), 170, 110])}${pasos('Con el hacha en una mano y la <b>otra libre</b>, apuntale a un árbol.', `${MOBILE ? 'Tocá la mano y sigue solo. Si te movés, para' : 'Mantené apretado el <b>clic</b>. O <kbd>E</kbd>, y sigue solo hasta que te movés'}.`, 'Cuando <b>cruje</b>, está por caer: para el otro lado de donde estás.', 'Quedan los <b>troncos</b> en el suelo. El <b>tocón</b> te da uno más.')}${nota('si dejás el tocón, a los cuatro días vuelve a crecer.', 'dato')}`],
       ['Llevar y vender', () => `${dibs(['troncos', '', 150, 110], ['pesca:carretilla', 'Entran 16', 150, 110])}${puntos_('Hasta <b>cuatro en cada mano</b>, uno arriba del otro. Empujando la carretilla, apuntales y se cargan.', 'Frente al baúl o a un contenedor, <b>dejalos para vender</b>: quedan apilados al lado y se los lleva la camioneta.', 'Un contenedor <b>en el medio del bosque</b> te ahorra el camino.', 'En el fogón, un tronco dura como <b>cuatro leños</b>.')}`],
       ['Cada madera', () => `<p>Mirá qué árbol es <b>antes de cortarlo</b>: el cartel te lo dice.</p>${tabla(['Madera', 'Cada tronco'], [...ESPECIES.map(e => [MADERAS[e][0].replace(/^./, c => c.toUpperCase()), String(MADERAS[e][1])])])}${nota('cuanto más alto el árbol, más troncos: hasta seis. Los más altos están bien adentro del bosque y al pie de la montaña.', 'dato')}`],
       ['Cosas para encontrar', () => `<p>En la <b>orilla</b>, en el <b>bosque</b> y en la <b>montaña</b>. Cada mañana aparecen más.</p>${dibs(['playa', '', 150, 80], ['cristales', '', 150, 80])}${tabla(['Dónde', 'Qué, y cuánto pagan'], [['Orilla', `atado de ramas ${VALE_RAMAS}, ` + de_('playa')], ['Bosque', de_('bosque')], ['Montaña', de_('monte')]])}${nota('entran ocho en cada mano. Frente al baúl, el cartel te dice cuánto te dan.')}`],
@@ -390,9 +390,9 @@ const CAPITULOS = [
     c: '#6b7f94',
     d: 'M2 2h7v1h1v2H1V3h1zM1 6h3v1h3V6h3v4H1zM5 5h1v1H5z',
     p: [
-      ['Baúl y contenedores', () => `${dibs(['baul', '40 cosas, 120 kilos', 150, 105], ['contenedor', '160 cosas, 160 kilos', 170, 115])}${puntos_(`Se abren con ${tecla('E', 'el cartel')}. Tocás algo para agarrarlo, y lo de tu mano para guardarlo.`, 'Un <b>balde</b> o una <b>carretilla</b> se vuelcan enteros.', 'El tachito tira a la basura: hay que tocar dos veces.', 'El primer <b>contenedor</b> reemplaza al baúl, con todo lo de adentro. Los siguientes se ponen solos, en fila.')}${nota('lo que pongas en un contenedor se vende, esté donde esté. Para guardar cosas usá la heladera u otro mueble.')}`],
-      ['La carretilla', () => `${dibs(['pesca:carretilla', '', 210, 140])}${puntos_(`Agarrala con ${tecla('E', 'el cartel')} y empujala caminando. Con ${tecla('E', 'el botón de apoyar')} la soltás.`, 'Lo que tengas en la otra mano viaja <b>arriba</b>.', 'Con un balde lleno en la mano, apuntale y lo <b>volcás</b> adentro.', 'Con la caña arriba, mirá al agua y tirá: se apoya sola y te queda la caña lista.')}`],
-      ['Guardar en frío', () => `${dibs(['conservadora', 'Se lleva en la mano', 130, 100], ['heladera', 'Heladera', 90, 120], ['pesca:freezer', 'Freezer', 130, 100])}<p>Para <b>juntar varios días</b> de pesca sin que se pase.</p>${puntos_(`La <b>conservadora</b> se abre con ${tecla('E', 'el cartel')}. Para levantarla, ${AGACHADO()}. Entran 14 cosas.`, 'La <b>heladera</b> y el <b>freezer</b> son muebles.' + (hayMod('electrical:solar') ? ` Con ${tecla('E', 'el cartel')} se <b>enchufan</b> a una batería, a menos de 20 metros.` : ' Van en tu casa.'))}${hayMod('electrical:solar') ? nota('luz <b>roja</b>: no enfría. Un panel alcanza para dos freezers.') : ''}`],
+      ['Baúl y contenedores', () => `${dibs(['baul', '40 cosas, 120 kilos', 150, 105], ['contenedor', '160 cosas, 160 kilos', 170, 115])}${puntos_(`Se abren con ${tecla('E', 'la mano')}. Tocás algo para agarrarlo, y lo de tu mano para guardarlo.`, 'Un <b>balde</b> o una <b>carretilla</b> se vuelcan enteros.', 'El tachito tira a la basura: hay que tocar dos veces.', 'El primer <b>contenedor</b> reemplaza al baúl, con todo lo de adentro. Los siguientes se ponen solos, en fila.')}${nota('lo que pongas en un contenedor se vende, esté donde esté. Para guardar cosas usá la heladera u otro mueble.')}`],
+      ['La carretilla', () => `${dibs(['pesca:carretilla', '', 210, 140])}${puntos_(`Agarrala con ${tecla('E', 'la mano')} y empujala caminando. Con ${tecla('E', 'el botón de apoyar')} la soltás.`, 'Lo que tengas en la otra mano viaja <b>arriba</b>.', 'Con un balde lleno en la mano, apuntale y lo <b>volcás</b> adentro.', 'Con la caña arriba, mirá al agua y tirá: se apoya sola y te queda la caña lista.')}`],
+      ['Guardar en frío', () => `${dibs(['conservadora', 'Se lleva en la mano', 130, 100], ['heladera', 'Heladera', 90, 120], ['pesca:freezer', 'Freezer', 130, 100])}<p>Para <b>juntar varios días</b> de pesca sin que se pase.</p>${puntos_(`La <b>conservadora</b> se abre con ${tecla('E', 'la mano')}. Para levantarla, ${AGACHADO()}. Entran 14 cosas.`, 'La <b>heladera</b> y el <b>freezer</b> son muebles.' + (hayMod('electrical:solar') ? ` Con ${tecla('E', 'la mano')} se <b>enchufan</b> a una batería, a menos de 20 metros.` : ' Van en tu casa.'))}${hayMod('electrical:solar') ? nota('luz <b>roja</b>: no enfría. Un panel alcanza para dos freezers.') : ''}`],
     ],
   },
   {
@@ -400,7 +400,7 @@ const CAPITULOS = [
     c: '#2f7fa8',
     d: 'M6 0h1v2h3v1H7v2h5L10 8H2L0 5h6z',
     p: [
-      ['El barco', () => `${dibs(['barco', '', 250, 150])}<p>Se compra en la Tienda. A la mañana está en el agua, contra tu <b>muelle</b> si tenés uno.</p>${puntos_(`Del muelle se baja caminando. Para volver, mirá el muelle y ${USAR()}.`, 'Desde el agua se sube por la <b>escalerita</b> de atrás' + (MOBILE ? '.' : ', o por el costado con <b>Espacio</b>.'), `En el timón, ${USAR()} y manejalo como si caminaras. ${MOBILE ? 'Tocando el cartel' : 'Con otra E'} lo soltás.`, `Adelante tiene una <b>cucheta</b>: se duerme y se guarda en medio del mar. Las compras te esperan en tu última base.`)}`],
+      ['El barco', () => `${dibs(['barco', '', 250, 150])}<p>Se compra en la Tienda. A la mañana está en el agua, contra tu <b>muelle</b> si tenés uno.</p>${puntos_(`Del muelle se baja caminando. Para volver, mirá el muelle y ${USAR()}.`, 'Desde el agua se sube por la <b>escalerita</b> de atrás' + (MOBILE ? '.' : ', o por el costado con <b>Espacio</b>.'), `En el timón, ${USAR()} y manejalo como si caminaras. ${MOBILE ? 'Con la mano' : 'Con otra E'} lo soltás.`, `Adelante tiene una <b>cucheta</b>: se duerme y se guarda en medio del mar. Las compras te esperan en tu última base.`)}`],
       ...(hayMod('electrical:solar')
         ? [
             [
@@ -461,9 +461,9 @@ if (hayMod('electrical:solar'))
           `${dibs(['electrical:solar', '', 84, 74], ['electrical:molino', '', 70, 90], ['electrical:generador', '', 84, 74], ['electrical:bateria', '', 50, 84])}${tabla(['Qué', 'Cuándo da', 'Hasta', 'Créditos'], [
             ['<b>Panel solar</b>', 'De día, sin techo', '120 W', cr('electrical:solar')],
             ['<b>Molino</b>', 'Con viento. Más en tormenta', '200 W', cr('electrical:molino')],
-            ['<b>Generador</b>', `Cuando lo arrancás con ${tecla('E', 'el cartel')}`, '500 W', cr('electrical:generador')],
+            ['<b>Generador</b>', `Cuando lo arrancás con ${tecla('E', 'la mano')}`, '500 W', cr('electrical:generador')],
             ['<b>Batería</b>', 'Guarda lo que sobra', '', cr('electrical:bateria')],
-          ])}${nota(`el generador anda 20 minutos con un tanque. Vacío, con ${tecla('E', 'el cartel')} lo volvés a llenar.`, 'dato')}`,
+          ])}${nota(`el generador anda 20 minutos con un tanque. Vacío, con ${tecla('E', 'la mano')} lo volvés a llenar.`, 'dato')}`,
       ],
       [
         'Cuánto gasta cada cosa',

@@ -1,6 +1,6 @@
 // @mod pesca
 // @nombre Pesca
-// @version 32
+// @version 33
 // @autor Demián
 // @descripcion Complemento de Construir. En Muebles, Pesca, ponés la caña, el balde, la carretilla, la tabla, el cuchillo y el freezer; lo que se lleva se agarra con la E. Mantené apretado el clic y soltá para tirar. Después cortás los pescados en rodajas a mano y los guardás en el freezer.
 // @necesita construir
@@ -4254,36 +4254,29 @@ const TACTIL =
       ],
       'Tirar',
     ],
-    [
-      'peAp',
-      [
-        '...#####...',
-        '..#.....#..',
-        '.#.......#.',
-        '.#########.',
-        '..#######..',
-        '..#######..',
-        '..#######..',
-        '...#####...',
-        '...#####...',
-        '...........',
-        '###########',
-      ],
-      'Apoyar',
-    ],
-  ].map(([id, d, n], i) => {
-    const b = botonTactil(id, d, n, () => (i ? (CORTO ? terminarCorte() : apoyar()) : 0));
-    if (!i) {
-      b.addEventListener('pointerdown', () => (apretar(), CORTO && (CORTO.boton = true)));
-      for (const f of ['pointerup', 'pointercancel']) b.addEventListener(f, soltar);
-    }
+  ].map(([id, d, n]) => {
+    const b = botonTactil(id, d, n, () => 0);
+    b.addEventListener('pointerdown', () => (apretar(), CORTO && (CORTO.boton = true)));
+    for (const f of ['pointerup', 'pointercancel']) b.addEventListener(f, soltar);
     b.hidden = true;
     return b;
   });
-if (TACTIL)
-  MOTOR.estilo(
-    '#bt #peTi{right:calc(84px + env(safe-area-inset-right));bottom:calc(120px + env(safe-area-inset-bottom))}#bt #peAp{right:calc(84px + env(safe-area-inset-right));bottom:calc(190px + env(safe-area-inset-bottom))}#bt #peTi[hidden],#bt #peAp[hidden]{display:none}',
-  );
+if (TACTIL) {
+  MOTOR.estilo('#bt #peTi[hidden]{display:none}');
+  TACTIL[0].className = 'gran';
+  lugarTactil('peTi', 158, 4, 58);
+  // Apoyar va con la mano, mirando al piso, como la E (29/12/2026: el botón del balde estaba donde se tocaba sin querer y no se entendía).
+  // El cartel dice qué va a hacer
+  C.sinMira = () => {
+    if (CORTO) return { texto: 'Terminar', nombre: '', hacer: terminarCorte };
+    if (!MANOS.has(casa) || casa.paso || C.ocupado || AGUA.nada(casa) || MOTOR.menuAbierto?.()) return null;
+    if (llevaCarro(casa)) return { texto: 'Soltar', nombre: 'Carretilla', hacer: apoyar };
+    const e = CANAS.get(casa),
+      i = paraDejar();
+    if (i === undefined || casa.P.pitch > -0.5 || e?.carga || (e?.fase ?? 'nada') !== 'nada' || !lugarMirado(MANOS.get(casa)[i][0])) return null;
+    return { texto: 'Apoyar', nombre: nombreDe(MANOS.get(casa)[i][0]), hacer: () => apoyarSobre() || apoyar() };
+  };
+}
 
 // el inventario sin teclas: la mochila lo abre; el otro es la ruedita: un toque cambia de herramienta, y manteniéndolo la guarda o la saca
 // (29/12/2026: el botón que había en el celular del juego no se ve en progresión, así que no se podía abrir)
@@ -4306,9 +4299,11 @@ if (TACTIL_INV) {
   });
   for (const f of ['pointercancel', 'pointerleave']) b.addEventListener(f, () => (clearTimeout(t), (t = 0)));
   MOTOR.estilo(
-    '#bt #peMo{top:calc(6px + env(safe-area-inset-top));right:calc(14px + 144px*var(--tam,1) + env(safe-area-inset-right))}body.zurdo #bt #peMo{right:auto;left:calc(14px + 144px*var(--tam,1) + env(safe-area-inset-left))}#bt #peCa{right:calc(148px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom))}#bt #peMo[hidden],#bt #peCa[hidden],body.enNave #bt #peMo,body.enNave #bt #peCa,body.obra #bt #peMo,body.obra #bt #peCa,body.ajustando #bt #peMo{display:none}',
+    '#bt #peMo{top:calc(6px + env(safe-area-inset-top));right:calc(14px + 144px*var(--tam,1) + env(safe-area-inset-right))}body.zurdo #bt #peMo{right:auto;left:calc(14px + 144px*var(--tam,1) + env(safe-area-inset-left))}#bt #peMo[hidden],#bt #peCa[hidden],body.enNave #bt #peMo,body.enNave #bt #peCa,body.obra #bt #peMo,body.obra #bt #peCa,body.ajustando #bt #peMo{display:none}',
   );
 }
+
+if (TACTIL_INV) lugarTactil('peCa', 100, 84);
 
 let ocupe = false,
   tMira = 9,
@@ -4356,7 +4351,6 @@ MOTOR.cuando('cuadro', dt => {
   pescar(dt);
   if (TACTIL) {
     TACTIL[0].hidden = !listaCana() && !CORTO;
-    TACTIL[1].hidden = !(MANOS.has(casa) || CORTO) || document.body.classList.contains('obra');
   }
   if (TACTIL_INV) {
     // manejando o con algo entre manos no se puede: no estorban

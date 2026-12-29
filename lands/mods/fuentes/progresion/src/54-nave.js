@@ -1000,13 +1000,19 @@ MOTOR.ayuda(131, 'En la camioneta: R despega, E baja y Z duerme (parada, o en el
 if (MOTOR.tiene('tactil')) {
   botonTactil('btNave', ['...........', '.....#.....', '....###....', '...#####...', '.....#.....', '.....#.....', '.....#.....', '...#####...', '....###....', '.....#.....', '...........'], 'Andar o volar', cambiarModo);
   botonTactil('btSueno', ['...........', '....###....', '...##......', '..##.......', '..##.......', '..##.......', '..###...#..', '...######..', '....####...', '...........', '...........'], 'Dormir en la nave', acostarseN);
-  MOTOR.estilo('#bt #btSueno{display:none}body.duermeNave #bt #btSueno{display:block;right:14px;bottom:246px}');
+  MOTOR.estilo('#bt #btSueno{display:none}body.duermeNave #bt #btSueno{display:grid}');
   // volando: el turbo se mantiene apretado, y uno para fijar el planeta que se mira
   botonTactil('btTurbo', ['.....#.....', '....###....', '...#####...', '..##.#.##..', '.##..#..##.', '.....#.....', '....###....', '...#####...', '..##.#.##..', '.##..#..##.', '...........'], 'Turbo', () => {});
   botonTactil('btFijar', ['...........', '.....#.....', '...##.##...', '..#..#..#..', '.#...#...#.', '#.###.###.#', '.#...#...#.', '..#..#..#..', '...##.##...', '.....#.....', '...........'], 'Fijar el planeta', () => fijarAstro());
   for (const [q, v] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['pointerleave', false]]) $('btTurbo')?.addEventListener(q, () => (turboT = v));
-  MOTOR.estilo('#bt #btTurbo,#bt #btFijar{display:none}body.volandoN #bt #btTurbo{display:block;right:78px;bottom:182px}body.volandoN.fijableN #bt #btFijar{display:block;right:78px;bottom:246px}');
-  MOTOR.estilo('#bt #btNave{display:none}body.enNave #bt #btNave{display:block;right:14px;bottom:182px}');
+  MOTOR.estilo('#bt #btTurbo,#bt #btFijar{display:none}body.volandoN #bt #bsal{display:none}body.volandoN #bt #btTurbo{display:grid}body.volandoN.fijableN #bt #btFijar{display:grid}');
+  // el turbo va donde está saltar, que volando no se usa
+  $('btTurbo').className = 'gran';
+  lugarTactil('btTurbo', 0, 0, 76);
+  lugarTactil('btNave', 0, 84);
+  lugarTactil('btSueno', 50, 84);
+  lugarTactil('btFijar', 100, 84);
+  MOTOR.estilo('#bt #btNave{display:none}body.enNave #bt #btNave{display:grid}');
 }
 
 // ---------- sentado, y la cámara ----------

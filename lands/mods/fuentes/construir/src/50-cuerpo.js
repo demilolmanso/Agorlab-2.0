@@ -853,9 +853,19 @@ MOTOR.cuando('cuadro', dt => {
   if ((miraT += dt) < 0.1) return;
   miraT = 0;
   CERCA = false;
+  // otro mod puede decir qué se hace cuando no hay nada adelante: CONSTRUIR.sinMira = () => ({ texto, nombre, hacer }) o null
   MIRA = buscarMira();
+  if (!MIRA && !ED.on) {
+    const q = window.CONSTRUIR.sinMira?.();
+    if (q) MIRA = { nombre: q.nombre || '', uso: q };
+  }
   const t = MIRA ? textoUso(MIRA.uso, MIRA.m) : '';
   CARTEL.hidden = !t;
+  if (MOBILE) {
+    const b = document.getElementById('busa');
+    b?.classList.toggle('ya', !!t);
+    b?.setAttribute('aria-label', t || 'Usar');
+  }
   // otro mod puede pedir el puntito (para apoyar algo en una mesa): CONSTRUIR.apuntar = true
   const ve = MIRA && (MIRA.m || MIRA.nombre !== undefined) ? true : (CERCA || window.CONSTRUIR.apuntar) && !window.CONSTRUIR.ocupado && !ED.on && (!JUG[0].paso || estaSentado()) && !(MOTOR.menuAbierto && MOTOR.menuAbierto());
   PUNTITO.hidden = !ve;

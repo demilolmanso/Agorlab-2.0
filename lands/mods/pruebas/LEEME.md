@@ -52,6 +52,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `subida.js <nombre> <tierra o luna> alturas…` | Fotos a cada altura: que el planeta no se estire, y que en la luna nada flote |
 | `libre-luna.js [tienda o luna]` | El modo libre: la Tienda gratis, y volar uno mismo hasta la luna, bajar y volver |
 | `espacio-flota.js [flota, luna o derrape]` | Soltarse volando en la Tierra, en el medio y en la luna; ir derecho sobre la luna; el fondo del celular ahí; las marcas de derrape |
+| `salto-cel.js` | Los botones del teléfono: tocar la pantalla no salta, el de saltar sí (y dos toques sueltan el cuerpo), la mano agarra y apoya, y que ninguno se encime, también en zurdo, parado y agrandados |
 | `inventario-cel.js` | El inventario en el teléfono: la mochila lo abre, un toque cambia de herramienta y mantenido la guarda o la saca |
 | `inventario.js` | El inventario del jugador: X, guardar y sacar, la ruedita, la F, y la cámara con el clic derecho |
 | `una-tierra.js con SALIDA [alturas] [gra]` | La subida de la Tierra al espacio, una foto por altura (`GI` y `CB`: para dónde mira); tiene que ser el mismo planeta todo el camino |
