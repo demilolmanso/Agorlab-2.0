@@ -133,24 +133,25 @@ def tronco(m,a,b,r0,r1,lados,anillos,tex,col,raiz=0,musgo=0,curva=0,alto=30,luz=
     for k in range(anillos):
         for i in range(lados):o=k*(lados+1)+i;F+=[o,o+1,o+lados+1,o+1,o+lados+2,o+lados+1]
     tira(m,P,N,U,C,W,F)
-def fronda(m,p,ang,L,an,cae,sube,col,tex='Leaf_Pine',vi=.05):
+def fronda(m,p,ang,L,an,cae,sube,col,tex='Leaf_Pine',vi=.05,tramos=2):
     # una rama entera: una tira que sale, y cae con el peso
     d=np.array([np.cos(ang),0,np.sin(ang)]);s=np.array([-d[2],0,d[0]]);x,y,l=LUG[tex];P,N,U,C,W=[],[],[],[],[]
-    for k,t in enumerate((0,.5,1)):
+    for k,t in enumerate((0,.5,1) if tramos==2 else (0,1)):
         c=np.array(p)+d*L*t+[0,sube*L*t-cae*L*t*t,0]
         for e in(-1,1):P.append(c+s*an*e*.5+[0,-.14*an,0]);N.append([d[0]*.5,.8,d[2]*.5]);U.append(((x+l*(.5+.36*e))/512,(y+l*(.985-.97*t))/512));C.append(np.array(col)*(.62+.46*t));W.append(vi*t)
-    tira(m,P,N,U,C,W,[0,1,2,2,1,3,2,3,4,4,3,5])
+    tira(m,P,N,U,C,W,[0,1,2,2,1,3,2,3,4,4,3,5][:6*tramos])
 def abeto(H,r,base,largo,n,fino=1):
     def f(m,q,k):
-        g=np.random.default_rng(int(H*10));cur=g.uniform(-.25,.25);tronco(m,(0,-.3,0),(0,H*.97,0),r,.03,(10,6,4)[k],(10,5,2)[k],'corteza',(1,1,1),.75 if k<2 else .3,1 if base>1 else 0,cur,H)
-        salto=(1,2,5)[k];cre=(1,1.5,2.4)[k];a=g.uniform(0,6)
+        g=np.random.default_rng(int(H*10));cur=g.uniform(-.25,.25);tronco(m,(0,-.3,0),(0,H*.97,0),r,.03,(10,6,4)[k],(10,5,2)[k],'corteza',(1,1,1),.75 if k<2 else .6,1 if base>1 else 0,cur,H)
+        salto=(1,2,3)[k];cre=(1,1.5,1.75)[k];a=g.uniform(0,6)
         for i in range(n):
             t=(i+.5)/n;t=t**.92;y=base+(H-base)*t;a+=2.39996+g.uniform(-.4,.4);L=largo*(1-t)**.75*g.uniform(.72,1.12)+.35;x=cur*np.sin(y/H*3.14)*0
             co=g.uniform(.8,1.15)
-            if i%salto==0:fronda(m,(x,y,0),a,L,(.42*L+.35)*cre,.30+.2*(1-t),.12*t-.02,np.array(PIN)*co*(.72+.42*t),vi=.04+.03*t)
-        if k<2 and base>3:
+            # de lejos: más ramas, de un solo tramo, y cada una con su vuelta. Una de cada cinco con el giro de siempre quedaba en espiral, y se notaba al cambiar
+            if i%salto==0:fronda(m,(x,y,0),a if k<2 else i//salto*2.39996,L,(.42*L+.35)*cre,.30+.2*(1-t),.12*t-.02,np.array(PIN)*co*(.72+.42*t),vi=.04+.03*t,tramos=2 if k<2 else 1)
+        if base>3:
             # ramas secas, peladas, abajo de la copa
-            for i in range((12,5)[k]):
+            for i in range((12,5,3)[k]):
                 y=g.uniform(1.8,base+1);b=g.uniform(0,6.28);L=g.uniform(.5,1.7);tronco(m,(np.cos(b)*r*.7,y,np.sin(b)*r*.7),(np.cos(b)*(r+L),y+g.uniform(-.35,.25)*L,np.sin(b)*(r+L)),.028,.008,3,1,'corteza',(.62,.58,.55),alto=99)
     return f
 Q='CommonTree_1'
@@ -159,7 +160,7 @@ forma('pinito',Q,1,abeto(3.1,.05,.18,1.15,46));forma('pinito1',Q,1,abeto(6.5,.1,
 def abedul(H,r,base):
     def f(m,q,k):
         g=np.random.default_rng(int(H*7));fl=g.uniform(-.5,.5);tronco(m,(0,-.3,0),(fl,H*.93,g.uniform(-.4,.4)),r,.035,(8,5,4)[k],(9,5,2)[k],'abedul',(1,1,1),.3,.25,g.uniform(.15,.4),H)
-        N=(120,60,22)[k];cre=(1,1.4,2.2)[k];x0,y0,l=LUG['Leaves_NormalTree']
+        N=(120,60,34)[k];cre=(1,1.4,1.8)[k];x0,y0,l=LUG['Leaves_NormalTree']
         for i in range(N):
             t=g.uniform()**.85;y=base+(H-base)*t;R=(1.9*np.sin(min(1,(1-t)*1.3+.12)*1.57))*g.uniform(.35,1);a=g.uniform(0,6.28);c=np.array([fl*y/H+np.cos(a)*R,y-.35*R,np.sin(a)*R]);e=g.uniform(.75,1.15)*cre
             # colgadas, como caen las ramitas del abedul

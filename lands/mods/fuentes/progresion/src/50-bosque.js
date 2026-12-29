@@ -429,7 +429,10 @@ ${GLSL.aire}${GLSL_BOS}${GLSL_RE}void main(){
 }`,
   BOS_F = `#version 300 es
 precision mediump float;in vec3 vC;in vec4 vF;in highp vec2 vU;in float vD;flat in float vK;uniform sampler2D uIm;out vec4 o;
-void main(){vec4 t=texture(uIm,vU,-.6);if(t.a<vK)discard;if(vK<0.)t.rgb=dot(t.rgb,vec3(.4,.35,.25))*vec3(1.12,1.06,.98);
+void main(){vec4 t=texture(uIm,vU,-.6);if(t.a<vK)discard;
+ // al pasar de una versión a la otra, el tronco y las ramas también se deshacen de a puntos: si no, se iban de golpe al final
+ if(vK>.4){ivec2 b=ivec2(gl_FragCoord.xy),e=b&1,g=(b>>1)&1;if(float(((e.x^e.y)*2+e.y)*4+(g.x^g.y)*2+g.y)*.0625+.03>(1.06-vK)*1.5)discard;}
+ if(vK<0.)t.rgb=dot(t.rgb,vec3(.4,.35,.25))*vec3(1.12,1.06,.98);
  // las hojas que quedan pegadas a la cámara no van, para no taparlo a uno
  if(vD<2.)discard;o=vec4(mix(min(vC*t.rgb,1.),vF.rgb,vF.a),1.);}`,
   P_BOS = prog(BOS_V, BOS_F, 'bosque');
@@ -470,7 +473,8 @@ MOTOR.pase('bosque', 218, v => {
   const ex = v.eye[0] + WR.x,
     ez = v.eye[2] + WR.z,
     L = BOS.C * BOS.T,
-    ver = enLiviano() ? 130 : BOS.VER,
+    liv = enLiviano(),
+    ver = liv ? 130 : BOS.VER,
     lx = Math.hypot(1 / v.a, 1),
     Q = [],
     ATRAS = [];
@@ -499,9 +503,10 @@ MOTOR.pase('bosque', 218, v => {
       // los árboles se pierden en la bruma antes de donde se cortan; lo chico aparece creciendo
       const s = e * clamp((hasta - d) / (hasta * (F.hasta < ver ? 0.14 : 0.12)), 0, 1),
         // de una versión a la otra se pasa de a poco: en esa franja van las dos, y las hojas de una se achican mientras crecen las de la otra
-        D = F.tronco ? [26, 74] : [11, 34],
+        // En liviano no va la de cerca, y el cambio cae más lejos: a 26 m y de golpe se notaba muchísimo (28/12/2026)
+        D = liv ? [0, F.tronco ? (MOBILE ? 32 : 50) : MOBILE ? 15 : 24] : F.tronco ? [26, 74] : [11, 34],
         n = d < D[0] ? 0 : d < D[1] ? 1 : 2,
-        paso = n && !enLiviano() ? (d / D[n - 1] - 1) * 3.5 : 1; // de 0 a 1 en la franja
+        paso = n ? (d / D[n - 1] - 1) * 3 : 1; // de 0 a 1 en la franja
       // el que se está talando lo dibuja 52-talar, con el tronco comido
       const herido = HERIDOS.size && d < 60 && HERIDOS.has(id);
       if (paso < 1 && F.hasta > 60 && !herido) {
@@ -509,9 +514,9 @@ MOTOR.pase('bosque', 218, v => {
         F.l[n - 1].l.push(x - WR.x, F.tronco ? inclinar(f, g, hu) : 0, z - WR.z, s, Math.sin(g), Math.cos(g), cl + quita(paso * 2 - 1), am);
         cl += quita(1 - paso * 2);
       }
-      if (!herido) F.l[enLiviano() ? Math.min(2, n + 1) : n].l.push(x - WR.x, 0, z - WR.z, s, Math.sin(g), Math.cos(g), cl, am);
+      if (!herido) F.l[n].l.push(x - WR.x, 0, z - WR.z, s, Math.sin(g), Math.cos(g), cl, am);
       // casi todos un poco; uno de cada tantos, algo más (0,15 son unos 9 grados: con 20 le pareció demasiado). Lo chico, en cualquier posición
-if (!herido && (F.tronco || F.hasta < 60)) { const q = F.l[enLiviano() ? Math.min(2, n + 1) : n].l; q[q.length - 7] = inclinar(f, g, hu); }
+if (!herido && (F.tronco || F.hasta < 60)) { const q = F.l[n].l; q[q.length - 7] = inclinar(f, g, hu); }
       if (ALTO_B[f] && d < 130) SOM_B.l.push(x - WR.x, (ALTO_B[f] % 100) * s * (0.88 + 0.3 * ((am * 7) % 1)) + (ALTO_B[f] > 100 ? 100 : 0), z - WR.z, F.sombra * s);
       if (F.sombra && d < 130) SOM_B.l.push(x - WR.x, 0, z - WR.z, F.sombra * s * (F.tronco ? 0.62 : 1));
     }
