@@ -503,6 +503,7 @@ function soltarDibujos(T) {
 const FS_DI = liv => {
   const fin = ' if(uFan.a>0.)o.rgb=mix(o.rgb,uFan.rgb,uFan.a);\n}';
   return FS_CO(liv, false)
+    .replace(DENTRO_CO, '')
     .replace('uniform sampler2DArray uTx;', 'uniform sampler2DArray uTx,uTd;in vec3 vD;')
     .replace(' if((m&64)!=0){', ` vec4 dt=texture(uTd,vD);float al=dt.a;
  al*=mix(1.,smoothstep(.16,.62,h*.55+${liv ? '.2' : 'vn(vT*2.3)*.45'}),vC.r);if(al<.02)discard;

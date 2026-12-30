@@ -135,3 +135,28 @@ function desdeAdentro(x, y, z) {
   });
 }
 MUNDO.desdeAdentro = desdeAdentro;
+// ¿desde esta mirada no entra en la pantalla nada de afuera? Adentro y mirando una pared, aunque haya una ventana atrás. v: la vista del cuadro
+MUNDO.nadaAfuera = v => {
+  const x = v.eye[0] + WR.x,
+    z = v.eye[2] + WR.z,
+    A = desdeAdentro(x, v.eye[1], z);
+  if (!A) return false;
+  if (A.nada) return true;
+  // hasta dónde abre la pantalla hacia los costados: mirando muy para arriba o para abajo, para todos lados
+  const l = Math.hypot(v.F[0], v.F[2]);
+  if (l < 0.3 || !(v.a > 0) || !(v.b > 0)) return false;
+  const fx = v.F[0] / l,
+    fz = v.F[2] / l;
+  let m = 0;
+  for (const i of [-1, 1])
+    for (const j of [-1, 1]) {
+      const dx = v.F[0] + (v.R[0] * i) / v.a + (v.U[0] * j) / v.b,
+        dz = v.F[2] + (v.R[2] * i) / v.a + (v.U[2] * j) / v.b,
+        f = dx * fx + dz * fz;
+      if (f < 0.05) return false;
+      m = Math.max(m, Math.abs(Math.atan2(dx * fz - dz * fx, f)));
+    }
+  // ve() con un punto bien lejos: qué tan ancho es el pedazo que se mira
+  const D = 1000;
+  return m < 1.5 && !A.ve(x + fx * D, z + fz * D, D * Math.sin(m + 0.03));
+};

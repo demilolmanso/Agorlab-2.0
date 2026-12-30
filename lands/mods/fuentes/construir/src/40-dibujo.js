@@ -125,6 +125,15 @@ bool corta(int m){if((m&1)==0||uCorte<.5)return false;if(uCorte>1.5)return true;
 vec3 lugar(out vec3 n){vec3 p=aP,m=aN;if((int(aL.a*255.+.5)&64)!=0&&iL.a>0.){float b=floor(iL.a*255.+.5),t=(b>127.5?128.-b:b)*.0123684,c=cos(t),s=sin(t);p.yz=vec2(p.y*c-p.z*s,p.y*s+p.z*c);m.yz=vec2(m.y*c-m.z*s,m.y*s+m.z*c);} // acostada: el portón que se pliega
  float c=cos(iP.w),s=sin(iP.w);n=vec3(c*m.x+s*m.z,m.y,c*m.z-s*m.x);return vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x)+iP.xyz;}`;
 // La luz es la del mundo, pero calculada como en la realidad: cada material tiene su aspereza, su relieve y su brillo, y nada se quema a blanco
+// Adentro de un cuarto, en sombra y arriba del suelo, de toda la cuenta queda esto: la misma, sin lo que da cero. Es casi todo lo que se ve metido en una casa
+const DENTRO_CO = `if(!sol&&!aire&&dist<24.&&vW.y>${MAR ? 'max(uMr.w,0.)' : '0.'}&&(vM.y&8)==0){
+  mediump vec3 am=uAmb,su=uSunC,al=k,lu=vL;mediump float ny=n.y,ao6=ao,ru6=ru,me=M.y,vn=dot(n,v),nv=clamp(vn,.03,1.);
+  mediump vec3 l=liM((mix(am,vec3(dot(am,vec3(.3,.59,.11)))*vec3(1.08,1.,.92),.6)*.86+su*.08)*(.86+.26*ny+.05*n.x)+lu),c=liM(al),f0=mix(vec3(.04),c,me);
+  mediump vec4 r4=ru6*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);mediump float a4=min(r4.x*r4.x,exp2(-9.28*nv))*r4.x+r4.y;
+  c=(c*(1.-me)*.94+mix(.35,.8,smoothstep(-.2,.7,2.*vn*ny-v.y))*(f0*(a4*-1.04+r4.z)+a4*1.04+r4.w))*l*(ao6*sqrt(max(ao6,0.)));
+  o=vec4(tono(c),1.);
+/*IMP*/o.rgb=mix(o.rgb,vec3(1.,.93,.80),min(im,1.)*.9);
+  if(uFan.a>0.)o.rgb=mix(o.rgb,uFan.rgb,uFan.a);return;}`;
 const FS_CO = (liv, vidrio) => `#version 300 es
 precision highp float;precision highp sampler2D;precision highp sampler2DArray;in vec3 vW,vN,vP;in vec2 vT;in vec3 vC,vL;in float vA;flat in ivec4 vM;flat in vec2 vI;out vec4 o;
 uniform sampler2DArray uTx;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC,uOf,uCie;uniform vec4 uFan,uMa[96];uniform float uBase,uT,uHondo;
@@ -134,7 +143,7 @@ ${GLSL.aire}${liv ? GLSL.sombrasLiv : GLSL.sombras}${GLSL.nubes.replace(/texture
 uniform highp vec4 uGi;highp vec3 gW(highp vec3 w){return w+vec3(uGi.x*w.x+uGi.y*w.z+uGi.z,0.,uGi.x*w.z-uGi.y*w.x+uGi.w);}vec3 gD(vec3 d){return d+vec3(uGi.x*d.x+uGi.y*d.z,0.,uGi.x*d.z-uGi.y*d.x);}
 ${conTomas(liv).replace('bool coPl(highp vec3 w){', 'bool coPl(highp vec3 w){w=gW(w);')}${MAR ? MAR.glsl.hondo + 'uniform sampler2DArray uOl;' : ''}
 // en liviano, de 0 a 2 da lo mismo que elevar a 2,2 (se aparta un 1%) y le cuesta mucho menos a la placa de un teléfono
-${liv ? 'vec3 li(vec3 c){c=max(c,0.);return c*c*(.4358+3.1862*c)/(1.+2.5295*c);}' : 'vec3 li(vec3 c){return pow(max(c,0.),vec3(2.2));}'}
+${liv ? 'vec3 li(vec3 c){c=max(c,0.);return c*c*(.4358+3.1862*c)/(1.+2.5295*c);}mediump vec3 liM(mediump vec3 c){c=max(c,0.);return c*c*(.4358+3.1862*c)/(1.+2.5295*c);}' : 'vec3 li(vec3 c){return pow(max(c,0.),vec3(2.2));}'}
 // el cielo, el horizonte y el piso reflejados, más borrosos cuanto más áspero
 vec3 entorno(vec3 r,float ru){float b=.04+ru*.7;vec3 h=hz(r),c=mix(h,uCie,smoothstep(-b*.3,.5+b,r.y)),p=mix(uAmb*vec3(.34,.35,.24),h*.5,smoothstep(-.5-b,0.,r.y));return li(mix(p,c,smoothstep(-b,b,r.y)));}
 float golpe(float nh,float nl,float nv,float ru){float a=ru*ru,a2=a*a,d=nh*nh*(a2-1.)+1.,k=(ru+1.)*(ru+1.)/8.;return a2/(d*d)*.25/((nl*(1.-k)+k)*(nv*(1.-k)+k));}
@@ -146,8 +155,11 @@ void main(){int m=vM.x;float im=0.;
  vec3 k=vC,np=n;vec4 M=(vM.y&2)!=0?vec4(.3,.45,0.,0.):vec4(.5,0.,0.,.25);float h=1.;
  ${liv ? '' : 'vec3 dx=dFdx(vP),dy=dFdy(vP);'}
  // adentro de un "if" va textureGrad, nunca texture: con texture, en Windows la placa hace siempre las dos ramas
- vec2 tx=dFdx(vT),ty=dFdy(vT);
- if(vM.z<255){float c=float(vM.z);vec4 t=textureGrad(uTx,vec3(vT,c),tx,ty);k*=t.rgb;h=t.a;M=vM.z<96?uMa[vM.z]:vec4(.75,0.,.35,.6);
+ ${
+   // en un teléfono textureGrad cuesta varias veces lo que texture: se lee afuera del "if", siempre, y da lo mismo
+   liv ? 'vec4 t=texture(uTx,vec3(vT,float(vM.z)));' : 'vec2 tx=dFdx(vT),ty=dFdy(vT);'
+ }
+ if(vM.z<255){${liv ? '' : 'float c=float(vM.z);vec4 t=textureGrad(uTx,vec3(vT,c),tx,ty);'}k*=t.rgb;h=t.a;M=vM.z<96?uMa[vM.z]:vec4(.75,0.,.35,.6);
   ${
     liv
       ? ''
@@ -170,7 +182,8 @@ void main(){int m=vM.x;float im=0.;
  if(h<.3)ru=mix(max(ru,.8),ru,h/.3);
  float d=dot(np,uSun),g=dot(n,uSun),s=smoothstep(-.03,.12,g);if(s>0.)s*=coSombra(vW+n*.045);if(s>0.)s*=chSh(gW(vW+n*.03));
  // adentro y donde no da el sol, que es casi todo un cuarto, ni el sol ni el cielo cambian nada: no se calculan
- bool sol=s>0.,aire=ad<.999;float cl=1.;if(${vidrio ? 'true' : 'sol||aire'})cl=mix(.3,1.,cloudSun(gW(vW)));
+ bool sol=s>0.,aire=ad<.999;float cl=1.;${liv && !vidrio ? DENTRO_CO : ''}
+ if(${vidrio ? 'true' : 'sol||aire'})cl=mix(.3,1.,cloudSun(gW(vW)));
  vec3 a=(mix(uAmb,vec3(dot(uAmb,vec3(.3,.59,.11)))*vec3(1.08,1.,.92),ad*.6)*mix(1.,.86,ad)+uSunC*.08*ad)*(.86+.26*np.y+.05*np.x)*mix(1.,pil?1.:coHondo(vW+n*.03),uHondo),
   // lámparas de adentro, y lo que se escapa por las ventanas
   f=vL*(1.+(np.y-n.y)*.7);if(!fuera&&aire)f+=coAfuera(vW)*(.3+.7*max(np.y,0.))*(1.-ad);

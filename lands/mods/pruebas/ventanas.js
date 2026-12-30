@@ -19,19 +19,19 @@ const B = require('./base.js');
   await p.evaluate(([x, z]) => { const j = JUG[0]; const q = XZ(x, z); j.P.x = q[0] - j.WR.x; j.P.z = q[1] - j.WR.z; }, [7, 3]); await W(4000);
   const R = await p.evaluate(async () => {
     const f = MUNDO.desdeAdentro, O = []; let px = null;
-    MOTOR.pase('prueba leer', 299.5, () => { px = new Uint8Array(bw * bh * 4); gl.readPixels(0, 0, bw, bh, gl.RGBA, gl.UNSIGNED_BYTE, px); });
+    MOTOR.pase('prueba leer', 300.5, () => { px = new Uint8Array(bw * bh * 4); gl.readPixels(0, 0, bw, bh, gl.RGBA, gl.UNSIGNED_BYTE, px); });
     // el ojo se pone a mano
-    const mira = (v, e, w) => { const F = [Math.sin(w), 0, -Math.cos(w)], R = [Math.cos(w), 0, Math.sin(w)], U = [0, 1, 0], d = q => -(q[0] * e[0] + q[1] * e[1] + q[2] * e[2]), z = -(v.f + v.n) / (v.f - v.n), q = (-2 * v.f * v.n) / (v.f - v.n), M = v.VP; for (let i = 0; i < 4; i++) { const r = i < 3 ? R[i] : d(R), u = i < 3 ? U[i] : d(U), f = i < 3 ? F[i] : d(F); M[i * 4] = r * v.a; M[i * 4 + 1] = u * v.b; M[i * 4 + 2] = -z * f + (i < 3 ? 0 : q); M[i * 4 + 3] = f; } return Object.assign(v, { eye: e, R, U, F }); };
-    let control = 0, mejor = 0, gana = null, mal = 0, casos = 0, tapo = 0, peor = 0, abiertos = 0;
+    const mira = (v, e, w, h = 0) => { const c = Math.cos(h), s = Math.sin(h), F = [Math.sin(w) * c, s, -Math.cos(w) * c], R = [Math.cos(w), 0, Math.sin(w)], U = [-Math.sin(w) * s, c, Math.cos(w) * s], d = q => -(q[0] * e[0] + q[1] * e[1] + q[2] * e[2]), z = -(v.f + v.n) / (v.f - v.n), q = (-2 * v.f * v.n) / (v.f - v.n), M = v.VP; for (let i = 0; i < 4; i++) { const r = i < 3 ? R[i] : d(R), u = i < 3 ? U[i] : d(U), f = i < 3 ? F[i] : d(F); M[i * 4] = r * v.a; M[i * 4 + 1] = u * v.b; M[i * 4 + 2] = -z * f + (i < 3 ? 0 : q); M[i * 4 + 3] = f; } return Object.assign(v, { eye: e, R, U, F }); };
+    let sinNada = 0, control = 0, mejor = 0, gana = null, mal = 0, casos = 0, tapo = 0, peor = 0, abiertos = 0;
     for (const [x, y, z] of [[7.5, 1.6, 3], [6, 1.6, 1.2], [8.5, 2.4, 5.2], [12.5, 1.6, 3], [2.5, 1.6, 3], [4.6, 1.5, 3.5], [10.3, 1.6, 3.5], [2.5, 4.6, 3], [12.5, 4.6, 2], [7.5, 4.6, 3], [9.7, 1.6, 3.5], [7.5, 1.2, 0.6]])
       for (let g = 0; g < 8; g++) {
-        const yaw = g * Math.PI / 4 + 0.2, E = [XZ(x, z)[0] - WR.x, y, XZ(x, z)[1] - WR.z];
-        const T = performance.now(), una = q => { MUNDO.desdeAdentro = q; const de = armarVista; armarVista = (...l) => mira(de(...l), E, yaw); try { draw(T); } finally { armarVista = de; } return px; };
+        const yaw = g * Math.PI / 4 + 0.2, pit = [0, -0.5, 0.35, -0.9][g % 4], E = [XZ(x, z)[0] - WR.x, y, XZ(x, z)[1] - WR.z];
+        const T = performance.now(), una = q => { MUNDO.desdeAdentro = q; const de = armarVista; armarVista = (...l) => mira(de(...l), E, yaw, pit); try { draw(T); } finally { armarVista = de; } return px; };
         const t0 = una(() => null).slice(), t1 = una(() => null).slice(), a = una(f).slice(), n = una(() => ({ nada: true, ve: () => false })).slice(), r = f(E[0] + WR.x, E[1], E[2] + WR.z);
         let d = 0, r0 = 0, c0 = 0; for (let i = 0; i < a.length; i += 4) { const e = Math.abs(a[i] - t1[i]) + Math.abs(a[i + 1] - t1[i + 1]) + Math.abs(a[i + 2] - t1[i + 2]); if (e > 24) d++; if (Math.abs(n[i] - t1[i]) + Math.abs(n[i + 1] - t1[i + 1]) > 24) c0++; if (Math.abs(t0[i] - t1[i]) + Math.abs(t0[i + 1] - t1[i + 1]) > 24) r0++; }
-        casos++; if (c0 > 40) control++; if (r && !r.nada && c0 > mejor) (mejor = c0), (gana = [x, y, z, yaw]); if (r) (tapo++, r.nada || abiertos++); if (d > r0 + 8) (mal++, O.push([x, y, z, g, 'distintos ' + d, 'solo ' + r0].join(' '))); peor = Math.max(peor, d);
+        casos++; { const de = MUNDO.nadaAfuera; let q; MUNDO.nadaAfuera = v => (q = de(v)); una(f); MUNDO.nadaAfuera = de; if (q) sinNada++; } if (c0 > 40) control++; if (r && !r.nada && c0 > mejor) (mejor = c0), (gana = [x, y, z, yaw]); if (r) (tapo++, r.nada || abiertos++); if (d > r0 + 8) (mal++, O.push([x, y, z, g, 'distintos ' + d, 'solo ' + r0].join(' '))); peor = Math.max(peor, d);
       }
-    MUNDO.desdeAdentro = f; return [`${casos} miradas, ${tapo} desde adentro (${abiertos} con algo de afuera a la vista), ${mal} con diferencias, la peor ${peor} puntos; en ${control} se veía pasto o mar (la que más: ${gana}, ${mejor} puntos)`, ...O.slice(0, 20)].join('\n');
+    MUNDO.desdeAdentro = f; return [`${casos} miradas, ${tapo} desde adentro (${abiertos} con algo de afuera a la vista), ${mal} con diferencias, la peor ${peor} puntos; ${sinNada} sin nada de afuera a la vista; en ${control} se veía pasto o mar (la que más: ${gana}, ${mejor} puntos)`, ...O.slice(0, 20)].join('\n');
   });
   console.log(R, '\nERRORES', p.E.slice(0, 5)); await b.close(); process.exit();
 })().catch(e => { console.log(String(e).slice(0, 900)); process.exit(1); });

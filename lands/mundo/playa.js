@@ -761,8 +761,8 @@ void main(){vec3 p=aP+uOf;if(uSc.z>.5)p.y+=clamp(plSiH(p.xz),-.4,.3);vI=vec2(0.)
     }
   });
   const lejosDe = v => 1380 * crece(v.eye[1]);
-  // metido en un cuarto desde donde no se ve nada de afuera
-  const encerrado = v => !!MUNDO.desdeAdentro?.(v.eye[0] + WR.x, v.eye[1], v.eye[2] + WR.z)?.nada;
+  // metido en un cuarto y sin una ventana a la vista
+  const encerrado = v => !!MUNDO.nadaAfuera?.(v);
   MOTOR.pase('playa arena', 231, v => {
     if (!hayMar || encerrado(v)) return;
     const { p, u } = P_ARENA(),

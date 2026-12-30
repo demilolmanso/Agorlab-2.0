@@ -60,7 +60,7 @@ gl.bindVertexArray(RVAO);
   }
 }
 MOTOR.pase('ruta', 210, v => {
-  if (MUNDO.sinRuta) return;
+  if (MUNDO.sinRuta || MUNDO.nadaAfuera?.(v)) return;
   const { p, u } = PR();
   gl.useProgram(p);
   cargarLuz(u, v);
