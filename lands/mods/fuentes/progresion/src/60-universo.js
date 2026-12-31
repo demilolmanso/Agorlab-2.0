@@ -19,7 +19,7 @@ const UNI_ = { publico: leer('universo') === 'si' };
     CRUCE = 2.6e6, // y desde acá se empieza a entrar
     CUPO_S = JUEGO.maxJugadores ?? 8,
     PALETA_U = ['#ff5a4f', '#ff9d4a', '#ffd65c', '#8be06a', '#4fd8cf', '#6fa8ff', '#b78bff', '#ff8fcf'].map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255)),
-    limpiarN = t => String(t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14),
+    limpiarN = t => String(t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16),
     restar = (a, b) => a.map((v, i) => v - b[i]),
     largo = a => Math.hypot(...a);
   // números al azar que siempre son los mismos para el mismo texto
@@ -243,7 +243,7 @@ const UNI_ = { publico: leer('universo') === 'si' };
     function nombreLibre(base, menos) {
       const usados = new Set(otrosY(menos).map(f => f.nombre.toLowerCase()));
       let n = base;
-      for (let i = 2; usados.has(n.toLowerCase()) && i < 9999; i++) n = base.slice(0, 13 - String(i).length) + ' ' + i;
+      for (let i = 2; usados.has(n.toLowerCase()) && i < 9999; i++) n = base.slice(0, 15 - String(i).length) + ' ' + i;
       return n;
     }
     const llamarme = () => { const n = nombreLibre(g.yo.base, g.yo.id); ponerNombre(n, lugarLibre(n, g.yo.id)); };

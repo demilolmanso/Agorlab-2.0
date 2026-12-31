@@ -274,6 +274,73 @@ const NUBE = { corriendo: null, dicho: '', mal: false, listo: false, yo: null, e
         if (conMundo(d) && p.id !== ACTUAL?.id && sigo()) await subir(p, texto(d), await huella_(texto(d)), null, true);
       }
   }
+  // ---------- el nombre, fijo ----------
+  // (31/12/2026, pedido por Demián: "como ya tenemos logueo con Google, que el nombre de usuario pase a ser fijo".) Con la cuenta puesta se elige una
+  // sola vez y es el mismo en todos los aparatos. Va al lado de las partidas, en 'minombre': las reglas de Firebase ya lo dejan, y como no es una
+  // partida, listar() lo saltea. Sin cuenta sigue como siempre
+  const MI_N = '/minombre',
+    miNombre = () => (NUBE.on() && mia().nom) || '';
+  let ofreci = false;
+  function ponerNombreFijo() {
+    const n = miNombre(),
+      e = $('n1');
+    if (n && JUG[0].nom !== n) {
+      NOM[0] = JUG[0].nom = n;
+      poner('nombre', n);
+      if (NET.on) enviar(['n', n]);
+      MOTOR.pintar('p2');
+    }
+    if (!e) return;
+    if (n) e.value = n;
+    e.disabled = !!n;
+    e.style.opacity = n ? 0.65 : '';
+    e.title = n ? 'Es el de tu cuenta de Google: no se cambia' : '';
+  }
+  MOTOR.cuando('listo', ponerNombreFijo, 20);
+  const recordarNombre = n => (anotarN((_, c) => (c.nom = n)), ponerNombreFijo());
+  // el de la cuenta, si ya lo eligió. Si no, se le ofrece en la pantalla de inicio
+  async function traerNombre() {
+    if (mia().nom) return ponerNombreFijo();
+    const d = await pedir_(MI_N, { falta: true }),
+      n = nombre(d?.fields?.nombre?.stringValue);
+    if (n) return recordarNombre(n);
+    if (ofreci || INI.hidden || entrando || !['lista', 'nube'].includes(INICIO.ver)) return;
+    ofreci = true;
+    INICIO.ir('tuNombre');
+  }
+  VISTAS.tuNombre = () => {
+    const n = nodo('input'),
+      e = nodo('p'),
+      f = nodo('div', 'prF');
+    const listo = nodo('button', 'prG', 'Es mi nombre', async () => {
+      const v = nombre(n.value);
+      if (!v) return void (e.textContent = 'Escribí un nombre.');
+      listo.disabled = true;
+      e.textContent = 'Guardando…';
+      try {
+        await pedir_(MI_N, { metodo: 'PATCH', busca: '&currentDocument.exists=false', campos: { nombre: T_(v), mini: T_(''), partes: N_(0) } });
+        recordarNombre(v);
+      } catch (q) {
+        // lo eligió recién en otro aparato: vale ese
+        const d = q.choque && (await pedir_(MI_N, { falta: true }).catch(() => null)),
+          otro = nombre(d?.fields?.nombre?.stringValue);
+        if (!otro) {
+          listo.disabled = false;
+          return void (e.textContent = q.message);
+        }
+        recordarNombre(otro);
+      }
+      if (INICIO.ver === 'tuNombre') INICIO.ir('lista');
+    });
+    n.type = 'text';
+    n.maxLength = 16;
+    n.placeholder = 'Tu nombre';
+    n.setAttribute('aria-label', 'Tu nombre');
+    n.value = NOM[0];
+    n.addEventListener('keydown', k => k.key === 'Enter' && listo.click());
+    f.append(nodo('button', '', 'Más tarde', () => INICIO.ir('lista')), listo);
+    return [nodo('h2', '', 'Elegí tu nombre'), nodo('p', '', 'Es el que ven los demás. Queda en tu cuenta, igual en todos tus aparatos, y después no se puede cambiar.'), n, e, f];
+  };
   NUBE.on = () => puede && !PRESTADO && nota().on;
   NUBE.puede = puede && !PRESTADO;
   NUBE.sincronizar = () => {
@@ -294,6 +361,7 @@ const NUBE = { corriendo: null, dicho: '', mal: false, listo: false, yo: null, e
           anotarN(q => (q.on = false));
           return decir('Hay que volver a entrar en tu cuenta.', true);
         }
+        await traerNombre().catch(e => console.warn('Nombre:', e.message));
         await acordar(sigo);
         NUBE.cuando = Date.now();
         decir('Guardado en tu cuenta de Google.');
@@ -350,6 +418,7 @@ const NUBE = { corriendo: null, dicho: '', mal: false, listo: false, yo: null, e
     NUBE.dicho = '';
     await auth?.signOut().catch(() => {});
     NUBE.yo = null;
+    ponerNombreFijo();
     INICIO.ir('lista');
   };
   VISTAS.nube = () => {
@@ -360,6 +429,7 @@ const NUBE = { corriendo: null, dicho: '', mal: false, listo: false, yo: null, e
       s.disabled = !!NUBE.corriendo;
       f.append(nodo('button', '', 'Volver', () => INICIO.ir('lista')), s);
       r.push(nodo('h2', '', 'Tu cuenta'), nodo('p', '', NUBE.yo?.email ? 'Entraste como ' + NUBE.yo.email + '.' : 'Ya entraste.'));
+      r.push(miNombre() ? nodo('p', '', 'Tu nombre en el juego es ' + miNombre() + '.') : nodo('button', '', 'Elegir tu nombre', () => INICIO.ir('tuNombre')));
       if (NUBE.dicho) r.push(nodo('p', '', NUBE.dicho));
       r.push(f, nodo('button', 'prL', 'Salir de la cuenta', NUBE.salir));
       return r;
