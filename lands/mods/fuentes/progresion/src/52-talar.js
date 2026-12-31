@@ -753,7 +753,7 @@ function golpeMata(q) {
 PEDIDOS.mata = (id, x, z) => {
   if (![id, x, z].every(Number.isFinite) || !esMata(id) || TALADOS.has(id)) return;
   romperMata(id, x, z);
-  if (visita()) return;
+  if (!decido()) return;
   enviar(['progresion-mata', id, x, z]);
   const y = AGUA.piso(x, z);
   C.cambiar([[claveNueva(), ['progresion:atado', Math.max(0, Math.round(y / 3)), num(x), +y.toFixed(3), num(z), Math.floor(Math.random() * 8), 0, 0, 0]]]);
@@ -939,7 +939,7 @@ const saltan = (x, y, z, nx, nz) => MOTOR.chispas({ x, y, z, cuantas: 9, brilla:
 // el tocón: se afina por la base igual que el árbol, y cuando se suelta queda un tronco más. Ahí ya no vuelve a crecer
 PEDIDOS.tocon = (id, x, z, a) => {
   if (![id, x, z, a].every(Number.isFinite) || !TALADOS.has(id) || SIN_TOC.has(id)) return;
-  if (!visita()) {
+  if (decido()) {
     const A = arbolPorId(id, x, z);
     enviar(['progresion-sin', id]);
     if (A) unTronco(especieDe(...A.q), x + Math.sin(a + 0.9) * 0.35, z + Math.cos(a + 0.9) * 0.35, a + 1.2);
@@ -954,10 +954,13 @@ function sacarTocon(id) {
   if (t) ruidoT('golpe', 0.7 * oigo(t.x, t.z, 60));
   for (const p of PARCELAS_B.values()) if (p.todo.some(o => o[9] === id)) sacarObras(p);
 }
+// qué hay en un montón nuevo. Si el dueño está de viaje, los demás y él tienen que enterarse
+PEDIDOS.nuevoT = (k, e) => void (typeof k === 'string' && /^m\|[a-z0-9]{4,24}$/.test(k) && typeof e === 'string' && /^[pabrcsA-Z]{1,60}$/.test(e) && (CUENTA.tro[k] = e));
+const anotarT = (k, e) => (visita() ? pedir('nuevoT', k, e) : (CUENTA.tro[k] = e));
 function unTronco(e, X, Z, a) {
   const y = AGUA.piso(X, Z),
     k = claveNueva();
-  CUENTA.tro[k] = e;
+  anotarT(k, e);
   C.cambiar([[k, ['progresion:troncos', Math.max(0, Math.round(y / 3)), num(X), +y.toFixed(3), num(Z), ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8, 0, 0, 0]]]);
   contarCuenta();
   miraT = 0;
@@ -965,8 +968,8 @@ function unTronco(e, X, Z, a) {
 PEDIDOS.tala = (id, x, z, a, g = 0) => {
   if (![id, x, z, a, g].every(Number.isFinite) || faltaArbol(id)) return;
   // lo hace caer quien lo cortó en el momento, y los demás cuando avisa quien lleva la cuenta
-  empezarCaida(id, x, z, a, !visita(), g);
-  if (!visita()) enviar(['progresion-cae', id, x, z, a, g]);
+  empezarCaida(id, x, z, a, decido(), g);
+  if (!visita() && !AUSENTE.repaso) enviar(['progresion-cae', id, x, z, a, g]);
 };
 MOTOR.mensaje('progresion-cae', m => visita() && m.slice(1, 6).every(Number.isFinite) && (faltaArbol(m[1]) || empezarCaida(m[1], m[2], m[3], m[4], false, m[5])), { permiso: () => false });
 function empezarCaida(id, x, z, a, dueno, lado) {

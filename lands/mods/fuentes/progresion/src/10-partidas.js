@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 99
+// @version 100
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -271,4 +271,8 @@ if (!PRESTADO) {
 }
 // de quién es el mundo donde se está jugando, y cómo se juega
 let REMOTO = null; // en lo de otro: { prog, sinRuta }
+// El dueño puede irse de viaje y su mundo sigue abierto (60-universo.js). lejos: acá no está el dueño. encargo: lo que estoy haciendo ahora lo resuelvo
+// yo, que lo hice (los troncos de un árbol, las piedras de una roca). repaso: el dueño volvió y anota lo que pasó; lo que salió de cada cosa ya está
+const AUSENTE = { lejos: false, encargo: false, repaso: false },
+  decido = () => !AUSENTE.repaso && (!visita() || AUSENTE.encargo);
 const progresion = () => (visita() ? !!REMOTO?.prog : ACTUAL?.modo === 'progresion');

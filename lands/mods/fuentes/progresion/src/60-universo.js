@@ -363,6 +363,7 @@ const UNI_ = { publico: leer('universo') === 'si' };
   const CASA_S = { id: 'casa', nombre: '', lugar: [0, 0, 0], color: 5 };
   let sis = CASA_S, // en cuál estoy: de ahí se cuenta todo
     viaje = null, // entrando a lo de alguien: { a: su ficha, t }
+    llevado = null, // voy de acompañante a otro mundo: { a, cod, clave, silla, abre, t }
     foto = null, // lo mío, como estaba al irme volando
     salio = 9, // hace cuántos segundos salí de una partida. Antes de entrar a otra, cada parte del juego tiene que terminar de abrir lo suyo
     abierto = false,
@@ -404,12 +405,14 @@ const UNI_ = { publico: leer('universo') === 'si' };
     const [x, z] = aca(), H = altoAca(), G = enL(x) ? marcoLuna(x, z) : marcoEn(x, z);
     return { G, p: enL(x) ? deLuna(G, H) : lugarEnPlaneta(G, H) };
   }
-  const miNaveU = () => { const N = window.NAVE?.mia(); return N && N.vuela ? N : null; };
+  // la que manejo, o la que me lleva mientras cambiamos de mundo
+  const miNaveU = () => { const N = window.NAVE?.mia() || ((llevado || viaje?.llevado) && window.NAVE?.conmigo()); return N && N.vuela ? N : null; };
 
   window.UNIVERSO = {
     get abierto() { return (abierto ||= G_.fichas.size > 0); },
     get sistema() { return sis; },
     galaxia: G_,
+    pedir: (...a) => pedir(...a), // para las pruebas
     ver: () => ({ publico: UNI_.publico, sis: sis.id, viaje: viaje?.a.nombre ?? null, foto: !!foto, casa: CASA_S, dice, fichas: [...G_.fichas.values()] }),
     lista: () => {
       if (!MUNDO_P) return [];
@@ -425,7 +428,17 @@ const UNI_ = { publico: leer('universo') === 'si' };
     nombre: n => { const f = deId(n); return f ? nombreS(f) + (f === CASA_S || f.cod ? '' : ' (no está en su mundo)') : ''; },
     // en qué mundo estoy, si no es el mío
     aca: () => (sis === CASA_S ? '' : 'Mundo de ' + (sis.nombre || 'otro')),
-    dePaso: () => !!foto && visita(),
+    dePaso: () => !!foto?.volando && visita(),
+    ausente: () => K && { cuantos: K.cs.size, diario: K.diario.length },
+    // la nave que me lleva, mientras cada uno entra por su lado: sigue sola hasta el borde y ahí espera al que maneja
+    llevar(N, dt) {
+      const a = llevado?.a || viaje?.a || (sis !== CASA_S && sis);
+      if (!MUNDO_P || !a) return;
+      const F = marcoEn(N.x, N.z), d = restar(aAca(a.lugar), lugarEnPlaneta(F, N.y)), l = largo(d), v = clamp((l - BORDE_S - 1e5) * 0.3, 0, 6e5);
+      [N.vx, N.vy, N.vz] = deAca(F, d).map(q => (q / l) * v);
+      N.vuela = 1;
+      moverEnEspacio(N, dt, NAVE.girar);
+    },
     // cuánto falta para el borde del sistema más cercano. p: en metros de este planeta
     cerca(p) {
       let l = 1e9;
@@ -485,11 +498,13 @@ const UNI_ = { publico: leer('universo') === 'si' };
     bloqueo = { id: '', t: 0 },
     cayoT = -1e9;
   // Lo mío queda acá, en la memoria. No toca lo guardado: en progresión se sigue guardando solo al dormir
-  function sacarFoto() {
+  // volando: me fui en una nave. Si no, entré con un código, y al volver aparezco donde estaba
+  function sacarFoto(volando) {
     if (MAPA.cambio && MAPA.visto) ((MAPA.cambio = false), poner('mapa', apretar(MAPA.visto)));
     if (ACTUAL) poner('construir-mundo', C.exportar());
-    const N = NAVE.mia();
+    const N = volando && NAVE.mia();
     foto = {
+      volando,
       cuenta: JSON.stringify(CUENTA),
       dia: { ...DIA },
       tala: JSON.stringify(guardarTala()),
@@ -497,8 +512,24 @@ const UNI_ = { publico: leer('universo') === 'si' };
       delDia,
       cielo: window.CLIMA?.cielo,
       nave: N && N.clave,
+      pos: volando ? null : [P.x + WR.x, P.z + WR.z, P.yaw, P.y + (P.g || 0)],
     };
   }
+  // el que entró con un link no llegó a jugar lo suyo: lo que vale es lo guardado
+  function fotoGuardada() {
+    let d = {}, c = {};
+    try {
+      d = JSON.parse(leer('progresion-mundo') || '{}') || {};
+      c = ACTUAL?.modo === 'libre' ? JSON.parse(leer('progresion-libre') || '{}') : d.cuenta || {};
+    } catch (_) {}
+    const cama = typeof d.cama === 'string' ? d.cama : 'm|carpa';
+    foto = { volando: true, entro: true, cuenta: JSON.stringify(c), dia: { n: Math.max(1, d.dia | 0), cama, base: typeof d.base === 'string' ? d.base : cama, gente: Math.max(1, d.gente | 0), nave: false }, tala: JSON.stringify(d.tala || []), hora: Number.isFinite(d.hora) ? d.hora : HOUR, delDia: Number.isFinite(d.va) ? d.va : null };
+  }
+  let jugado = 0; // desde cuándo estoy jugando lo mío
+  MOTOR.cuando('conectando', () => {
+    // entrando con un código, desde lo mío
+    if (!NET.host && !foto && !viaje && jugado && performance.now() - jugado > 2500 && ACTUAL && !PRESTADO && !DIV && !NAVE.conmigo()) sacarFoto(false);
+  });
   function reponer() {
     const f = foto;
     foto = null;
@@ -521,6 +552,10 @@ const UNI_ = { publico: leer('universo') === 'si' };
       pasarTormenta();
       poner('clima', suyo);
     }
+    AUSENTE.lejos = false;
+    if (llevado) return; // sigo sentado: voy a otro lado
+    const L = NAVE.conmigo();
+    if (L && L !== NAVE.mia()) NAVE.soltar(L);
     const N = NAVE.mia();
     if (N && f.nave && N.clave.startsWith('m|v')) {
       N.callada = false;
@@ -536,7 +571,12 @@ const UNI_ = { publico: leer('universo') === 'si' };
       const m = camaBase();
       if (!m && (t += dt) < 6) return;
       MOTOR.eventos.cuadro.splice(MOTOR.eventos.cuadro.findIndex(h => h.fn === poner_), 1);
-      if (m) pararEn(m);
+      if (f.pos) {
+        const [x, z, yaw, y] = f.pos;
+        Object.assign(P, { x: x - WR.x, z: z - WR.z, y: 0, vx: 0, vy: 0, vz: 0, yaw });
+        envolver();
+        C.apoyar(Math.max(AGUA.piso(x, z), C.algo() ? C.suelo(x, z, y + 0.7) : -99));
+      } else if (m) pararEn(m);
       else MOTOR.eventos && Object.assign(P, { x: ANCLA[0] + 6 - WR.x, z: ANCLA[1] - WR.z, y: 0, vx: 0, vy: 0, vz: 0 });
     };
     MOTOR.cuando('cuadro', poner_);
@@ -544,37 +584,228 @@ const UNI_ = { publico: leer('universo') === 'si' };
   MOTOR.cuando('red', () => {
     if (NET.on || llamando) return;
     if (visitando) ((visitando = false), (salio = 0));
+    if (!NET.cs.size) AUSENTE.lejos = false;
     if (!foto) return;
+    // el código no era, o no hubo conexión: no llegué a irme
+    if (!foto.entro && !foto.volando) return void (foto = null);
     const a = viaje;
     viaje = null;
     cayoT = performance.now();
     const llego = sis !== CASA_S;
     reponer();
-    if (a && !llego) fallo(a.a);
+    if (a && !llego && !llevado) fallo(a.a);
   }, 0);
   function fallo(f, t = 'No pude entrar al mundo de ' + f.nombre) {
     bloqueo = { id: f.id, t: performance.now() };
+    pacto = null;
     setTimeout(() => aviso(t, 5000), 60);
   }
-  function entrarA(f) {
-    sacarFoto();
-    viaje = { a: f, t: performance.now() };
-    const N = NAVE.mia();
-    N.callada = true;
-    NAVE.renombrar(N, 'm|v' + Math.random().toString(36).slice(2, 12).padEnd(10, '0'));
-    aviso('Llegando al mundo de ' + f.nombre + '…', 6000);
+  const claveV = () => 'm|v' + Math.random().toString(36).slice(2, 12).padEnd(10, '0');
+  function llamar() {
     // lo primero que hace es cortar lo que había: eso no es volver
     llamando = true;
-    unirse(f.cod);
+    viaje.falla = 0;
+    unirse(viaje.cod);
     llamando = false;
   }
+  // con acompañantes, quien maneja les dice a dónde van, con qué código y cómo se va a llamar la nave. Después cada uno cambia de mundo por su lado
+  function entrarA(f, cod, ll) {
+    sacarFoto(true);
+    viaje = { a: f, cod, t: performance.now(), llevado: ll };
+    if (!ll) {
+      const N = NAVE.mia();
+      N.callada = true;
+      NAVE.renombrar(N, pacto?.id === f.id ? pacto.clave : claveV());
+    }
+    aviso('Llegando al mundo de ' + f.nombre + '…', 6000);
+    dejarAbierto();
+    llamar();
+  }
+  MOTOR.cuando('conexion', p => p.on('error', () => viaje && NET.peer === p && (viaje.falla = performance.now())));
   MOTOR.cuando('conectado', () => {
+    if (foto) foto.entro = true;
     if (!viaje) return;
     // en su nave, y no al lado del que creó la partida
     NET.cerca = false;
-    const N = NAVE.mia();
-    if (N) enviar(['universo-nave', N.clave]);
+    const N = NAVE.conmigo();
+    if (viaje.llevado) {
+      if (N) NAVE.renombrar(N, viaje.llevado.clave);
+      enviar(['universo-nave', 0]);
+    } else if (N) enviar(['universo-nave', N.clave]);
   });
+
+  // ---------- con acompañantes ----------
+  let pacto = null, // lo que se acordó con ellos: { id, cod, clave, t }
+    sentado = null; // recién llegado de acompañante: { clave, silla, t, dije }
+  // cada uno dice quién es en el universo: así se puede llevar a alguien a su propio mundo
+  MOTOR.mensaje('universo-soy', (m, de) => { const j = porId(de); if (j && typeof m[1] === 'string' && m[1].length < 20) ((j.uniId = m[1]), (j.uniCod = /^\d{4}$/.test(m[2]) ? m[2] : null)); });
+  MOTOR.cuando('conectado', () => G_.yo && enviar(['universo-soy', G_.yo.id, K?.cod || 0])); // con el código de lo mío, si lo dejé abierto
+  MOTOR.cuando('bienvenida', mandarle => {
+    if (G_.yo) mandarle(['universo-soy', G_.yo.id]);
+    for (const j of JUG) if (j.uniId) mandarle(['@', j.id, ['universo-soy', j.uniId, j.uniCod || 0]]);
+  });
+  // la partida con el código que se acordó. crear() lo elige al azar: se le dice cuál
+  function crearCon(cod) {
+    const de = Math.random;
+    Math.random = () => (cod - 1000 + 0.5) / 9000;
+    try {
+      crear();
+    } finally {
+      Math.random = de;
+    }
+  }
+  const sinCod = f => ({ id: f === CASA_S ? G_.yo?.id || 'casa-de-otro' : f.id, nombre: f === CASA_S ? CASA_S.nombre || JUG[0].nom || 'otro' : f.nombre, color: f.color, lugar: f.lugar });
+  // les avisa, una vez. Devuelve si ya se puede ir
+  function avisarles(N, f) {
+    const l = NAVE.sillas(N).filter(([j]) => j.red);
+    if (!l.length) return true;
+    const t = performance.now();
+    if (pacto?.id === f.id && t - pacto.t < 60000) return t - pacto.t > 900;
+    const dueno = l.find(([j]) => j.uniId && j.uniId === f.id)?.[0];
+    if (f !== CASA_S && !f.cod && !dueno) return true;
+    pacto = {
+      id: f.id,
+      t,
+      cod: f === CASA_S ? K?.cod || nuevoCod() : f.cod || dueno?.uniCod || nuevoCod(),
+      clave: f === CASA_S ? foto?.nave || N.clave : claveV(),
+    };
+    enviar(['universo-vamos', sinCod(f), pacto.cod, pacto.clave, sinCod(sis), l.map(([j, i]) => [j.id, i]), dueno ? dueno.id : -1]);
+    return false;
+  }
+  const nuevoCod = () => String(1000 + Math.floor(Math.random() * 9000)),
+    esSis = s => s && typeof s === 'object' && typeof s.id === 'string' && Array.isArray(s.lugar) && s.lugar.length === 3 && s.lugar.every(v => Number.isFinite(v) && Math.abs(v) < 1e10);
+  MOTOR.mensaje('universo-vamos', (m, de) => {
+    const N = NAVE.conmigo(), yo = NAVE.silla(N || {}), q = Array.isArray(m[5]) && m[5].find(q => Array.isArray(q) && q[0] === NET.yo);
+    if (!N || !yo || !q || N.piloto !== porId(de) || !esSis(m[1]) || !esSis(m[4]) || !/^\d{4}$/.test(m[2]) || !/^m\|[a-z0-9]{4,24}$/.test(m[3]) || viaje || llevado) return;
+    const s = v => ({ ...v, nombre: limpiarN(v.nombre) || 'otro', color: v.color | 0 });
+    // desde dónde se cuenta: el que entró con un código no sabe dónde queda este mundo
+    if (sis !== CASA_S) sis = s(m[4]);
+    else if (!G_.yo) CASA_S.lugar = m[4].lugar;
+    llevado = { a: m[6] === NET.yo ? CASA_S : s(m[1]), cod: m[2], clave: m[3], silla: q[1], abre: m[6] === NET.yo, t: performance.now() };
+    Object.assign(N, { piloto: null, R: null, auto: true, callada: true });
+    NAVE.renombrar(N, claveV());
+    aviso(llevado.abre ? 'Volviendo a tu mundo' : 'Van al mundo de ' + llevado.a.nombre + '…', 5000);
+    if (visita()) {
+      foto ||= (fotoGuardada(), foto);
+      volviendo = true;
+      cortar();
+      volviendo = false;
+    }
+  });
+  // de acompañante: ya en lo mío, de ahí al otro mundo
+  function seguirViaje(t) {
+    const l = llevado, N = NAVE.conmigo();
+    if (!N || t - l.t > 40000) {
+      llevado = null;
+      if (N) NAVE.soltar(N);
+      return fallo(l.a);
+    }
+    if (visita() || salio < (l.abre ? 2.2 : 3.6)) return;
+    if (l.abre) {
+      // me trajeron a mi mundo: lo abro para el que maneja
+      NAVE.renombrar(N, l.clave);
+      sentado = { clave: l.clave, silla: l.silla, t, dije: 0 };
+      llevado = null;
+      if (K) return;
+      abreT = t;
+      suya = UNI_.publico;
+      return crearCon(l.cod);
+    }
+    llevado = null;
+    entrarA(l.a, l.cod, l);
+  }
+  // recién llegado: se lo dice a los demás hasta que la nave ya esté para todos. Si el que manejaba no llega, se vuelve
+  function sentarse(t) {
+    const s = sentado, N = NAVE.conmigo();
+    if (!N || N.clave !== s.clave || (N.piloto && t - s.t > 12000)) return void (sentado = null);
+    if (N.piloto && t - s.dije > 1000) ((s.dije = t), enviar(['progresion-nave-lado', s.clave, s.silla]));
+    if (!N.piloto && t - s.t > 45000) {
+      sentado = null;
+      NAVE.soltar(N);
+      if (visita()) cortar();
+      else camaBase() && pararEn(camaBase());
+      setTimeout(() => aviso('El que manejaba no llegó', 5000), 60);
+    }
+  }
+
+  // ---------- el mundo de uno sigue abierto mientras uno viaja ----------
+  // Las conexiones de los que se quedaron quedan aparte. Este aparato les pasa los mensajes de uno a otro, y anota los que cambian el mundo (el diario):
+  // al volver se aplican, en orden, y todo sigue. El reloj queda quieto, igual que lo mío en la foto: ni días, ni ventas, ni drones
+  let K = null;
+  const QUEDA = /^(construir|progresion-pide|progresion-nave-sube|progresion-timon|pesca-(tabla|suelto|cajon|balde)|cocina-(fuego|plato)|electrical)$/,
+    IDENTIDAD = /^(n|k|p|ll|vrm|h|icaro|universo-soy|construir-soy|pesca-manos)$/;
+  function dejarAbierto() {
+    if (K || !NET.host || !NET.on || !NET.cs.size) return;
+    const k = (K = { peer: NET.peer, cod: NET.cod, cs: NET.cs, diario: [], suya, hora: HOUR, paso: [...DE_PASO].map(([j, c]) => [j.id, c]), quien: new Map(JUG.filter(j => j.red).map(j => [j.id, j.uniId])) }),
+      a = (m, menos) => { const t = JSON.stringify(m); for (const [id, c] of k.cs) if (id !== menos) mandar(c, t); };
+    k.a = a;
+    for (const [id, c] of k.cs) {
+      const fuera = () => {
+        if (K !== k || k.cs.get(id) !== c) return;
+        k.cs.delete(id);
+        a(['-', id]);
+      };
+      c.on('close', fuera);
+      c.on('error', fuera);
+      c.on('data', d => {
+        if (K !== k || k.cs.get(id) !== c || typeof d !== 'string' || d.length > 20000) return;
+        let m;
+        try { m = JSON.parse(d); } catch (_) { return; }
+        const T_ = Array.isArray(m) && typeof m[0] === 'string' && Object.hasOwn(MOTOR.mensajes, m[0]) ? MOTOR.mensajes[m[0]] : null;
+        if (!T_ || (T_.permiso && !T_.permiso(id))) return;
+        if (QUEDA.test(m[0]) && k.diario.length < 60000) k.diario.push([id, d]);
+        if (m[0] === 'progresion-pide') a(['@', id, ['progresion-eco', ...m.slice(1)]], id);
+        else if (!T_.soloCentro) a(T_.directo ? m : ['@', id, m], id);
+      });
+    }
+    a(['-', 0]);
+    if (foto?.nave) a(['construir', [[foto.nave, null]]]);
+    a(['universo-lejos', 1, JUG[0].nom || '']);
+    k.reloj = setInterval(() => a(['w', k.hora, CT, 0]), 1000);
+    NET.peer = NET.cod = null;
+    NET.cs = new Map();
+    NET.on = false;
+  }
+  function reabrir() {
+    const k = K;
+    K = null;
+    clearInterval(k.reloj);
+    if (!k.peer || k.peer.destroyed) {
+      for (const c of k.cs.values()) try { c.close(); } catch (_) {}
+      return;
+    }
+    Object.assign(NET, { host: true, yo: 0, peer: k.peer, cod: k.cod, cs: k.cs, on: k.cs.size > 0 });
+    suya = k.suya;
+    for (const id of k.cs.keys()) { const j = entra(id); if (j) j.uniId = k.quien.get(id); }
+    for (const [id, c] of k.paso) porId(id) && DE_PASO.set(porId(id), c);
+    // lo que pasó mientras no estaba
+    AUSENTE.repaso = true;
+    for (const [id, d] of k.diario) {
+      const m = JSON.parse(d);
+      atender(MOTOR.mensajes[m[0]], m, id);
+    }
+    AUSENTE.repaso = false;
+    enviar(['universo-lejos', 0, JUG[0].nom || '']);
+    const N = NAVE.mia(), v = C.muebles().find(m => N && m.clave === N.clave);
+    if (v) enviar(['construir', [[N.clave, NAVE.dato(N).map((q, i) => (i > 1 && i < 5 ? clamp(q, -1.9e6, 1.9e6) : q))]]]);
+    for (const [id, c] of k.cs) MOTOR.avisar('bienvenida', m => IDENTIDAD.test(m[0] === '@' ? m[2]?.[0] : m[0]) && mandar(c, m), id);
+    if (progresion()) contarCuenta();
+    MOTOR.avisar('red');
+    MOTOR.pintar('p2');
+    if (k.cs.size) aviso('Volviste: siguen ' + k.cs.size + ' en tu mundo', 4000);
+  }
+  // en los que se quedaron
+  MOTOR.mensaje('universo-lejos', (m, de) => {
+    if (!visita() || de !== 0) return;
+    AUSENTE.lejos = !!m[1];
+    const q = limpiarN(m[2]) || 'El dueño';
+    aviso(m[1] ? q + ' salió de viaje. Su mundo sigue abierto, con el reloj quieto hasta que vuelva' : q + ' volvió', 6000);
+    // el dueño me vuelve a conocer
+    if (!m[1]) MOTOR.avisar('conectado');
+  }, { permiso: () => false });
+  MOTOR.mensaje('progresion-eco', m => {
+    if (visita() && AUSENTE.lejos && progresion() && Object.hasOwn(PEDIDOS, m[1])) (PEDIDOS[m[1]](...m.slice(2)), MOTOR.pintar('tienda'));
+  }, { permiso: () => false });
   // si estaba lleno, el motor abre el panel: volando no hace falta
   MOTOR.cuando('listo', () => {
     const p = PANELES.p2, abrir = p?.abrir;
@@ -585,6 +816,7 @@ const UNI_ = { publico: leer('universo') === 'si' };
   // ---- en el mundo al que llega alguien: se anota su nave, y cuando se va se la lleva ----
   MOTOR.mensaje('universo-nave', (m, de) => {
     const j = porId(de);
+    if (j && m[1] === 0) return void DE_PASO.set(j, 0); // de acompañante
     if (!j || typeof m[1] !== 'string' || !/^m\|v[a-z0-9]{4,20}$/.test(m[1])) return;
     DE_PASO.set(j, m[1]);
     if (visita()) return;
@@ -596,7 +828,7 @@ const UNI_ = { publico: leer('universo') === 'si' };
   });
   MOTOR.cuando('saleJugador', j => {
     const k = DE_PASO.get(j);
-    if (!DE_PASO.delete(j) || visita() || foto) return;
+    if (!DE_PASO.delete(j) || !k || visita() || foto) return;
     C.cambiar([[k, null]]);
   }, 70);
   // las que quedaron de alguien que ya no está (se guardó el mundo con él adentro)
@@ -604,18 +836,19 @@ const UNI_ = { publico: leer('universo') === 'si' };
   function barrer(dt) {
     if ((barreT -= dt) > 0) return;
     barreT = 4;
-    if (visita() || viaje || foto) return;
+    if (visita() || viaje || foto || llevado || K || sentado) return;
     const hay = new Set(DE_PASO.values()),
       l = C.muebles().filter(m => m.mueble === 'progresion:nave' && m.clave.startsWith('m|v') && !hay.has(m.clave));
     if (l.length) C.cambiar(l.map(m => [m.clave, null]));
   }
 
   // ---------- volando entre sistemas ----------
+  let sigoT = -1e9; // de lo de uno a lo de otro se pasa un momento por lo propio
   function cruzar() {
     const N = miNaveU();
-    if (!N || !MUNDO_P || enL(N.x) || N.y < 1.2e6 || viaje) return;
+    if (!N || !MUNDO_P || enL(N.x) || N.y < 1.2e6 || viaje || llevado || N !== NAVE.mia()) return;
     // la que se maneja en lo de otro, entrando por código, es de ese mundo
-    if (visita() && !foto) return;
+    if (visita() && !foto?.nave) return;
     const p = lugarEnPlaneta(marcoEn(N.x, N.z), N.y), E = ejesU(), u = aUni(p, E), F = alPlaneta(marcoEn(N.x, N.z), NAVE.frente(N));
     let f = null, d = Math.min(CRUCE, largo(p));
     for (const o of otros()) {
@@ -626,6 +859,7 @@ const UNI_ = { publico: leer('universo') === 'si' };
     // solo si va para ahí
     if (NAVE.fijo() !== '*' + f.id && dot(norm(restar(aAca(f.lugar, E), p)), F) < 0.9) return;
     if (f === CASA_S) {
+      if (!avisarles(N, f)) return;
       aviso('Volviendo a tu mundo', 4000);
       volviendo = true;
       cortar();
@@ -633,15 +867,19 @@ const UNI_ = { publico: leer('universo') === 'si' };
       return;
     }
     if (bloqueo.id === f.id && performance.now() - bloqueo.t < 25000) return;
-    if (!f.cod) return fallo(f, f.nombre + ' no está en su mundo ahora');
-    if (f.n >= CUPO_S) return fallo(f, 'El mundo de ' + f.nombre + ' está lleno: entran hasta ' + CUPO_S);
+    const van = NAVE.sillas(N).filter(([j]) => j.red),
+      cod = f.cod || (pacto?.id === f.id && performance.now() - pacto.t < 60000 && pacto.cod);
+    if (!cod && !van.some(([j]) => j.uniId === f.id)) return fallo(f, f.nombre + ' no está en su mundo ahora');
+    if (f.n + van.length >= CUPO_S) return fallo(f, 'El mundo de ' + f.nombre + ' está lleno: entran hasta ' + CUPO_S);
+    if (!avisarles(N, f)) return;
     if (visita()) {
       volviendo = true;
+      sigoT = performance.now();
       cortar();
       volviendo = false;
       return;
     }
-    if (salio > 3 && JUGANDO) entrarA(f);
+    if (salio > 3 && JUGANDO && cod) entrarA(f, cod);
   }
 
   // ---------- estar en el universo ----------
@@ -669,6 +907,7 @@ const UNI_ = { publico: leer('universo') === 'si' };
   const puedoU = () => !PRESTADO && !enClaude() && UNI_.publico && !!MI_PLANETA && !!ACTUAL;
   MOTOR.cuando('cuadro', dt => {
     salio += dt;
+    jugado = JUGANDO && !visita() ? jugado || performance.now() : 0;
     if (visita()) visitando = true;
     barrer(dt);
     if ((miraT += dt) < 0.25) return;
@@ -677,16 +916,28 @@ const UNI_ = { publico: leer('universo') === 'si' };
     if (viaje) {
       // llegó su planeta: ya estoy
       if (visita() && sis.id === viaje.a.id) {
-        const N = NAVE.mia(), a = viaje.a;
+        const N = NAVE.mia(), a = viaje.a, ll = viaje.llevado;
         viaje = null;
-        if (N) {
+        pacto = null;
+        if (ll) sentado = { clave: ll.clave, silla: ll.silla, t, dije: 0 };
+        else if (N) {
           N.callada = false;
           enviar(['progresion-nave-sube', N.clave, 1]);
           NAVE.contar(N);
         }
         aviso('Entraste al sistema de ' + a.nombre, 4000);
-      } else if (t - viaje.t > 25000) cortar();
-    } else cruzar();
+      } else if (t - viaje.t > (viaje.llevado || pacto ? 40000 : 25000)) cortar();
+      // el que abre puede no haber llegado todavía
+      else if (!NET.on && viaje.falla && t - viaje.falla > 2000 && (viaje.llevado || pacto)) llamar();
+    } else if (llevado) seguirViaje(t);
+    else cruzar();
+    if (sentado) sentarse(t);
+    if (!viaje && !llevado && !foto && !visita() && salio > 2.2 && sis === CASA_S && t - sigoT > 9000) {
+      if (K) reabrir();
+      // llegué a casa con acompañantes: los espero con el código que les di
+      else if (pacto?.id === 'casa' && !NET.cod && t - pacto.t < 30000) ((abreT = t), (suya = UNI_.publico), crearCon(pacto.cod));
+      if (pacto?.id === 'casa') pacto = null;
+    }
     if (!puedoU()) {
       if (G_.activa && !UNI_.publico) G_.terminar();
       return;
@@ -697,7 +948,7 @@ const UNI_ = { publico: leer('universo') === 'si' };
     }
     if (JUG[0].nom !== nombreEra && sis === CASA_S && !NET.on) return void (G_.terminar(), (conectaT = -1e9));
     // mi mundo, abierto para el que venga
-    if (JUGANDO && !viaje && !foto && !visita() && !NET.cod && !DIV && salio > 3 && t - abreT > 25000) {
+    if (JUGANDO && !viaje && !llevado && !K && !pacto && !foto && !visita() && !NET.cod && !DIV && salio > 3 && t - abreT > 25000) {
       abreT = t;
       suya = true;
       crear();
@@ -718,9 +969,10 @@ const UNI_ = { publico: leer('universo') === 'si' };
     MOTOR.pintar('p2');
   }
   addEventListener('pagehide', () => {
+    if (K) for (const c of K.cs.values()) try { c.close(); } catch (_) {}
     if (!G_.activa) return;
     G_.despedirse();
-    for (const p of [G_.portero?.peer, G_.peer]) try { p && p.destroy(); } catch (_) {}
+    for (const p of [K?.peer, G_.portero?.peer, G_.peer]) try { p && p.destroy(); } catch (_) {}
   });
   document.addEventListener('visibilitychange', () => G_.activa && !document.hidden && G_.revivir());
 

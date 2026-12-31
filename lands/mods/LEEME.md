@@ -140,7 +140,9 @@ Son **grabaciones**, no cuentas: pidió que nada suene "a juguete". No volver a 
 - **Cambiar de mundo sin recargar:** `ponerPlaneta` llama a `UNIVERSO.cambia()` antes y a lo que devuelve después, y la nave queda en el mismo lugar del universo. A mitad de camino los dos planetas son un puntito, por eso no se nota.
 - **La foto** (`sacarFoto`, `reponer`): lo propio queda en la memoria al irse y se repone al volver. `abreElDia` hace que cada mod lea lo del día y no lo de la mañana. **Lo que se agregue a progresión y no viva en `CUENTA`, `DIA`, la tala o el guardado de cada mod, hay que sumarlo ahí.** Entre salir de una partida y entrar a otra se esperan 3 segundos (`salio`): Pesca y Cocina abren lo suyo recién a los 1,2, y si se entrara antes guardarían vacío.
 - La nave del que viene se anota en el mundo de llegada con una clave que empieza con `m|v`; se borra cuando se va, y `barrer` saca las que hayan quedado. `DE_PASO`: los que vinieron volando. No se los espera para dormir.
-- Entrar por código sigue igual que antes, y al volver recarga en progresión.
+- **Entrar por código** también saca la foto (`conectando`), y al volver uno aparece donde estaba, sin recargar. El que abrió el juego con un link y no llegó a jugar lo suyo usa lo guardado (`fotoGuardada`).
+- **El mundo abierto sin el dueño** (Progresión 100): `dejarAbierto` guarda aparte sus conexiones (`K`), les pasa los mensajes de uno a otro y anota los que cambian el mundo (`QUEDA`); `reabrir` las devuelve y aplica el diario. **Un mensaje nuevo que cambie algo guardado hay que sumarlo a `QUEDA`.** Lo que solo resolvía el dueño lo resuelve el que lo hizo: usar `decido()` y no `!visita()` para lo que "sale" de una acción (troncos, piedras), y `anotarT` para decir qué hay en un montón.
+- **Ir juntos:** el que maneja manda `universo-vamos` (a dónde, con qué código y cómo se va a llamar la nave) y cada uno cambia de mundo por su lado. Mientras tanto, al acompañante la nave lo lleva sola (`N.auto`, `UNIVERSO.llevar`) hasta que llegan los datos del que maneja.
 
 ### Progresión 52, Pesca 26 y Construir 44: cosas para encontrar, y el precio antes de vender (27/12/2026)
 

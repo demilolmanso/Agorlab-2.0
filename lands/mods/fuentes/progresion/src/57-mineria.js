@@ -484,11 +484,11 @@ PEDIDOS.roca = (id, x, z) => {
   const r = rocaPorId(id, x, z);
   if (!r) return;
   romperRoca(r);
-  if (visita()) return;
+  if (!decido()) return;
   enviar(['progresion-roca', id, x, z]);
   // la clave no puede empezar con h: esas son las que trae la mañana, y las que quedan lejos se van
   const k = 'm|r' + Math.random().toString(36).slice(2, 12);
-  CUENTA.tro[k] = dejaR(r);
+  anotarT(k, dejaR(r));
   C.cambiar([[k, ['progresion:hallado', Math.max(0, Math.round(r.y / 3)), num(r.x), +AGUA.piso(r.x, r.z).toFixed(3), num(r.z), 1, 0, 0, 0]]]);
   contarCuenta();
   miraT = 0;

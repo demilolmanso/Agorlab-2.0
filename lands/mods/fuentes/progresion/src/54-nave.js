@@ -352,7 +352,7 @@ function fijarAstro() {
   const N = [...NAVES.values()].find(mia);
   if (!N || !N.vuela || DUERMEN.has(casa)) return;
   const n = astroMirado(N);
-  if (n && n !== fijoN) aviso(nombreN((fijoN = n)) + ': fijado' + (esEstrella(n) && NET.host && NET.on ? '. Ojo: si te vas, se corta para los que están en tu mundo' : ''), esEstrella(n) && NET.on ? 5000 : 2200);
+  if (n && n !== fijoN) aviso(nombreN((fijoN = n)) + ': fijado', 2200);
   else if (fijoN) aviso(nombreN(fijoN) + ': suelto', 2200), (fijoN = null);
   else aviso('Mirá un planeta para fijarlo', 2200);
 }
@@ -797,7 +797,8 @@ MOTOR.cuando('paso', dt => {
       N.dobla += (R.dobla - N.dobla) * k;
       [N.v, N.empuje, N.patina] = [R.v, R.empuje, R.patina];
       if (!N.piloto && e >= 0.5) N.R = null;
-    } else if (!N.piloto) {
+    } else if (N.auto) UNIVERSO.llevar(N, dt); // de acompañante, mientras se cambia de mundo
+    else if (!N.piloto) {
       N.dobla *= 1 - Math.min(1, dt * 2);
       N.vuela = 0;
       N.v = N.empuje = N.patina = 0;
@@ -1610,6 +1611,7 @@ function contarN(N) {
 MOTOR.mensaje('progresion-nave', (m, de) => {
   const N = NAVES.get(m[1]);
   if (!N || mia(N) || m.length < 18 || !sonNum(m.slice(2, 18))) return;
+  N.auto = false;
   N.piloto = porId(de) || N.piloto;
   N.vuela = m[2] ? 1 : 0;
   N.baja = !!m[3];
@@ -1679,6 +1681,16 @@ window.NAVE = { todas: () => [...NAVES.values()], girar: girarN, sentar: sentarN
   fijo: () => fijoN,
   fijar: n => (fijoN = n),
   frente: frenteN,
+  conmigo: () => [...NAVES.values()].find(conmigo),
+  silla: N => sillaDe(N, casa),
+  sillas: N => VAN.map((p, i) => [N[p], i + 1]).filter(q => q[0]),
+  // me quedé sin la nave que me llevaba
+  soltar(N) {
+    N.viaja = N.auto = false;
+    bajarse(1);
+    quitarNave(N);
+    NAVES.delete(N.clave);
+  },
   // al cambiar de mundo la nave es la misma, pero cada mundo la anota con su nombre
   renombrar(N, k) {
     NAVES.delete(N.clave);

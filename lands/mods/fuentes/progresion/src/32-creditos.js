@@ -289,7 +289,12 @@ const PEDIDOS = {
   },
 };
 function pedir(que, ...datos) {
-  PEDIDOS[que](...datos);
+  AUSENTE.encargo = AUSENTE.lejos;
+  try {
+    PEDIDOS[que](...datos);
+  } finally {
+    AUSENTE.encargo = false;
+  }
   if (visita()) enviar(['progresion-pide', que, ...datos]);
   else contarCuenta();
   MOTOR.pintar('tienda');
