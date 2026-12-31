@@ -199,6 +199,7 @@ a.otro{display:inline-flex;align-items:center;text-decoration:none}.piel{align-i
     <dt>Espacio</dt><dd>mantenelo para ver los planetas y los otros mundos</dd>
     <dt>E</dt><dd>con la nave frenada cerca del suelo, bajarte (en el mar no se puede). Abajo: W A S D para caminar, Shift para correr, arrastrar para mirar, rueda para el zoom, E para volver a la nave</dd>
     <dt data-de="rescates">C</dt><dd data-de="rescates">cambiar de personaje. El rescatista recibe alertas</dd>
+    <dt>Tu sistema</dt><dd>sale de tu nombre: nadie más tiene tus planetas. Con otro nombre, otros planetas</dd>
     <dt>Otros mundos</dt><dd>mirá una estrella y F para ir. Las de colores son de personas; las comunes, sistemas del juego. Con Espacio se ven los nombres. En el sistema de una persona entran ocho: si tiene un anillo, está lleno</dd>
     <dt>Esc</dt><dd>pausa y sensibilidad</dd>
   </dl>
@@ -213,6 +214,7 @@ a.otro{display:inline-flex;align-items:center;text-decoration:none}.piel{align-i
     <dt>Bajarte</dt><dd>frená cerca del suelo, no sobre el mar, y tocá la nave; para subir, tocala otra vez</dd>
     <dt>Abajo</dt><dd>tocá adónde ir; deslizar gira la cámara; dos dedos, zoom</dd>
     <dt data-de="rescates">Personaje</dt><dd data-de="rescates">abajo, tocá el cubito y cambia. El rescatista recibe alertas</dd>
+    <dt>Tu sistema</dt><dd>sale de tu nombre: nadie más tiene tus planetas. Con otro nombre, otros planetas</dd>
     <dt>Otros mundos</dt><dd>tocá una estrella y volá hasta ahí. Las de colores son de personas; las comunes, sistemas del juego. Con dos dedos quietos se ven los nombres. En el sistema de una persona entran ocho: si tiene un anillo, está lleno</dd>
     <dt>El sol</dt><dd>tocalo y vas; muy cerca, quema</dd>
   </dl></details>
@@ -334,7 +336,7 @@ const planetas = [
   { nombre: 'Óxar', dia: 240, orbita: [325, 286], R: 550, tierra: ['#8c4a36', '#b5795a', '#5e2f2a'], cielo: '#b9705a', borde: '#ffd9b8', manto: { a: '#ad6c49', b: '#5a3630', pa: [1, 0, 0, 0], pb: [0, 0, 0.35, 0.65] }, relieve: { alto: 125, w: [0.15, 0.15, 0.9, 0.6], mesa: 0.8 }, cima: ['#c98a63', 0.6], nubes: [0.22, '#ffe2c8'], capas: [1] },
   { nombre: 'Wint', dia: 12, orbita: [130, 72], R: 140, tierra: ['#c9d3da', '#eef2f4', '#93a9b8'], cielo: '#7fa9c6', borde: '#f0faff', manto: { a: '#9cc0d8', b: '#f7fafc', pa: [0, 1, 0, 0], pb: [1, 0, 0, 0] }, relieve: { alto: 34, w: [0.8, 0.5, 0, 0.2], mesa: 0 }, cima: ['#ffffff', 0.4], nubes: [0.5, '#ffffff'], capas: [1] },
   { nombre: 'Zákar', dia: 40, orbita: [465, 490], R: 2200, tierra: ['#64527a', '#8f7796', '#443a5c'], cielo: '#9a78ad', borde: '#f3dce4', manto: { a: '#a493ae', b: '#453a58', pa: [0, 1, 0, 0], pb: [0, 0, 0.6, 0.4] }, relieve: { alto: 210, w: [1, 0.25, 0, 0], mesa: 0 }, cima: ['#d9c4e0', 0.5], nubes: [0.45, '#f6e6ff'], capas: [1] },
-];   // los hechos a mano: van en el sistema de cada jugador. relieve: alto en metros, w: cuánto de cordilleras, lomas, cañones y dunas, mesa: qué tan escalonado. cima: color de lo alto y desde dónde
+];   // los hechos a mano: están todos en Ágora, el sistema del centro de la galaxia. Los de cada persona salen de su nombre (hacerProcedural). relieve: alto en metros, w: cuánto de cordilleras, lomas, cañones y dunas, mesa: qué tan escalonado. cima: color de lo alto y desde dónde
 // Para sumar otro planeta alcanza con agregar una línea acá, con las capas en las que existe. La capa 2 es la disformidad, sin planetas.
 // orbita: a cuántos kilómetros del sol, y en cuántos minutos reales da la vuelta. Cuanto más lejos, más lento, como en la vida real
 planetas.forEach(p => { p.R *= TAMANO; });
@@ -371,6 +373,7 @@ function orilla(pos, p) {   // a cuántos metros está la orilla: positivo en ti
 // Los sistemas que ya vienen con el juego: siempre los mismos, en el mismo lugar, para todos
 const CUANTOS_FIJOS = 70, FIJOS = [], silabas = 'ka ve lor mi dra sen tu ba rio nex pha ul gor ti za mer on qui sar el tho na ru dis ke al vor in pla os cy ran te mu ghel ir ax bo lan ne'.split(' ');
 const palabra = a => { const n = 2 + (a() < 0.45 ? 1 : 0); let t = ''; for (let i = 0; i < n; i++) t += silabas[a() * silabas.length | 0]; t = t.slice(0, 9); return t[0].toUpperCase() + t.slice(1); };
+FIJOS.push({ id: 'astro000', fijo: true, mano: true, nombre: 'Ágora', semilla: 'agora', salto: 0, color: 0, n: 0, lugar: V3(), tono: '#ffd98a' });   // en el centro de la galaxia, el sistema con los planetas hechos a mano
 for (let i = 0; FIJOS.length < CUANTOS_FIJOS && i < 2000; i++) { const lugar = lugarCrudo('astro ' + i, i % 3 ? 6 : 0), a = azarDe('astro ' + i), nombre = palabra(a); if (lugar.length() > 1300000 && FIJOS.every(f => f.nombre !== nombre && f.lugar.distanceTo(lugar) > 1200000)) FIJOS.push({ id: 'astro' + String(FIJOS.length).padStart(3, '0'), fijo: true, nombre, semilla: 'astro ' + i, salto: 0, color: 0, n: 0, lugar, tono: ['#ffe9c4', '#fff8ec', '#dfe9ff', '#ffd2a3', '#ffc0a0'][a() * 5 | 0] }); }
 const reservado = n => FIJOS.some(f => f.nombre.toLowerCase() === String(n).toLowerCase());
 function lugarDe(nombre, salto = 0) { let l; for (let k = 0; k < 60; k++) { l = lugarCrudo(nombre + (k ? '~' + k : ''), salto); if (FIJOS.every(f => f.lugar.distanceTo(l) > 1100000)) break; } return l; }
@@ -430,28 +433,33 @@ const CLIMAS = [   // tono, saturación y luz de la tierra; suelos; relieve (cor
   { h: [0, 1], s: 0.1, l: 0.3, pa: [0, 0, 0.2, 0.8], pb: [0, 1, 0, 0], w: [1.1, 0.15, 0, 0, 0], mar: 0.2, cima: ['#8d8a88', 0.5] },   // roca
   { h: [0.68, 0.95], s: 0.34, l: 0.46, pa: [0, 0.5, 0.5, 0], pb: [0, 0, 0, 1], w: [0.7, 0.4, 0.3, 0, 0.3], mar: 0.5, cima: ['#f2dcf0', 0.55] },   // los raros
 ];
-function hacerProcedural(f, lugar) {
-  const a = azarDe('planetas ' + f.semilla), entre = (x, y) => x + (y - x) * a(), astro = { centro: lugar.clone(), R: RSOL, color: new THREE.Color(f.tono) }, n = 2 + (a() * 5 | 0), l = [], hsl = (h, s, v) => '#' + new THREE.Color().setHSL((h % 1 + 1) % 1, clamp(s, 0, 1), clamp(v, 0, 1)).getHexString(); let r = entre(100, 170);
+// Cerca del sol, calor; lejos, hielo. Números: qué climas de la lista pueden tocar
+const CLIMA_POR_LUGAR = [[1, 3, 4, 1, 5], [0, 5, 3, 0, 4, 1], [2, 4, 5, 2, 0]];
+function hacerProcedural(f, lugar, dePersona) {   // dePersona: el primero de la lista es donde arranca, ni muy chico ni gigante
+  const a = azarDe('planetas ' + f.semilla), entre = (x, y) => x + (y - x) * a(), astro = { centro: lugar.clone(), R: RSOL, color: new THREE.Color(f.tono) }, n = dePersona ? 3 + (a() * 4 | 0) : 2 + (a() * 5 | 0), l = [], hsl = (h, s, v) => '#' + new THREE.Color().setHSL((h % 1 + 1) % 1, clamp(s, 0, 1), clamp(v, 0, 1)).getHexString(), casa = dePersona ? a() * n | 0 : -1, usados = [], nombres = new Set(); let r = entre(100, 170);
   for (let i = 0; i < n; i++) {
-    const c = CLIMAS[a() * CLIMAS.length | 0], h = entre(...c.h), s = c.s * entre(0.75, 1.3), v = c.l * entre(0.88, 1.1), h2 = h + entre(-0.07, 0.07), R = Math.round(500 * 14 ** (a() ** 1.4)), hc = a() < 0.55 ? 0.57 + entre(-0.05, 0.05) : a(), ha = a() < 0.7 ? 0.5 + entre(-0.06, 0.09) : a(), aire = clamp(R * 0.2, 140, 1000), giro = a() * Math.PI * 2, inclina = entre(-0.1, 0.1), u = V3(Math.cos(giro), 0, Math.sin(giro)), sem = f.semilla + ' ' + i;
-    l.push({ nombre: f.nombre + ' ' + ['I', 'II', 'III', 'IV', 'V', 'VI'][i], i, dia: Math.round(entre(14, 90) * (R > 3000 ? 2 : 1)), R, pasto: !!c.pasto, mar: a() < c.mar ? marDe(sem) : null, tierra: [hsl(h, s, v), hsl(h2, s * 0.9, v * 1.25), hsl(h - 0.04, s, v * 0.68)], cielo: hsl(hc, 0.4, 0.5), borde: hsl(hc + 0.03, 0.6, 0.88), manto: { a: hsl(h2 + 0.03, s * 0.8, v * 0.95), b: hsl(h - 0.05, s * 0.8, v * 0.7), pa: c.pa, pb: c.pb },
+    const zona = CLIMA_POR_LUGAR[r < 200 ? 0 : r < 335 ? 1 : 2]; let q = zona[a() * zona.length | 0]; for (let k = 0; k < 4 && usados.includes(q); k++) q = zona[a() * zona.length | 0]; usados.push(q);   // que en un mismo sistema no se repitan
+    const c = CLIMAS[q], h = entre(...c.h), s = c.s * entre(0.75, 1.3), v = c.l * entre(0.88, 1.1), h2 = h + entre(-0.07, 0.07), R0 = Math.round(500 * 14 ** (a() ** 1.4)), R = i === casa ? Math.round(entre(1500, 3400)) : R0, hc = a() < 0.55 ? 0.57 + entre(-0.05, 0.05) : a(), ha = a() < 0.7 ? 0.5 + entre(-0.06, 0.09) : a(), aire = clamp(R * 0.2, 140, 1000), giro = a() * Math.PI * 2, inclina = entre(-0.1, 0.1), u = V3(Math.cos(giro), 0, Math.sin(giro)), sem = f.semilla + ' ' + i;
+    let nombre = palabra(a); for (let k = 0; k < 20 && (nombres.has(nombre) || nombre.length < 4); k++) nombre = palabra(a); nombres.add(nombre);
+    l.push({ nombre: dePersona ? nombre : f.nombre + ' ' + ['I', 'II', 'III', 'IV', 'V', 'VI'][i], i, casa: i === casa, dia: Math.round(entre(14, 90) * (R > 3000 ? 2 : 1)), R, pasto: !!c.pasto, mar: a() < c.mar + (i === casa ? 0.25 : 0) ? marDe(sem) : null, tierra: [hsl(h, s, v), hsl(h2, s * 0.9, v * 1.25), hsl(h - 0.04, s, v * 0.68)], cielo: hsl(hc, 0.4, 0.5), borde: hsl(hc + 0.03, 0.6, 0.88), manto: { a: hsl(h2 + 0.03, s * 0.8, v * 0.95), b: hsl(h - 0.05, s * 0.8, v * 0.7), pa: c.pa, pb: c.pb },
       rel: { alto: aire * entre(0.12, 0.24), w: c.w.slice(0, 4).map(x => x * entre(0.7, 1.15)), mesa: c.w[4], o: marDe('relieve ' + sem) }, cima: c.cima, nubes: [entre(0.15, 0.62), '#ffffff'], agua: [hsl(ha, 0.62, 0.3), hsl(ha + 0.06, 0.75, 0.07)],
       astro, orb: { r: r * 1000, T: 90 * (r / 150) ** 1.5 * 60, fase: a() * Math.PI * 2, u, v: V3(-Math.sin(giro), inclina, Math.cos(giro)).normalize() }, centro: V3(), capas: [1] });
     r += entre(0.7, 1.3) * (470 - r) / (n - i);
   }
-  return l.map(p => { enOrbita(p, horaU(), p.centro); return p; });
+  if (casa > 0) l.unshift(l.splice(casa, 1)[0]); l.forEach((p, i) => { p.i = i; enOrbita(p, horaU(), p.centro); }); return l;
 }
+const sistemaDe = (semilla, lugar) => hacerProcedural({ semilla: 'de ' + semilla.toLowerCase(), tono: '#ffdf9a' }, lugar, true);   // el de una persona: sale de su nombre, y no hay dos iguales
 const PALETA = ['#ff5a4f', '#ff9d4a', '#ffd65c', '#8be06a', '#4fd8cf', '#6fa8ff', '#b78bff', '#ff8fcf'], enPaleta = (i, si) => Number.isInteger(i) && PALETA[i] ? i : si;
 // Un solo color: el de tu cubo y el de tu estrella vista de lejos
 let miCubo = 0; try { const l = k => { const v = localStorage.getItem(k); return v === null ? -1 : +v; }; miCubo = enPaleta(l('colorCubo'), 0); } catch (e) {}
 let miNombre = ''; try { miNombre = limpiar(localStorage.getItem('nombre')); } catch (e) {}
-planetas.splice(0, planetas.length, ...hacerSistema(miNombre, V3(), ''));
+planetas.splice(0, planetas.length, ...sistemaDe(miNombre, V3()));
 // Superposición dimensional: varias capas comparten las mismas coordenadas sin compartir vista, choque ni interacción,
 // salvo por una interfaz. (Mismas definiciones que en proyect.)
 const NADA = [], deCapa = c => c === 1 ? planetas : NADA;   // todos los planetas están en la capa 1; la 2 es la disformidad
 const enCapa = (p, c) => !p ? null : p.capas.includes(c) ? p : planetas.find(o => o.capas.includes(c) && o.centro.equals(p.centro)) || null;
 const OTROS = 5;   // hasta seis planetas por sistema
-// Punto de partida sobre Rádix, el primer planeta. Como todo se mueve, se busca en el momento: de día, con el sol a media altura y otro planeta sobre el horizonte
+// Punto de partida sobre el primer planeta de tu sistema. Como todo se mueve, se busca en el momento: de día, con el sol a media altura y otro planeta sobre el horizonte
 const haciaP2 = V3(), PARTIDA = V3(), SOL = V3(), SOLN = V3();   // SOL: hacia dónde queda el sol desde el planeta más cercano. SOLN: desde la nave
 // Cada planeta gira sobre sí mismo casi derecho respecto de su órbita, con una inclinación propia
 function ponerPartida() {
@@ -1264,7 +1272,7 @@ function cruzar() {
   avisar(e.capa === 2 ? 'La disformidad' : 'Saliste de la disformidad');
 }
 
-function empezar() {   // flotando bajito sobre Rádix, con Óxar adelante en el cielo
+function empezar() {   // flotando bajito sobre tu primer planeta, con otro adelante en el cielo
   ponerPartida(); const p = planetas[0], up = PARTIDA.clone();
   nave.pos.copy(p.centro).addScaledVector(up, p.R + 30); nave.pos.addScaledVector(up, relieve(nave.pos, p));
   orientar(aplanar(haciaP2.clone(), up), up, nave.q); vista.q.copy(nave.q);
@@ -2553,7 +2561,7 @@ function tardaria(a, pa, b, pb) {
 }
 function nuevaAlerta() {
   const m = mision, n = m.hechos; let i;
-  if (n === 0) i = 0; else do i = Math.random() * (n < 3 ? 3 : 4) | 0; while (i === m.ultimo);   // el primero es acá cerca; el más lejano aparece después de tres
+  if (n === 0) i = 0; else do i = Math.random() * Math.min(n < 3 ? 3 : 4, misPlanetas.length) | 0; while (i === m.ultimo);   // el primero es acá cerca; el más lejano aparece después de tres
   m.ultimo = i; const p = m.p = planetas[i];
   if (p === BASE.p) { const lejos = (n === 0 ? 1500 : 2500 + Math.random() * 3500) / p.R; mUp.copy(BASE.centro).sub(p.centro).normalize(); mA.randomDirection(); if (n === 0) mA.copy(haciaP2); aplanar(mA, mUp); mUp.multiplyScalar(Math.cos(lejos)).addScaledVector(mA, Math.sin(lejos)); }
   else { mUp.copy(BASE.p.centro).sub(p.centro).normalize(); aplanar(mA.randomDirection(), mUp); const a = 0.2 + Math.random(); mUp.multiplyScalar(Math.cos(a)).addScaledVector(mA, Math.sin(a)); }   // del lado desde el que se llega
@@ -2887,7 +2895,7 @@ const mundos = new Map(), gente = new Map(), misPlanetas = planetas.slice();   /
 const estrellaGeo = new THREE.PlaneGeometry(1, 1), wA = V3(), wB = V3(), wC = V3(), wQ = Q();
 const solGeo = new THREE.SphereGeometry(1, 48, 32), solGeoLejos = new THREE.SphereGeometry(1, 12, 8);
 function nuevoMundo(nombre, semilla, propio, lugar, ficha) {   // ficha: solo los que vienen con el juego
-  const sistema = propio ? misPlanetas : ficha ? hacerProcedural(ficha, lugar) : hacerSistema(semilla, lugar, nombre), astro = sistema[0].astro, uCol = { value: astro.color.clone() }, uB = { value: 0 }, uT = { value: 0 };
+  const sistema = propio ? misPlanetas : ficha ? ficha.mano ? hacerSistema('', lugar, '') : hacerProcedural(ficha, lugar) : sistemaDe(semilla, lugar), astro = sistema[0].astro, uCol = { value: astro.color.clone() }, uB = { value: 0 }, uT = { value: 0 };
   // El sol: la esfera, con la superficie que hierve, y el resplandor. De lejos es el mismo sol, chiquito: esa es la estrella
   const estrella = new THREE.Mesh(estrellaGeo, new THREE.ShaderMaterial({ uniforms: { uCol, uB, uRayos: { value: 0 }, uLleno: { value: 0 } },
     vertexShader: 'varying vec2 u; void main(){ u = uv*2.0-1.0; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
@@ -2914,8 +2922,8 @@ function levantar(m) {   // al acercarte, la estrella se vuelve sus planetas. Pr
 function bajarMundo(m) { if (!m.planetas) return; for (const p of m.planetas) { if (fijo === p) fijo = null; desarmar(p); p.grupo = null; } m.planetas = null; }
 function borrarMundo(m) { bajarMundo(m); if (fijo === m.destino || fijo === m.alSol) fijo = null; for (const x of [m.estrella, m.disco]) { sol.remove(x); x.material.dispose(); } $(m.id).remove(); mundos.delete(m.nombre); }
 function rehacerMio(nombre) {   // cambiaste de nombre: es otra dirección y otros planetas
-  miNombre = nombre; miLugar = lugarDe(nombre); misPlanetas.forEach(desarmar); const nuevos = hacerSistema(nombre, V3(), ''); nuevos.forEach(p => construir(p, nuevos));
-  planetas.unshift(...nuevos); misPlanetas.splice(0, 4, ...nuevos); mio.astro = nuevos[0].astro; mio.centro = mio.alSol.centro = mio.astro.centro; nave.planeta = zona = BASE.p = nuevos[0]; cubo.planeta = null;
+  miNombre = nombre; miLugar = lugarDe(nombre); misPlanetas.forEach(desarmar); const nuevos = sistemaDe(nombre, V3()); nuevos.forEach(p => construir(p, nuevos));
+  planetas.unshift(...nuevos); misPlanetas.splice(0, misPlanetas.length, ...nuevos); mio.astro = nuevos[0].astro; mio.centro = mio.alSol.centro = mio.astro.centro; nave.planeta = zona = BASE.p = nuevos[0]; cubo.planeta = null;
 }
 const pintarMundo = (m, i) => { m.color.set(PALETA[enPaleta(i, 0)]); if (!m.propio) $(m.id).style.color = '#' + new THREE.Color(PALETA[enPaleta(i, 0)]).lerp(new THREE.Color('#fff'), 0.35).getHexString(); };
 // Los colores se eligen al empezar, y así te ven los demás
@@ -3365,7 +3373,7 @@ async function conectarse() {
   if (!UNIVERSO || COMBATE || !publico || (galaxia && galaxia.activa)) return; const v = ++vueltaU, denuevo = ms => { uni.estado = 'Sin conexión. Podés jugar igual.'; verEstado(); setTimeout(() => { if (v === vueltaU) conectarse(); }, ms); }; uni.estado = 'Buscando a los demás…'; verEstado();
   try { await traerPeer(); } catch (e) { if (v === vueltaU) denuevo(15000); return; } if (v !== vueltaU) return;
   galaxia = galaxia || crearGalaxia({
-    Peer: function (id, o) { return new Peer(id, o); }, opciones: window.opcionesPeer, sala: 'agorlab4-sala', prefijo: 'agorlab4-', sello: SELLO, cupo: CUPO, reservados: FIJOS.map(f => f.nombre.toLowerCase()), limpiar, lugar: lugarDe, ahora: () => performance.now(), luego: (f, ms) => setTimeout(f, ms), no: t => clearTimeout(t), cada: (f, ms) => setInterval(f, ms), noCada: t => clearInterval(t),
+    Peer: function (id, o) { return new Peer(id, o); }, opciones: window.opcionesPeer, sala: 'agorlab5-sala', prefijo: 'agorlab5-', sello: SELLO, cupo: CUPO, reservados: FIJOS.map(f => f.nombre.toLowerCase()), limpiar, lugar: lugarDe, ahora: () => performance.now(), luego: (f, ms) => setTimeout(f, ms), no: t => clearTimeout(t), cada: (f, ms) => setInterval(f, ms), noCada: t => clearInterval(t),
     ficha: llegaFicha, sinFicha: seVaFicha, sale: borrarDeAca, nombre: tomarNombre, puerta: cambioPuerta, estado: t => { uni.estado = t; verEstado(); }, cayo: () => { callado = true; denuevo(12000); callado = false; },
     juntos: id => { const b = gente.get(id); return !!b && !!b.dato && b.pos.distanceTo(nave.pos) < 1500000; },
     skin: recibirSkin, chat: llegaChat,
@@ -3612,7 +3620,7 @@ if (caliente && caliente.ready) caliente.ready(d => {
   nave.pos.fromArray(d.n).add(planetas[0].centro); nave.q.fromArray(d.q); nave.gas = d.g; nave.planeta = masCerca(nave.pos, 1); vista.q.copy(nave.q); fijo = planetas[d.fijo] || null;
 });
 
-window.juego = { costo, calidad: () => [calidad, escalaPix], ponerCalidad, medirTodo, SUELO, fijarRes: v => { pixFija = true; escalaPix = v; medir(); }, res: () => escalaPix, sueloEn, relieve, relF, FIJOS, traer, normalEn, acomodarChat, orilla, marF, rastro, avisoTexto: () => $('aviso').textContent, chat, mapa, abrirMapa, abrirChat, polvo: polvareda, usarSkin, leeSkin, render, solCercano, RSOL, SOL, SOLN, moverPlanetas, uni, galaxia: () => galaxia, cielo, llegaFicha, seVaFicha, mundos, gente, mio, nombre: () => miNombre, miLugar: () => miLugar, lugarDe, obra, publico: () => publico, elegirPersonaje, personaje: () => personaje, mision, objetivo, irAlCliente, CLIENTE, BASE, nuevaAlerta, modo: () => modo, cubo, ojo, bajar, volverANave, tocarPie, cortaNave, BX, BZ, red: () => red, pelea: () => pelea, rivales, balas, arrancar, fijarA: p => fijarPlaneta(p), fijoObj: () => fijo, recibir, gatillo: v => { gatillo = v; }, pausado: () => pausado, sensi: () => sensi, tacto: () => ({ mira: miraTacto, turbo: turboTacto, rol: rolTacto }), lugarPunto, nave, vista, planetas, interfaces, SOL, ancla, afuera, adentro, tiro, guia: () => guia, abrir: dispararInterfaz, cerrar: cerrarInterfaz, vacio, capaCam: () => capaCam, cruzar, AJ, cam, miraNave, tecla, simular, fijo: () => fijo && fijo.nombre, info: () => render.info.render };
+window.juego = { sistemaDe, V3, costo, calidad: () => [calidad, escalaPix], ponerCalidad, medirTodo, SUELO, fijarRes: v => { pixFija = true; escalaPix = v; medir(); }, res: () => escalaPix, sueloEn, relieve, relF, FIJOS, traer, normalEn, acomodarChat, orilla, marF, rastro, avisoTexto: () => $('aviso').textContent, chat, mapa, abrirMapa, abrirChat, polvo: polvareda, usarSkin, leeSkin, render, solCercano, RSOL, SOL, SOLN, moverPlanetas, uni, galaxia: () => galaxia, cielo, llegaFicha, seVaFicha, mundos, gente, mio, nombre: () => miNombre, miLugar: () => miLugar, lugarDe, obra, publico: () => publico, elegirPersonaje, personaje: () => personaje, mision, objetivo, irAlCliente, CLIENTE, BASE, nuevaAlerta, modo: () => modo, cubo, ojo, bajar, volverANave, tocarPie, cortaNave, BX, BZ, red: () => red, pelea: () => pelea, rivales, balas, arrancar, fijarA: p => fijarPlaneta(p), fijoObj: () => fijo, recibir, gatillo: v => { gatillo = v; }, pausado: () => pausado, sensi: () => sensi, tacto: () => ({ mira: miraTacto, turbo: turboTacto, rol: rolTacto }), lugarPunto, nave, vista, planetas, interfaces, SOL, ancla, afuera, adentro, tiro, guia: () => guia, abrir: dispararInterfaz, cerrar: cerrarInterfaz, vacio, capaCam: () => capaCam, cruzar, AJ, cam, miraNave, tecla, simular, fijo: () => fijo && fijo.nombre, info: () => render.info.render };
 }
 </script>
 </body>
