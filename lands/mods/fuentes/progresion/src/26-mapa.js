@@ -335,6 +335,8 @@ function sacarFotos(x, z, ya) {
 // pone un planeta { t, lon, lat, k }, o lo saca con null
 function ponerPlaneta(d) {
   if (!d && !MUNDO_P) return;
+  // el que viene volando sigue en el mismo lugar del universo, con otro planeta abajo
+  const sigue = window.UNIVERSO?.cambia();
   TEJAS.clear();
   ultT = null;
   for (const f of FOTOS) f.o = f.sig = null;
@@ -342,7 +344,7 @@ function ponerPlaneta(d) {
     MUNDO_P = null;
     AGUA.mapear(null);
     document.body.classList.remove('planeta');
-    return;
+    return void sigue?.();
   }
   MUNDO_P = { d, pl: hacerPlaneta(estirar(d.t)) };
   if (!texP) {
@@ -387,6 +389,7 @@ function ponerPlaneta(d) {
       };
     },
   });
+  sigue?.();
 }
 MOTOR.estilo('body.planeta #plIr,body.planeta #plL,body.planeta #plaDist,body.planeta label[for=plaDist],body.planeta #plTodo>p:nth-of-type(3){display:none}');
 // las fotos siguen a quien mira

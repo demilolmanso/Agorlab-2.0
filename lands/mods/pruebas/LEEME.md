@@ -69,6 +69,7 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `espacio.js` | Subir volando y ver el planeta |
 | `nave-vuelo-dos.js` | El vuelo de "Dos planetas": despega sola, velocidad, puntito, flechas, rodar, nivelarse, turbo, salir, fijar un astro, llegar, dar la vuelta y estacionar (tarda unos 4 minutos) |
 | `nave.js`, `nave-campo.js [cel]`, `nave-de-a-dos.js` | La camioneta voladora: manejar, derrapar, cambiar de modo, ir al espacio y volver, y que el otro la vea |
+| `universo.js [libre]`, `universo-cortes.js`, `universo-vista.js [cel]` | El universo de todos: volar a lo de otro, entrar y volver sin recargar; que el dueño duerma o se vaya de golpe con alguien de visita, y que lo guardado quede igual; cómo se ven las estrellas de noche y en el espacio, y dar la vuelta al sol (los dos primeros tardan de 4 a 6 minutos) |
 | `nave-espacio.js`, `nave-espacio-de-a-dos.js`, `nave-hora-del-lugar.js [cel]` | Ir a la luna y al sol y volver, que los dos se vean en el mismo lugar allá arriba, la hora según dónde se esté, y dormir en la nave (en tierra y en órbita) y despertar ahí al recargar |
 | `nave-tienda.js`, `motor-de-a-dos.js` | La camioneta del principio, comprar el motor antigravedad, ponerlo y volar, que siga al recargar, y las partidas de antes; y que lo ponga y vuele un invitado. `base.js` saca la camioneta del principio y da el motor a `m\|nave1` y `m\|nave2`, salvo con `{ deCero: true }` |
 | `nave-al-lado.js` | Dos en la misma nave, y que a la visita le corra la hora pareja |

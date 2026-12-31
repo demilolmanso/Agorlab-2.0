@@ -16,6 +16,7 @@ const NA = 'progresion:nave',
   // (28/12/2026, idea de Demián). Van fijos: de ahí no se caen. [x, z, altura de la cadera, mira para atrás]
   SILLAS = { acomp: [-0.45, -0.42], techo0: [0.55, -1.62, 1.9, true], techo1: [-0.55, -1.62, 1.9, true] },
   VAN = Object.keys(SILLAS),
+  dePasoN = k => k.startsWith('m|v'), // la de alguien que vino volando desde su mundo
   sillaDe = (N, j) => VAN.find(p => N[p] === j),
   naveDe = j => [...NAVES.values()].find(N => N.piloto === j || sillaDe(N, j)),
   // el perfil de la SUV de proyect, tal cual
@@ -73,10 +74,11 @@ window.PESCA.guarda(NA, {
   deTodo: true, // también lo que se junta: minerales, caracolas, papas. Los minerales pesan
   alcance: 4.2,
   sitio: m => { const N = NAVES.get(m.clave); return N && { x: N.x, y: N.y, z: N.z, giro: N.giro }; },
-  cierra: m => { const N = NAVES.get(m.clave); return !N || !!N.vuela || Math.abs(N.v) > 1 || !!casa.paso; },
+  // el de una nave que está de paso no se abre: lo que tiene adentro quedó en su mundo
+  cierra: m => { const N = NAVES.get(m.clave); return !N || dePasoN(m.clave) || !!N.vuela || Math.abs(N.v) > 1 || !!casa.paso; },
   hueco: { l: [0.9, 1.04, 1.18].map(y => [-0.62, 0.62, y, 0.14, -1.86, -1.2, 4]), sale: 0 },
 });
-const abrirBaul = N => { MOTOR.ruido('baul', 0.7); const m = C.muebles().find(m => m.clave === N.clave); if (m) window.PESCA.abrir({ ...m, nombre: 'Baúl de la camioneta' }); };
+const abrirBaul = N => { if (dePasoN(N.clave)) return void suena('sordo', 0.5); MOTOR.ruido('baul', 0.7); const m = C.muebles().find(m => m.clave === N.clave); if (m) window.PESCA.abrir({ ...m, nombre: 'Baúl de la camioneta' }); };
 // contra qué choca: paredes, árboles y piedras. Devuelve cuánto lo corre
 // contra qué fue: un árbol suena a tronco y ramas; lo demás, a carrocería contra algo que no se mueve
 let chocoT = 0;
@@ -125,8 +127,8 @@ function dondeDejar(b, otras) {
 // (29/12/2026, idea de Demián: la camioneta es "parte de cosas que ya tenés al inicio", y para volar "requiere un motor antigravedad que tengas que
 // comprar".) Llega en su caja, se lleva en la mano y se le pone a la camioneta con la E. En el modo libre vuelan todas
 const MOTORAV = 'progresion:motorav',
-  lasNaves = () => C.muebles().filter(m => m.mueble === NA),
-  vuelaN = k => !progresion() || !!CUENTA.av[k],
+  lasNaves = () => C.muebles().filter(m => m.mueble === NA && !dePasoN(m.clave)),
+  vuelaN = k => !progresion() || !!CUENTA.av[k] || dePasoN(k),
   // ¿ya hay un motor, comprado o puesto, para cada camioneta?
   sobraMotor = id =>
     id === MOTORAV &&
@@ -196,7 +198,8 @@ function verNaves() {
     NAVES.set(m.clave, { clave: m.clave, x: m.x, y: m.y, z: m.z, giro: g, va: g, cab: 0, vuelco: 0, q: [0, Math.sin(g / 2), 0, Math.cos(g / 2)], v: 0, vx: 0, vy: 0, vz: 0, dobla: 0, rl: 0, pt: 0, rlv: 0, ptv: 0, patina: 0, clava: false, gira: 0, vuela: 0, alas: 0, baja: false, px: 0, py: 0, pica: 0, gas: 0, rollo: 0, ladeo: 0, rueda: 0, pulso: 0, despega: 0, miraX: 0, miraY: 0, p0: 0, empuje: 0, piloto: null, acomp: null, mando: 0, R: null, t: Math.random() * 9 });
   }
   for (const [k, N] of NAVES)
-    if (!hay.has(k)) {
+    if (N.viaja) N.viaja = !hay.has(k); // la mía, mientras el mundo al que llego (o al que vuelvo) la anota
+    else if (!hay.has(k)) {
       if (conmigo(N)) bajarse(1);
       quitarNave(N);
       NAVES.delete(k);
@@ -307,18 +310,24 @@ const AJ_V = { aire: [45, 0.025], aireT: [80, 0.05], sale: [600, 2500], vacio: [
   // hasta cuánto va, según lo lejos que esté de todo. lejos: acá los astros están mucho más lejos que en su juego, y pasando los 6 km el tope sigue creciendo
   topeDeV = (alto, lejos, turbo) => {
     const [a, b] = turbo ? AJ_V.aireT : AJ_V.aire, [c, d, max] = turbo ? AJ_V.vacioT : AJ_V.vacio, k = sube01(...AJ_V.sale, alto);
-    return (a + Math.min(alto, 1000) * b) * (1 - k) + (Math.min(max, c + alto * d) + Math.max(0, lejos - 6000) * (turbo ? 0.07 : 0.025)) * k;
+    return (a + Math.min(alto, 1000) * b) * (1 - k) + (Math.min(max, c + alto * d) + Math.max(0, Math.min(lejos, 150000) - 6000) * (turbo ? 0.07 : 0.025) + Math.max(0, lejos - 150000) * (turbo ? 0.3 : 0.07)) * k;
+    // pasando los 150 km de todo, como en No Small Sky: cuanto más lejos, más rápido, sin tope. Al llegar baja sola
   },
   frenteN = N => { const c = Math.cos(N.cab); return [Math.sin(N.giro) * c, -Math.sin(N.cab), Math.cos(N.giro) * c]; },
   qDeN = N => qmul(gY(N.giro), qmul(gX(N.cab), gZ(N.rollo))),
   ponerQ = (N, q) => { const e = enTres(q); [N.giro, N.cab, N.rollo] = [e.giro, e.cabeceo, e.vuelco]; },
   // un giro de a radianes alrededor de una dirección cualquiera
   alrededor = (e, a) => { const l = Math.hypot(...e) || 1, s = Math.sin(a / 2) / l; return [e[0] * s, e[1] * s, e[2] * s, Math.cos(a / 2)]; };
-let fijoN = null, // el astro fijado: 'planeta', 'luna', 'sol' o null
+let fijoN = null, // el astro fijado: 'planeta', 'luna', 'sol', la estrella de alguien ('*' y su número) o null
   turboT = false; // el botón del celular
 // ¿hay otro astro en el medio?
+const esEstrella = n => n[0] === '*',
+  haciaN = n => (esEstrella(n) ? UNIVERSO.hacia(n) : haciaAstro(n)) || { d: [0, 1, 0], l: 0 },
+  radioN = n => (esEstrella(n) ? PL.R : CUERPOS[n].r),
+  nombreN = n => (esEstrella(n) ? UNIVERSO.nombre(n) : (n === 'planeta' && window.UNIVERSO?.aca()) || CUERPOS[n].n),
+  todosN = () => [...Object.keys(CUERPOS), ...(window.UNIVERSO?.lista() || [])];
 function tapadoN(n) {
-  const { d } = haciaAstro(n), l = Math.hypot(...d), u = d.map(v => v / l);
+  const { d } = haciaN(n), l = Math.hypot(...d), u = d.map(v => v / l);
   return Object.keys(CUERPOS).some(o => {
     if (o === n) return false;
     const w = haciaAstro(o).d, t = dot(w, u);
@@ -330,11 +339,11 @@ const enSuAire = (N, n) => n === (enL(N.x) ? 'luna' : 'planeta') && N.y < aireDe
 function astroMirado(N) {
   let mejor = null, menor = 1;
   if (!MUNDO_P || !MOTOR.ojo) return null;
-  for (const n of Object.keys(CUERPOS)) {
+  for (const n of todosN()) {
     if (enSuAire(N, n) || tapadoN(n)) continue;
-    const { d } = haciaAstro(n), l = Math.hypot(...d), u = d.map(v => v / l),
+    const { d } = haciaN(n), l = Math.hypot(...d), u = d.map(v => v / l),
       a = Math.min(...[MOTOR.ojo.F, frenteN(N)].map(f => Math.acos(clamp(dot(u, f), -1, 1)))),
-      m = a / Math.max(0.6, Math.asin(Math.min(1, CUERPOS[n].r / l)) * 1.2);
+      m = a / Math.max(0.6, Math.asin(Math.min(1, radioN(n) / l)) * 1.2);
     if (m < menor) [menor, mejor] = [m, n];
   }
   return mejor;
@@ -343,16 +352,34 @@ function fijarAstro() {
   const N = [...NAVES.values()].find(mia);
   if (!N || !N.vuela || DUERMEN.has(casa)) return;
   const n = astroMirado(N);
-  if (n && n !== fijoN) aviso(CUERPOS[(fijoN = n)].n + ': fijado', 2200);
-  else if (fijoN) aviso(CUERPOS[fijoN].n + ': suelto', 2200), (fijoN = null);
+  if (n && n !== fijoN) aviso(nombreN((fijoN = n)) + ': fijado' + (esEstrella(n) && NET.host && NET.on ? '. Ojo: si te vas, se corta para los que están en tu mundo' : ''), esEstrella(n) && NET.on ? 5000 : 2200);
+  else if (fijoN) aviso(nombreN(fijoN) + ': suelto', 2200), (fijoN = null);
   else aviso('Mirá un planeta para fijarlo', 2200);
+}
+// hacia dónde ir para llegar a uno. Si en el medio está el sol, la luna o el planeta, le pasa por el costado (como en No Small Sky)
+function rodear(n) {
+  const { d } = haciaN(n), l = Math.hypot(...d), u = d.map(v => v / l);
+  let cual = null, cerca = l;
+  for (const o in CUERPOS) {
+    if (o === n) continue;
+    const c = haciaAstro(o).d, m = Math.hypot(...c), t = dot(c, u), r = CUERPOS[o].r * (o === 'sol' ? 1.7 : 1.25);
+    if (t < 0 || t > cerca || m > l || dot(c, c) - t * t > r * r) continue;
+    [cual, cerca] = [{ e: c.map(v => v / m), m, r }, t];
+  }
+  if (!cual) return u;
+  // por el borde, del lado por el que queda menos vuelta. Si está pegado, primero sale para arriba
+  const { e, m, r } = cual, a = m > r ? Math.asin(r / m) + 0.06 : Math.PI / 2 + 0.3, t = dot(u, e);
+  let s = u.map((v, i) => v - e[i] * t);
+  if (Math.hypot(...s) < 1e-3) s = cruz(e, Math.abs(e[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+  s = norm(s);
+  return norm(e.map((v, i) => v * Math.cos(a) + s[i] * Math.sin(a)));
 }
 // gira la trompa hacia el astro fijado; si se mueve la mira, le deja el mando
 function seguirFijo(N, dt) {
   if (!fijoN) return false;
   if (enSuAire(N, fijoN)) return (fijoN = null), (N.entrando = true), false; // ya llegó: se nivela y queda dando la vuelta
-  if (tapadoN(fijoN)) return false;
-  const libre = 1 - sube01(0.08, 0.4, Math.hypot(N.mira.x, N.mira.y)), { d } = haciaAstro(fijoN), l = Math.hypot(...d), u = d.map(v => v / l), F = frenteN(N), a = Math.acos(clamp(dot(u, F), -1, 1));
+  if (esEstrella(fijoN) && !UNIVERSO.hacia(fijoN)) return (fijoN = null), false; // se fue
+  const libre = 1 - sube01(0.08, 0.4, Math.hypot(N.mira.x, N.mira.y)), u = rodear(fijoN), F = frenteN(N), a = Math.acos(clamp(dot(u, F), -1, 1));
   if (a > 1e-4 && libre > 0) {
     let e = cruz(F, u);
     if (Math.hypot(...e) < 1e-5) e = qrot(qDeN(N), 0, 1, 0);
@@ -1448,8 +1475,9 @@ MOTOR.estilo(`#hudNave{position:fixed;inset:0;z-index:1;pointer-events:none;disp
 #hudNave small{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);white-space:nowrap;font-size:13px;background:#0f1520a8;border-radius:8px;padding:7px 11px}#hudNave small:empty{display:none}#hudNave small b{color:#ffd25e}
 #hudNave .ma{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;padding-top:14px}#hudNave .ma::before{content:"";position:absolute;left:50%;top:0;width:8px;height:8px;margin-left:-5px;border:1.5px solid #fff;transform:rotate(45deg)}#hudNave .ma.es{color:#ffd25e;font-size:15px}#hudNave .ma.es::before{border-color:#ffd25e;background:#ffd25e}
 body.volandoN #co{opacity:0}`);
-const metrosN = m => (m < 1000 ? Math.max(0, Math.round(m)) + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'),
-  ponT = (e, t) => e.textContent !== t && (e.textContent = t);
+const metrosN = m => (m < 1000 ? Math.max(0, Math.round(m)) + ' m' : m >= 1e5 ? Math.round(m / 1000).toLocaleString('es-AR') + ' km' : (m / 1000).toFixed(1).replace('.', ',') + ' km'),
+  ponT = (e, t) => e.textContent !== t && (e.textContent = t),
+  enVista = (v, d) => { const z = dot(d, v.F); return z > 0 && Math.abs(dot(d, v.R)) < z * v.ty * v.asp && Math.abs(dot(d, v.U)) < z * v.ty; };
 let zonaN = null,
   hudT = 0;
 MOTOR.cuando(
@@ -1482,19 +1510,28 @@ MOTOR.cuando(
     // al cruzar el borde de la atmósfera
     if (MUNDO_P) {
       const z = N.y < aireDe(N) ? (enL(N.x) ? 'luna' : 'planeta') : '';
-      if (zonaN !== null && z !== zonaN) aviso(z ? 'Entrando a la ' + CUERPOS[z].n : zonaN === 'luna' ? 'Saliste de la Luna' : 'Saliste de la atmósfera', 2200);
+      if (zonaN !== null && z !== zonaN) aviso(z ? (z === 'planeta' && window.UNIVERSO?.aca() ? 'Entrando al m' + UNIVERSO.aca().slice(1) : 'Entrando a la ' + CUERPOS[z].n) : zonaN === 'luna' ? 'Saliste de la Luna' : 'Saliste de la atmósfera', 2200);
       zonaN = z;
     }
     // las marcas: solo mientras se mantiene el Espacio; en el celular, siempre
     const ver = MUNDO_P && v && (MOBILE || !!K.Space),
       mira = ver || MOBILE ? astroMirado(N) : null,
       bordes = [];
+    // las estrellas de los demás: las diez más cercanas, y la fijada
+    const est = ver && window.UNIVERSO ? UNIVERSO.lista() : [];
+    if (fijoN && esEstrella(fijoN)) est.includes(fijoN) || est.push(fijoN);
+    for (const n of est) MARCAS_N[n] ||= HUD_N.appendChild(MOTOR.html('<div class="ma" hidden></div>'));
     for (const n in MARCAS_N) {
+      if (esEstrella(n) && !est.includes(n)) {
+        MARCAS_N[n].remove();
+        delete MARCAS_N[n];
+        continue;
+      }
       const e = MARCAS_N[n],
-        si = ver && (n === fijoN || n === mira || (enL(N.x) ? 'luna' : 'planeta') !== n || alto > CUERPOS[n].r * 1.5) && !(enSuAire(N, 'planeta') && n !== fijoN && tapadoN(n));
+        si = ver && (esEstrella(n) ? n === fijoN || n === mira || (!MOBILE && enVista(v, haciaN(n).d) && !tapadoN(n)) : (n === fijoN || n === mira || ((enL(N.x) ? 'luna' : 'planeta') !== n && !(n === 'luna' && N.y > 6e5)) || alto > CUERPOS[n].r * 1.5) && !(enSuAire(N, 'planeta') && n !== fijoN && tapadoN(n)));
       if (e.hidden === si) e.hidden = !si;
       if (!si) continue;
-      const { d, l } = haciaAstro(n);
+      const { d, l } = haciaN(n);
       let z = dot(d, v.F),
         x = dot(d, v.R) / v.ty / v.asp / Math.max(1e-3, Math.abs(z)),
         y = dot(d, v.U) / v.ty / Math.max(1e-3, Math.abs(z));
@@ -1509,7 +1546,7 @@ MOTOR.cuando(
         bordes.push([x, y]);
       }
       e.classList.toggle('es', n === fijoN);
-      if (toca || !e.textContent) ponT(e, `${CUERPOS[n].n} ${metrosN(l)}${n === fijoN ? ' · fijado' : n === mira && !MOBILE ? ' · F fijar' : ''}`);
+      if (toca || !e.textContent) ponT(e, `${nombreN(n)} ${metrosN(l)}${n === fijoN ? ' · fijado' : n === mira && !MOBILE ? ' · F fijar' : ''}`);
       e.style.transform = `translate(${(((x + 1) / 2) * W).toFixed(1)}px,${(((1 - y) / 2) * H).toFixed(1)}px) translate(-50%,-4px)`;
     }
     if (MOBILE) document.body.classList.toggle('fijableN', !!(mira || fijoN));
@@ -1566,6 +1603,7 @@ MOTOR.cuando('cuadro', dt => {
 
 // ---------- con otros ----------
 function contarN(N) {
+  if (N.callada) return; // llegando: todavía no hay en qué planeta contarlo
   const v = N.vuela ? [N.vx, N.vy, N.vz] : [Math.sin(N.va) * N.v, 0, Math.cos(N.va) * N.v];
   enviar(['progresion-nave', N.clave, N.vuela, N.baja ? 1 : 0, ...[N.x, N.y, N.z].map(num), +wrap(N.giro).toFixed(3), +N.cab.toFixed(3), +N.vuelco.toFixed(3), ...v.map(num), num(N.v), num(N.dobla), num(N.empuje), num(N.patina), +HOUR.toFixed(6)]);
 }
@@ -1575,8 +1613,8 @@ MOTOR.mensaje('progresion-nave', (m, de) => {
   N.piloto = porId(de) || N.piloto;
   N.vuela = m[2] ? 1 : 0;
   N.baja = !!m[3];
-  const vel = q => clamp(q, -2e5, 2e5);
-  N.R = { x: m[4], y: clamp(m[5], -50, 1.6e6), z: m[6], giro: m[7], cab: clamp(m[8], -1.6, 1.6), rollo: clamp(m[9], -4, 4), vx: vel(m[10]), vy: vel(m[11]), vz: vel(m[12]), v: vel(m[13]), dobla: clamp(m[14], -1, 1), empuje: clamp(m[15], 0, 1), patina: clamp(m[16], 0, 3), hora: m[17], t: performance.now() };
+  const vel = q => clamp(q, -2e7, 2e7);
+  N.R = { x: m[4], y: clamp(m[5], -50, 1e8), z: m[6], giro: m[7], cab: clamp(m[8], -1.6, 1.6), rollo: clamp(m[9], -4, 4), vx: vel(m[10]), vy: vel(m[11]), vz: vel(m[12]), v: vel(m[13]), dobla: clamp(m[14], -1, 1), empuje: clamp(m[15], 0, 1), patina: clamp(m[16], 0, 3), hora: m[17], t: performance.now() };
   [N.vx, N.vy, N.vz] = [N.R.vx, N.R.vy, N.R.vz];
 });
 MOTOR.mensaje('progresion-nave-sube', (m, de) => {
@@ -1637,7 +1675,17 @@ MOTOR.cuando('bienvenida', mandarle => {
     VAN.forEach((p, i) => N[p] && de(N[p], ['progresion-nave-lado', N.clave, i + 1]));
   }
 });
-window.NAVE = { todas: () => [...NAVES.values()], pasajero: () => casa.paso === acompaña && !DUERMEN.has(casa), de: naveDe, acompañar, subirse, bajarse, cambiarModo, pilotando, mandos: M_,
+window.NAVE = { todas: () => [...NAVES.values()], girar: girarN, sentar: sentarN, contar: contarN, dato: datoN, mia: () => [...NAVES.values()].find(mia), pasajeros: N => VAN.some(p => N[p]),
+  fijo: () => fijoN,
+  fijar: n => (fijoN = n),
+  frente: frenteN,
+  // al cambiar de mundo la nave es la misma, pero cada mundo la anota con su nombre
+  renombrar(N, k) {
+    NAVES.delete(N.clave);
+    N.clave = k;
+    NAVES.set(k, N);
+    N.viaja = true;
+  }, pasajero: () => casa.paso === acompaña && !DUERMEN.has(casa), de: naveDe, acompañar, subirse, bajarse, cambiarModo, pilotando, mandos: M_,
   dormir: acostarseN,
   despierta() {
     const N = [...NAVES.values()].find(mia);

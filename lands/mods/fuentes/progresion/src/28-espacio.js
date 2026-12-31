@@ -51,9 +51,9 @@ const LUNA_M = { X: 204800, VUELTA: 12288, POLO: 3072, RP: 12288 / (2 * Math.PI)
   enLuna = (j = casa) => MUNDO_P && enL(j.P.x + j.WR.x),
   LUGAR_L = n => alPlaneta(marcoCampo(), haciaDe[n](HOUR)).map(v => v * ASTROS[n].D);
 // los ejes de la luna: el primero mira al sol, así que siempre le da del mismo lado; el segundo va a los polos
-function ejesLuna() {
+function ejesLuna(h = HOUR) {
   const C0 = marcoCampo(),
-    A = alPlaneta(C0, solDe(HOUR)),
+    A = alPlaneta(C0, solDe(h)),
     B = alPlaneta(C0, EJE);
   return [A, B, cruz(A, B)];
 }
@@ -178,7 +178,8 @@ MUNDO.verDesde = q => {
   const [x, y, z] = comoSeVe(q, H).p,
     [a, b] = aca();
   // detrás del planeta no se ve
-  return { x, y, z, tapa: H > LEJOS_T[1] && Math.hypot(x - a, y - H + ESPACIO.extra, z - b) > Math.sqrt((PL.R + H) ** 2 - PL.R ** 2) * 1.01 };
+  return { x, y, z, tapa: H > LEJOS_T[1] && Math.hypot(x - a, y - H + ESPACIO.extra, z - b) > Math.sqrt((PL.R + H) ** 2 - PL.R ** 2) * 1.01 || H > 3e5 };
+  // de tan lejos, el planeta es un puntito: los carteles de sus lugares se enciman
 };
 MUNDO.alturaSolEn = (x, z) => (MUNDO_P && enL(x) ? Math.cos((x - LUNA_M.X) / LUNA_M.RP) * Math.cos(z / LUNA_M.RP) : MUNDO_P ? deAca(marcoEn(x, z), alPlaneta(marcoCampo(), solDe(HOUR)))[1] : SUN[1]);
 // el sol también cambia de lugar cuando el que se mueve es uno, aunque la hora esté quieta
@@ -256,6 +257,7 @@ function moverEnEspacio(N, dt, girar) {
       p = gira(p);
     }
     p = sinAtravesar(N, F, p, gira);
+    if (window.UNIVERSO) p = UNIVERSO.borde(p);
     Object.assign(N, deEspacio(p));
   }
   const G = marcoEn(N.x, N.z),
@@ -312,7 +314,7 @@ function sinAtravesar(N, F, p, gira) {
     if (l < m) p = c.map((q, i) => q + e[i] * m);
   }
   const n = Math.hypot(...p),
-    fin = ASTROS.sol.D * 1.5;
+    fin = window.UNIVERSO?.abierto ? 6e7 : ASTROS.sol.D * 1.5;
   return n > fin ? p.map(v => (v * fin) / n) : p;
 }
 // a cuánto está de lo que tenga más cerca. De eso sale la velocidad: lejos de todo se va rapidísimo, y al llegar se frena solo
@@ -320,13 +322,27 @@ function lejosDeTodo(N, orbita) {
   if (MUNDO_P && enL(N.x)) return Math.max(0, N.y - 100);
   const h = N.y - orbita;
   if (!MUNDO_P || h <= 0) return Math.max(0, h);
-  const p = lugarEnPlaneta(marcoEn(N.x, N.z), N.y);
+  const F = marcoEn(N.x, N.z),
+    p = lugarEnPlaneta(F, N.y),
+    v = alPlaneta(F, [N.vx, N.vy, N.vz]),
+    va = Math.hypot(...v);
   let l = h;
   for (const n of ['sol', 'luna']) {
     const c = lugarDe_(n);
-    l = Math.min(l, Math.max(0, Math.hypot(...p.map((v, i) => v - c[i])) - PISO_ASTRO[n]));
+    const r = c.map((v, i) => v - p[i]),
+      d = Math.hypot(...r);
+    // al sol se le puede pasar por al lado sin frenar: solo cuenta si se va para él
+    if (n === 'sol' && va > 100 && h > 1e5) {
+      const t = dot(r, v) / va;
+      if (t < 0 || d * d - t * t > (PISO_ASTRO.sol * 1.25) ** 2) {
+        l = Math.min(l, Math.max(d * 1.5, 150000));
+        continue;
+      }
+    }
+    l = Math.min(l, Math.max(0, d - PISO_ASTRO[n]));
   }
-  return Math.min(l, 150000);
+  // más allá, los sistemas de los demás (60-universo.js)
+  return Math.min(l, window.UNIVERSO?.cerca(p) ?? 1e9);
 }
 // dónde se ve a otro que también anda por el espacio: { p, q }, su lugar en el mundo y cuánto se lo ve girado. Cerca del suelo, tal cual
 function comoSeVe(N, cuanto = N.y) {

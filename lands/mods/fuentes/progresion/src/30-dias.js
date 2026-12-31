@@ -153,7 +153,7 @@ MOTOR.cuando('pose', (j, t) => {
 });
 // quien creó la partida: cuando están todos acostados, pasa la noche
 function verSiDuermen() {
-  if (visita() || paso_ || !DUERMEN.size || !JUG.every(j => DUERMEN.has(j))) return;
+  if (visita() || paso_ || !DUERMEN.size || !JUG.every(j => DUERMEN.has(j) || DE_PASO.has(j))) return;
   if (DUERMEN.has(casa) && performance.now() - desde < 1200) return;
   paso_ = 1;
   oscuro(1);
@@ -249,6 +249,8 @@ function pasarDurmiendo(horas) {
 }
 function despertar() {
   paso_ = 0;
+  // el que está de visita con su nave, y despierto, sigue en lo suyo
+  if (visita() && window.UNIVERSO?.dePaso() && !DUERMEN.has(casa)) return void (DUERMEN.clear(), oscuro(0), MOTOR.pintar('partidas'));
   const enNave = DUERMEN.get(casa)?.nave;
   DUERMEN.clear();
   if (casa.paso === acostado) casa.paso = undefined;
@@ -322,7 +324,7 @@ function reloj(dt) {
   if ((relojT += dt) > 5) {
     relojT = 0;
     // cada persona nueva que entra trae su caña y su hacha
-    if (JUG.length > DIA.gente && NET.host) {
+    if (gente() > DIA.gente && NET.host) {
       const c = camaBase();
       if (c) {
         const [x, , z] = alMundo(c, -2.6 - DIA.gente * 0.35, 0, 2.6);
@@ -332,7 +334,7 @@ function reloj(dt) {
           [claveNueva(), ['progresion:hacha', 0, num(u), +AGUA.piso(u, w).toFixed(3), num(w), 1, 0, 0, 0]],
         ]);
       }
-      DIA.gente = JUG.length;
+      DIA.gente = gente();
     }
   }
 }
@@ -385,7 +387,7 @@ MOTOR.mensaje('progresion-duerme', (m, de) => {
   if (m[1] && m.slice(2, 5).every(Number.isFinite)) DUERMEN.set(j, { x: m[2], z: m[3], yaw: m[4], lado: m[5] === 1 ? 1 : m[5] === -1 ? -1 : 0, siesta: !!m[6] });
   else DUERMEN.delete(j);
 });
-MOTOR.mensaje('progresion-noche', () => ((paso_ = 1), oscuro(1)), soloCentro);
+MOTOR.mensaje('progresion-noche', () => (window.UNIVERSO?.dePaso() && !DUERMEN.has(casa)) || ((paso_ = 1), oscuro(1)), soloCentro);
 MOTOR.mensaje(
   'progresion-dia',
   m => {

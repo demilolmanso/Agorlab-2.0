@@ -133,6 +133,15 @@ Son **grabaciones**, no cuentas: pidió que nada suene "a juguete". No volver a 
 - Una partida lleva la cuenta con la que se guardó (`cuenta`): si en ese navegador entra otra persona, no se la lleva.
 - Prueba: `nube.js`.
 
+### Progresión 98: el universo de todos (31/12/2026)
+
+- `60-universo.js`: la galaxia (quiénes están, de mano en mano, sala `lands-universo-1` en PeerJS), los lugares, el viaje, las estrellas y el botón de público o privado. La partida sigue siendo la de `red.js`: al ser público se abre sola una sala, y el código viaja en la "ficha" de cada uno.
+- **Lugares:** `[A, B, C] = ejesU()` son los ejes del universo, los mismos en todos los mundos sea la hora que sea. `ejesLuna()` no sirve para eso: el sol del juego no gira parejo. `sis` es el sistema donde está uno, y de ahí se cuenta todo.
+- **Cambiar de mundo sin recargar:** `ponerPlaneta` llama a `UNIVERSO.cambia()` antes y a lo que devuelve después, y la nave queda en el mismo lugar del universo. A mitad de camino los dos planetas son un puntito, por eso no se nota.
+- **La foto** (`sacarFoto`, `reponer`): lo propio queda en la memoria al irse y se repone al volver. `abreElDia` hace que cada mod lea lo del día y no lo de la mañana. **Lo que se agregue a progresión y no viva en `CUENTA`, `DIA`, la tala o el guardado de cada mod, hay que sumarlo ahí.** Entre salir de una partida y entrar a otra se esperan 3 segundos (`salio`): Pesca y Cocina abren lo suyo recién a los 1,2, y si se entrara antes guardarían vacío.
+- La nave del que viene se anota en el mundo de llegada con una clave que empieza con `m|v`; se borra cuando se va, y `barrer` saca las que hayan quedado. `DE_PASO`: los que vinieron volando. No se los espera para dormir.
+- Entrar por código sigue igual que antes, y al volver recarga en progresión.
+
 ### Progresión 52, Pesca 26 y Construir 44: cosas para encontrar, y el precio antes de vender (27/12/2026)
 
 - `53-hallazgos.js`: un solo mueble, `progresion:hallado`; qué hay va en `CUENTA.tro` como los troncos, con una letra **mayúscula** por cosa (`HALLAZGOS`: nombre, créditos, dónde, cada cuánto sale). Los modelos están hechos en código (`FORMA_H`), 1,75 veces más grandes que de verdad para que se vean desde parado.

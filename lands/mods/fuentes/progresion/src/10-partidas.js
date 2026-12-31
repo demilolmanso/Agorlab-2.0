@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 97
+// @version 98
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -25,7 +25,10 @@ const ES_MUNDO = /^(construir-mundo|construir-teles|pesca-.+|cocina-.+|electrica
   claveMundo = k => typeof k === 'string' && k.startsWith(PRE) && ES_MUNDO.test(k.slice(PRE.length));
 const LS = Storage.prototype,
   ponerDeVerdad = LS.setItem,
-  sacarDeVerdad = LS.removeItem;
+  sacarDeVerdad = LS.removeItem,
+  leerDeVerdad = LS.getItem;
+// al volver volando a lo propio no se recarga: cada parte abre lo suyo como estaba al irse, y no como a la mañana (60-universo.js)
+let abreElDia = false;
 let ACTUAL = null, // { id, nombre, modo: 'libre' o 'progresion', dia, jugada }
   trabado = false; // cambiando de partida: nadie escribe
 // en progresión, lo del día queda acá hasta que uno se va a dormir. Lo del navegador es siempre la última mañana
@@ -62,7 +65,7 @@ function juntar() {
   const d = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (claveMundo(k)) d[k.slice(PRE.length)] = localStorage.getItem(k);
+    if (claveMundo(k)) d[k.slice(PRE.length)] = leerDeVerdad.call(localStorage, k);
   }
   return d;
 }
@@ -124,6 +127,10 @@ if (!PRESTADO) {
       if (ACTUAL && leer('partida') !== ACTUAL.id) return;
     }
     return ponerDeVerdad.call(this, k, v);
+  };
+  LS.getItem = function (k) {
+    if (abreElDia && this === localStorage && ACTUAL?.modo === 'progresion' && claveMundo(k) && DEL_DIA.has(k.slice(PRE.length))) return DEL_DIA.get(k.slice(PRE.length));
+    return leerDeVerdad.call(this, k);
   };
   LS.removeItem = function (k) {
     if (this === localStorage && claveMundo(k)) {

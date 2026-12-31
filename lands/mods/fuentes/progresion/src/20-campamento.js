@@ -226,7 +226,9 @@ const PARTES = {
 let VA_ = '', // qué mueble se está por poner desde Construir
   DE_ACA = [], // los muebles de este mod
   miraT = 0;
-const gente = () => JUG.length;
+// los que llegaron en su nave están de paso: no se los espera para dormir (60-universo.js)
+const DE_PASO = new Map(), // jugador -> la clave de su nave
+  gente = () => JUG.filter(j => !DE_PASO.has(j)).length;
 function dibujar(dt) {
   if ((miraT -= dt) <= 0) {
     miraT = 0.25;
