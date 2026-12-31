@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Sala de cine</title>
-<meta name="claude:search" content="Sala de cine virtual realista en primera persona: se recorre con WASD y el ratón, se elige cualquier butaca roja para sentarse y se vuelve a levantar. Escena 3D nocturna con luz cálida, escalones iluminados y pantalla en blanco. Virtual movie theater, walking simulator, three.js.">
+<meta name="claude:search" content="Sala de cine virtual realista en primera persona: se recorre con WASD y el ratón, se elige cualquier butaca roja para sentarse y se vuelve a levantar. Escena 3D nocturna con luz cálida, escalones iluminados y pantalla en blanco. Virtual movie theater, walking simulator, three.js. Sala compartida con código de 4 dígitos para que hasta 6 personas vean YouTube a la vez.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
@@ -40,8 +40,10 @@ input:focus-visible{outline:3px solid #e2574a;outline-offset:2px}input[type=rang
 #aviso{position:fixed;z-index:3;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(92vw,560px);padding:10px 18px;border-radius:6px;background:#0b0908e6;border:1px solid #f4eee640;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}#aviso.on{opacity:1}
 #abre{position:fixed;right:16px;top:calc(16px + env(safe-area-inset-top))}
 [hidden]{display:none!important}
+html.visor .red{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<script>/* El visor de Claude bloquea YouTube y WebRTC: ahí se ocultan esas opciones */if(/claude/i.test(location.hostname)||location.origin==='null')document.documentElement.classList.add('visor')</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
 <div id="pant"></div>
@@ -50,19 +52,20 @@ input:focus-visible{outline:3px solid #e2574a;outline-offset:2px}input[type=rang
 <button id="up" hidden></button>
 <button id="vuelve" hidden>Volver a la sala</button><button id="abre" class="s" hidden>Menú</button><div id="aviso" role="status"></div>
 <div id="menu"><div class="tit"><h1>Sala de cine</h1><button id="go" disabled>Preparando la sala…</button></div>
-<div class="cols"><section hidden><h2>Ver con alguien</h2>
+<div class="cols"><section class="red"><h2>Ver con alguien</h2>
 <div id="solo"><p>Abre una sala y pasa el código (hasta 6 personas), o entra con el de otra.</p><div class="f"><button id="crear" class="s">Abrir sala</button></div>
 <form class="f" id="fu"><input id="cod" type="text" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off" aria-label="Código de 4 dígitos"><button class="s">Unirse</button></form></div>
 <div id="dentro" hidden><p id="quien"></p><div id="num"></div><p id="gente"></p><div class="f"><button id="copia" class="s">Copiar enlace</button><button id="salir" class="s">Salir de la sala</button></div></div></section>
 <section><h2>Tu personaje</h2><div class="f" id="skins"></div></section>
-<section hidden><h2>En la pantalla</h2>
+<section class="red"><h2>En la pantalla</h2>
 <div id="mando"><form class="f" id="fl"><input id="link" type="text" placeholder="Enlace de YouTube" autocomplete="off" aria-label="Enlace de YouTube"><button class="s">Proyectar</button></form>
 <div id="ctl" hidden><div class="f"><button id="pp" class="s">Pausar</button><button id="m10" class="s" aria-label="Retroceder 10 segundos">−10 s</button><button id="p10" class="s" aria-label="Avanzar 10 segundos">+10 s</button><button id="quita" class="s">Quitar</button></div>
 <div class="f"><input id="pos" type="range" min="0" max="1000" value="0" aria-label="Posición del vídeo"><span id="tiempo"></span></div></div></div>
 <p id="nota">La pantalla está vacía.</p>
 <div id="loc" hidden><label class="f">Volumen <input id="volu" type="range" min="0" max="100" value="80"></label><div class="f"><button id="usa" class="s">Tocar el reproductor</button></div></div></section></div>
-<dl id="keys"><div><dt>W A S D</dt><dd>caminar</dd></div><div><dt>Shift</dt><dd>más rápido</dd></div><div><dt>Ratón</dt><dd>mirar</dd></div><div><dt>Clic</dt><dd>sentarte en la butaca que miras</dd></div><div><dt>E</dt><dd>levantarte</dd></div><div><dt>P</dt><dd>este menú</dd></div></dl>
+<dl id="keys"><div><dt>W A S D</dt><dd>caminar</dd></div><div><dt>Shift</dt><dd>más rápido</dd></div><div><dt>Ratón</dt><dd>mirar</dd></div><div><dt>Clic</dt><dd>sentarte en la butaca que miras</dd></div><div><dt>E</dt><dd>levantarte</dd></div><div class="red"><dt>K</dt><dd>pausar o seguir</dd></div><div><dt>P</dt><dd>este menú</dd></div></dl>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script type="module">
 import * as T from 'three';
 import {CSS3DRenderer,CSS3DObject} from 'three/addons/renderers/CSS3DRenderer.js';
