@@ -4504,7 +4504,9 @@ function camaraLucha(dt) {
   L.centro.x += (x - L.centro.x) * acerca(5, dt); L.centro.z += (z - L.centro.z) * acerca(5, dt); L.lejos += (lej - L.lejos) * acerca(2, dt); const est = cam.aspect < 1.2 ? 1.35 : 1;
   alMundo(L.centro.x, L.centro.z, 0.8, luP); const u = arribaEn(luP, AR.p, luD); luE.copy(LUCHA.norte); aplanar(luE, u); const al = 17 * L.lejos * est, at = 10.5 * L.lejos * est; let tapa = false; for (let i = 1; i <= 5 && !tapa; i++) { arB.copy(luP).addScaledVector(u, al * i / 5).addScaledVector(luE, -at * i / 5); if (sueloEn(arB, AR.p) < 0.6) tapa = true; } L.atras = L.atras === undefined ? (tapa ? 0.12 : 1) : L.atras + ((tapa ? 0.12 : 1) - L.atras) * acerca(tapa ? 7 : 1.6, dt);   // si un paredón la tapa, mira más de arriba
   arB.copy(luP).addScaledVector(u, al * (1 + 0.16 * (1 - L.atras))).addScaledVector(luE, -at * L.atras); const h = sueloEn(arB, AR.p); if (h < 6) arB.addScaledVector(u, 6 - h);
-  luQ.setFromRotationMatrix(luM.lookAt(arB, luP, luE)); if (L.tiembla > 0) { const t = L.tiembla * L.tiembla * 0.022; luQ.multiply(arQ.setFromAxisAngle(luF.set(Math.sin(reloj * 67), Math.sin(reloj * 53), Math.sin(reloj * 79)).normalize(), t)); } camPos.lerp(arB, s); camQ.slerp(luQ, s);
+  luQ.setFromRotationMatrix(luM.lookAt(arB, luP, luE));
+  { const e = luF.copy(cubo.pos).sub(arB).applyQuaternion(arQ.copy(luQ).invert()), t = Math.max(1, -e.z) * Math.tan(cam.fov * Math.PI / 360), fx = Math.max(0, Math.abs(e.x) - t * cam.aspect * 0.74) * Math.sign(e.x), fy = Math.max(0, e.y - t * 0.58) - Math.max(0, -e.y - t * 0.52); if (fx || fy) arB.add(luF.set(fx, fy, 0).applyQuaternion(luQ)); }   // pase lo que pase, vos no te salís de la pantalla
+  if (L.tiembla > 0) { const t = L.tiembla * L.tiembla * 0.022; luQ.multiply(arQ.setFromAxisAngle(luF.set(Math.sin(reloj * 67), Math.sin(reloj * 53), Math.sin(reloj * 79)).normalize(), t)); } camPos.lerp(arB, s); camQ.slerp(luQ, s);
 }
 /* ---- El gusano ---- */
 // Nada abajo de la arena y se ve solo la ola. Sale, muerde, cae, y ahí queda unos segundos con la boca abierta: es el único momento en que se lo puede lastimar.
