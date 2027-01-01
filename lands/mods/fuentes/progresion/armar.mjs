@@ -5,6 +5,13 @@ import { execFileSync } from 'node:child_process';
 const A = import.meta.dirname,
   out = A + '/../../progresion.landsmod';
 let t = fs.readdirSync(A + '/src').sort().map(f => fs.readFileSync(A + '/src/' + f, 'utf8')).join('');
+// Todo va junto en un solo lugar: una función adentro de un bloque { } pisa a la de afuera que se llame igual, sin avisar.
+// Así, en la 101, los gusanos pisaron `despertar` y después de dormir quedaba todo negro para siempre
+{
+  const afuera = new Set([...t.matchAll(/^(?:async )?function\*? (\w+)/gm)].map(m => m[1])),
+    repe = [...t.matchAll(/^  (?:async )?function\*? (\w+)/gm)].map(m => m[1]).filter(n => afuera.has(n));
+  if (repe.length) throw new Error('Hay funciones con el mismo nombre adentro de un bloque y afuera: ' + repe.join(', '));
+}
 t = t.replace('/*MODELOS*/', () => '// prettier-ignore\nconst MODELOS = ' + fs.readFileSync(A + '/horno/modelos.json', 'utf8') + ';');
 t = t.replace('/*CAMIONETA*/', () => '// prettier-ignore\nconst CAMIONETA = ' + fs.readFileSync(A + '/horno/camioneta.json', 'utf8') + ';');
 t = t.replace('/*CONTENEDOR*/', () => '// prettier-ignore\nconst CONTENEDOR = ' + fs.readFileSync(A + '/horno/contenedor.json', 'utf8') + ';');

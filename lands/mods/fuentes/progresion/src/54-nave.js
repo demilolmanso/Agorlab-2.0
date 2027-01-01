@@ -1195,6 +1195,16 @@ MOTOR.luz(u => {
   [...NAVES.values()].filter(N => alturaDeN(N) < 1 && Math.hypot(N.x - P.x - WR.x, N.z - P.z - WR.z) < 120).slice(0, 3).forEach((N, i) => TAPA.set([N.x - WR.x, N.z - WR.z, Math.sin(N.giro), Math.cos(N.giro)], i * 4));
   gl.uniform4fv(u.uNv, TAPA);
 });
+// La camioneta es un piso donde se puede estar parado, y la cámara no baja de los pisos. Subiendo bien parada, la cámara queda justo abajo de ella:
+// la subía hasta el techo y uno quedaba metido adentro, sin ver nada (1/1/2027, lo encontró Demián: "desaparece el auto y se buguea todo").
+// Volando alto, el único piso que cuenta es el de la tierra
+{
+  const antes = MUNDO.camaraMin;
+  MUNDO.camaraMin = (x, z) => {
+    const N = arribaN() && [...NAVES.values()].find(conmigo);
+    return N && N.vuela && alturaDeN(N) > 4 ? AGUA.relieve(x + WR.x, z + WR.z) - ESPACIO.extra + 0.6 : antes(x, z);
+  };
+}
 let atrasN = 0;
 const CHICA_V = 0.85; // esta nave es un poco más chica que la de allá: la cámara, a escala
 MOTOR.vista(c => {

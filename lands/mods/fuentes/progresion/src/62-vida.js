@@ -169,8 +169,8 @@
       up = cruz(z, f);
     MUÑECA.set(j, { p: w.map((q, i) => q + up[i] * 2.05 * PXL + [WR.x, 0, WR.z][i]), ex: f, ey: up, ez: cruz(f, up), t: performance.now() });
   };
-  MOTOR.tecla('KeyJ', e => (MOTOR.menuAbierto?.() || C.ocupado ? undefined : void (mira = e?.repeat ? mira : 1.8)));
-  MOTOR.ayuda(136, 'J: mirar el reloj de la muñeca, que dice cuánta vida tenés');
+  MOTOR.tecla('KeyN', e => (MOTOR.menuAbierto?.() || C.ocupado ? undefined : void (mira = e?.repeat ? mira : 1.8)));
+  MOTOR.ayuda(136, 'N: mirar el reloj de la muñeca, que dice cuánta vida tenés');
   if (MOTOR.tiene('tactil') && MOTOR.accion) MOTOR.accion({ lugar: 4, orden: 60, nombre: 'Reloj', icono: ['...#####...', '...#####...', '..#######..', '.##.....##.', '.#...#...#.', '.#...###.#.', '.#.......#.', '.##.....##.', '..#######..', '...#####...', '...#####...'], puede: () => v < TOPE && !casa.paso, baja: () => (mira = 2.2) });
   MOTOR.cuando(
     'cuadro',

@@ -254,7 +254,7 @@
 
   // ---------- qué hace ----------
   const unaVez = k => !G.hizo[k] && (G.hizo[k] = true);
-  function despertar() {
+  function despertarG() {
     const a = Math.random() * 6.283,
       [x, z] = yoP(),
       n = blancos(1e9).length,
@@ -465,7 +465,7 @@
         if (!deDia(x, z) || performance.now() < descansa) return void (anduvo = Math.min(anduvo, 20));
         if (zonaD(x, z) > 0.3 || casa.P.y > 0.6) return;
         anduvo += Math.min(8, Math.hypot(casa.P.vx || 0, casa.P.vz || 0)) * dt;
-        if (anduvo > 45 && !naveCerca(x, z, 24)) ((anduvo = 0), despertar());
+        if (anduvo > 45 && !naveCerca(x, z, 24)) ((anduvo = 0), despertarG());
         return;
       }
       pelear(dt, x, z, pie);
@@ -860,5 +860,5 @@ precision highp float;in highp vec3 vW,vN;in highp vec4 vQ;flat in int vK;unifor
     gl.disable(gl.BLEND);
     gl.depthFunc(gl.LEQUAL);
   });
-  window.GUSANOS = { G, rayo, tiro, boca, expuesto, despertar, cambiar: cambiarG, manada: () => MANADA };
+  window.GUSANOS = { G, rayo, tiro, boca, expuesto, despertar: despertarG, cambiar: cambiarG, manada: () => MANADA };
 }
