@@ -330,7 +330,7 @@ const CAPITULOS = [
         () =>
           `<p>Lo muy parado no se sube corriendo: se <b>escala</b>.</p>${pasos('Con las manos libres, andá derecho contra la piedra: te agarrás solo.', `${MOBILE ? 'El botón de saltar' : '<kbd>Espacio</kbd>'} te impulsa para arriba.`, `${MOBILE ? 'El botón de agacharse' : '<kbd>C</kbd>'} te suelta.`)}${puntos_('Buscá el camino por la <b>piedra</b>: en la nieve las manos resbalan.', `Saltá y ${MOBILE ? 'tocá el botón otra vez' : 'apretá <kbd>Espacio</kbd> otra vez'} en el aire: <b>te tirás</b>. Por la nieve se resbala lejos. Saltando de nuevo, te parás.`)}`,
       ],
-      ['Dormir', () => `<p>En la carpa, en cualquier cama o en la cucheta del barco.</p>${dibs(['cama1', '', 150, 110])}${puntos_(`Desde las <b>20</b>, ${USAR()} y dormís hasta las <b>6 de la mañana</b>.`, `A cualquier hora podés dormir una <b>siesta</b> de 2 horas. De noche, ${AGACHADO()}.`, 'Mientras dormís todo sigue: la camioneta, las trampas y los drones.', 'Con amigos, se tienen que acostar todos.')}${nota('<b>dormir es lo que guarda la partida.</b> Con una siesta alcanza.')}`],
+      ['Dormir', () => `<p>En la carpa, en cualquier cama, en la cucheta del barco o en la camioneta, con la Z.</p>${dibs(['cama1', '', 150, 110])}${puntos_(`Desde las <b>20</b>, ${USAR()} y dormís hasta las <b>6 de la mañana</b>.`, `A cualquier hora podés dormir una <b>siesta</b> de 2 horas. De noche, ${AGACHADO()}.`, 'Mientras dormís todo sigue: la camioneta, las trampas y los drones.', 'Con amigos, se tienen que acostar todos.')}${nota('<b>dormir es lo que guarda la partida.</b> Con una siesta alcanza. En el modo libre lo que hacés se guarda solo, y dormir guarda dónde estás.')}`],
     ],
   },
   {

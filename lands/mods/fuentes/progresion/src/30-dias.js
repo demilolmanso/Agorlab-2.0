@@ -73,9 +73,11 @@ const oscuro = v => (NOCHE.style.opacity = v);
 const SIESTA = 2,
   esDeNoche = () => !fueraT() && (horaAca() >= 20 || horaAca() < 6), // afuera de la Tierra no hay noche
   siestaYa = () => !esDeNoche() || agachado(),
-  queDormir = () => (!progresion() ? '' : fueraT() ? 'Descansar 2 horas' : !esDeNoche() ? 'Siesta de 2 horas' : agachado() ? 'Siesta de 2 horas' : 'Dormir hasta mañana (agachado, siesta)');
+  // en libre también (1/1/2027, de Demián: "deberías poder dormir incluso en modo libre"). Ahí lo construido se guarda solo: dormir guarda dónde está uno
+  // y la hora, y es el lugar donde se vuelve al abrir la partida o al morir
+  queDormir = () => (fueraT() ? 'Descansar 2 horas' : !esDeNoche() ? 'Siesta de 2 horas' : agachado() ? 'Siesta de 2 horas' : 'Dormir hasta mañana (agachado, siesta)');
 function acostarse(m) {
-  if (!progresion() || DUERMEN.has(casa) || paso_ || casa.paso) return;
+  if (DUERMEN.has(casa) || paso_ || casa.paso) return;
   const lugar = gente() > 1 ? ([...DUERMEN.values()].some(d => d.lado === 1) ? -1 : 1) : 0,
     B = m.mueble === BA ? BARCOS.get(m.clave) : null,
     [x, , z] = B ? enCucheta(B, lugar) : m.mueble === 'progresion:carpa' ? alMundo(m, lugar * 0.46, 0, 0.1) : alMundo(m, m.caja[1] - m.caja[0] > 1.3 ? lugar * 0.4 : 0, 0, 0.75),
@@ -161,7 +163,8 @@ function verSiDuermen() {
   setTimeout(() => {
     // con que uno haya elegido la siesta, es siesta. Si ya está por amanecer, se despiertan a la mañana
     const corta = (!esDeNoche() || [...DUERMEN.values()].some(d => d.siesta)) && !(horaAca() < 6 && horaAca() + SIESTA >= 6);
-    corta ? dormirSiesta() : amanecer();
+    if (!progresion()) dormirLibre(corta);
+    else corta ? dormirSiesta() : amanecer();
     enviar(['progresion-dia', DIA.n, corta ? 2 : 1]);
     despertar();
   }, 1700);
@@ -203,6 +206,39 @@ function dormirSiesta() {
   antesH = HOUR;
   if (delDia !== null) delDia += SIESTA;
   guardarDia();
+}
+// en libre no hay días ni ventas: pasa la hora y se guarda. LIBRE_D: { cama, base, nave, hora, x, z } de la última vez
+let LIBRE_D = null;
+function dormirLibre(corta) {
+  setHour(corta ? (HOUR + SIESTA) % 24 : mod24(HOUR + mod24(6 - horaAca())));
+  antesH = HOUR;
+  if (visita() || PRESTADO || trabado || !ACTUAL) return;
+  LIBRE_D = { cama: DIA.cama, base: DIA.base, nave: DIA.nave ? window.NAVE.guardada() : null, hora: num(HOUR) };
+  poner('construir-mundo', C.exportar());
+  contarCuenta();
+  ACTUAL.jugada = Date.now();
+  anotar();
+  archivar(ACTUAL.id, juntar()).catch(() => {});
+  NUBE.tocada();
+  NUBE.sincronizar();
+  aviso('Partida guardada', 2500);
+}
+// a donde se durmió por última vez, en libre. false si no hay a dónde
+function volverLibre() {
+  const q = LIBRE_D;
+  if (!q) return false;
+  Object.assign(DIA, { cama: q.cama, base: q.base, nave: !!q.nave });
+  if (q.nave) {
+    if (!window.NAVE.todas().some(N => N.clave === q.nave.k)) return false;
+    // al lado, por si no se la puede subir
+    Object.assign(casa.P, { x: q.nave.x + 2 - casa.WR.x, z: q.nave.z - casa.WR.z, y: 0, vx: 0, vy: 0, vz: 0 });
+    window.NAVE.volver(q.nave);
+    return true;
+  }
+  const m = C.muebles().find(m => m.clave === q.cama);
+  if (!m) return false;
+  pararEn(m);
+  return true;
 }
 // todo lo que sigue andando mientras se duerme
 function pasarDurmiendo(horas) {
@@ -353,8 +389,8 @@ MOTOR.cuando('cuadro', dt => {
   reloj(dt);
   if (progresion()) {
     gastarLena(JUGANDO ? dt : 0);
-    verSiDuermen();
   }
+  verSiDuermen();
 });
 
 // ---------- en línea ----------

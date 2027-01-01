@@ -80,7 +80,8 @@
     pintar();
     contar();
     const m = progresion() ? camaDe(DIA.cama) : camaBase();
-    if (m) pararEn(m);
+    if (!progresion() && !visita() && volverLibre());
+    else if (m) pararEn(m);
     else if (!visita()) Object.assign(P, { x: ANCLA[0] + 6 - WR.x, z: ANCLA[1] - WR.z, y: 0, vx: 0, vy: 0, vz: 0 });
     oscuro(0);
   }

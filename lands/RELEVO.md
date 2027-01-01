@@ -86,6 +86,7 @@ El resto de las reglas del juego está en `mods/LEEME.md`, en "Cómo quiere Demi
 - **El oxígeno no existe** (27/12/2026: "que no exista el concepto del oxígeno"): ni barra, ni casco, ni quedarse sin aire en la luna o en el espacio.
 
 - **La vida** (1/1/2027, palabras suyas): "me parece bien que podamos ver la vida". Un **reloj en la muñeca** con cinco rayas, y una **barrita fina que aparece solo cuando te pegan**: es la excepción, aprobada por él, a no poner barras. **"Al morir siempre aparecerías en el último lugar donde dormiste una siesta o una noche", "perdiendo todo el progreso hasta ese punto".** Con gente en el mismo mundo se despierta en la cama sin rebobinar lo de los demás (confirmado por él).
+- **Las balas son gratis:** las carga la camioneta (1/1/2027: "está bien así, me gusta"). No venderlas.
 - **Se pelea "como lo tenemos nosotros"** (1/1/2027): a pie, con el revólver, la cámara y la rodada de Lands. Nada del combate de Astrágora.
 
 ## Ahora mismo
@@ -159,7 +160,6 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Sin comprobar
 
-- **Balas:** por voz dijo "dale" a tres cosas: menos aguante (hecho), comprarlas con créditos y que los gusanos dejen alguna. En su lugar la camioneta las da gratis (103). Preguntarle si igual las quiere.
 - **Trabado al bajarse de la camioneta en Domus** (1/1/2027, le pasó a él con la 101: sentado como si manejara, fuera del auto, sin poder tocar nada). No se pudo repetir ni con 500 teclas al azar (`nave-teclas.js`). Hay un arreglo que lo destraba solo; si vuelve, mirar en la consola "estaba suelto del volante".
 - Domus Vermium, los gusanos y la vida (1/1/2027): los gusanos se probaron solo y de a dos, en la misma máquina y a pocos cuadros por segundo. **Nadie jugó una pelea entera con el mouse**: falta saber si es justa (cuánto avisa, cuánto dura la boca abierta, cuánto saca), cómo suenan (los rugidos son truenos y árboles del banco, más graves), y cuánto pesa en una compu y un teléfono de verdad. Tampoco con tres o más, ni los precios de la escama (200) y el colmillo (900).
 - El universo (31/12/2026): probado de a dos, en la misma máquina. Falta con internet de verdad y dos casas distintas, con tres o más a la vez, ir de lo de uno a lo de otro sin pasar por casa, el mundo lleno, y en un teléfono de verdad. Lo de la 100 (ir juntos, y el mundo abierto sin el dueño) se probó de a tres; falta con más gente, con el barco y con dos que se queden a la vez.
@@ -175,6 +175,7 @@ Dijo que el juego "se siente aburrido" (25/12/2026): todo el día es pescar, esp
 
 ## Historial
 
+- **1/1/2027** — Progresión 106, pedido por él: **"deberías poder dormir incluso en modo libre"**. En camas, carpa, cucheta y camioneta (Z). Lo construido ya se guardaba solo; dormir guarda además dónde está uno y la hora (`LIBRE_D`, en `progresion-libre`), y ahí se vuelve al abrir la partida o al morir. En libre al morir no se pierde nada.
 - **1/1/2027** — Progresión 105, pedido por él. **La camioneta volando suena a motor**: "suena como un vientito leve" (medido: el viento tapaba a la turbina). Turbina grave y aguda, motor y propulsores, que siguen a la potencia (`sonarNave`). **El mapa del sistema**: todo gira alrededor del Sol (la luna, alrededor de la Tierra) y la cámara gira alrededor de uno.
 - **1/1/2027** — Progresión 104 y Construir 59: **teletransportadores** ("falta la teletransportación entre cosas", "es un viaje larguísimo"). Se compran (4.000, el precio lo elegí yo), se ponen con Construir y parado arriba se elige a cuál ir, también entre la Tierra, la luna y Domus. Cargan el revólver y los gusanos no se les acercan. Construir ahora apoya muebles en terreno alto sin piso hecho (`ubicar`). Y si algo lo saca a uno del volante sin bajarse, la camioneta lo suelta sola a los 0,5 s y avisa por consola.
 - **1/1/2027** — Progresión 103, peleando él dijo "no tengo tantas balas", "no tengo cómo cargar nuevas" y "le faltan sonidos": **la camioneta carga el revólver** (al lado o adentro: las gastadas, el tambor y completa 24 de repuesto), los gusanos aguantan menos (el primero 6 tiros, los otros 4; con más gente, más) y suenan mucho más (`63-gusanos.js`, todo del banco).

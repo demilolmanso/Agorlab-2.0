@@ -59,7 +59,7 @@ function leerCuenta(q) {
 }
 const contarCuenta = () => {
   // en libre lo único que hay que recordar son las baterías y las mejoras de los barcos
-  if (!progresion() && !visita() && ACTUAL) poner('progresion-libre', JSON.stringify({ bat: CUENTA.bat, bb: CUENTA.bb, mb: CUENTA.mb, rev: CUENTA.rev }));
+  if (!progresion() && !visita() && ACTUAL) poner('progresion-libre', JSON.stringify({ bat: CUENTA.bat, bb: CUENTA.bb, mb: CUENTA.mb, rev: CUENTA.rev, duerme: LIBRE_D }));
   enviar(['progresion-cuenta', CUENTA]);
   MOTOR.pintar('tienda');
 };

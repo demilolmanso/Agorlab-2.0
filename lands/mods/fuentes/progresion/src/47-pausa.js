@@ -156,7 +156,7 @@ function pintarPausa() {
       '',
       (v ? 'En la partida de otro' : ACTUAL ? ACTUAL.nombre : '') +
         (pr ? ' · Día ' + DIA.n : '') +
-        (NET.on ? '. Hay otros jugando: para ellos el juego sigue.' : pr ? '. Se guarda cada vez que dormís, aunque sea una siesta.' : '. Se guarda sola.'),
+        (NET.on ? '. Hay otros jugando: para ellos el juego sigue.' : pr ? '. Se guarda cada vez que dormís, aunque sea una siesta.' : '. Lo que hacés se guarda solo. Dormí para volver a aparecer donde estás.'),
     ),
     nodo('button', PAUSA.panel ? '' : 'prG', 'Seguir jugando', seguir),
   );

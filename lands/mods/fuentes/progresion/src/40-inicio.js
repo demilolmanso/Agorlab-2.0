@@ -308,7 +308,7 @@ MOTOR.seccion('partidas', 10, '<p id="prQue"></p><button id="prVolver" class="b 
       ? ''
       : ACTUAL.modo === 'progresion'
         ? ACTUAL.nombre + ', día ' + DIA.n + '. Se guarda cuando dormís, aunque sea una siesta: si salís antes, volvés a la última vez que dormiste.'
-        : ACTUAL.nombre + ', en modo libre. Se guarda sola.';
+        : ACTUAL.nombre + ', en modo libre. Lo que hacés se guarda solo, y al dormir se guarda también dónde estás.';
   if (!v && ACTUAL && NUBE.on() && NUBE.dicho) $('prQue').textContent += ' ' + NUBE.dicho;
   $('prVolver').hidden = v || PRESTADO;
 });
@@ -343,6 +343,19 @@ MOTOR.cuando(
       try {
         const d = JSON.parse(leer('progresion-libre') || 'null');
         if (d) leerCuenta(d);
+        const q = d?.duerme;
+        if (q && typeof q.cama === 'string' && typeof q.base === 'string') {
+          LIBRE_D = { cama: q.cama, base: q.base, nave: q.nave && typeof q.nave === 'object' ? q.nave : null, hora: q.hora };
+          if (!directoDeOtro() && !Number.isFinite(vuelta.x)) {
+            if (Number.isFinite(q.hora)) setHour(q.hora);
+            // cuando Construir terminó de poner todo
+            let t = 0;
+            const poner = dt => {
+              if (!((t += dt) < 8 && !volverLibre())) MOTOR.eventos.cuadro.splice(MOTOR.eventos.cuadro.findIndex(h => h.fn === poner), 1);
+            };
+            MOTOR.cuando('cuadro', poner);
+          }
+        }
       } catch (_) {}
     if (!PRESTADO && ACTUAL?.modo === 'progresion') {
       let d = {};

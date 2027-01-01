@@ -728,7 +728,7 @@ MOTOR.cuando('cuadro', dt => {
 const enOrbita = N => !!N.vuela && N.y > aireDe(N) * 1.6;
 function acostarseN() {
   const N = [...NAVES.values()].find(conmigo);
-  if (!N || !progresion() || paso_) return;
+  if (!N || paso_) return;
   if (DUERMEN.has(casa)) return void (performance.now() - desde > 600 && destaparse());
   if (!enOrbita(N) && (N.vuela || Math.abs(N.v) > 1)) {
     suena('sordo', 0.5);
@@ -755,7 +755,7 @@ function destaparse() {
 // de noche se avisa una vez que se puede
 let avisoN = null;
 MOTOR.cuando('cuadro', () => {
-  const N = arribaN() && progresion() && [...NAVES.values()].find(conmigo),
+  const N = arribaN() && [...NAVES.values()].find(conmigo),
     puede = !!N && !DUERMEN.has(casa) && !paso_ && (enOrbita(N) || (!N.vuela && Math.abs(N.v) < 1));
   document.body.classList.toggle('duermeNave', puede);
   if (!puede || !esDeNoche() || avisoN === DIA.n) return;
