@@ -621,7 +621,12 @@ function ubicar(def, p, giro, fino) {
     if (def.en === 't') r.y = n * H;
     if (y === null && !(giro % 2) && def.en !== 't') arrimar(r, c);
   }
-  if (n && def.en !== 'w' && !NIV[n].piso.has(claveC(Math.floor(r.x), Math.floor(r.z)))) return { ...r, ok: false, por: 'Ahí no hay piso' };
+  if (n && def.en !== 'w' && !NIV[n].piso.has(claveC(Math.floor(r.x), Math.floor(r.z)))) {
+    // en una loma, en la montaña o en otro planeta el suelo está a la altura de un piso: se apoya en la tierra, sin tener que construir antes
+    const g = def.en === 't' ? 0 : AGUA.relieve?.(r.x, r.z) || 0;
+    if (g < 0.3 || Math.abs(g - n * H) > H) return { ...r, ok: false, por: 'Ahí no hay piso' };
+    r.y = g;
+  }
   if (!fino) {
     const e = esquinasDe(c, r.x, r.z, angulo(r.r), 0.03),
       y0 = r.y + c[2],

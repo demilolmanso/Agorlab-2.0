@@ -139,6 +139,8 @@ Son **grabaciones**, no cuentas: pidió que nada suene "a juguete". No volver a 
 - `61-domus.js`: el relieve está dos veces (JS y placa, `alturaDomus` y `ALTURA_D`): si se toca uno, se toca el otro. El suelo y la bola usan la misma piel. La bola y el cielo son un solo pase. `luzDomus` pone la luz **y el color de la bruma (VB, VF, VS)**: en negro, el motor oscurece todo lo que está lejos.
 - `62-vida.js`: `VIDA.pegar(cuánto, dx, dz, fuerte, quién)` es lo único que hay que llamar para lastimar. Rodando no pega, y deja 1,3 s de respiro. Morir solo en lo propio abre la partida de nuevo desde lo guardado; con gente, aparece en la cama y no se pierde nada del mundo.
 - `63-gusanos.js`: lo maneja uno solo (`G.arb`, quien lo despertó; manda `gus-e` unas 9 veces por segundo) y los demás lo siguen; si se va, lo toma otro. Cada uno decide si lo agarró a él. Lo que deja lo anota `PEDIDOS.gusano`. `GUSANOS.cambiar('muerde', {...})` sirve para probar.
+- **Ojo con los nombres:** una `function` adentro de un bloque `{ }` pisa a la de afuera que se llame igual. `armar.mjs` corta si pasa.
+- `64-teletransporte.js`: `TELEP.cerca(x, z, r)` y `TELEP.todos()`. Para llegar a cualquier lado hay que correr también `WR`, de a 4096.
 - `49-mapa.js`: `MAPA.sis` es el sistema y `MAPA.gal` la galaxia; `lugaresSis().de(lugar)` pone cualquier punto del espacio en el dibujo. Las fichas, en `datosM`.
 
 ### Progresión 98: el universo de todos (31/12/2026)

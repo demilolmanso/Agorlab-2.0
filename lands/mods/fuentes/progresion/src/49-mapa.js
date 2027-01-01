@@ -598,6 +598,14 @@ function pintarMapa() {
         g.fillStyle = '#f3f6f6';
         g.fillRect(-3, -2, 6, 7);
       });
+  for (const m of window.TELEP?.todos() || [])
+    pon(m.x, m.z, () => {
+      borde('#57c8f2', () => g.arc(0, 0, 6, 0, 7));
+      g.fillStyle = '#fff';
+      g.beginPath();
+      g.arc(0, 0, 2.5, 0, 7);
+      g.fill();
+    });
   // los waypoints, y las bases con su casita
   for (const p of (window.WAYPOINTS?.lista() || []).sort((a, b) => (b.id === MAPA.toca?.id) - (a.id === MAPA.toca?.id) || b.b - a.b))
     pon(p.x, p.z, () => {

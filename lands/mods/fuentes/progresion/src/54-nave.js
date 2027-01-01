@@ -704,6 +704,25 @@ function pilotear(j, dt) {
   sentarN(N);
   CAM.c += ((CAM.fp ? 0 : CAM.d) - CAM.c) * suaveN(dt, 9);
 }
+// Si algo lo saca a uno del volante sin pasar por bajarse, quedaba sentado en el aire: con la pose de manejar, sin poder tocar nada ni volver a
+// subir (1/1/2027, le pasó a Demián en Domus; no se supo cómo). Medio segundo así, y se lo baja bien
+let sueltoT = 0;
+MOTOR.cuando('cuadro', dt => {
+  const N = [...NAVES.values()].find(conmigo),
+    alVolante = casa.paso === pilotear || casa.paso === acompaña,
+    mal = N ? !alVolante : !casa.paso && (document.body.classList.contains('enNave') || document.body.classList.contains('alLado'));
+  sueltoT = mal && !(N && N.auto) ? sueltoT + dt : 0;
+  if (sueltoT < 0.5) return;
+  sueltoT = 0;
+  console.warn('Camioneta: estaba suelto del volante', casa.paso?.name, N?.clave);
+  if (N && casa.paso) {
+    // anda haciendo otra cosa: solo se libera el asiento
+    for (const q in N) if (N[q] === casa) N[q] = null;
+    C.fijo = null;
+    document.body.classList.remove('enNave', 'alLado');
+    enviar(['progresion-nave-sube', N.clave, 0, num(N.x), num(N.y), num(N.z), +N.giro.toFixed(3)]);
+  } else bajarse(1);
+});
 // ---------- dormir en la nave ----------
 // Parada en tierra, o en el espacio: el asiento se acuesta, y es lo mismo que una cama. Se guarda, y se despierta ahí. Las compras siguen llegando a la última base
 const enOrbita = N => !!N.vuela && N.y > aireDe(N) * 1.6;

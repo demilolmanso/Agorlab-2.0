@@ -493,11 +493,11 @@ function llegaronCajas() {
 }
 
 // ---------- la Tienda, en el celular ----------
-const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!hacha$|pico$|azada$|regadera$|semilla|conservadora|contenedor|barco$|nave$|dron$|trampa$|revolver$|panelbarco$|molinobarco$|motorav$))/;
+const NO_SE_VENDE = /^(lona|huerta|pesca:canapared|progresion:(?!hacha$|pico$|azada$|regadera$|semilla|conservadora|contenedor|barco$|nave$|dron$|trampa$|telepuerto$|revolver$|panelbarco$|molinobarco$|motorav$))/;
 // las mejoras del barco cargan sus baterías: sin Electrical no harían nada
 const seVende = f => !!f && f.id !== (progresion() ? 'progresion:nave' : 'progresion:motorav') && !(/^progresion:(panel|molino)barco$/.test(f.id) && !window.ELECTRICAL) && !NO_SE_VENDE.test(f.id) && !enElMomento(f);
 const SECCIONES = [
-  ['Para empezar', ['progresion:hacha', 'progresion:pico', 'progresion:azada', 'progresion:regadera', 'progresion:semillapapa', 'progresion:semillatomate', 'progresion:conservadora', 'progresion:trampa', 'progresion:revolver', 'electrical:solar', 'electrical:bateria', 'progresion:dron', 'progresion:contenedor', 'progresion:barco', 'progresion:nave', 'progresion:motorav', 'progresion:panelbarco', 'progresion:molinobarco', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
+  ['Para empezar', ['progresion:hacha', 'progresion:pico', 'progresion:azada', 'progresion:regadera', 'progresion:semillapapa', 'progresion:semillatomate', 'progresion:conservadora', 'progresion:trampa', 'progresion:revolver', 'electrical:solar', 'electrical:bateria', 'progresion:dron', 'progresion:contenedor', 'progresion:barco', 'progresion:nave', 'progresion:motorav', 'progresion:telepuerto', 'progresion:panelbarco', 'progresion:molinobarco', 'pesca:cuchillo', 'pesca:tabla', 'cocina:sarten', 'cocina:plato', 'pesca:balde', 'pesca:carretilla', 'pesca:cana', 'cama1']],
 ];
 let TI = { sec: 0, ver: null, carro: false };
 function secciones() {

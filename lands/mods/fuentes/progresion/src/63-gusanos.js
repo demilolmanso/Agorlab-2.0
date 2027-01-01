@@ -29,7 +29,7 @@
     aPie = () => enDomus() && !enNave(casa) && !window.NAVE?.conmigo() && !VIDA.muerto,
     deDia = (x, z) => MUNDO.alturaSolEn(x, z) > 0.06,
     dist = (a, b, c, d) => Math.hypot(a - c, b - d),
-    naveCerca = (x, z, r) => !!window.NAVE?.todas().some(N => !N.vuela && dist(N.x, N.z, x, z) < r),
+    naveCerca = (x, z, r) => !!window.NAVE?.todas().some(N => !N.vuela && dist(N.x, N.z, x, z) < r) || !!window.TELEP?.cerca(x, z, r),
     // adónde no llegan: la roca, la camioneta estacionada, y lo que está alto
     salvo = q => zonaD(q.x, q.z) > 0.42 || q.y > 4.5 || naveCerca(q.x, q.z, 10),
     blancos = (r = 130) =>

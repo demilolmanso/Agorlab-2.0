@@ -805,7 +805,7 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
       const x = casa.P.x + casa.WR.x,
         z = casa.P.z + casa.WR.z,
         y = casa.P.y + (casa.P.g || 0);
-      if (window.NAVE?.conmigo?.() || window.NAVE?.todas().some(N => !N.vuela && Math.hypot(N.x - x, N.z - z) < 5 && Math.abs(N.y - y) < 4)) {
+      if (window.NAVE?.conmigo?.() || window.TELEP?.cerca(x, z, 4) || window.NAVE?.todas().some(N => !N.vuela && Math.hypot(N.x - x, N.z - z) < 5 && Math.abs(N.y - y) < 4)) {
         const i = MIO.cam.findIndex(q => q !== 1),
           falta = MIO.ga || i >= 0 || MIO.ll < LLEVA_V;
         if (i >= 0 && !(RV.get(casa)?.t < 0.5)) (MIO.cam[i] === 2 || !MIO.ll ? 0 : MIO.ll--, (MIO.cam[i] = 1));
