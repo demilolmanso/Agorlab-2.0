@@ -544,7 +544,7 @@ MOTOR.pase('', 102, v => {
   }
   [BOLA.lon, BOLA.lat] = aPlaneta(...BOLA.ojo);
   // sobre qué lugar de la luna está el ojo, y a qué altura: con eso se dibuja con su mapa
-  BOLA.le = BOLA.luna ? { x: v.eye[0] + WR.x, y: v.eye[1], z: v.eye[2] + WR.z } : aLuna(lugarEnPlaneta(marcoEn(...BOLA.ojo), y));
+  BOLA.le = BOLA.luna && !enD(v.eye[0] + WR.x) ? { x: v.eye[0] + WR.x, y: v.eye[1], z: v.eye[2] + WR.z } : aLuna(lugarEnPlaneta(marcoEn(...BOLA.ojo), y));
 });
 MOTOR.luz(u => {
   // hasta dónde bajan las estrellas: con la bruma, hasta el horizonte de siempre

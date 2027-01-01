@@ -1,6 +1,6 @@
 // @mod progresion
 // @nombre Progresión
-// @version 100
+// @version 101
 // @autor Demián
 // @descripcion Varias partidas, libres o de progresión. Cada una es un planeta que pintás vos, y elegís en qué costa empezar. En progresión arrancás en una carpa, sin nada: el día dura 24 minutos y se guarda cuando dormís, aunque sea una siesta.
 // @necesita construir, pesca, cocina
@@ -1399,7 +1399,10 @@ MOTOR.pase('', 102, v => {
   }
   [BOLA.lon, BOLA.lat] = aPlaneta(...BOLA.ojo);
   // sobre qué lugar de la luna está el ojo, y a qué altura: con eso se dibuja con su mapa
-  BOLA.le = BOLA.luna ? { x: v.eye[0] + WR.x, y: v.eye[1], z: v.eye[2] + WR.z } : aLuna(lugarEnPlaneta(marcoEn(...BOLA.ojo), y));
+  BOLA.le =
+    BOLA.luna && !enD(v.eye[0] + WR.x)
+      ? { x: v.eye[0] + WR.x, y: v.eye[1], z: v.eye[2] + WR.z }
+      : aLuna(lugarEnPlaneta(marcoEn(...BOLA.ojo), y));
 });
 MOTOR.luz(u => {
   // hasta dónde bajan las estrellas: con la bruma, hasta el horizonte de siempre
@@ -1457,7 +1460,11 @@ MOTOR.cuando('red', () => {
 // ESPACIO.extra, y con eso el fondo dibuja todo del tamaño que toca.
 const TOPE_Y = 12000,
   // la luna mide justo lo que da la vuelta a su mapa: así, de lejos y de cerca, cada cosa tiene el mismo tamaño
-  ASTROS = { sol: { D: 912000, R: 24000 }, luna: { D: 61000, R: 12288 / (2 * Math.PI) } },
+  ASTROS = {
+    sol: { D: 912000, R: 24000 },
+    luna: { D: 61000, R: 12288 / (2 * Math.PI) },
+    domus: { D: 260000, R: 12288 / (2 * Math.PI) },
+  }, // domus: el planeta de los gusanos (61-domus.js)
   // la luna no está justo enfrente del sol: así, desde ella, el planeta se ve con su borde iluminado
   LADO_LUNA = (25 * Math.PI) / 180,
   ESPACIO = { extra: 0 },
@@ -1474,7 +1481,16 @@ const TOPE_Y = 12000,
   SEIS = solDe(6),
   DOCE = cruz(EJE, SEIS),
   // hacia dónde queda cada uno, visto desde el campamento
-  haciaDe = { sol: h => solDe(h), luna: h => solDe(h).map((v, i) => EJE[i] * Math.sin(LADO_LUNA) - v * Math.cos(LADO_LUNA)) };
+  // domus queda casi de costado al sol: desde allá la Tierra se ve por la mitad
+  haciaDe = {
+    sol: h => solDe(h),
+    domus: h => {
+      const s = solDe(h),
+        c = norm(cruz(s, EJE));
+      return norm(s.map((v, i) => v * 0.22 + EJE[i] * 0.16 + c[i]));
+    },
+    luna: h => solDe(h).map((v, i) => EJE[i] * Math.sin(LADO_LUNA) - v * Math.cos(LADO_LUNA)),
+  };
 // para dónde quedan la x, el arriba y la z de un lugar, en el planeta
 function marcoEn(x, z) {
   const [lon, lat] = aPlaneta(x, z),
@@ -1498,7 +1514,14 @@ const alPlaneta = (F, v) => [0, 1, 2].map(i => F[0][i] * v[0] + F[1][i] * v[1] +
 // Es otro pedazo del mismo mapa plano, lejísimos para el lado de la x: ahí todo (pisar, construir, la nave) anda igual que en el planeta.
 // Da la vuelta cada 12.288 m en x, y en z llega hasta los polos, a 3072. enL(x): ¿eso queda en la luna?
 const LUNA_M = { X: 204800, VUELTA: 12288, POLO: 3072, RP: 12288 / (2 * Math.PI), R: ASTROS.luna.R, ENTRA: 900, SALE: 1200 }, // hasta esa altura se la sobrevuela siguiendo su curva
+  // y más lejos todavía, domus. Mide lo mismo que la luna y su mapa empieza a un número justo de vueltas: por eso casi todo lo de la luna le sirve
+  // igual. enL(x): afuera de la Tierra, en cualquiera de los dos. enD(x): en domus
+  X_DOMUS = LUNA_M.X + 12288 * 25,
   enL = x => x > 100000 && x < 900000,
+  enD = x => x > 400000 && x < 900000,
+  cuL = x => (enD(x) ? 'domus' : 'luna'),
+  X_DE = { luna: LUNA_M.X, domus: X_DOMUS },
+  enDomus = (j = casa) => MUNDO_P && enD(j.P.x + j.WR.x),
   enLuna = (j = casa) => MUNDO_P && enL(j.P.x + j.WR.x),
   LUGAR_L = n => alPlaneta(marcoCampo(), haciaDe[n](HOUR)).map(v => v * ASTROS[n].D);
 // los ejes de la luna: el primero mira al sol, así que siempre le da del mismo lado; el segundo va a los polos
@@ -1521,13 +1544,14 @@ function marcoLuna(x, z) {
   return [q(-sa, 0, ca), q(cb * ca, sb, cb * sa), q(-sb * ca, cb, -sb * sa)];
 }
 // del espacio (metros desde el centro del planeta) a un lugar de cada uno, y al revés
-const deLuna = (G, y) => LUGAR_L('luna').map((v, i) => v + G[1][i] * (LUNA_M.R + y));
-function aLuna(p) {
-  const c = LUGAR_L('luna'),
+// x: en cuál de los dos
+const deLuna = (G, y, x) => LUGAR_L(cuL(x)).map((v, i) => v + G[1][i] * (LUNA_M.R + y));
+function aLuna(p, n_ = 'luna') {
+  const c = LUGAR_L(n_),
     r = p.map((v, i) => v - c[i]),
     n = Math.hypot(...r),
     [a, b, d] = ejesLuna().map(e => dot(e, r) / n);
-  return { x: LUNA_M.X + Math.atan2(d, a) * LUNA_M.RP, y: n - LUNA_M.R, z: Math.asin(clamp(b, -1, 1)) * LUNA_M.RP };
+  return { x: X_DE[n_] + Math.atan2(d, a) * LUNA_M.RP, y: n - LUNA_M.R, z: Math.asin(clamp(b, -1, 1)) * LUNA_M.RP };
 }
 function deEspacio(p) {
   const n = Math.hypot(...p),
@@ -1539,7 +1563,7 @@ function deEspacio(p) {
 // alguien parado en la luna, contado como si flotara en el espacio: { x, y, z } arriba del planeta, y los dos marcos
 function ojoLuna(x, y, z) {
   const G = marcoLuna(x, z),
-    p = deLuna(G, y),
+    p = deLuna(G, y, x),
     s = deEspacio(p);
   return { G, p, s, F: marcoEn(s.x, s.z) };
 }
@@ -1631,10 +1655,10 @@ MUNDO.verDesde = q => {
   if (!MUNDO_P) return null;
   if (enLuna() || enL(q.x)) {
     // las dos cosas en la luna: el mismo lugar, más abajo según lo lejos que esté
-    if (enLuna() && enL(q.x)) return enBolaL(q);
-    const [a, b] = aca(),
-      yo = enL(a) ? ojoLuna(a, H, b) : { G: marcoEn(a, b), p: lugarEnPlaneta(marcoEn(a, b), H) },
-      el = enL(q.x) ? deLuna(marcoLuna(q.x, q.z), q.y) : lugarEnPlaneta(marcoEn(q.x, q.z), q.y),
+    const [a, b] = aca();
+    if (enL(a) && enL(q.x) && cuL(a) === cuL(q.x)) return enBolaL(q);
+    const yo = enL(a) ? ojoLuna(a, H, b) : { G: marcoEn(a, b), p: lugarEnPlaneta(marcoEn(a, b), H) },
+      el = enL(q.x) ? deLuna(marcoLuna(q.x, q.z), q.y, q.x) : lugarEnPlaneta(marcoEn(q.x, q.z), q.y),
       d = deAca(
         yo.G,
         el.map((v, i) => v - yo.p[i]),
@@ -1757,8 +1781,9 @@ function pasarLuna(N, girar) {
   } else {
     if (N.y < 20000) return;
     F = marcoEn(N.x, N.z);
-    const l = aLuna(lugarEnPlaneta(F, N.y));
-    if (l.y > LUNA_M.ENTRA) return;
+    const p = lugarEnPlaneta(F, N.y),
+      l = ['luna', 'domus'].map(n => aLuna(p, n)).find(l => l.y <= LUNA_M.ENTRA);
+    if (!l) return;
     Object.assign(N, l);
     G = marcoLuna(N.x, N.z);
   }
@@ -1769,9 +1794,9 @@ function pasarLuna(N, girar) {
 }
 const lugarDe_ = n => alPlaneta(marcoCampo(), haciaDe[n](HOUR)).map(v => v * ASTROS[n].D);
 // ni la luna ni el sol se atraviesan: se los rodea
-const PISO_ASTRO = { sol: ASTROS.sol.R * 1.2, luna: ASTROS.luna.R + 45 };
+const PISO_ASTRO = { sol: ASTROS.sol.R * 1.2, luna: ASTROS.luna.R + 45, domus: ASTROS.domus.R + 120 };
 function sinAtravesar(N, F, p, gira) {
-  for (const n of ['sol', 'luna']) {
+  for (const n of ['sol', 'luna', 'domus']) {
     const c = lugarDe_(n),
       r = p.map((v, i) => v - c[i]),
       l = Math.hypot(...r),
@@ -1809,7 +1834,7 @@ function lejosDeTodo(N, orbita) {
     v = alPlaneta(F, [N.vx, N.vy, N.vz]),
     va = Math.hypot(...v);
   let l = h;
-  for (const n of ['sol', 'luna']) {
+  for (const n of ['sol', 'luna', 'domus']) {
     const c = lugarDe_(n);
     const r = c.map((v, i) => v - p[i]),
       d = Math.hypot(...r);
@@ -9413,6 +9438,16 @@ const CAPITULOS = [
           )}`,
       ],
       [
+        'Domus Vermium',
+        () =>
+          `<p>El planeta de los <b>gusanos</b>. Queda más lejos que la luna: se ve en el mapa, en <b>Sistema</b>.</p>${puntos_('Andan abajo de la arena, del lado donde da el <b>sol</b>. Caminando se despiertan, y vienen de a varios.', 'Cuando la arena salta alrededor tuyo, <b>rodá</b>: sale uno abajo de tus pies.', 'Después de morder queda tirado con la <b>boca abierta</b> unos segundos. Solo ahí lo lastima el <b>revólver</b>, y solo en la boca.', 'En la <b>roca</b> y al lado de la <b>camioneta</b> no llegan.', 'Muerto deja <b>escamas</b> y <b>colmillos</b>, que se venden.')}`,
+      ],
+      [
+        'La vida',
+        () =>
+          `${puntos_(`La ves en el <b>reloj</b> de la muñeca: ${MOBILE ? 'cuando te falta, aparece el botón <b>Reloj</b>' : 'con la <kbd>J</kbd>'}. Son cinco rayas.`, 'Si te pegan aparece una barrita, y se va sola.', 'Un rato sin que te peguen, y vuelve de a poco.', 'Si te quedás sin nada, despertás <b>donde dormiste por última vez</b>, y se pierde todo lo que hiciste desde entonces. Antes de ir a buscar gusanos, dormí.')}`,
+      ],
+      [
         'El revólver',
         () =>
           `${dibs(['revolver', '', 210, 120])}${puntos_('Está en la Tienda. Dispara <b>luz</b>: en lugar de balas lleva seis <b>baterías chiquitas</b>.', MOBILE ? '<b>Disparar</b>, <b>Apuntar</b> (queda apuntando hasta que lo tocás otra vez) y <b>Cargar</b>, que lo abre. Arrastrando el dedo desde Disparar también movés la vista.' : '<b>Clic</b> dispara, <b>clic derecho</b> apunta y la <kbd>R</kbd> lo abre.', `Abierto, ${MOBILE ? 'tocá' : 'hacé clic en'} un lugar para sacar o poner una. También podés llenarlo, vaciarlo o <b>girarlo fuerte</b>: frena solo, donde caiga.`, 'Las gastadas no se tiran: parado cerca de una <b>batería</b> con carga, se cargan solas.')}`,
@@ -9861,6 +9896,8 @@ MOTOR.cuando('cuadro', dt => {
 });
 
 // ==================== el mapa, en el celular ====================
+// (1/1/2027, de Demián: "el mapa mejorado que tiene este otro juego", Astrágora, "y lo de ver los detalles".) El espacio entero se gira con el dedo y
+// se acerca, con sus órbitas; más lejos todavía, la galaxia, con los mundos de los demás; y cada lugar tiene su ficha.
 // El planeta entero, visto de arriba: el norte siempre arriba. Se arrastra, se acerca, y tocando se marca un waypoint.
 // En progresión lo que nadie recorrió está tapado por la niebla. Lo visto se guarda por casilleros de 80 m, los mismos con los que se pintó
 // Va por capas, como Google Earth (27/12/2026, charlado con Demián): de cerca, plano; alejando, la bola entera; más lejos, el planeta, la luna y
@@ -9876,10 +9913,16 @@ const MAPA = {
     sucio: true,
     visto: null,
     cambio: false,
+    gal: false,
+    giro: 0.5,
+    alto: 0.42,
+    zs: 1,
+    ficha: false,
   },
   CUERPOS = {
     planeta: { n: 'Tierra', V: PL.VUELTA, POLO: PL.POLO, R: PL.R, r: PL.R },
     luna: { n: 'Luna', V: LUNA_M.VUELTA, POLO: LUNA_M.POLO, R: LUNA_M.RP, r: LUNA_M.R },
+    domus: { n: 'Domus Vermium', V: LUNA_M.VUELTA, POLO: LUNA_M.POLO, R: LUNA_M.RP, r: LUNA_M.R },
     sol: { n: 'Sol', r: ASTROS.sol.R },
   },
   LADO_PX = 3, // cada puntito del dibujo, en pantalla
@@ -9906,12 +9949,12 @@ MOTOR.panel('mapa', {
   },
 });
 MOTOR.estilo(
-  '#mpC{position:relative;flex:1;min-height:150px;margin:0 -16px;touch-action:none;cursor:grab;overflow:hidden;background:#10202e}#mpC:active{cursor:grabbing}#mpC canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}#mpC .z{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}#mpC .z button{width:38px;height:38px;padding:0;font:700 20px/1 system-ui,sans-serif}#mpB{display:flex;align-items:center;gap:8px;min-height:38px;margin-bottom:-6px}#mpB p{flex:1;min-width:0}#mpB i{flex:none;width:14px;height:14px;background:var(--c);transform:rotate(45deg) scale(.8)}#mpB .b{flex:none;padding:0 12px;min-height:36px}',
+  '#tel .pn.mapaG header{position:absolute;z-index:2;right:0;top:0;left:auto;margin:0;padding:8px;background:none;box-shadow:none}#tel .pn.mapaG header::before,#tel .pn.mapaG header::after{display:none}#tel .pn.mapaG header b{display:none}#tel .pn.mapaG{padding-top:0}#mpC .t{position:absolute;z-index:1;left:8px;top:8px;display:flex;gap:6px}#mpC .t .b{min-height:34px;padding:0 11px;font-size:14px}#mpC .t .b[hidden]{display:none}#mpF{position:absolute;inset:0 56px 0 0;padding:50px 14px 14px;overflow:auto;background:#0b1422e8;touch-action:pan-y;cursor:auto;scrollbar-width:thin;scrollbar-color:#36507c transparent}#mpF[hidden]{display:none}#mpF b{display:block;font-size:19px;margin-bottom:8px}#mpF dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:14px;line-height:1.35}#mpF dt{color:#9fb2cc}#mpF dd{margin:0}#mpC{position:relative;flex:1;min-height:150px;margin:0 -16px;touch-action:none;cursor:grab;overflow:hidden;background:#10202e}#mpC:active{cursor:grabbing}#mpC canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}#mpC .z{position:absolute;right:8px;top:54px;display:flex;flex-direction:column;gap:6px}#mpC .z button{width:38px;height:38px;padding:0;font:700 20px/1 system-ui,sans-serif}#mpB{display:flex;align-items:center;gap:8px;min-height:38px;margin-bottom:-6px}#mpB p{flex:1;min-width:0}#mpB i{flex:none;width:14px;height:14px;background:var(--c);transform:rotate(45deg) scale(.8)}#mpB .b{flex:none;padding:0 12px;min-height:36px}',
 );
 MOTOR.seccion(
   'mapa',
   10,
-  '<div id="mpC"><canvas></canvas><div class="z"><button class="b" type="button" aria-label="Acercar">+</button><button class="b" type="button" aria-label="Alejar">−</button><button class="b" type="button" aria-label="Volver a donde estoy">◎</button></div></div><div id="mpB"></div>',
+  '<div id="mpC"><canvas></canvas><div class="z"><button class="b" type="button" aria-label="Acercar">+</button><button class="b" type="button" aria-label="Alejar">−</button><button class="b" type="button" aria-label="Volver a donde estoy">◎</button></div><div id="mpF" hidden></div><div class="t"><button class="b" type="button">Galaxia</button><button class="b" type="button">Sistema</button><button class="b" type="button"></button></div></div><div id="mpB"></div>',
   () => (MAPA.sucio = true),
 );
 const mpC = $('mpC'),
@@ -10002,18 +10045,23 @@ function seVio(V, lon, lat) {
 // ---------- de cuál es, y a qué distancia ----------
 const cuM = () => CUERPOS[MAPA.cu],
   // qué astro se está pisando (o sobrevolando de cerca). null en el espacio
-  miCuerpo = () => (enLuna() ? 'luna' : altoAca() < 20000 ? 'planeta' : null),
+  miCuerpo = () => (enLuna() ? cuL(aca()[0]) : altoAca() < 20000 ? 'planeta' : null),
   chicoM = () => Math.max(60, Math.min(mpC.clientWidth, mpC.clientHeight)),
   // hasta acá es plano; después, la bola, que en el medio tiene justo el mismo tamaño; y pasada la segunda, el espacio entero
   planoM = () => cuM().R / (chicoM() * 0.42),
   bolaM = () => planoM() * 1.9,
   esBola = () => !MAPA.sis && MAPA.mpp > planoM(),
-  enCuerpo = (x, z) => (enL(x) ? [x - LUNA_M.X, z] : aPlaneta(x, z)),
+  enCuerpo = (x, z) => (enL(x) ? [x - X_DE[cuL(x)], z] : aPlaneta(x, z)),
+  // de cuál es un lugar, y si el mapa que se mira es de otro que la Tierra
+  cuX = x => (enL(x) ? cuL(x) : 'planeta'),
+  afueraM = () => MAPA.cu !== 'planeta',
   miLugarM = () => enCuerpo(casa.P.x + casa.WR.x, casa.P.z + casa.WR.z);
 function dondeEstoyM() {
   const c = miCuerpo();
   MAPA.sigue = MAPA.sucio = true;
   MAPA.sis = !c;
+  MAPA.gal = MAPA.ficha = false;
+  MAPA.zs = 1;
   MAPA.cu = c || 'planeta';
   if (!c) return;
   const lejos = altoAca() > 2600;
@@ -10022,7 +10070,7 @@ function dondeEstoyM() {
 }
 // pasar a mirar otro
 function verCuerpo(c) {
-  MAPA.sis = false;
+  MAPA.sis = MAPA.gal = MAPA.ficha = false;
   MAPA.sucio = true;
   MAPA.cu = c;
   MAPA.mpp = bolaM() * 0.9;
@@ -10038,7 +10086,7 @@ function haciaAstro(n) {
   const [x, z] = aca(),
     H = altoAca(),
     G = enL(x) ? marcoLuna(x, z) : marcoEn(x, z),
-    p = enL(x) ? deLuna(G, H) : lugarEnPlaneta(G, H),
+    p = enL(x) ? deLuna(G, H, x) : lugarEnPlaneta(G, H),
     c = n === 'planeta' ? [0, 0, 0] : LUGAR_L(n),
     d = deAca(
       G,
@@ -10049,14 +10097,15 @@ function haciaAstro(n) {
 // a cuánto queda un lugar del suelo, aunque sea de otro astro
 function lejosM(q) {
   const [x, z] = aca(),
-    s = enL(q.x) !== enL(x) || altoAca() > 2600 ? MUNDO.verDesde({ x: q.x, y: 0, z: q.z }) : null;
+    s = cuX(q.x) !== cuX(x) || altoAca() > 2600 ? MUNDO.verDesde({ x: q.x, y: 0, z: q.z }) : null;
   return s ? Math.hypot(s.x - x, s.y - casa.P.y - (casa.P.g || 0), s.z - z) : Math.hypot(q.x - x, q.z - z);
 }
 
 // ---------- la luna, vista de arriba ----------
 // las alturas, cada 16 m, hechas una sola vez y de a poco
-const FOTO_L = { w: 768, h: 384, t: null, y: 0, de: null };
-function hacerFotoL() {
+const FOTO_L = { w: 768, h: 384, t: null, y: 0, de: null, cu: 'luna', alto: (x, z) => alturaLuna(x, z) },
+  FOTO_DM = { ...FOTO_L, cu: 'domus', alto: (x, z) => alturaDomus(x, z) };
+function hacerFotoL(FOTO_L) {
   semillaP();
   if (FOTO_L.de !== MUNDO_P) Object.assign(FOTO_L, { de: MUNDO_P, y: 0, t: new Float32Array(FOTO_L.w * FOTO_L.h) });
   if (FOTO_L.y >= FOTO_L.h) return false;
@@ -10064,12 +10113,12 @@ function hacerFotoL() {
     fin = performance.now() + (MOBILE ? 6 : 12);
   do {
     for (let i = 0, z = ((FOTO_L.y + 0.5) / h) * 2 * LUNA_M.POLO - LUNA_M.POLO; i < w; i++)
-      t[FOTO_L.y * w + i] = alturaLuna(LUNA_M.X + ((i + 0.5) / w) * LUNA_M.VUELTA, z);
+      t[FOTO_L.y * w + i] = FOTO_L.alto(X_DE[FOTO_L.cu] + ((i + 0.5) / w) * LUNA_M.VUELTA, z);
     FOTO_L.y++;
   } while (FOTO_L.y < h && performance.now() < fin);
   return true;
 }
-function altoL(lon, lat) {
+function altoL(lon, lat, FOTO_L) {
   const { w, h, t } = FOTO_L,
     u = (lon / LUNA_M.VUELTA) * w - 0.5,
     v = ((lat + LUNA_M.POLO) / (2 * LUNA_M.POLO)) * h - 0.5,
@@ -10083,14 +10132,15 @@ function altoL(lon, lat) {
     y1 = clamp(k + 1, 0, h - 1) * w;
   return (t[y0 + x0] * (1 - a) + t[y0 + x1] * a) * (1 - b) + (t[y1 + x0] * (1 - a) + t[y1 + x1] * a) * b;
 }
-function colorLuna(lon, lat, paso) {
+function colorLuna(lon, lat, paso, F = FOTO_L) {
   // de lejos, solo las formas grandes: si no, titila
   const e = Math.max(14, paso * 0.8),
-    h = altoL(lon, lat),
+    h = altoL(lon, lat, F),
     // la luz viene de arriba a la izquierda, como en cualquier mapa
-    s = clamp((altoL(lon + e, lat + e) - altoL(lon - e, lat - e)) * 0.022 * Math.min(1, 26 / e), -0.3, 0.26),
+    s = clamp((altoL(lon + e, lat + e, F) - altoL(lon - e, lat - e, F)) * 0.022 * Math.min(1, 26 / e), -0.3, 0.26),
     m = manta(MANTAS[1], lon * 1.7 + 300, lat * 1.7) * 0.6 + manta(MANTAS[0], lon * 2 + 4000, lat * 2) * 0.7,
     g = clamp(0.62 + Math.min(0.08, h * 0.003) - 0.17 * suaveR(-0.15, 0.2, m) + s, 0.12, 0.96) * 255;
+  if (F === FOTO_DM) return (h > 9 ? [g * 1.02, g * 0.6, g * 0.44] : [g * 1.3, g * 0.84, g * 0.58]).map(c => Math.min(255, c));
   return [g, g * 1.005, g * 1.03];
 }
 function colorPlaneta(lon, lat, paso, V) {
@@ -10157,9 +10207,9 @@ const ejesBola = (lon, lat, R) => {
       [lon, lat] = [q[0] * R, q[1] * R];
     }
     if (Math.abs(lat) > POLO) return null;
-    let d = lon - (MAPA.cu === 'luna' ? 0 : MUNDO_P.d.lon);
+    let d = lon - (afueraM() ? 0 : MUNDO_P.d.lon);
     d -= Math.round(d / V) * V;
-    if (MAPA.cu === 'luna') return [d + LUNA_M.X, lat];
+    if (afueraM()) return [d + X_DE[MAPA.cu], lat];
     const [a, b] = deCorrida(d, lat - MUNDO_P.d.lat);
     return [a + ANCLA[0], b + ANCLA[1]];
   };
@@ -10193,13 +10243,15 @@ function pintarTerreno() {
   const w = Math.max(8, Math.ceil(mpC.clientWidth / LADO_PX)),
     h = Math.max(8, Math.ceil(mpC.clientHeight / LADO_PX)),
     paso = MAPA.mpp * LADO_PX,
-    luna = MAPA.cu === 'luna',
+    luna = afueraM(),
     { V: VU, R, POLO } = cuM(),
     V = !luna && conNiebla() ? vistoDe() : null;
   if (mpT.width !== w || mpT.height !== h) [mpT.width, mpT.height] = [w, h];
   const im = mpTG.createImageData(w, h),
     p = new Uint32Array(im.data.buffer),
-    color = luna ? (lon, lat) => colorLuna(lon, lat, paso) : (lon, lat) => colorPlaneta(lon, lat, paso, V);
+    color = luna
+      ? (lon, lat) => colorLuna(lon, lat, paso, MAPA.cu === 'domus' ? FOTO_DM : FOTO_L)
+      : (lon, lat) => colorPlaneta(lon, lat, paso, V);
   if (MAPA.sis) pintarSistema(p, w, h);
   else if (esBola()) {
     for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) p[i] = estrellaM(x, y);
@@ -10221,82 +10273,140 @@ function pintarTerreno() {
   mpTG.putImageData(im, 0, 0);
 }
 // ---------- el espacio entero ----------
-// Es un esquema: el sol siempre a la izquierda y la luna a la derecha, como quedan de verdad. Las distancias van achicadas cuanto más lejos
-const TAM_M = { planeta: 26, luna: 12, sol: 21 };
-function lugaresSis() {
-  // a la derecha están los botones
-  const W = mpC.clientWidth - 52,
-    rP = TAM_M.planeta,
-    k = Math.log(ASTROS.luna.D / PL.R) / Math.log(ASTROS.sol.D / PL.R),
-    ca = Math.cos(LADO_LUNA),
-    sol = Math.min(330, (W - 84 - ca * rP * (1 - k)) / (1 + ca * k)),
-    lu = rP + k * (sol - rP),
-    x = (W - (sol + ca * lu)) / 2 + sol,
-    y = mpC.clientHeight / 2 + 14;
-  return {
-    sol,
-    planeta: [x, y],
-    solP: [x - sol, y],
-    luna: [x + ca * lu, y - Math.sin(LADO_LUNA) * lu],
-    en: d => rP + ((sol - rP) * Math.log(Math.max(1, d / PL.R))) / Math.log(ASTROS.sol.D / PL.R),
-  };
+// Se gira con el dedo. El planeta va en el medio, y cada cosa queda para el lado que queda de verdad; las distancias van achicadas cuanto más lejos
+const TAM_M = { planeta: 26, luna: 11, domus: 12, sol: 21 },
+  ASTROS_M = ['planeta', 'luna', 'domus', 'sol'];
+// los tres ejes de la mirada, en los del planeta: derecha, arriba y hacia uno
+function miradaSis() {
+  const [A, B, C_] = ejesLuna(),
+    [cg, sg, ct, st] = [Math.cos(MAPA.giro), Math.sin(MAPA.giro), Math.cos(MAPA.alto), Math.sin(MAPA.alto)],
+    R = A.map((v, i) => C_[i] * sg - v * cg),
+    V = A.map((v, i) => -v * sg - C_[i] * cg);
+  return { A, B, C: C_, R, U: B.map((v, i) => v * ct - V[i] * st), V: V.map((v, i) => v * ct + B[i] * st) };
 }
-const lugarAstro = (L, n) => (n === 'sol' ? L.solP : L[n]);
+function lugaresSis() {
+  const W = mpC.clientWidth - 52,
+    H = mpC.clientHeight,
+    z = MAPA.zs,
+    // de cerca crecen todos, pero menos que lo que los separa
+    t = z ** 0.6 * clamp(Math.min(W, H) / 230, 0.62, 1.25),
+    r = Object.fromEntries(ASTROS_M.map(n => [n, TAM_M[n] * t])),
+    sol = Math.max(r.planeta * 2.6, Math.min(W * 0.47, H * 0.95)) * z,
+    m = miradaSis(),
+    en = d => r.planeta + ((sol - r.planeta) * Math.log(Math.max(1, d / PL.R))) / Math.log(ASTROS.sol.D / PL.R),
+    x0 = W / 2,
+    y0 = H / 2 + 6,
+    // un lugar del espacio (en los ejes del planeta): [x, y, qué tan adelante]
+    de = p => {
+      const d = Math.hypot(...p) || 1,
+        k = en(d) / d;
+      return [x0 + dot(p, m.R) * k, y0 - dot(p, m.U) * k, dot(p, m.V) * k];
+    },
+    L = { r, sol, m, de, en, planeta: [x0, y0, 0] };
+  for (const n of ['luna', 'domus', 'sol']) L[n] = de((L['p_' + n] = LUGAR_L(n)));
+  return L;
+}
 // dónde va alguien que está en { x, y: su altura, z }
 function enSistema(L, q) {
-  const l = enL(q.x),
-    p = l ? deLuna(marcoLuna(q.x, q.z), q.y) : lugarEnPlaneta(marcoEn(q.x, q.z), q.y),
-    [A, B] = ejesLuna(),
-    a = Math.atan2(dot(p, B), dot(p, A)),
-    d = L.en(Math.hypot(...p)),
-    P = [L.planeta[0] - Math.cos(a) * d, L.planeta[1] - Math.sin(a) * d],
-    // al lado de la luna, se cuenta desde ella
-    r = p.map((v, i) => v - LUGAR_L('luna')[i]),
-    s = Math.hypot(...r) - LUNA_M.R,
-    k = suaveR(16000, 5000, s);
+  const p = enL(q.x) ? deLuna(marcoLuna(q.x, q.z), q.y, q.x) : lugarEnPlaneta(marcoEn(q.x, q.z), q.y),
+    P = L.de(p),
+    // al lado de una luna, se cuenta desde ella
+    [n, r] = ['luna', 'domus']
+      .map(n => [n, p.map((v, i) => v - L['p_' + n][i])])
+      .sort((a, b) => Math.hypot(...a[1]) - Math.hypot(...b[1]))[0],
+    l = Math.hypot(...r),
+    k = suaveR(16000, 5000, l - LUNA_M.R);
   if (k <= 0) return P;
-  const c = Math.atan2(dot(r, B), dot(r, A)),
-    e = TAM_M.luna + 4 + 22 * clamp(s / 16000, 0, 1);
-  return [L.luna[0] - Math.cos(c) * e, L.luna[1] - Math.sin(c) * e].map((v, i) => P[i] + (v - P[i]) * k);
+  const e = (L.r[n] + 3 + 22 * clamp((l - LUNA_M.R) / 16000, 0, 1)) / l,
+    c = [L[n][0] + dot(r, L.m.R) * e, L[n][1] - dot(r, L.m.U) * e, L[n][2] + dot(r, L.m.V) * e];
+  return P.map((v, i) => v + (c[i] - v) * k);
+}
+// lo que da vueltas: cada uno alrededor del eje del cielo
+function orbitaM(L, n) {
+  const { A, B, C: C_ } = L.m,
+    p = L['p_' + n],
+    [a, b, c] = [dot(p, A), dot(p, B), dot(p, C_)];
+  return Array.from({ length: 73 }, (_, i) => {
+    const t = (i / 72) * 6.2831853,
+      x = a * Math.cos(t) - c * Math.sin(t),
+      z = a * Math.sin(t) + c * Math.cos(t);
+    return L.de(A.map((v, k) => v * x + B[k] * b + C_[k] * z));
+  });
 }
 function pintarSistema(p, w, h) {
+  const corre = Math.round(MAPA.giro * 60),
+    e = LADO_PX;
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) p[i] = estrellaM(x + corre + 4000, y);
+  if (MAPA.gal) return;
   const L = lugaresSis(),
-    e = LADO_PX,
-    [A, B, C_] = ejesLuna(),
-    S = L.solP.map(v => v / e),
-    rs = TAM_M.sol / e;
-  for (let y = 0, i = 0; y < h; y++)
-    for (let x = 0; x < w; x++, i++) {
-      p[i] = estrellaM(x, y);
-      const d = Math.hypot(x + 0.5 - S[0], y + 0.5 - S[1]);
-      if (d < rs) p[i] = d < rs * 0.72 ? 0xffd8f4ff : 0xff8cd6ff;
-      else if (d < rs * 2.6) {
-        // el resplandor, en escalones
-        const k = Math.round((1 - (d - rs) / (rs * 1.6)) ** 2 * 5) / 5;
-        p[i] = 0xff000000 | ((22 + 50 * k) << 16) | ((16 + 100 * k) << 8) | (11 + 150 * k);
-      }
+    { R, U, V, A, B, C: C_ } = L.m,
+    aba = U.map(v => -v),
+    // los mismos ejes, contados como los cuenta el suelo de una luna
+    suyos = [R, aba, V].map(q => [dot(q, A), dot(q, B), dot(q, C_)]);
+  // las órbitas, de puntitos: lo de atrás más apagado
+  for (const n of ['sol', 'domus', 'luna'])
+    for (const [i, [x, y, z]] of orbitaM(L, n).entries()) {
+      const X = Math.round(x / e),
+        Y = Math.round(y / e);
+      if (i % 2 || X < 0 || Y < 0 || X >= w || Y >= h) continue;
+      p[Y * w + X] = z > 0 ? 0xff7a6448 : 0xff4a3c2c;
     }
-  // mirado con el sol a la izquierda y el norte arriba
-  const ejes = [A.map(v => -v), B.map(v => -v), C_.map(v => -v)],
-    R = PL.R;
-  bolaEn(p, w, h, L.planeta[0] / e, L.planeta[1] / e, TAM_M.planeta / e, ejes, A, (a, b) =>
-    colorPlaneta(modulo(a * R, PL.VUELTA), b * R, 400, null),
-  );
-  bolaEn(
-    p,
-    w,
-    h,
-    L.luna[0] / e,
-    L.luna[1] / e,
-    TAM_M.luna / e,
-    [
-      [-1, 0, 0],
-      [0, -1, 0],
-      [0, 0, -1],
-    ],
-    [1, 0, 0],
-    (a, b) => colorLuna(modulo(a * LUNA_M.RP, LUNA_M.VUELTA), b * LUNA_M.RP, 480),
-  );
+  for (const n of [...ASTROS_M].sort((a, b) => L[a][2] - L[b][2])) {
+    const [X, Y] = L[n].map(v => v / e),
+      r = L.r[n] / e;
+    if (n === 'sol') {
+      for (let y = Math.max(0, Math.floor(Y - r * 2.6)); y < Math.min(h, Y + r * 2.6); y++)
+        for (let x = Math.max(0, Math.floor(X - r * 2.6)); x < Math.min(w, X + r * 2.6); x++) {
+          const d = Math.hypot(x + 0.5 - X, y + 0.5 - Y),
+            i = y * w + x;
+          if (d < r) p[i] = d < r * 0.72 ? 0xffd8f4ff : 0xff8cd6ff;
+          else if (d < r * 2.6) {
+            // el resplandor, en escalones
+            const k = Math.round((1 - (d - r) / (r * 1.6)) ** 2 * 5) / 5;
+            if (k)
+              p[i] =
+                0xff000000 |
+                (Math.max((p[i] >> 16) & 255, 22 + 50 * k) << 16) |
+                (Math.max((p[i] >> 8) & 255, 16 + 100 * k) << 8) |
+                Math.max(p[i] & 255, 11 + 150 * k);
+          }
+        }
+    } else if (n === 'planeta')
+      bolaEn(p, w, h, X, Y, r, [R, aba, V], A, (a, b) =>
+        colorPlaneta(modulo(a * PL.R, PL.VUELTA), b * PL.R, 400 / Math.max(1, MAPA.zs), null),
+      );
+    else
+      bolaEn(p, w, h, X, Y, r, suyos, [1, 0, 0], (a, b) =>
+        colorLuna(
+          modulo(a * LUNA_M.RP, LUNA_M.VUELTA),
+          b * LUNA_M.RP,
+          480 / Math.max(1, MAPA.zs),
+          n === 'domus' ? FOTO_DM : FOTO_L,
+        ),
+      );
+  }
+}
+// ---------- la galaxia: los mundos de los demás ----------
+const hayGalaxia = () => !!window.UNIVERSO?.abierto;
+function lugaresGal() {
+  const U = window.UNIVERSO,
+    { casa: CA, sis } = U.ver(),
+    yo = U.yo(),
+    l = U.todos().map(f => ({ id: f.id, f, p: f.lugar })),
+    W = mpC.clientWidth - 52,
+    H = mpC.clientHeight,
+    d = q => q.map((v, i) => v - yo[i]),
+    lejos = Math.max(4e6, ...l.map(q => Math.hypot(...d(q.p)))),
+    e = ((Math.min(W * 0.5, H * 0.85) - 18) / lejos) * MAPA.zs,
+    [cg, sg, ct, st] = [Math.cos(MAPA.giro), Math.sin(MAPA.giro), Math.cos(MAPA.alto), Math.sin(MAPA.alto)],
+    de = q => {
+      const [x, y, z] = d(q),
+        X = x * cg - z * sg,
+        Z = x * sg + z * cg;
+      return [W / 2 + X * e, H / 2 + 6 + (Z * st - y * ct) * e, Z * ct + y * st, Z * st * e];
+    };
+  for (const q of l) q.a = de(q.p);
+  return { l, yo: de(yo), casa: CA.id, sis };
 }
 let pisosM = [],
   pisosMT = 0;
@@ -10326,8 +10436,7 @@ function pintarMapa() {
   if (mpK.width !== w || mpK.height !== h) [mpK.width, mpK.height] = [w, h];
   g.imageSmoothingEnabled = false;
   g.drawImage(mpT, 0, 0, mpT.width * LADO_PX * e, mpT.height * LADO_PX * e);
-  const luna = MAPA.cu === 'luna',
-    en = (a, b, f) => {
+  const en = (a, b, f) => {
       if (a < -40 || b < -40 || a > w + 40 || b > h + 40) return;
       g.save();
       g.translate(a, b);
@@ -10336,7 +10445,7 @@ function pintarMapa() {
       g.restore();
     },
     // cada mapa muestra lo suyo
-    pon = (x, z, f) => enL(x) === luna && en(...aPantalla(...enCuerpo(x, z)), f),
+    pon = (x, z, f) => cuX(x) === MAPA.cu && en(...aPantalla(...enCuerpo(x, z)), f),
     borde = (color, f) => {
       g.beginPath();
       f();
@@ -10363,19 +10472,50 @@ function pintarMapa() {
       g.fillStyle = '#fff';
       g.fillText(t, 0, y);
     };
+  const aro = (r, c) => {
+    g.beginPath();
+    g.arc(0, 0, r, 0, 7);
+    g.lineWidth = 2;
+    g.strokeStyle = c;
+    g.stroke();
+  };
+  if (MAPA.gal) {
+    if (!hayGalaxia()) return;
+    const L = lugaresGal(),
+      fijo = window.NAVE?.fijo?.();
+    en(L.yo[0] * e, L.yo[1] * e, () => rotulo('Vos', -14));
+    for (const { id, f, a } of L.l.sort((p, q) => p.a[2] - q.a[2])) {
+      const c = window.UNIVERSO.color(f),
+        toca = MAPA.toca?.mundo === id;
+      // un hilito hasta el plano, para entender si está arriba o abajo
+      en(a[0] * e, a[1] * e, () => {
+        g.globalAlpha = 0.4;
+        g.fillStyle = c;
+        const y = L.yo[1] + a[3] - a[1];
+        g.fillRect(-0.75, Math.min(0, y), 1.5, Math.abs(y));
+        g.globalAlpha = 1;
+        if (toca || fijo === '*' + id) aro(13, toca ? '#fff' : '#ffc56b');
+        g.globalAlpha = 0.25;
+        g.beginPath();
+        g.arc(0, 0, 9, 0, 7);
+        g.fill();
+        g.globalAlpha = f.cod || id === L.casa ? 1 : 0.55;
+        borde(c, () => g.arc(0, 0, 5, 0, 7));
+        g.globalAlpha = 1;
+        rotulo(id === L.casa ? 'Tu mundo' : f.nombre, 22);
+      });
+    }
+    en(L.yo[0] * e, L.yo[1] * e, () => aro(9 + Math.sin(performance.now() / 300) * 1.5, '#ffc56b'));
+    return;
+  }
   if (MAPA.sis) {
     const L = lugaresSis();
-    for (const n of ['planeta', 'luna', 'sol']) {
-      const [x, y] = lugarAstro(L, n);
+    // primero los rótulos de los que se juegan, y después los de los astros, de adelante para atrás
+    for (const n of [...ASTROS_M].sort((a, b) => L[b][2] - L[a][2])) {
+      const [x, y] = L[n];
       en(x * e, y * e, () => {
-        if (MAPA.toca?.astro === n || RUMBO.a === n) {
-          g.beginPath();
-          g.arc(0, 0, TAM_M[n] + 6, 0, 7);
-          g.lineWidth = 2;
-          g.strokeStyle = RUMBO.a === n ? '#ffc56b' : '#fff';
-          g.stroke();
-        }
-        rotulo(CUERPOS[n].n, TAM_M[n] + 19);
+        if (MAPA.toca?.astro === n || RUMBO.a === n) aro(L.r[n] + 6, RUMBO.a === n ? '#ffc56b' : '#fff');
+        rotulo(CUERPOS[n].n, L.r[n] + 17);
       });
     }
     // los que juegan: un puntito
@@ -10394,7 +10534,7 @@ function pintarMapa() {
     const l = Math.max(1.5, 1 / MAPA.mpp) * e;
     g.fillStyle = '#7a5a40';
     for (const [x, z] of pisosM) {
-      if (enL(x) !== luna) continue;
+      if (cuX(x) !== MAPA.cu) continue;
       const [a, b] = aPantalla(...enCuerpo(x, z));
       if (a > -l && b > -l && a < w + l && b < h + l) g.fillRect(a - l / 2, b - l / 2, l + 0.6, l + 0.6);
     }
@@ -10475,12 +10615,126 @@ function pintarMapa() {
 }
 // para dónde apunta en la pantalla algo que en el mundo mira para (sin a, cos a): 0 es para arriba
 function rumboM(a) {
-  const [c, s] = MAPA.cu === 'luna' ? [1, 0] : RUMBOS[MUNDO_P.d.k],
+  const [c, s] = afueraM() ? [1, 0] : RUMBOS[MUNDO_P.d.k],
     x = Math.sin(a),
     z = Math.cos(a);
   return Math.atan2(x * c - z * s, -(x * s + z * c));
 }
 const distM = d => (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(d < 10000 ? 1 : 0).replace('.', ',') + ' km');
+const lejosU = f => {
+    const l = Math.hypot(...f.lugar.map((v, i) => v - window.UNIVERSO.yo()[i]));
+    return l < 1e6 ? distM(l) : (l / 1e6).toFixed(1).replace('.', ',') + ' mil km';
+  },
+  tabsM = (mpC.closest('.pn')?.classList.add('mapaG'), mpC.querySelectorAll('.t button')),
+  mpF = $('mpF');
+function pestañas() {
+  const en = MAPA.gal ? 0 : MAPA.sis ? 1 : 2;
+  tabsM[0].hidden = !hayGalaxia();
+  tabsM[2].textContent = CUERPOS[MAPA.cu].n;
+  tabsM.forEach((b, i) => b.setAttribute('aria-pressed', i === en));
+}
+tabsM.forEach((b, i) =>
+  b.addEventListener('click', () => {
+    b.blur();
+    if (i === 2) return verCuerpo(MAPA.cu);
+    Object.assign(MAPA, { sis: true, gal: i === 0, toca: null, ficha: false, zs: 1, sucio: true });
+  }),
+);
+// ---------- la ficha: cómo es cada lugar ----------
+const numM = (v, d = 0) => v.toFixed(d).replace('.', ',');
+function datosM(n) {
+  const f = MAPA.gal && window.UNIVERSO?.todos().find(f => f.id === n);
+  if (f) {
+    const mio = window.UNIVERSO.ver().casa.id === f.id;
+    return [
+      mio ? 'Tu mundo' : 'Mundo de ' + f.nombre,
+      [
+        ['De quién es', mio ? 'tuyo' : f.nombre],
+        [
+          'Ahora',
+          mio
+            ? 'abierto: los demás te pueden visitar'
+            : f.cod
+              ? 'está en su mundo' + (f.n > 1 ? ', con ' + (f.n - 1) + ' más' : '')
+              : 'no está en su mundo',
+        ],
+        ['Queda a', lejosU(f)],
+        ['Cómo se llega', 'volando con la camioneta: se toca Ir y la trompa lo sigue sola'],
+      ],
+    ];
+  }
+  const c = CUERPOS[n],
+    // quiénes andan por ahí
+    gente = JUG.filter(j => {
+      const q = lugarDeM(j);
+      return n === 'sol' ? false : enL(q.x) ? cuL(q.x) === n : n === 'planeta' && q.y < 20000;
+    }).map(j => (j === casa ? 'vos' : j.nom || 'alguien')),
+    ya = miCuerpo() === n,
+    alSol = n === 'planeta' ? ASTROS.sol.D : Math.hypot(...LUGAR_L('sol').map((v, i) => v - (n === 'sol' ? 0 : LUGAR_L(n)[i]))),
+    sol = () => {
+      const [x, z] = aca(),
+        a = MUNDO.alturaSolEn(x, z);
+      return a > 0.5
+        ? 'el sol está alto'
+        : a > 0.05
+          ? 'el sol está bajo'
+          : a > -0.08
+            ? 'está por salir o por irse el sol'
+            : 'es de noche';
+    },
+    l = {
+      planeta: [
+        ['Clima', 'templado, con lluvias y tormentas'],
+        ['Suelo', 'playa, bosques y sierras'],
+        ['Gravedad', '1 g, la de siempre'],
+        ['Aire', 'sí, con nubes'],
+        ['Mar', 'sí, con peces'],
+        ['Tiene', 'árboles para talar, rocas para picar y cosas que deja la mañana'],
+      ],
+      luna: [
+        ['Clima', 'no tiene'],
+        ['Suelo', 'llanos grises y cráteres'],
+        ['Gravedad', '0,4 g: se salta alto y se cae despacio'],
+        ['Aire', 'no tiene: el cielo es negro'],
+        ['Mar', 'no tiene'],
+        ['Día y noche', 'un lado siempre de día y el otro siempre de noche'],
+        ['Tiene', 'piedras que brillan en los cráteres, y valen mucho'],
+      ],
+      domus: [
+        ['Su nombre', 'quiere decir «la casa de los gusanos»'],
+        ['Clima', 'seco, con viento'],
+        ['Suelo', 'arenales con dunas, mesetas y cañones'],
+        ['Gravedad', '1 g, como en la Tierra'],
+        ['Aire', 'sí: el cielo es anaranjado'],
+        ['Mar', 'no tiene'],
+        ['Día y noche', 'un lado siempre de día y el otro siempre de noche'],
+        ['Peligro', 'gusanos gigantes abajo de la arena, del lado de día. En la roca y al lado de la camioneta no llegan'],
+        ['Tiene', 'las escamas y los colmillos que dejan, que se venden'],
+      ],
+      sol: [
+        ['Qué es', 'una estrella: da la luz de todo esto'],
+        ['Suelo', 'no se puede pisar'],
+      ],
+    }[n];
+  l.push(['Tamaño', distM(c.r * 2) + ' de ancho']);
+  if (n !== 'sol') l.push(['Distancia al sol', distM(alSol)]);
+  l.push(['Queda a', ya ? 'estás acá, y ' + sol() : distM(haciaAstro(n).l)]);
+  if (n === 'planeta' && conNiebla())
+    l.push(['Recorriste', numM((vistoDe().reduce((a, v) => a + v, 0) / vistoDe().length) * 100, 1) + ' %']);
+  if (gente.length) l.push(['Ahora hay', gente.join(', ')]);
+  return [c.n, l];
+}
+let fichaDe = null;
+function verFicha(n) {
+  mpF.hidden = !n;
+  if (!n) return void (fichaDe = null);
+  const [t, l] = datosM(n),
+    d = nodo('dl');
+  for (const [a, b] of l) d.append(nodo('dt', '', a), nodo('dd', '', b));
+  mpF.replaceChildren(nodo('b', '', t), d);
+  if (fichaDe !== n) mpF.scrollTop = 0;
+  fichaDe = n;
+}
 function pintarBarraM() {
   const q = MAPA.toca,
     boton = (t, f, cl = 'b') => {
@@ -10491,8 +10745,48 @@ function pintarBarraM() {
       return b;
     };
   mpB.textContent = '';
+  pestañas();
+  const queF = MAPA.gal ? q?.mundo : MAPA.sis ? q?.astro : q ? null : MAPA.cu,
+    ficha = () => boton(MAPA.ficha ? 'Cerrar ficha' : 'Ver ficha', () => ((MAPA.ficha = !MAPA.ficha), pintarBarraM()));
+  if (!queF) MAPA.ficha = false;
+  verFicha(MAPA.ficha ? queF : null);
+  if (q?.mundo) {
+    const f = window.UNIVERSO?.todos().find(f => f.id === q.mundo);
+    if (!f) return ((MAPA.toca = null), pintarBarraM());
+    const aca_ = window.UNIVERSO.ver().sis === f.id,
+      va = window.NAVE?.fijo?.() === '*' + f.id,
+      vuela = window.NAVE?.pilotando?.();
+    mpB.append(
+      nodo(
+        'p',
+        '',
+        (window.UNIVERSO.ver().casa.id === f.id ? 'Tu mundo' : 'Mundo de ' + f.nombre) + ' · ' + (aca_ ? 'estás acá' : lejosU(f)),
+      ),
+      ficha(),
+    );
+    if (!aca_) {
+      const b = boton(
+        vuela ? (va ? 'Dejar de ir' : 'Ir') : 'Subite a la camioneta',
+        () => (NAVE.fijar(va ? null : '*' + f.id), pintarBarraM()),
+        va || !vuela ? 'b' : 'b g',
+      );
+      b.disabled = !vuela;
+      mpB.append(b);
+    }
+    return;
+  }
   if (!q) {
-    if (MAPA.sis) return void mpB.append(nodo('p', '', 'Tocá un astro para ver su mapa o marcar el rumbo.'));
+    if (MAPA.gal)
+      return void mpB.append(
+        nodo(
+          'p',
+          '',
+          (window.UNIVERSO?.todos().length > 1
+            ? 'Cada estrella es el mundo de alguien. Tocá una.'
+            : 'Por ahora, el único mundo abierto es el tuyo.') + ' Arrastrando se gira.',
+        ),
+      );
+    if (MAPA.sis) return void mpB.append(nodo('p', '', 'Arrastrá para girar. Tocá un astro para conocerlo o marcar el rumbo.'));
     let t = 'Arrastrá para mirar y tocá un lugar para marcarlo.';
     if (conNiebla() && MAPA.cu === 'planeta') {
       const V = vistoDe();
@@ -10501,12 +10795,13 @@ function pintarBarraM() {
       const pc = (n / V.length) * 100;
       t += ' Recorriste el ' + (pc < 10 ? pc.toFixed(1).replace('.', ',') : Math.round(pc)) + ' % del planeta.';
     }
-    return void mpB.append(nodo('p', '', t));
+    return void mpB.append(nodo('p', '', t), ficha());
   }
   if (q.astro) {
     const n = q.astro,
       aqui = miCuerpo() === n;
     mpB.append(nodo('p', '', CUERPOS[n].n + ' · ' + (aqui ? 'estás acá' : distM(haciaAstro(n).l))));
+    mpB.append(ficha());
     if (!aqui)
       mpB.append(
         boton(
@@ -10557,11 +10852,14 @@ MOTOR.cuando('cuadro', dt => {
   if (!MUNDO_P || !PANELES.mapa.abierto) return;
   if (MAPA.sigue && !MAPA.sis && miCuerpo() === MAPA.cu) [MAPA.lon, MAPA.lat] = miLugarM();
   // la luna se dibuja de a poco, la primera vez
-  if ((MAPA.sis || MAPA.cu === 'luna') && hacerFotoL() && (FOTO_L.y >= FOTO_L.h || !(FOTO_L.y & 31))) terrenoDe = '';
+  for (const F of [FOTO_L, FOTO_DM])
+    if ((MAPA.sis || MAPA.cu === F.cu) && hacerFotoL(F) && (F.y >= F.h || !(F.y & 31))) terrenoDe = '';
   const fijo = v => Math.round(v / (MAPA.mpp * 0.5)),
     como = [
       MAPA.sis
-        ? 'sis' + Math.round(HOUR * 20)
+        ? 'sis' +
+          (MAPA.gal ? 'g' : Math.round(HOUR * 20)) +
+          [Math.round(MAPA.giro * 120), Math.round(MAPA.alto * 120), MAPA.zs.toFixed(2)]
         : MAPA.cu + fijo(MAPA.lon) + ',' + fijo(MAPA.lat) + ',' + MAPA.mpp.toFixed(3) + (esBola() ? Math.round(HOUR * 10) : ''),
       mpC.clientWidth,
       mpC.clientHeight,
@@ -10574,7 +10872,8 @@ MOTOR.cuando('cuadro', dt => {
     mapaT = 0;
   }
   if ((mapaT -= dt) > 0) return;
-  mapaT = 0.12;
+  mapaT = MAPA.sis ? 0.05 : 0.12;
+  if (MAPA.gal && !hayGalaxia()) MAPA.gal = false;
   pintarMapa();
 });
 
@@ -10592,9 +10891,9 @@ function astroEn(p, cuanto, sinSol) {
   const L = lugaresSis();
   let n = null,
     m = cuanto;
-  for (const q of ['planeta', 'luna', 'sol']) {
-    const [x, y] = lugarAstro(L, q),
-      l = Math.hypot(x - p[0], y - p[1]) - TAM_M[q];
+  for (const q of ASTROS_M) {
+    const [x, y] = L[q],
+      l = Math.hypot(x - p[0], y - p[1]) - L.r[q];
     if (l < m && !(sinSol && q === 'sol')) [n, m] = [q, l];
   }
   return n;
@@ -10603,8 +10902,17 @@ function astroEn(p, cuanto, sinSol) {
 let acumM = 0;
 function acercarM(k, px, py) {
   if (MAPA.sis) {
-    acumM = k < 1 ? acumM + Math.log(k) : 0;
-    if (acumM > -0.2) return;
+    // primero se acerca el dibujo; pasándose, se entra al mapa del que se señala. Y alejándose del todo, la galaxia
+    const z = MAPA.zs / k;
+    MAPA.zs = clamp(z, 0.7, MAPA.gal ? 8 : 2.6);
+    acumM = z === MAPA.zs ? 0 : acumM + Math.log(k);
+    if (MAPA.gal ? acumM > -0.4 : Math.abs(acumM) < 0.3) return;
+    if (MAPA.gal || acumM > 0) {
+      const gal = acumM > 0;
+      acumM = 0;
+      if (gal && !hayGalaxia()) return;
+      return void Object.assign(MAPA, { gal, zs: 1, toca: null, ficha: false, sucio: true });
+    }
     acumM = 0;
     const t = MAPA.toca?.astro;
     return verCuerpo((px !== undefined && astroEn([px, py], 1e9, true)) || (t && t !== 'sol' ? t : miCuerpo() || 'planeta'));
@@ -10613,7 +10921,7 @@ function acercarM(k, px, py) {
     { V, POLO } = cuM(),
     [dx, dy] = px === undefined ? [0, 0] : [px - mpC.clientWidth / 2, py - mpC.clientHeight / 2];
   if (antes * k > bolaM() && k > 1) {
-    Object.assign(MAPA, { sis: true, sucio: true, toca: null });
+    Object.assign(MAPA, { sis: true, gal: false, zs: 1.6, ficha: false, sucio: true, toca: null });
     acumM = 0;
     return;
   }
@@ -10623,9 +10931,11 @@ function acercarM(k, px, py) {
   MAPA.lat = clamp(MAPA.lat + dy * (antes - MAPA.mpp), -POLO, POLO);
 }
 mpC.addEventListener('pointerdown', e => {
-  if (e.target.closest('button') || !MUNDO_P) return;
+  if (e.target.closest('button,#mpF') || !MUNDO_P) return;
   e.preventDefault();
-  mpC.setPointerCapture?.(e.pointerId);
+  try {
+    mpC.setPointerCapture(e.pointerId);
+  } catch (_) {}
   DEDOS.set(e.pointerId, lugarM(e));
   if (DEDOS.size === 1) dedoIni = { p: lugarM(e), movio: false };
   else if (dedoIni) dedoIni.movio = true;
@@ -10645,7 +10955,12 @@ mpC.addEventListener('pointermove', e => {
     pellizco = l;
     return;
   }
-  if (MAPA.sis) return;
+  if (MAPA.sis) {
+    MAPA.giro = modulo(MAPA.giro + (p[0] - antes[0]) * 0.008, 6.2831853);
+    MAPA.alto = clamp(MAPA.alto + (p[1] - antes[1]) * 0.006, -0.25, 1.5);
+    mapaT = 0;
+    return;
+  }
   MAPA.sigue = false;
   const { V, POLO, R } = cuM();
   MAPA.lon = modulo(MAPA.lon - ((p[0] - antes[0]) * MAPA.mpp) / (esBola() ? Math.max(0.3, Math.cos(MAPA.lat / R)) : 1), V);
@@ -10659,6 +10974,15 @@ const sueltaM = e => {
   dedoIni = null;
   if (movio || e.type === 'pointercancel') return;
   mapaT = 0;
+  if (MAPA.gal) {
+    const q = hayGalaxia()
+      ? lugaresGal()
+          .l.map(q => [Math.hypot(q.a[0] - p[0], q.a[1] - p[1]), q.id])
+          .sort((a, b) => a[0] - b[0])[0]
+      : null;
+    MAPA.toca = q && q[0] < 26 ? { mundo: q[1] } : null;
+    return pintarBarraM();
+  }
   if (MAPA.sis) {
     const n = astroEn(p, 16);
     MAPA.toca = n ? { astro: n } : null;
@@ -10668,7 +10992,7 @@ const sueltaM = e => {
   let cual = null,
     mejor = 18;
   for (const w of window.WAYPOINTS?.lista() || []) {
-    if (enL(w.x) !== (MAPA.cu === 'luna')) continue;
+    if (cuX(w.x) !== MAPA.cu) continue;
     const [a, b] = aPantalla(...enCuerpo(w.x, w.z)),
       l = Math.hypot(a / MAPA.e - p[0], b / MAPA.e - p[1]);
     if (l < mejor) [cual, mejor] = [w, l];
@@ -10682,6 +11006,7 @@ mpC.addEventListener('pointercancel', sueltaM);
 mpC.addEventListener(
   'wheel',
   e => {
+    if (e.target.closest('#mpF')) return void e.stopPropagation();
     e.preventDefault();
     e.stopPropagation();
     acercarM(Math.exp(clamp(e.deltaY, -120, 120) * 0.0022), ...lugarM(e));
@@ -10698,7 +11023,7 @@ MOTOR.tecla('KeyM', e => {
   if ((e && e.repeat) || !MUNDO_P) return;
   PANELES.mapa.abierto ? MOTOR.menu(true) : PANELES.mapa.abrir();
 });
-MOTOR.ayuda(133, 'M abre el mapa. Alejando se ve el planeta entero, y después la luna y el sol');
+MOTOR.ayuda(133, 'M abre el mapa. Alejando se ve el planeta entero, después el sistema, que se gira, y después la galaxia');
 
 // ==================== el rumbo marcado ====================
 // Una marca chiquita sobre el astro que se eligió en el mapa. Si queda fuera de la pantalla, una flecha en el borde dice para dónde girar
@@ -10796,7 +11121,7 @@ const FILOS_R = [
   [40, 38, 0.055],
 ]; // [tamaño, azar, cuánto]
 function alturaNat(x, z, lejos) {
-  if (enL(x)) return ((hondoR = 0.5), alturaLuna(x, z));
+  if (enL(x)) return ((hondoR = 0.5), enD(x) ? alturaDomus(x, z) : alturaLuna(x, z));
   const D = -costaLejos(x, z) - 56,
     d = lejos ? D : Math.min(D + 30, -AGUA.costa(x, z) - AGUA.anchoEn(x, z));
   if (d < 12) return ((hondoR = 0.5), 0);
@@ -12947,7 +13272,7 @@ window.BIOMAS = {
       for (let k = 0; k < 3; k++) {
         let v = (q[k] - b[k]) * 0.9992;
         v = clamp(v, -26 * d, 26 * d);
-        if (k === 1) v -= (enL(cx) ? 2.5 : 11) * d * d;
+        if (k === 1) v -= (enL(cx) && !enD(cx) ? 2.5 : 11) * d * d;
         else v += (k ? o.z : o.x) * d * d;
         b[k] = q[k];
         q[k] += v;
@@ -15187,6 +15512,9 @@ const HALLAZGOS = {
     N: ['Piedra', 30, 'piedras', 'roca', 0],
     F: ['Hierro lunar', 150, 'hierros lunares', 'luna', 0],
     C: ['Cristal lunar', 500, 'cristales lunares', 'luna', 0],
+    // lo que deja un gusano (62-gusanos)
+    W: ['Escama de gusano', 200, 'escamas de gusano', 'domus', 0],
+    B: ['Colmillo de gusano', 900, 'colmillos de gusano', 'domus', 0],
   },
   CUANTOS_H = { playa: 9, bosque: 9, monte: 7 },
   EN_MANO_H = 8,
@@ -16035,7 +16363,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       lado = Math.atan2((ai + ti - ad - td) / 2, RUE[0][0] * 2);
     N.cuesta = clamp(cuesta, -0.7, 0.7);
     if (N.y > y + 0.03) {
-      N.vy -= (enL(N.x) ? 3.4 : 17) * dt;
+      N.vy -= (enL(N.x) ? (enD(N.x) ? 14 : 3.4) : 17) * dt;
       N.y += N.vy * dt;
       if (N.y <= y) {
         if (N.vy < -4) {
@@ -16102,6 +16430,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
         s = Math.sin(a / 2) / l;
       return [e[0] * s, e[1] * s, e[2] * s, Math.cos(a / 2)];
     };
+  const NOMBRE_E = { planeta: 'la Tierra', luna: 'la Luna', domus: 'Domus Vermium' };
   let fijoN = null, // el astro fijado: 'planeta', 'luna', 'sol', la estrella de alguien ('*' y su número) o null
     turboT = false; // el botón del celular
   // ¿hay otro astro en el medio?
@@ -16121,7 +16450,8 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       return t > 0 && t < l && dot(w, w) - t * t < CUERPOS[o].r ** 2;
     });
   }
-  const enSuAire = (N, n) => n === (enL(N.x) ? 'luna' : 'planeta') && N.y < aireDe(N);
+  const astroDe = N => (enL(N.x) ? cuL(N.x) : 'planeta'),
+    enSuAire = (N, n) => n === astroDe(N) && N.y < aireDe(N);
   // el que está cerca del centro de la vista, o de donde apunta la trompa
   function astroMirado(N) {
     let mejor = null,
@@ -16329,7 +16659,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
       // estacionada: vuelve a ser camioneta
       Object.assign(N, { vuela: 0, baja: false, v: 0, vx: 0, vy: 0, vz: 0, vel: 0, vuelco: N.rollo + N.ladeo });
       MOTOR.ruido('suspension', 0.6);
-      aviso(enL(N.x) ? 'Estacionada en la Luna' : 'Estacionada', 2200);
+      aviso(enL(N.x) ? 'Estacionada en ' + NOMBRE_E[cuL(N.x)] : 'Estacionada', 2200);
       contarN(N);
     }
   }
@@ -17548,7 +17878,7 @@ const NAVE = {"t":{"auxilio":"AAnE81ACjgHbBwAJ5PMEAo4B2wfq/+TzBAKOAfIJAAnE81ACjg
         y: abajoN(X, Z, N.y) + 0.05,
         z: Z,
         cuantas: 3,
-        color: agua ? [225, 240, 245] : enL(X) ? [176, 174, 168] : [196, 174, 132],
+        color: agua ? [225, 240, 245] : enD(X) ? [205, 140, 98] : enL(X) ? [176, 174, 168] : [196, 174, 132],
         color2: agua ? [190, 215, 225] : enL(X) ? [128, 127, 125] : [150, 130, 96],
         vel: 2.2,
         dir: [Math.sin(a), 0.4, Math.cos(a)],
@@ -17696,7 +18026,7 @@ void main(){float x=abs(vQ.x),d=.72+.28*step(.35,abs(fract(vQ.x*2.+.5)-.5)*2.);i
       { ritmo: 0.8 + v / 60 },
     );
     // en el espacio no hay aire: queda lo que se siente adentro
-    const vacio = enL(N.x) ? 1 : sube01(2600, 9000, N.y),
+    const vacio = enL(N.x) && !enD(N.x) ? 1 : sube01(2600, 9000, N.y),
       emp = N.empuje || 0,
       c = clamp(Math.hypot(N.vx || 0, N.vy || 0, N.vz || 0) / 90, 0, 1);
     E.tur.poner(cuanto * aire * (0.22 + 0.55 * emp) * (1 - 0.5 * vacio), {
@@ -17768,15 +18098,15 @@ body.volandoN #co{opacity:0}`);
       if (HUD_A.dataset.t !== hace) HUD_A.innerHTML = MOBILE ? '' : (HUD_A.dataset.t = hace);
       // al cruzar el borde de la atmósfera
       if (MUNDO_P) {
-        const z = N.y < aireDe(N) ? (enL(N.x) ? 'luna' : 'planeta') : '';
+        const z = N.y < aireDe(N) ? astroDe(N) : '';
         if (zonaN !== null && z !== zonaN)
           aviso(
             z
               ? z === 'planeta' && window.UNIVERSO?.aca()
                 ? 'Entrando al m' + UNIVERSO.aca().slice(1)
-                : 'Entrando a la ' + CUERPOS[z].n
-              : zonaN === 'luna'
-                ? 'Saliste de la Luna'
+                : 'Entrando a ' + NOMBRE_E[z]
+              : NOMBRE_E[zonaN] && zonaN !== 'planeta'
+                ? 'Saliste de ' + NOMBRE_E[zonaN]
                 : 'Saliste de la atmósfera',
             2200,
           );
@@ -17803,7 +18133,7 @@ body.volandoN #co{opacity:0}`);
               ? n === fijoN || n === mira || (!MOBILE && enVista(v, haciaN(n).d) && !tapadoN(n))
               : (n === fijoN ||
                   n === mira ||
-                  ((enL(N.x) ? 'luna' : 'planeta') !== n && !(n === 'luna' && N.y > 6e5)) ||
+                  (astroDe(N) !== n && !((n === 'luna' || n === 'domus') && N.y > 6e5)) ||
                   alto > CUERPOS[n].r * 1.5) &&
                 !(enSuAire(N, 'planeta') && n !== fijoN && tapadoN(n)));
         if (e.hidden === si) e.hidden = !si;
@@ -18238,7 +18568,8 @@ MOTOR.cuando(
     const P = casa.P,
       W = casa.WR,
       V = LUNA_M.VUELTA;
-    let x = P.x + W.x - LUNA_M.X,
+    const X0 = X_DE[cuL(P.x + W.x)];
+    let x = P.x + W.x - X0,
       z = P.z + W.z,
       giro = false;
     if (Math.abs(z) > LUNA_M.POLO) {
@@ -18248,7 +18579,7 @@ MOTOR.cuando(
     }
     const v = Math.round(x / V);
     if (!v && !giro) return;
-    x += LUNA_M.X - v * V;
+    x += X0 - v * V;
     W.x = Math.round((x - P.x) / 4096) * 4096;
     W.z = Math.round((z - P.z) / 4096) * 4096;
     P.x = x - W.x;
@@ -18270,11 +18601,11 @@ MOTOR.cuando(
     () => {
       for (const j of JUG) {
         const h = j.AC.L?.human,
-          g = enLuna(j) ? 3.6 : LOCFG.gravity;
+          g = enLuna(j) && !enDomus(j) ? 3.6 : LOCFG.gravity;
         if (h && h.config.gravity !== g) h.setConfig({ gravity: g });
       }
       // el salto es de la casa: más alto y mucho más largo
-      if (enLuna()) {
+      if (enLuna() && !enDomus()) {
         if (era === null) ((era = VEL.salto), (VEL.salto = 3));
       } else if (era !== null) ((VEL.salto = era), (era = null));
     },
@@ -18285,6 +18616,7 @@ MOTOR.cuando(
 MOTOR.reemplazar('setHour', antes => h => {
   antes(h);
   if (!MUNDO_P) return;
+  if (enDomus()) return luzDomus();
   // en el espacio la luz es la misma que en la luna, desde lejos del planeta: si no, al llegar cambiaba el tono de golpe
   const l = enLuna(),
     e = l ? 1 : suaveR(12000, 22000, altoAca());
@@ -18310,7 +18642,7 @@ let estabaL = false,
 MOTOR.cuando(
   'cuadro',
   () => {
-    const l = !!enLuna();
+    const l = enLuna() ? cuL(aca()[0]) : false;
     if (l === estabaL) return;
     estabaL = l;
     setHour(HOUR);
@@ -18353,7 +18685,7 @@ const vistaL = v => MUNDO_P && enL(v.eye[0] + WR.x),
     if (NO.has(p.nombre) || (!p.nombre && LLUVIA.has(p.orden))) p.fn = v => (vistaL(v) ? undefined : antes(v));
     // el clima y las nubes creen que se está bien arriba: ni truenos ni bruma
     else if (p.nombre === 'rayos' || (!p.nombre && (p.orden === 99 || p.orden === 101) && /OJO/.test(antes.toString())))
-      p.fn = v => antes(vistaL(v) ? alto(v) : v);
+      p.fn = v => antes(vistaL(v) && !(p.nombre === 'rayos' && enD(v.eye[0] + WR.x)) ? alto(v) : v);
     else if (p.nombre === 'planeta') p.fn = v => antes(vistaL(v) ? vistaVacio(v) : v);
     else if (!p.nombre && p.orden === 303)
       p.fn = v => {
@@ -18395,7 +18727,7 @@ MOTOR.shader('*', ({ vs, fs }) => {
   return { vs, fs: fs.replaceAll(a, '(' + a + '*(1.-uLa))').replace(/^(#version 300 es\n)/, '$1uniform highp float uLa;\n') };
 });
 MOTOR.luz(u => {
-  if (u.uLa) gl.uniform1f(u.uLa, enLuna() ? 1 : 0);
+  if (u.uLa) gl.uniform1f(u.uLa, enDomus() ? 0.5 : enLuna() ? 1 : 0);
 });
 // ---------- el suelo ----------
 // De cerca es un terreno de verdad; de lejos, la bola del fondo. A lo lejos se curva, y al subir se deshace en la bola.
@@ -18618,9 +18950,9 @@ MOTOR.reemplazar('suelo', antes => v => {
 MUNDO.gravedad = () => {
   if (!MUNDO_P) return 1;
   const y = altoAca();
-  return enLuna() ? 0.3 * (1 - suaveR(900, 2400, y)) : 1 - suaveR(1700, 3800, y);
+  return enLuna() ? (enDomus() ? 0.85 : 0.3) * (1 - suaveR(900, 2400, y)) : 1 - suaveR(1700, 3800, y);
 };
-MUNDO.sinAire = () => !!enLuna();
+MUNDO.sinAire = () => !!enLuna() && !enDomus();
 // ---------- el fondo del celular: la luna, o el espacio ----------
 MOTOR.reemplazar('fondo', antes => () => {
   const l = MUNDO_P && enLuna();
@@ -19528,6 +19860,7 @@ function rocasEn(x, z, R) {
             s.push({ id: q[9], x: q[1], z: q[2], y: q[7], tierra: true, e: q[3], q });
     return s;
   }
+  if (enD(x)) return s; // en domus no hay
   semillaP();
   CRATERES.forEach(([C_, , r1], c) => {
     const M = R + r1;
@@ -20731,6 +21064,8 @@ window.MINERIA = { grietas: GRIETAS, rocas: rocasEn, crater: rocasDe, golpes: go
     for (const r of rocasEn(o[0], o[2], 45)) palo(r.x, r.z, radioR(r), r.y - 0.2, r.y + 0.85 * r.e, { q: 'roca' });
     for (const j of JUG)
       if (j !== casa) palo(j.P.x + j.WR.x, j.P.z + j.WR.z, 0.3, (j.P.g || 0) + j.P.y, (j.P.g || 0) + j.P.y + 1.8, { q: 'gente' });
+    const g = window.GUSANOS?.rayo(o, d, t);
+    if (g) gana(g[0], { q: 'gusano', boca: g[1] });
     return { p: p(t), en };
   }
   // cayó el martillo
@@ -20761,6 +21096,7 @@ window.MINERIA = { grietas: GRIETAS, rocas: rocasEn, crater: rocasDe, golpes: go
       );
     luzV(casa, r.p, r.en?.q);
     enviar(['rev-tiro', 1, ...r.p.map(num), r.en?.q || '']);
+    if (r.en?.q === 'gusano') GUSANOS.tiro(r.en.boca, r.p);
     if (r.en?.q === 'mata') pedir('mata', r.en.m[9], num(r.en.m[1]), num(r.en.m[2]));
   }
   const RAYOS = [];
@@ -21783,7 +22119,7 @@ float q=a*k;o=vec4(mix(vec3(.2,.6,1.2),vec3(.92,1.,1.12),b)*q+vec3(.1,.38,.85)*h
       z = j.P.z + j.WR.z,
       y = (j.P.g || 0) + j.P.y,
       a = AGUA.aguaEn ? AGUA.aguaEn(x, z, y + 0.6) : null;
-    if (enL(x) && MUNDO_P) return 'pasoLuna';
+    if (enL(x) && MUNDO_P) return enD(x) ? 'pasoArena' : 'pasoLuna';
     for (const B of BARCOS.values())
       if (Math.hypot(B.x - x, B.z - z) < 6.5 && y > AGUA.nivel + 0.25 && y < AGUA.nivel + 4) return 'pasoMadera';
     // en el agua, las salpicaduras las pone la playa
@@ -21900,7 +22236,8 @@ float q=a*k;o=vec4(mix(vec3(.2,.6,1.2),vec3(.92,1.,1.12),b)*q+vec3(.1,.38,.85)*h
       z = casa.P.z + casa.WR.z,
       y = (casa.P.g || 0) + casa.P.y,
       o = { suave: 0.8 },
-      luna = MUNDO_P && enL(x),
+      luna = MUNDO_P && enL(x) && !enD(x),
+      domus = MUNDO_P && enD(x),
       // en la luna no hay aire, y arriba de todo tampoco
       aire = luna ? 0 : clamp(1 - (y - 900) / 1500, 0, 1),
       suelo = MUNDO_P ? AGUA.relieve(x, z) : 0,
@@ -21913,7 +22250,7 @@ float q=a*k;o=vec4(mix(vec3(.2,.6,1.2),vec3(.92,1.,1.12),b)*q+vec3(.1,.38,.85)*h
     const alto = clamp((y - 35) / 160, 0, 1);
     N_.viento.poner(
       aire *
-        (window.ICARO?.volando || casa.paso?.name === 'pilotear' ? 0 : 0.35 * alto + 0.3 * to + 0.1 * nieve) *
+        (window.ICARO?.volando || casa.paso?.name === 'pilotear' ? 0 : (domus ? 0.3 : 0) + 0.35 * alto + 0.3 * to + 0.1 * nieve) *
         (0.55 + 0.6 * racha(reloj, 3)) *
         (1 - 0.5 * bo),
       { ...o, lp: 900 + 5000 * alto + 3000 * to },
@@ -22585,7 +22922,7 @@ const UNI_ = { publico: leer('universo') === 'si' };
     const [x, z] = aca(),
       H = altoAca(),
       G = enL(x) ? marcoLuna(x, z) : marcoEn(x, z);
-    return { G, p: enL(x) ? deLuna(G, H) : lugarEnPlaneta(G, H) };
+    return { G, p: enL(x) ? deLuna(G, H, x) : lugarEnPlaneta(G, H) };
   }
   // la que manejo, o la que me lleva mientras cambiamos de mundo
   const miNaveU = () => {
@@ -22627,6 +22964,14 @@ const UNI_ = { publico: leer('universo') === 'si' };
         d = deAca(G, restar(aAca(f.lugar), p));
       return { d, l: Math.max(0, largo(d) - PL.R) };
     },
+    // para el mapa: todos los mundos, el mío primero; dónde estoy; y el color de cada uno
+    todos: () => [
+      { ...CASA_S, nombre: CASA_S.nombre || JUG[0].nom || '', cod: 'mio' },
+      ...otros().filter(f => f.id !== CASA_S.id),
+      ...(sis !== CASA_S && sis.id !== CASA_S.id && !otros().some(f => f.id === sis.id) ? [sis] : []),
+    ],
+    yo: () => aUni(ojoU().p),
+    color: f => 'rgb(' + (PALETA_U[f.color] || PALETA_U[5]).map(v => Math.round(Math.min(1, v) * 255)).join() + ')',
     nombre: n => {
       const f = deId(n);
       return f ? nombreS(f) + (f === CASA_S || f.cod ? '' : ' (no está en su mundo)') : '';
@@ -23430,6 +23775,7 @@ precision mediump float;in vec4 vC;out vec4 o;void main(){float r=length(gl_Poin
       bolas = [
         [[0, 0, 0], PL.R - 4],
         [lugarDe_('luna'), LUNA_M.R - 4],
+        [lugarDe_('domus'), LUNA_M.R - 4],
         [lugarDe_('sol'), ASTROS.sol.R],
       ].map(([c, r]) => [restar(c, p), r]);
     let n = 0;
@@ -23483,4 +23829,1748 @@ precision mediump float;in vec4 vC;out vec4 o;void main(){float r=length(gl_Poin
     gl.depthMask(true);
     gl.bindVertexArray(null);
   });
+}
+// ==================== Domus Vermium, el planeta de los gusanos ====================
+// (1/1/2027, pedido de Demián: traer de Astrágora, otro juego suyo, "solamente el planeta de los gusanos", y pelear "como lo tenemos nosotros".)
+// Mide lo mismo que la luna, y su mapa es otro pedazo del mismo plano (28-espacio): caminar, manejar, construir y el mapa andan igual. Lo que cambia
+// va acá: el relieve (arenales con dunas, mesetas escalonadas y cañones), la piel, el cielo anaranjado y la luz. Siempre le da el sol del mismo lado.
+// Los gusanos, en 63-gusanos. Como en la luna, la altura se calcula dos veces con la misma cuenta: acá, y en la placa (ALTURA_D)
+// cuánto de meseta hay: 0 es arenal, 1 es roca. En la roca no hay gusanos
+const zonaD = (x, z) => suaveR(0.44, 0.58, ruL(x, z, 1536, 85) * 0.66 + ruL(x, z, 512, 86) * 0.34);
+function alturaDomus(x, z) {
+  x -= X_DOMUS;
+  const a = ruL(x, z, 768, 81),
+    b = ruL(x, z, 256, 82),
+    c = ruL(x, z, 96, 83),
+    fb = a - 0.5 + (b - 0.5) * 0.5 + (c - 0.5) * 0.22,
+    zo = zonaD(x, z);
+  // las mesetas, cortadas por cañones y en escalones
+  let h = zo * (24 + 50 * ruL(x, z, 384, 87)) * (0.1 + 0.9 * suaveR(0.02, 0.15, Math.abs(fb))) * (0.85 + 0.5 * fb);
+  const q = (h + (c - 0.5) * 7) / 15,
+    i = Math.floor(q);
+  h += (15 * (i + suaveR(0.3, 0.8, q - i)) - h) * 0.8 * suaveR(3, 14, h);
+  // las dunas, todas para el mismo lado del viento
+  const s = (x * 205 + z * 154) * 0.000511326929 + 5 * a + 3 * b,
+    d = 0.5 + 0.5 * Math.sin(s + 0.55 * Math.sin(s));
+  h += (1 - 0.8 * zo) * (0.3 + 2.9 * ruL(x, z, 384, 88)) * d * d;
+  return clamp(h, 0, 98) * suaveR(LUNA_M.POLO, LUNA_M.POLO - 260, Math.abs(z));
+}
+// ---------- la luz ----------
+// hor y top: el motor, dibujando el espacio, cambia los suyos
+const SOL_D = { dia: 1, hor: [0, 0, 0], top: [0, 0, 0] };
+function luzDomus() {
+  const d = (SOL_D.dia = suaveR(-0.14, 0.22, SUN[1])),
+    bajo = 1 - suaveR(0.05, 0.5, SUN[1]),
+    mez = (a, b) => a.map((v, i) => v + (b[i] - v) * d);
+  TOP = mez([0.012, 0.01, 0.016], [0.36, 0.23, 0.19]);
+  HOR = mez([0.03, 0.02, 0.022], [0.78, 0.5 - 0.1 * bajo, 0.35 - 0.14 * bajo]);
+  Object.assign(SOL_D, { hor: HOR, top: TOP });
+  HORB = mez([0.02, 0.014, 0.018], [0.66, 0.42, 0.3]);
+  CLC = [0, 0, 0];
+  SUNC = mez([0.1, 0.11, 0.16], [1.06, 0.86 - 0.16 * bajo, 0.66 - 0.26 * bajo]);
+  AMB = mez([0.085, 0.085, 0.12], [0.42, 0.33, 0.29]);
+  NIGHT = 1 - d;
+  // la bruma del motor, del color del cielo: si queda en negro, oscurece todo lo que está lejos
+  VB = HOR.map(v => v * 0.95);
+  VF = HOR.map((v, i) => v * [1.25, 1.1, 0.95][i]);
+  VS = HOR.map(v => v * 0.7);
+}
+// el sol no se mueve en el cielo: se mueve uno. Al caminar o volar, la luz tiene que ir cambiando
+{
+  let era = 9;
+  MOTOR.cuando(
+    'cuadro',
+    () => {
+      if (!MUNDO_P || !enDomus()) return void (era = 9);
+      const a = MUNDO.alturaSolEn(...aca());
+      if (Math.abs(a - era) < 0.006) return;
+      era = a;
+      setHour(HOUR);
+    },
+    4.1,
+  );
+}
+// ---------- la piel, la misma de cerca y de lejos ----------
+const ALTURA_D =
+    ALTURA_GL.slice(0, ALTURA_GL.indexOf('highp float altura(')) +
+    `highp float zonaG(highp vec2 p){return su(.44,.58,ru(p,1536.,85)*.66+ru(p,512.,86)*.34);}
+highp float altura(highp vec2 p){highp float a=ru(p,768.,81),b=ru(p,256.,82),c=ru(p,96.,83),fb=a-.5+(b-.5)*.5+(c-.5)*.22,zo=zonaG(p);
+ highp float h=zo*(24.+50.*ru(p,384.,87))*(.1+.9*su(.02,.15,abs(fb)))*(.85+.5*fb),q=(h+(c-.5)*7.)/15.,i=floor(q);h+=(15.*(i+su(.3,.8,q-i))-h)*.8*su(3.,14.,h);
+ highp float s=(p.x*205.+p.y*154.)*.000511326929+5.*a+3.*b,d=.5+.5*sin(s+.55*sin(s));h+=(1.-.8*zo)*(.3+2.9*ru(p,384.,88))*d*d;
+ return clamp(h,0.,98.)*su(${LUNA_M.POLO}.,${LUNA_M.POLO - 260}.,abs(p.y));}`,
+  FOTO_D = { w: 2048, h: 1024, U: FOTO_G.U, fila: 0, de: null, t: null },
+  // zo: cuánto de roca. al: la altura, para las capas de las paredes
+  PIEL_D =
+    PIEL_L.slice(0, PIEL_L.indexOf('vec3 pielLuna(')) +
+    `vec3 pielDomus(highp vec2 bp,float dist,float px,vec3 ng,float zo,float al,out vec3 n){
+ float f0=vnP(bp*.015625+11.,64.,px),f1=vnP(bp*.03125+7.,32.,px),f2=vnP(bp*.171875+3.,6.,px);
+ vec3 are=mix(vec3(.67,.42,.29),vec3(.83,.59,.42),f0*.55+f1*.45)*(.93+.14*f2);
+ // las paredes, en capas de colores
+ float e=al*.30+f1*1.4,s=fract(e),k=fract(floor(e)*.618);vec3 ro=mix(vec3(.47,.235,.17),vec3(.66,.39,.27),k)*(.82+.30*f2)*mix(.72,1.,smoothstep(.02,.16,s));
+ float la=smoothstep(.93,.80,ng.y+(f2-.5)*.08);
+ vec3 c=mix(mix(are,vec3(.60,.345,.245)*(.86+.28*f2),zo*.6),ro,la);
+ vec2 g=vec2(0.);
+ // las ondas del viento, y el grano
+ if(dist<110.){float w=(1.-smoothstep(45.,110.,dist))*(1.-la)*(1.-zo*.8),f=bp.x*2.3562+bp.y*.98175+3.*vn(bp*.0625);float r=sin(f+.5*sin(f));g+=vec2(.92,.38)*cos(f)*.16*w;c*=1.+.075*r*w;}
+ if(dist<50.){float k1=1.-smoothstep(14.,50.,dist),k2=1.-smoothstep(4.,16.,dist);c*=1.+(vn(bp*3.125)-.5)*.14*k1+(vn(bp*17.)-.5)*.18*k2;
+  highp vec2 q=bp*1.5;vec4 a=azL(floor(q)+31.);float pi=smoothstep(.10+.10*a.z,.05+.08*a.z,length(fract(q)-.2-.6*a.xy))*step(.90-.12*zo,a.w)*(1.-smoothstep(20.,40.,dist));c=mix(c,vec3(.40,.215,.16),pi*.8);g+=(fract(q)-.2-.6*a.xy)*pi*2.;}
+ n=normalize(ng-vec3(g.x,0.,g.y));return c;}
+// el aire, que tapa de a poco lo que está lejos
+vec3 aireD(vec3 c,vec3 h,float d,float k){return mix(c,h,(1.-exp(-d/2600.))*.6*k);}
+`,
+  cambiar = (t, l) => {
+    for (const [a, b] of l) {
+      if (!t.includes(a)) throw new Error('Domus: falta ' + a.slice(0, 60));
+      t = t.replaceAll(a, () => b);
+    }
+    return t;
+  },
+  FOTO_D_FS = [
+    FOTO_FS[0].replace(ALTURA_GL, () => ALTURA_D),
+    cambiar(
+      FOTO_FS[1].replace(ALTURA_GL, () => ALTURA_D),
+      [['clamp((ru(p,1536.,71)*.55+ru(p,512.,72)*.3+ru(p,256.,73)*.15-.5)*1.5+.5-al(c)*.004,0.,1.)', 'zonaG(p)']],
+    ),
+  ];
+let P_FOTO_D = null;
+// el mapa, una sola vez por partida y de a franjas, cuando se está llegando
+MOTOR.pase('', 104.3, () => {
+  if (!MUNDO_P || !BOLA.ojo || FOTO_G.fila < FOTO_G.h * 2) return;
+  const F = FOTO_D;
+  if (F.de !== MUNDO_P) Object.assign(F, { de: MUNDO_P, fila: 0 });
+  if (F.fila >= F.h * 2) return;
+  semillaP();
+  F.t ||= [0, 1].map(i => {
+    const t = gl.createTexture(),
+      f = gl.createFramebuffer();
+    gl.activeTexture(gl.TEXTURE0 + F.U);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texStorage2D(gl.TEXTURE_2D, i ? 11 : 1, gl.RGBA8, F.w, F.h);
+    for (const [a, b] of [
+      [gl.TEXTURE_MIN_FILTER, i ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST],
+      [gl.TEXTURE_MAG_FILTER, i ? gl.LINEAR : gl.NEAREST],
+      [gl.TEXTURE_WRAP_S, gl.REPEAT],
+      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+    ])
+      gl.texParameteri(gl.TEXTURE_2D, a, b);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    return { t, f };
+  });
+  const i = F.fila >= F.h ? 1 : 0,
+    { p, u } = (P_FOTO_D ||= FOTO_D_FS.map((fs, i) => prog(VQ, fs, 'foto de domus ' + i)))[i];
+  gl.activeTexture(gl.TEXTURE0 + F.U);
+  gl.bindTexture(gl.TEXTURE_2D, i ? F.t[0].t : null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, F.t[i].f);
+  gl.viewport(0, 0, F.w, F.h);
+  gl.disable(gl.DEPTH_TEST);
+  gl.enable(gl.SCISSOR_TEST);
+  gl.scissor(0, F.fila % F.h, F.w, 32);
+  gl.useProgram(p);
+  gl.uniform1ui(u.uSem, BOS.sem);
+  if (i) gl.uniform1i(u.uH, F.U);
+  gl.bindVertexArray(VAO_PANTALLA);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.disable(gl.SCISSOR_TEST);
+  F.fila += 32;
+  gl.bindTexture(gl.TEXTURE_2D, F.t[1].t);
+  if (F.fila >= F.h * 2) gl.generateMipmap(gl.TEXTURE_2D);
+  // en ese lugar va siempre la de la luna
+  gl.bindTexture(gl.TEXTURE_2D, FOTO_G.t[1].t);
+  gl.activeTexture(gl.TEXTURE0);
+});
+const conFotoD = f => {
+    gl.activeTexture(gl.TEXTURE0 + FOTO_D.U);
+    gl.bindTexture(gl.TEXTURE_2D, FOTO_D.t[1].t);
+    gl.activeTexture(gl.TEXTURE0);
+    f();
+    gl.activeTexture(gl.TEXTURE0 + FOTO_D.U);
+    gl.bindTexture(gl.TEXTURE_2D, FOTO_G.t[1].t);
+    gl.activeTexture(gl.TEXTURE0);
+  },
+  hayFotoD = () => FOTO_D.de === MUNDO_P && FOTO_D.fila >= FOTO_D.h * 2;
+// ---------- el suelo ----------
+const SUELO_D_FS = liv =>
+    cambiar(SUELO_L_FS(liv), [
+      [PIEL_L, PIEL_D],
+      ['c=pielLuna(bp,dist,px,ng,fo.w,n);', 'c=pielDomus(bp,dist,px,ng,fo.w,vW.y,n);'],
+      ['uniform highp vec4 uCv;', 'uniform highp vec4 uCv;uniform vec4 uHz;'],
+      ['/*FOCO c;al;vW*/', '/*FOCO c;al;vW*/c=aireD(c,uHz.rgb,dist,uHz.w);'],
+    ]),
+  P_DOMUS = [];
+MOTOR.reemplazar('suelo', antes => v => {
+  if (!vistaL(v) || !enD(v.eye[0] + WR.x)) return antes(v);
+  if (!RE.hay[1].size || !FOTO_D.t) return;
+  const h = altoDeL(v);
+  if (h > 680) return;
+  const l = liviano() ? 1 : 0,
+    { p, u } = (P_DOMUS[l] ||= prog(SUELO_L_VS, SUELO_D_FS(l), 'suelo de domus'));
+  gl.useProgram(p);
+  cargarLuz(u, v);
+  gl.uniform1i(u.uNz, 2);
+  gl.uniform4f(u.uCv, 1200 * (1 - suaveR(360, 680, h)), (2 * v.ty) / bh, WR.x - X_DOMUS, WR.z);
+  gl.uniform4f(u.uHz, ...SOL_D.hor, aireAlto(v.eye[1]));
+  conFotoD(() => {
+    let ant = [0, 0, 0];
+    for (let k = 0; k < 6; k++) {
+      const s = 2 << k,
+        x = Math.round((v.eye[0] + WR.x) / (s * 2)) * s * 2 - WR.x,
+        z = Math.round((v.eye[2] + WR.z) / (s * 2)) * s * 2 - WR.z,
+        m = MALLA_R[k ? 1 : 0];
+      gl.uniform4f(u.uGr, x, z, s, k < 5 ? 1 : 0);
+      gl.uniform4f(u.uGa, ...ant, 0);
+      gl.bindVertexArray(m.v);
+      gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0);
+      ant = [x, z, s * 24];
+    }
+    gl.bindVertexArray(null);
+  });
+});
+// ---------- la bola, vista desde donde sea, y su cielo ----------
+// Un solo pase para las dos cosas: cada punto de la pantalla mira si le pega a la bola; si no, pinta el aire
+window.DOMUS = { zona: zonaD, alto: alturaDomus };
+const aireAlto = y => 1 - suaveR(140, 1000, y), // cuánto cielo tiene uno encima
+  BOLA_D = prog(
+    `#version 300 es
+precision highp float;/*SIN_CURVA*/layout(location=0) in vec3 aP;uniform vec2 uT;out vec2 vQ;void main(){vQ=aP.xy*uT;gl_Position=vec4(aP.xy,.9999999,1.);}`,
+    `#version 300 es
+precision highp float;precision highp int;in vec2 vQ;out vec4 o;uniform mat3 uOj,uEj;uniform highp vec3 uC,uSo;uniform vec4 uTa[3],uQ;uniform vec3 uHo,uTo;uniform highp sampler2D uLh;
+${GLSL.ruido}${LADO_L}${PIEL_D}
+// uQ: cuánto cielo hay encima, cuánto se ve, lo que mide un punto, y el tamaño del sol
+void main(){highp vec3 d=normalize(uOj*vec3(vQ,1.));highp float b=dot(uC,d),r2=max(dot(uC,uC)-b*b,0.),q=1.-r2,t=-1.;float k=uQ.x;
+ if(q>0.){highp float a=b-sqrt(q);if(a>0.)t=a;else if(dot(uC,uC)>1.)t=-1.;}
+ highp float lim=t>0.?t:b;if(lim<=0.&&k<=0.)discard;
+ for(int i=0;i<3;i++){highp vec3 c=uTa[i].xyz;float e=dot(c,d),f=dot(c,c)-e*e;if(e>0.&&f<uTa[i].w*uTa[i].w&&(t>0.||k<=0.)&&e<lim)discard;}
+ vec3 s=uSo;
+ if(t>0.){highp vec3 P=normalize(d*t-uC),p=vec3(dot(P,uEj[0]),dot(P,uEj[1]),dot(P,uEj[2]));
+  highp vec2 w=vec2(atan(p.z,p.x),asin(clamp(p.y,-1.,1.)))*${LUNA_M.RP.toFixed(4)};
+  vec3 X=normalize(-p.z*uEj[0]+p.x*uEj[2]+1e-6),Z=normalize(uEj[1]-P*p.y+1e-6);
+  float px=t*uQ.z*${LUNA_M.RP.toFixed(1)}*1.3,di=t*${LUNA_M.RP.toFixed(1)};vec4 f=fotoL(w,px);vec3 ng=inclina(f,px),n,c=pielDomus(mod(w,4096.),di,px,ng,f.w,f.z*100.,n);
+  vec3 N=P*n.y+X*n.x+Z*n.z,G=P*ng.y+X*ng.x+Z*ng.z;float a=dot(P,s),dia=smoothstep(-.14,.22,a),l=pow(max(dot(N,s),0.),.75)*smoothstep(-.02,.10,dot(G,s));
+  c*=mix(vec3(.085,.085,.12),vec3(.42,.33,.29),dia)*.35+mix(vec3(.10,.11,.16),vec3(1.06,.86,.66),dia)*1.05*l;
+  // de afuera, el aire se nota en el borde; de adentro, con la distancia
+  float bo=pow(1.-max(dot(P,-d),0.),3.);c=mix(c,vec3(.86,.55,.38)*(.04+.96*dia),bo*.75*(1.-k));c=aireD(c,uHo,di,k);
+  o=vec4(c,1.)*uQ.y;return;}
+ // el cielo
+ vec3 c=vec3(0.);float a=0.;
+ if(k>0.){float y=max(d.y,0.),di=dot(d,s),dia=smoothstep(-.14,.22,s.y);c=mix(uHo,uTo,1.-exp(-y*3.4))+vec3(.55,.30,.14)*(pow(max(di,0.),9.)*.45+pow(max(di,0.),90.)*.5)*dia;
+  a=k*mix(.30*exp(-y*5.),.985,dia);float su=smoothstep(uQ.w*1.06,uQ.w*.94,acos(min(di,1.)));c=mix(c,vec3(1.7,1.45,1.1),su*(.35+.65*dia));a=max(a,su);}
+ // y el resplandor que tiene alrededor, de afuera
+ if(b>0.){vec3 P=normalize(d*b-uC);float e=sqrt(r2),h=exp(-max(e-1.,0.)*26.)*smoothstep(-.25,.35,dot(P,s))*(1.-.7*k)*.7;c=mix(c,vec3(.95,.55,.34),h/(h+a*(1.-h)+1e-4));a=h+a*(1.-h);}
+ o=vec4(c*a,a)*uQ.y;}`,
+    'bola de domus',
+  );
+MOTOR.pase('domus', 303.3, v => {
+  if (!MUNDO_P || !BOLA.ojo) return;
+  const aca_ = !!BOLA.luna && enD(v.eye[0] + WR.x),
+    L = !!BOLA.luna,
+    F = L ? BOLA.luna.G : marcoEn(...BOLA.ojo),
+    p = L ? BOLA.luna.p : lugarEnPlaneta(F, BOLA.H),
+    ver = L ? 1 : Math.max(sube_(...BOLA.vacio, BOLA.H), NIGHT * NIGHT * 0.9);
+  if (ver <= 0.02 || !hayFotoD()) return;
+  const R = LUNA_M.R,
+    en = c =>
+      deAca(
+        F,
+        c.map((q, i) => (q - p[i]) / R),
+      ),
+    c = en(lugarDe_('domus')),
+    l = Math.hypot(...c),
+    t = [v.ty * v.asp, v.ty];
+  if (!aca_) {
+    // afuera de la pantalla no se dibuja
+    const z = dot(c, v.F),
+      m = (1.25 / l) * 1.3;
+    if (z < 0 || Math.abs(dot(c, v.R)) > z * (t[0] + m * 2) || Math.abs(dot(c, v.U)) > z * (t[1] + m * 2)) return;
+  }
+  const sol = en(lugarDe_('sol')),
+    { p: pr, u } = BOLA_D;
+  gl.useProgram(pr);
+  gl.uniform2f(u.uT, ...t);
+  gl.uniformMatrix3fv(u.uOj, false, [...v.R, ...v.U, ...v.F]);
+  gl.uniformMatrix3fv(
+    u.uEj,
+    false,
+    ejesLuna().flatMap(e => deAca(F, e)),
+  );
+  gl.uniform3fv(u.uC, c);
+  gl.uniform3fv(u.uSo, norm(sol.map((q, i) => q - c[i])));
+  gl.uniform4fv(u['uTa[0]'] ?? u.uTa, [...en([0, 0, 0]), PL.R / R, ...en(lugarDe_('luna')), 1, ...sol, ASTROS.sol.R / R]);
+  // desde la Tierra es un puntito: de noche, que igual se encuentre
+  gl.uniform4f(
+    u.uQ,
+    aca_ ? aireAlto(BOLA.luna ? v.eye[1] : 9e9) : 0,
+    ver,
+    (2 * v.ty) / bh,
+    Math.asin(ASTROS.sol.R / Math.hypot(...lugarDe_('sol').map((q, i) => q - p[i]))),
+  );
+  gl.uniform3fv(u.uHo, SOL_D.hor);
+  gl.uniform3fv(u.uTo, SOL_D.top);
+  gl.uniform1i(u.uLh, FOTO_D.U);
+  gl.uniform1i(u.uNz, 2);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  gl.depthMask(false);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.colorMask(true, true, true, false);
+  conFotoD(() => {
+    gl.bindVertexArray(VAO_PANTALLA);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null);
+  });
+  gl.colorMask(true, true, true, true);
+  gl.disable(gl.BLEND);
+  gl.depthMask(true);
+});
+// ==================== la vida ====================
+// (1/1/2027, pedida por Demián con los gusanos.) "Me parece bien que podamos ver la vida": un reloj en la muñeca izquierda con cinco rayas, y una
+// barrita fina que aparece cuando te pegan y después se va. Se recupera sola. "Al morir siempre aparecerías en el último lugar donde dormiste una
+// siesta o una noche, perdiendo todo el progreso hasta ese punto."
+// Es de todo el juego: el que quiera lastimar llama a VIDA.pegar. Por ahora, solo los gusanos
+{
+  const TOPE = 5,
+    ESPERA = 9, // segundos sin que te peguen hasta que empieza a volver
+    CADA = 7, // y cada cuánto vuelve una raya
+    DE = new Map(); // la de los demás
+  let v = TOPE,
+    inv = 0,
+    calma = 0,
+    empuje = 0,
+    dir = [0, 0],
+    fuerza = 0,
+    muerto = 0,
+    tiembla = 0,
+    rojo = 0,
+    verT = 0,
+    mira = 0,
+    miraK = 0;
+  const BARRA = MOTOR.html('<div id="vida" role="meter" aria-label="Vida" aria-valuemin="0" aria-valuemax="5"><i></i></div>'),
+    ROJO = MOTOR.html('<div id="vidaR" aria-hidden="true"></div>');
+  MOTOR.estilo(`#vida{position:fixed;left:50%;bottom:calc(58px + env(safe-area-inset-bottom));width:150px;height:5px;margin-left:-75px;border-radius:3px;background:#0008;box-shadow:0 0 0 1px #0006;overflow:hidden;opacity:0;transition:opacity .35s;pointer-events:none;z-index:3}#vida.ve{opacity:1}#vida i{display:block;height:100%;background:#f3efe6;transform-origin:0 50%;transition:transform .2s}#vida.poca i{background:#ff5f4a}
+#vidaR{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,#0000 45%,#a3160cb0 115%)}`);
+  const pintar = () => {
+    BARRA.firstChild.style.transform = `scaleX(${v / TOPE})`;
+    BARRA.setAttribute('aria-valuenow', v);
+    BARRA.classList.toggle('poca', v <= 2);
+  };
+  const contar = () => NET.on && enviar(['progresion-vida', v]);
+  // dx, dz: para dónde te tira. Da true si te dio: rodando no te agarran
+  function pegar(n, dx = 0, dz = 0, fuerte = false, quien = '') {
+    if (muerto || inv > 0 || casa.AC.roll > 0 || !JUGANDO || (window.NAVE?.conmigo?.() ?? null)) return false;
+    v = Math.max(0, v - n);
+    inv = 1.3;
+    calma = 0;
+    verT = 4;
+    rojo = 1;
+    tiembla = Math.max(tiembla, 0.9);
+    const l = Math.hypot(dx, dz) || 1;
+    dir = [dx / l, dz / l];
+    empuje = fuerte ? 0.34 : 0.24;
+    MOTOR.ruido('cuerpo', 1, { ritmo: 0.8 });
+    if (navigator.vibrate)
+      try {
+        navigator.vibrate([40, 30, 90]);
+      } catch (_) {}
+    pintar();
+    contar();
+    if (!v) morir(quien);
+    return true;
+  }
+  function morir(quien) {
+    muerto = 1;
+    empuje = 0;
+    oscuro(1);
+    aviso(quien || 'Te desmayaste', 3500);
+    setTimeout(despertarse, 2600);
+  }
+  // vuelve a donde durmió por última vez, con todo como estaba en ese momento: es lo guardado, así que se abre de nuevo
+  function despertarse() {
+    const deViaje = window.UNIVERSO?.ver().foto && visita();
+    if (ACTUAL?.modo === 'progresion' && !PRESTADO && (!NET.on || deViaje)) {
+      try {
+        sessionStorage.setItem(PRE + 'partida-entra', '1'); // 40-inicio: entra derecho, sin pasar por el menú
+        sessionStorage.setItem(PRE + 'sigue', ACTUAL.id);
+      } catch (_) {}
+      trabado = true;
+      // el código del mundo que se visitaba: si queda, al abrir se vuelve a entrar ahí
+      history.replaceState(null, '', location.pathname + location.search);
+      return location.reload();
+    }
+    // en lo de otro, o con gente en lo de uno: lo que hicieron los demás no se borra
+    v = TOPE;
+    muerto = 0;
+    inv = 3;
+    rojo = 0;
+    pintar();
+    contar();
+    const m = progresion() ? camaDe(DIA.cama) : camaBase();
+    if (m) pararEn(m);
+    else if (!visita()) Object.assign(P, { x: ANCLA[0] + 6 - WR.x, z: ANCLA[1] - WR.z, y: 0, vx: 0, vy: 0, vz: 0 });
+    oscuro(0);
+  }
+  // recién abierta después de morir: sigue sola
+  MOTOR.cuando(
+    'listo',
+    () => {
+      let id = null;
+      try {
+        id = sessionStorage.getItem(PRE + 'sigue');
+        sessionStorage.removeItem(PRE + 'sigue');
+      } catch (_) {}
+      if (id && id === ACTUAL?.id) setTimeout(() => aviso('Despertaste donde dormiste por última vez', 4500), 1200);
+    },
+    140,
+  );
+  MOTOR.mensaje('progresion-vida', (m, de) => {
+    const j = porId(de);
+    if (j && Number.isInteger(m[1])) DE.set(j, clamp(m[1], 0, TOPE));
+  });
+  MOTOR.cuando('bienvenida', mandarle => v < TOPE && mandarle(['progresion-vida', v]));
+  MOTOR.cuando('saleJugador', j => DE.delete(j));
+  MOTOR.cuando(
+    'paso',
+    dt => {
+      if (muerto) {
+        P.vx = P.vz = 0;
+        return;
+      }
+      if (empuje <= 0) return;
+      empuje -= dt;
+      // contra una pared o una roca, se queda
+      const x = P.x + dir[0] * 11 * dt,
+        z = P.z + dir[1] * 11 * dt,
+        y = P.y + (P.g || 0);
+      if (!C.solido(x + WR.x, y + 0.6, z + WR.z)) [P.x, P.z] = [x, z];
+    },
+    24.5,
+  );
+  // ---------- el reloj ----------
+  const caraR = (n, titila) =>
+      malla('relojV' + n + (titila ? 't' : ''), () => {
+        const l = [],
+          caja = (c, t, col, brilla) => {
+            const b = cajaB(c, t, Math.min(...t) * 0.2, col);
+            for (let i = 0; i < b.colores.length; i++)
+              l.push([
+                [0, 1, 2].map(k => b.puntos.slice(i * 9 + k * 3, i * 9 + k * 3 + 3)),
+                brilla ? col.slice(0, 7) + '80' : b.colores[i],
+              ]);
+          };
+        // mira para arriba (y). La correa rodea la muñeca
+        caja([0, 0, 0], [0.074, 0.02, 0.058], '#3b3f45');
+        caja([0, 0.011, 0], [0.062, 0.004, 0.046], '#0d1216');
+        for (const s of [-1, 1]) caja([0, -0.032, s * 0.036], [0.036, 0.07, 0.01], '#5a4332');
+        caja([0, -0.066, 0], [0.036, 0.01, 0.07], '#4c3829');
+        for (let i = 0; i < TOPE; i++)
+          caja(
+            [-0.0232 + i * 0.0116, 0.0135, 0],
+            [0.0082, 0.003, 0.034],
+            i < n ? (n <= 2 ? '#ff5f4a' : n < TOPE ? '#ffc24d' : '#7be38c') : '#222a2f',
+            i < n && !titila,
+          );
+        return mallaCaras(l);
+      }),
+    RELOJES_V = new Map(),
+    relojDe = j => {
+      let c = RELOJES_V.get(j);
+      if (!c) RELOJES_V.set(j, (c = MOTOR.cosa({ malla: caraR(TOPE), sombra: false })));
+      return c;
+    },
+    poner_ = (c, p, ex, ey, ez, s) =>
+      Object.assign(c, {
+        x: p[0],
+        y: p[1],
+        z: p[2],
+        escala: s,
+        visible: true,
+        giro: Math.atan2(ez[0], ez[2]),
+        cabeceo: -Math.asin(clamp(ez[1], -1, 1)),
+        vuelco: Math.atan2(ex[1], ey[1]),
+      });
+  // en el brazo, para todos. Mirándolo, el brazo sube adelante de la cara
+  const MUÑECA = new Map();
+  const antes_ = agarrar;
+  agarrar = (Q, J) => {
+    antes_(Q, J);
+    const j = JUG.find(j => j.P === P);
+    if (!j) return;
+    if (j === casa && miraK > 0.01) {
+      const X = [-Math.cos(AC.by), 0, -Math.sin(AC.by)],
+        Z = [Math.sin(AC.by), 0, -Math.cos(AC.by)],
+        W = J[3].map((q, i) => q - X[i] * 0.22 + [0, -0.06, 0][i] + Z[i] * 0.36),
+        [a, b] = doblarBrazo(J[3], W, [X[0] * 0.6, -0.7, X[2] * 0.6], X),
+        mez = (p, q) => {
+          const g = p.reduce((s, v, i) => s + v * q[i], 0) < 0 ? -1 : 1,
+            r = p.map((v, i) => v * (1 - miraK) + q[i] * g * miraK),
+            l = Math.hypot(...r);
+          return r.map(v => v / l);
+        };
+      ((Q[3] = mez(Q[3], a)), (Q[4] = mez(Q[4], b)));
+    }
+    const co = J[3].map((q, i) => q + qrot(Q[3], 0, -4 * PXL, 0)[i]),
+      f = norm(qrot(Q[4], 0, -1, 0)),
+      w = co.map((q, i) => q + f[i] * 4.6 * PXL),
+      // la tapa, para afuera del brazo
+      up0 = qrot(Q[4], 1, 0, 0),
+      z = norm(cruz(f, up0)),
+      up = cruz(z, f);
+    MUÑECA.set(j, {
+      p: w.map((q, i) => q + up[i] * 2.05 * PXL + [WR.x, 0, WR.z][i]),
+      ex: f,
+      ey: up,
+      ez: cruz(f, up),
+      t: performance.now(),
+    });
+  };
+  MOTOR.tecla('KeyJ', e => (MOTOR.menuAbierto?.() || C.ocupado ? undefined : void (mira = e?.repeat ? mira : 1.8)));
+  MOTOR.ayuda(136, 'J: mirar el reloj de la muñeca, que dice cuánta vida tenés');
+  if (MOTOR.tiene('tactil') && MOTOR.accion)
+    MOTOR.accion({
+      lugar: 4,
+      orden: 60,
+      nombre: 'Reloj',
+      icono: [
+        '...#####...',
+        '...#####...',
+        '..#######..',
+        '.##.....##.',
+        '.#...#...#.',
+        '.#...###.#.',
+        '.#.......#.',
+        '.##.....##.',
+        '..#######..',
+        '...#####...',
+        '...#####...',
+      ],
+      puede: () => v < TOPE && !casa.paso,
+      baja: () => (mira = 2.2),
+    });
+  MOTOR.cuando(
+    'cuadro',
+    dt => {
+      inv = Math.max(0, inv - dt);
+      rojo = Math.max(muerto ? 1 : v <= 1 ? 0.35 + 0.12 * Math.sin(performance.now() / 260) : 0, rojo - dt * 1.3);
+      tiembla = Math.max(0, tiembla - dt * 1.7);
+      verT -= dt;
+      mira = Math.max(0, mira - dt);
+      miraK += ((mira > 0 && !casa.paso ? 1 : 0) - miraK) * (1 - Math.exp(-dt * 11));
+      if (miraK < 0.005) miraK = 0;
+      if (!muerto && v < TOPE && (calma += dt) > ESPERA) {
+        calma -= CADA;
+        v++;
+        pintar();
+        contar();
+      }
+      BARRA.classList.toggle('ve', verT > 0 || !!muerto);
+      const o = rojo.toFixed(2);
+      if (ROJO.style.opacity !== o) ROJO.style.opacity = o;
+      for (const [j, c] of RELOJES_V) if (!JUG.includes(j)) (c.quitar(), RELOJES_V.delete(j), MUÑECA.delete(j));
+      const e = MOTOR.ojo;
+      for (const j of JUG) {
+        const m = MUÑECA.get(j),
+          n = j === casa ? v : (DE.get(j) ?? TOPE),
+          cara = j === casa && CAM.fp && CAM.c < 0.3;
+        if (!m && !cara) continue;
+        const c = relojDe(j);
+        c.malla = caraR(n, n <= 1 && performance.now() % 700 < 260);
+        if (cara && e) {
+          // en primera persona, delante de los ojos mientras se lo mira
+          c.visible = miraK > 0.02;
+          if (!c.visible) continue;
+          const k = miraK,
+            en = (r, u, f) => [0, 1, 2].map(i => e.eye[i] + [WR.x, 0, WR.z][i] + e.R[i] * r + e.U[i] * u + e.F[i] * f),
+            ey = norm([0, 1, 2].map(i => -e.F[i] * 0.86 + e.U[i] * 0.5)),
+            ex = Array.from(e.R),
+            ez = cruz(ex, ey);
+          poner_(c, en(-0.045, -0.385 + 0.25 * k, 0.36), ex, ey, ez, 1);
+        } else if (m && performance.now() - m.t < 400) poner_(c, m.p, m.ex, m.ey, m.ez, 1.5);
+        else c.visible = false;
+      }
+    },
+    62.5,
+  );
+  // en primera persona, el brazo izquierdo cruzado adelante, con el reloj en la muñeca
+  MOTOR.pase('', 205.1, v => {
+    if (v.vi || miraK < 0.02 || !(CAM.fp && CAM.c < 0.3) || casa.paso) return;
+    con(casa);
+    const en = (a, b, c) => [0, 1, 2].map(i => v.eye[i] + v.R[i] * a + v.U[i] * b + v.F[i] * c),
+      baja = -0.25 * (1 - miraK),
+      M = new Float32Array(156);
+    M.set([1, 0, 0, 0, 0, 1, 0, -50, 0, 0, 1, 0]);
+    brazosEnMano(
+      v,
+      { malla: malla('relojNada', () => mallaCaras([])) },
+      M,
+      [en(0.5, -2, 0), en(0.23, -0.15 + baja, 0.45)],
+      [en(0.6, -2, 0), en(-0.45, -0.36 + baja, 0.36)],
+      [
+        [0, -50, 0],
+        [0, -50, 0],
+      ],
+      [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ],
+    );
+  });
+  MOTOR.vista(c => {
+    if (c.j !== casa || tiembla <= 0) return;
+    const t = performance.now() / 1000,
+      k = tiembla * tiembla;
+    c.alabeo += 0.035 * k * Math.sin(t * 47);
+    c.pitch += 0.022 * k * Math.sin(t * 39 + 1);
+  });
+  window.VIDA = {
+    get v() {
+      return v;
+    },
+    tope: TOPE,
+    pegar,
+    temblar: k => (tiembla = Math.max(tiembla, k)),
+    get muerto() {
+      return !!muerto;
+    },
+    mirar: () => (mira = 3),
+  };
+  pintar();
+}
+// ==================== los gusanos de Domus Vermium ====================
+// (1/1/2027, de Demián.) Los de Astrágora, su otro juego, con las reglas de Lands: se pelea a pie, con el revólver y la cámara de siempre, se esquiva
+// rodando, y lo que dejan se vende. Andan abajo de la arena y solo se ve la loma. Sale uno, muerde, cae, y se queda unos segundos con la
+// boca abierta: es el único momento en que se lo puede lastimar. Son varios: pelea uno por vez y los otros dan vueltas más lejos.
+// De noche duermen, y en la roca o al lado de la camioneta no llegan.
+// Lo maneja uno solo de los que juegan, el que lo despertó; los demás lo siguen ('gus-e') y le mandan lo que le sacan ('gus-d').
+// Cada uno decide si lo agarró a él: así nunca te pega algo que en tu pantalla no te tocó
+{
+  const LARGO = 31,
+    AN = 84, // los anillos del cuerpo
+    PASO_R = 0.6,
+    EST = ['aviso', 'ronda', 'carga', 'marca', 'muerde', 'salto', 'muere', 'huye'],
+    grueso = s => 2.1 + 0.5 * suaveR(0, 3.2, s) - 1.55 * suaveR(13, LARGO, s),
+    acerca = (k, dt) => 1 - Math.exp(-k * dt),
+    azar_ = (a, b) => a + Math.random() * (b - a),
+    nuevoC = () => ({ A: new Float64Array((AN + 1) * 3), fuera: false }),
+    G = {
+      on: false,
+      est: '',
+      t: 0,
+      x: 0,
+      z: 0,
+      dx: 1,
+      dz: 0,
+      tx: 0,
+      tz: 0,
+      sx: 1,
+      sz: 0,
+      ox: 0,
+      oz: 0,
+      vida: 9,
+      max: 9,
+      arb: true,
+      de: null,
+      llego: 0,
+      plan: [],
+      dura: 2,
+      exp: 3.4,
+      giro: 1,
+      cab: 0,
+      w: 1,
+      abre: 0,
+      furia: 0,
+      flash: 0,
+      vez: 0,
+      fuera: false,
+      solo: 0,
+      nadie: 0,
+      curva: null,
+      curvaV: null,
+      llega: 0,
+      hizo: {},
+      rastro: [],
+      va: 0,
+      lomo: 0,
+      fase: 0,
+      probo: false,
+      c: nuevoC(),
+    };
+  let MANADA = [],
+    anduvo = 0,
+    descansa = 0, // cuándo pueden volver, después de matarlos a todos
+    sigue = 0,
+    dicho = false,
+    ruidoS = 0,
+    envio = 0;
+
+  // ---------- el lugar ----------
+  const yoP = () => [casa.P.x + casa.WR.x, casa.P.z + casa.WR.z, casa.P.y],
+    enNave = j => !!window.NAVE?.de(j),
+    aPie = () => enDomus() && !enNave(casa) && !window.NAVE?.conmigo() && !VIDA.muerto,
+    deDia = (x, z) => MUNDO.alturaSolEn(x, z) > 0.06,
+    dist = (a, b, c, d) => Math.hypot(a - c, b - d),
+    naveCerca = (x, z, r) => !!window.NAVE?.todas().some(N => !N.vuela && dist(N.x, N.z, x, z) < r),
+    // adónde no llegan: la roca, la camioneta estacionada, y lo que está alto
+    salvo = q => zonaD(q.x, q.z) > 0.42 || q.y > 4.5 || naveCerca(q.x, q.z, 10),
+    blancos = (r = 130) =>
+      JUG.filter(j => enDomus(j) && !enNave(j) && !(j === casa && VIDA.muerto))
+        .map(j => ({ x: j.P.x + j.WR.x, z: j.P.z + j.WR.z, y: j.P.y }))
+        .filter(q => dist(q.x, q.z, G.x, G.z) < r),
+    cercano = (x, z) => blancos().reduce((m, q) => (!m || dist(q.x, q.z, x, z) < dist(m.x, m.z, x, z) ? q : m), null),
+    yoCerca = (x, z, r) => {
+      if (!aPie()) return false;
+      const [a, b, y] = yoP();
+      return y < 3.4 && dist(a, b, x, z) < r;
+    },
+    oye = (x, z, r = 120) => ({ x, z, alcance: r }),
+    fase = () => (G.vida > G.max * 0.66 ? 0 : G.vida > G.max * 0.33 ? 1 : 2);
+
+  // ---------- los ruidos: todos del banco ----------
+  const ruge = (v, x = G.x, z = G.z) => {
+      MOTOR.ruido('trueno', v * 0.9, { ritmo: azar_(0.5, 0.62), ...oye(x, z, 190) });
+      MOTOR.ruido('crujeArbol', v * 1.2, { ritmo: azar_(0.42, 0.52), ...oye(x, z, 150) });
+    },
+    revienta = (v, x, z) => {
+      MOTOR.ruido('parteRoca', v * 1.3, { ritmo: 0.55, ...oye(x, z) });
+      MOTOR.ruido('caeTierra', v * 1.6, { ritmo: 0.6, ...oye(x, z) });
+    },
+    tembla = (x, z, k) => {
+      if (!enDomus()) return;
+      const [a, b] = yoP();
+      VIDA.temblar(k * suaveR(60, 8, dist(a, b, x, z)));
+    },
+    ARENA = { color: [240, 166, 112], color2: [205, 128, 84], brilla: false },
+    tira = (x, z, n, r, vel, alto = 1) =>
+      MOTOR.chispas({
+        ...ARENA,
+        x,
+        y: AGUA.relieve(x, z) + 0.15,
+        z,
+        cuantas: Math.ceil(n),
+        disperso: r,
+        vel,
+        dir: [0, alto, 0],
+        abre: 0.75,
+        vida: 1.2,
+        tam: 0.2,
+        peso: 7,
+      }),
+    estalla = (x, z, k) => {
+      tira(x, z, 34 * k, 2.2, 9, 1.3);
+      tira(x, z, 22 * k, 3, 4.5, 0.8);
+      MOTOR.chispas({
+        ...ARENA,
+        x,
+        y: AGUA.relieve(x, z) + 0.6,
+        z,
+        cuantas: 14 * k,
+        disperso: 3,
+        vel: 1.6,
+        dir: [0, 0.5, 0],
+        abre: 1,
+        vida: 2.6,
+        tam: 0.55,
+        peso: -0.15,
+      });
+    };
+
+  // ---------- la línea del cuerpo ----------
+  // pts: [x, z, alto sobre el piso]. Una curva suave con el largo medido, para mover el cuerpo por ella
+  function curvaDe(pts) {
+    const n = (pts.length - 1) * 10,
+      P = new Float64Array((n + 1) * 3),
+      L = new Float64Array(n + 1),
+      c = (a, b, d, e, t) =>
+        0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t);
+    for (let i = 0; i <= n; i++) {
+      const k = Math.min(pts.length - 2, Math.floor(i / 10)),
+        t = i / 10 - k,
+        [a, b, d, e] = [pts[Math.max(0, k - 1)], pts[k], pts[k + 1], pts[Math.min(pts.length - 1, k + 2)]];
+      for (let j = 0; j < 3; j++) P[i * 3 + j] = c(a[j], b[j], d[j], e[j], t);
+      if (i) L[i] = L[i - 1] + Math.hypot(P[i * 3] - P[i * 3 - 3], P[i * 3 + 1] - P[i * 3 - 2], P[i * 3 + 2] - P[i * 3 - 1]);
+    }
+    return { P, L, n, largo: L[n] };
+  }
+  function enCurva(c, l, s) {
+    let a = 0,
+      b = c.n;
+    if (l <= 0) b = 1;
+    else if (l >= c.largo) a = c.n - 1;
+    else
+      while (b - a > 1) {
+        const m = (a + b) >> 1;
+        if (c.L[m] > l) b = m;
+        else a = m;
+      }
+    const t = (l - c.L[a]) / Math.max(1e-4, c.L[b] - c.L[a]);
+    for (let j = 0; j < 3; j++) s[j] = c.P[a * 3 + j] + (c.P[b * 3 + j] - c.P[a * 3 + j]) * t;
+    return s;
+  }
+  // la curva de lo que está por hacer
+  function armarG() {
+    const e = G.est;
+    if (e === 'muerde') {
+      const f = (u, a) => [G.x + G.sx * u, G.z + G.sz * u, a];
+      G.curva = curvaDe([
+        f(0, -36),
+        f(0, -14),
+        f(0, -4),
+        f(0, 2.5),
+        f(0.7, 5.6),
+        f(2.9, 7.7),
+        f(5.6, 7.3),
+        f(7.8, 5),
+        f(9.1, 2.9),
+        f(10.6, 1.9),
+        f(12.1, 2.3),
+        f(13, 3),
+      ]);
+      G.curvaV = curvaDe([f(0, -36), f(0, -14), f(0, -4), f(0.1, 3), f(0.3, 6), f(0.6, 9.4)]);
+      G.w = 0;
+      G.cab = G.curvaV.largo - 16;
+    } else if (e === 'muere') {
+      const o = (k, m) => m * Math.sin(k * 0.34 + G.fase) * 1.7,
+        u = (k, a, l = 0) => [G.x + G.sx * k - G.sz * l, G.z + G.sz * k + G.sx * l, a];
+      G.curvaV = G.curva || curvaDe([u(0, -36), u(0, -14), u(0, -4), u(0.1, 3), u(0.6, 9)]);
+      G.curva = curvaDe([
+        u(0, -36),
+        u(0, -14),
+        u(0, -4),
+        u(0.2, -0.9),
+        u(1.7, 1),
+        u(4.4, 1.75, o(4.4, 0.5)),
+        u(8, 1.55, o(8, 1)),
+        u(12, 1.5, o(12, 1.1)),
+        u(16, 1.5, o(16, 1.2)),
+        u(19.5, 1.55, o(19.5, 1.3)),
+      ]);
+      G.w = 0;
+    } else if (e === 'salto') {
+      const D = dist(G.tx, G.tz, G.x, G.z) || 1,
+        ux = (G.tx - G.x) / D,
+        uz = (G.tz - G.z) / D,
+        f = (u, a) => [G.x + ux * u, G.z + uz * u, a],
+        l = [f(-2.5, -40), f(-2.2, -16), f(-1.2, -5)];
+      G.sx = ux;
+      G.sz = uz;
+      for (let i = 0; i <= 8; i++) l.push(f((i / 8) * D, 30 * (i / 8) * (1 - i / 8)));
+      l.push(f(D + 1.2, -5), f(D + 1.9, -16), f(D + 2, -60));
+      G.curva = curvaDe(l);
+      G.curvaV = null;
+      G.w = 1;
+      // hasta dónde tiene que avanzar la boca para llegar al piso
+      G.llega = G.curva.L[11 * 10];
+      G.cab = 20;
+    }
+  }
+  function cambiarG(est, mas) {
+    Object.assign(G, { est, t: 0, hizo: {} }, est === 'muerde' ? { vez: 0 } : null, mas);
+    armarG();
+    if (G.arb) contar(true);
+  }
+  const u_ = [0, 0, 0],
+    v_ = [0, 0, 0];
+  // dónde está cada anillo, de la boca a la cola
+  function cuerpoG() {
+    const A = G.c.A,
+      muere = G.est === 'muere',
+      mueve = G.est === 'muerde' ? suaveR(0.95, 1.6, G.t) : muere ? 1 - suaveR(2.2, 2.8, G.t) : 0,
+      yergue = muere ? suaveR(0, 0.6, G.t) * (1 - suaveR(2.1, 2.75, G.t)) : 0;
+    let alto = -99;
+    for (let i = 0; i <= AN; i++) {
+      const s = (i / AN) * LARGO;
+      enCurva(G.curva, (muere ? G.curva.largo : G.cab) - s, u_);
+      if (G.curvaV && G.w < 1) {
+        enCurva(G.curvaV, Math.min(muere ? 1e9 : G.cab, G.curvaV.largo) - s, v_);
+        for (let j = 0; j < 3; j++) u_[j] = v_[j] + (u_[j] - v_[j]) * G.w;
+      }
+      const q = Math.max(0, 1 - s / 15);
+      if (mueve && u_[2] > -1) {
+        const a = (muere ? 1.3 * Math.sin(G.t * 9 - s * 0.5) : 0.34 * Math.sin(G.t * 2.6 - s * 0.45)) * mueve * q;
+        u_[0] -= G.sz * a;
+        u_[1] += G.sx * a;
+      }
+      if (u_[2] > 0) u_[2] += 3.4 * yergue * q * q;
+      alto = Math.max(alto, u_[2]);
+      A[i * 3] = u_[0];
+      A[i * 3 + 1] = AGUA.relieve(u_[0], u_[1]) + u_[2];
+      A[i * 3 + 2] = u_[1];
+    }
+    G.c.fuera = G.fuera = alto > -1.2;
+  }
+  // el que va por abajo: la cabeza dibuja el camino y el cuerpo la sigue. hondo: 1 asoma, 0 no se ve
+  function cuerpoAbajo(g, hondo) {
+    const A = g.c.A,
+      R = g.rastro;
+    g.c.fuera = R.length > 4 && hondo > 0.03;
+    if (!g.c.fuera) return;
+    for (let i = 0; i <= AN; i++) {
+      const s = (i / AN) * 24,
+        k = s / PASO_R,
+        a = Math.min(R.length - 1, Math.floor(k)),
+        b = Math.min(R.length - 1, a + 1),
+        t = k - Math.floor(k),
+        x = a === b ? R[a].x - 0.01 * i * g.dx : R[a].x + (R[b].x - R[a].x) * t,
+        z = a === b ? R[a].z - 0.01 * i * g.dz : R[a].z + (R[b].z - R[a].z) * t,
+        asoma = 1.25 * suaveR(0, 4, s) * (1 - suaveR(9, 21, s)) * (0.75 + 0.25 * Math.sin(s * 0.9 - g.va * 6));
+      A[i * 3] = x;
+      A[i * 3 + 1] = AGUA.relieve(x, z) - grueso((i / AN) * LARGO) - 0.5 + (0.5 + asoma) * hondo;
+      A[i * 3 + 2] = z;
+    }
+  }
+  const expuesto = () => G.on && G.est === 'muerde' && G.t > 1 && G.t < 0.95 + G.exp && G.vida > 0,
+    // la boca: un poco adelante del primer anillo
+    boca = () => {
+      const A = G.c.A,
+        d = norm([A[0] - A[6], A[1] - A[7], A[2] - A[8]]);
+      return [A[0] + d[0] * 0.9, A[1] + d[1] * 0.9, A[2] + d[2] * 0.9];
+    };
+
+  // ---------- andar ----------
+  function dejaRastro(g) {
+    const R = g.rastro,
+      u = R[0];
+    if (u && dist(g.x, g.z, u.x, u.z) <= PASO_R) return;
+    if (u && dist(g.x, g.z, u.x, u.z) > 7) R.length = 0;
+    R.unshift({ x: g.x, z: g.z });
+    if (R.length > 44) R.length = 44;
+  }
+  function nadar(X, Z, v, dt, g = G, serpea = 0.95) {
+    const q = Math.atan2(Z - g.z, X - g.x) + serpea * Math.sin((g.va += dt) * 2.7),
+      a0 = Math.atan2(g.dz, g.dx),
+      d = q - a0,
+      a = a0 + clamp((d - Math.round(d / 6.2831853) * 6.2831853) * 5, -3.4, 3.4) * dt;
+    g.dx = Math.cos(a);
+    g.dz = Math.sin(a);
+    // en la roca no entran: la bordean
+    const x = g.x + g.dx * v * dt,
+      z = g.z + g.dz * v * dt;
+    if (zonaD(x, z) < 0.5 || zonaD(g.x, g.z) >= 0.5) [g.x, g.z] = [x, z];
+    else {
+      const b = a + 2.2 * dt * (g.giro || 1) * 3;
+      g.dx = Math.cos(b);
+      g.dz = Math.sin(b);
+    }
+    if (Math.random() < dt * (g === G ? 26 : 9)) tira(g.x + g.dx * 0.6, g.z + g.dz * 0.6, 2, 0.9, 2.6);
+  }
+  // tocar la loma ya lastima
+  function tocaLomo(g, largo) {
+    if (!aPie()) return;
+    const [x, z, y] = yoP();
+    if (y > 1.2) return;
+    for (let i = 2; i < Math.min(g.rastro.length, largo / PASO_R); i += 2) {
+      const q = g.rastro[i];
+      if (dist(x, z, q.x, q.z) < 1.5) return void VIDA.pegar(1, x - q.x, z - q.z);
+    }
+  }
+  // que no se pueda atravesar; y si te cae encima, lastima
+  function choca() {
+    if (!aPie()) return;
+    const [x, z, y] = yoP(),
+      py = AGUA.relieve(x, z) + y + 0.9,
+      A = G.c.A,
+      pega = G.est === 'salto' || (G.est === 'muerde' && (G.t < 1.1 || G.t > 0.95 + G.exp));
+    for (let i = 0; i <= AN; i += 2) {
+      const r = grueso((i / AN) * LARGO) * 0.9 + 0.3,
+        dx = x - A[i * 3],
+        dz = z - A[i * 3 + 2],
+        d = Math.hypot(dx, dz);
+      if (d >= r || Math.abs(py - A[i * 3 + 1]) > r + 0.5) continue;
+      if (pega && VIDA.pegar(1, dx, dz)) return;
+      const k = (r - d) / (d || 1);
+      casa.P.x += dx * k;
+      casa.P.z += dz * k;
+      return;
+    }
+  }
+
+  // ---------- qué hace ----------
+  const unaVez = k => !G.hizo[k] && (G.hizo[k] = true);
+  function despertar() {
+    const a = Math.random() * 6.283,
+      [x, z] = yoP(),
+      n = blancos(1e9).length,
+      max = 9 + 4 * Math.max(0, Math.min(4, n) - 1);
+    Object.assign(G, {
+      on: true,
+      arb: true,
+      de: null,
+      x: x + Math.cos(a) * 32,
+      z: z + Math.sin(a) * 32,
+      dx: -Math.sin(a),
+      dz: Math.cos(a),
+      vida: max,
+      max,
+      plan: [],
+      rastro: [],
+      solo: 0,
+      nadie: 0,
+      furia: 0,
+      abre: 0,
+      flash: 0,
+      fuera: false,
+      curva: null,
+      va: 0,
+      lomo: 0,
+      giro: Math.random() < 0.5 ? -1 : 1,
+      fase: Math.random() * 6.28,
+      probo: false,
+    });
+    MANADA = Array.from({ length: 2 + (Math.random() < 0.5 ? 1 : 0) }, () => otro(x, z));
+    cambiarG('aviso');
+  }
+  const otro = (x, z) => {
+    const a = Math.random() * 6.283,
+      r = azar_(40, 54);
+    return {
+      x: x + Math.cos(a) * r,
+      z: z + Math.sin(a) * r,
+      dx: -Math.sin(a),
+      dz: Math.cos(a),
+      va: Math.random() * 9,
+      giro: Math.random() < 0.5 ? -1 : 1,
+      lejos: azar_(27, 39),
+      rastro: [],
+      c: nuevoC(),
+    };
+  };
+  // murió el que peleaba: entra otro de los que daban vueltas
+  function relevo() {
+    const o = MANADA.shift(),
+      max = 6 + 3 * Math.max(0, Math.min(4, blancos(1e9).length) - 1);
+    Object.assign(G, {
+      on: true,
+      arb: true,
+      de: null,
+      x: o.x,
+      z: o.z,
+      dx: o.dx,
+      dz: o.dz,
+      vida: max,
+      max,
+      plan: [],
+      rastro: o.rastro,
+      solo: 0,
+      nadie: 0,
+      furia: 0,
+      abre: 0,
+      flash: 0,
+      fuera: false,
+      curva: null,
+      va: o.va,
+      giro: o.giro,
+      lomo: 0.5,
+      fase: Math.random() * 6.28,
+      probo: true,
+    });
+    ruge(0.6);
+    cambiarG('ronda', { dura: 2.4 });
+  }
+  function terminar() {
+    Object.assign(G, { on: false, est: '', fuera: false, nadie: 0 });
+    G.c.fuera = false;
+    anduvo = -60;
+  }
+  function plan() {
+    const f = fase(),
+      r = Math.random() < 0.5;
+    if (!G.probo) return ((G.probo = true), ['carga', 'marca']);
+    return f === 0
+      ? r
+        ? ['carga', 'marca']
+        : ['marca']
+      : f === 1
+        ? r
+          ? ['salto', 'marca']
+          : ['carga', 'salto', 'marca']
+        : r
+          ? ['salto', 'salto', 'marca']
+          : ['carga', 'finta', 'marca'];
+  }
+  function seguirPlan() {
+    const l = blancos().filter(q => !salvo(q));
+    // nadie a mano: espera dando vueltas, y al rato se aburre
+    if (!l.length) {
+      G.dura = G.t + 1.2;
+      if ((G.solo += 1.2) > 16) cambiarG('huye');
+      return;
+    }
+    G.solo = 0;
+    const q = l[Math.floor(Math.random() * l.length)],
+      d = dist(q.x, q.z, G.x, G.z) || 1,
+      f = fase();
+    if (!G.plan.length) G.plan = plan();
+    const a = G.plan.shift();
+    if (a === 'carga')
+      cambiarG('carga', { tx: q.x, tz: q.z, sx: (q.x - G.x) / d, sz: (q.z - G.z) / d, ox: G.x, oz: G.z, dura: d + 12 });
+    else if (a === 'salto') {
+      const k = clamp(d, 13, 27) / d;
+      cambiarG('salto', { tx: G.x + (q.x - G.x) * k, tz: G.z + (q.z - G.z) * k });
+    } else
+      cambiarG('marca', {
+        tx: q.x,
+        tz: q.z,
+        exp: a === 'finta' ? 0.3 : [3.9, 3.5, 3.2][f],
+        dura: a === 'finta' ? 0.9 : [1.3, 1.12, 0.96][f],
+      });
+  }
+  function recibe(n) {
+    // de una vez, hasta tres: si no, entre varios no sale ni a respirar
+    if (!expuesto() || G.vez >= Math.max(3, G.max / 3)) return;
+    G.vida = Math.max(0, G.vida - n);
+    G.vez += n;
+    G.flash = 1;
+    if (G.vida <= 0) return cambiarG('muere');
+    if (G.vez >= Math.max(3, G.max / 3)) {
+      G.exp = Math.max(0.1, G.t - 0.95);
+      contar(true);
+    }
+  }
+  function pasoMuerde(dt) {
+    const t = G.t,
+      V = G.curvaV,
+      F = G.curva,
+      fin = 0.95 + G.exp;
+    if (unaVez('sale')) {
+      estalla(G.x, G.z, 1);
+      tembla(G.x, G.z, 1);
+      ruge(1);
+      revienta(1, G.x, G.z);
+    }
+    if (t < 0.4) {
+      G.cab = V.largo - 16 * (1 - suaveR(0, 0.36, t));
+      if (t < 0.34 && yoCerca(G.x, G.z, 3) && !G.hizo.pego) {
+        const [x, z] = yoP();
+        if (VIDA.pegar(2, x - G.x + G.sx * 0.01, z - G.z + G.sz * 0.01, true, 'Te comió un gusano')) G.hizo.pego = true;
+      }
+      if (t > 0.3 && unaVez('cierra'))
+        (MOTOR.ruido('hueso', 1.6, { ritmo: 0.55, ...oye(G.x, G.z) }),
+          MOTOR.ruido('carne', 1.4, { ritmo: 0.6, ...oye(G.x, G.z) }));
+    } else if (t < 0.95) {
+      const k = (t - 0.4) / 0.55;
+      G.w = k * k * (3 - 2 * k);
+      G.cab = V.largo + (F.largo - V.largo) * G.w;
+    } else if (t < fin) {
+      G.w = 1;
+      G.cab = F.largo - 0.25 * Math.sin(t * 1.9);
+      if (unaVez('cae')) {
+        const b = boca();
+        estalla(b[0], b[2], 0.6);
+        tembla(b[0], b[2], 0.9);
+        revienta(0.8, b[0], b[2]);
+        MOTOR.ruido('pesado', 1.5, { ritmo: 0.6, ...oye(b[0], b[2]) });
+        if (yoCerca(b[0], b[2], 2.6)) {
+          const [x, z] = yoP();
+          VIDA.pegar(2, x - b[0] + G.sx * 0.5, z - b[2] + G.sz * 0.5, true, 'Te aplastó un gusano');
+        }
+      }
+    } else {
+      G.w = 1;
+      const k = (t - fin) / 1.15;
+      if (unaVez('entra')) ruge(0.5);
+      G.cab = F.largo - (F.largo - 20) * k * k * (1.6 - 0.6 * k);
+      if (Math.random() < dt * 40) tira(G.x, G.z, 2, 2, 3);
+      if (k >= 1 && G.arb) cambiarG('ronda', { dura: [2.1, 1.5, 1][fase()], rastro: [] });
+    }
+  }
+  function pasoSalto(dt) {
+    const t = G.t,
+      av = 0.72;
+    if (t < av) {
+      tembla(G.x, G.z, 0.5);
+      if (Math.random() < dt * 50) tira(G.x, G.z, 3, 1.4, 5);
+      G.cab = 20;
+      return;
+    }
+    if (unaVez('sale')) {
+      estalla(G.x, G.z, 0.9);
+      ruge(0.9);
+      revienta(0.8, G.x, G.z);
+      tembla(G.x, G.z, 0.8);
+    }
+    G.cab = 33 + (t - av) * 23;
+    const t1 = (G.llega - 33) / 23 + av;
+    if (t > t1) {
+      if (unaVez('cae')) {
+        estalla(G.tx, G.tz, 1.1);
+        revienta(1, G.tx, G.tz);
+        tembla(G.tx, G.tz, 1);
+        if (yoCerca(G.tx, G.tz, 3.3)) {
+          const [x, z] = yoP();
+          VIDA.pegar(2, x - G.tx + 0.01, z - G.tz, true, 'Te aplastó un gusano');
+        }
+      }
+      // la onda que hace al caer: se salta, o se pasa rodando
+      const r = 2 + (t - t1) * 12.5;
+      if (r < 17) {
+        for (let i = 0, n = dt * 90; i < n; i++) {
+          const a = Math.random() * 6.283;
+          tira(G.tx + Math.cos(a) * r, G.tz + Math.sin(a) * r, 1, 0.3, 2.4);
+        }
+        if (aPie()) {
+          const [x, z, y] = yoP();
+          if (Math.abs(dist(x, z, G.tx, G.tz) - r) < 0.75 && y < 0.35 && unaVez('onda')) VIDA.pegar(1, x - G.tx, z - G.tz);
+        }
+      }
+    }
+    if (G.cab - LARGO > G.llega + 7 && G.arb)
+      cambiarG('ronda', { x: G.tx, z: G.tz, dx: G.sx, dz: G.sz, rastro: [], dura: [1.8, 1.2, 0.8][fase()] });
+  }
+  function pasoMuere() {
+    const t = G.t,
+      A = G.c.A;
+    if (unaVez('grito')) ruge(1.4);
+    tembla(G.x, G.z, t < 2.6 ? 0.5 : 0.1);
+    G.w = suaveR(2.05, 2.75, t);
+    if (t > 2.72 && unaVez('cae')) {
+      for (let i = 0; i < 46; i += 15) estalla(A[i * 3], A[i * 3 + 2], 0.4);
+      tembla(A[0], A[2], 1);
+      revienta(1.2, A[0], A[2]);
+      MOTOR.ruido('pesado', 1.8, { ritmo: 0.5, ...oye(A[0], A[2]) });
+      // lo que deja, desparramado a lo largo. Lo anota quien lleva la cuenta del mundo
+      if (G.arb) pedir('gusano', num(A[30]), num(A[32]), num(G.sx), num(G.sz));
+    }
+    // queda un rato tirado y la arena se lo va tragando
+    if (t > 14) {
+      if (G.arb && !MANADA.length) descansa = performance.now() + 75000;
+      sigue = azar_(0.5, 2);
+      terminar();
+    }
+  }
+  MOTOR.cuando(
+    'paso',
+    dt => {
+      if (!MUNDO_P) return;
+      if (!enDomus()) {
+        if (G.on) terminar();
+        MANADA.length = 0;
+        anduvo = Math.min(anduvo, 0);
+        return;
+      }
+      const [x, z] = yoP(),
+        pie = aPie();
+      // los que esperan
+      if (MANADA.length && (!deDia(x, z) || (!G.on && !pie))) MANADA.length = 0;
+      if (!(G.on && G.est === 'aviso'))
+        for (const o of MANADA) {
+          const d = dist(o.x, o.z, x, z),
+            a = Math.atan2(o.z - z, o.x - x) + o.giro * 0.6,
+            X = x + Math.cos(a) * o.lejos,
+            Z = z + Math.sin(a) * o.lejos;
+          if (d > 90) ((o.x = X), (o.z = Z), (o.rastro.length = 0));
+          nadar(X, Z, 9.5, dt, o, 1.1);
+          o.lejos = clamp(o.lejos + Math.sin(o.va * 0.31) * dt * 2, 24, 42);
+          dejaRastro(o);
+          const h = zonaD(o.x, o.z) > 0.5 ? 0 : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(o.va * 0.45));
+          cuerpoAbajo(o, (o.h = (o.h || 0) + (h - (o.h || 0)) * acerca(2, dt)));
+          if (o.h > 0.5) tocaLomo(o, 12);
+        }
+      if (!G.on) {
+        if (!pie) return void (anduvo = Math.min(anduvo, 0));
+        if (MANADA.length) {
+          if ((sigue -= dt) <= 0) relevo();
+          return;
+        }
+        // caminar por la arena los despierta
+        if (!deDia(x, z) || performance.now() < descansa) return void (anduvo = Math.min(anduvo, 20));
+        if (zonaD(x, z) > 0.3 || casa.P.y > 0.6) return;
+        anduvo += Math.min(8, Math.hypot(casa.P.vx || 0, casa.P.vz || 0)) * dt;
+        if (anduvo > 45 && !naveCerca(x, z, 24)) ((anduvo = 0), despertar());
+        return;
+      }
+      pelear(dt, x, z, pie);
+    },
+    30,
+  );
+  function pelear(dt, x, z, pie) {
+    G.t += dt;
+    G.flash = Math.max(0, G.flash - dt * 7);
+    const e = G.est,
+      t = G.t,
+      f = fase();
+    G.furia += ((e === 'muere' ? 0 : f * 0.45) - G.furia) * acerca(2, dt);
+    if (dist(x, z, G.x, G.z) > 260) return terminar();
+    // el que lo manejaba se fue: lo toma otro
+    if (!G.arb && performance.now() - G.llego > 2600) {
+      if (!blancos().length) return terminar();
+      G.arb = true;
+    }
+    if (G.arb && e !== 'muere' && e !== 'huye') {
+      G.nadie = blancos().length ? 0 : G.nadie + dt;
+      if (G.nadie > 3) return cambiarG('huye');
+      if (e === 'ronda' && !deDia(G.x, G.z)) return ((MANADA.length = 0), cambiarG('huye'));
+    }
+    let lomo = 0,
+      abre = 0;
+    if (e === 'aviso') {
+      if (pie) VIDA.temblar(0.2 + 0.28 * suaveR(0.3, 3.2, t) * (0.6 + 0.4 * Math.sin(t * 5)));
+      if (unaVez('di')) {
+        MOTOR.ruido('trueno', 0.7, { ritmo: 0.4 });
+        if (!dicho && pie) ((dicho = true), aviso('Algo se mueve abajo de la arena', 3500));
+      }
+      if (Math.random() < dt * 9 && pie) tira(x + azar_(-9, 9), z + azar_(-9, 9), 3, 0.5, 1.8);
+      if (t > 2.6 && unaVez('ruge')) ruge(0.5);
+      if (t > 3.8 && G.arb) cambiarG('ronda', { dura: 3.4 });
+    } else if (e === 'ronda') {
+      lomo = 1;
+      const q = cercano(G.x, G.z);
+      if (q) {
+        const a = Math.atan2(G.z - q.z, G.x - q.x) + G.giro * 0.75;
+        nadar(q.x + Math.cos(a) * 15, q.z + Math.sin(a) * 15, 12 + f * 2, dt);
+      }
+      if (G.arb && t > G.dura) seguirPlan();
+    } else if (e === 'carga') {
+      lomo = 1;
+      const av = 0.7 - f * 0.08;
+      G.dx = G.sx;
+      G.dz = G.sz;
+      if (t < av) unaVez('r') && ruge(0.35);
+      else {
+        const l = (t - av) * 20,
+          on = Math.sin(l * 0.42) * 1.5 * Math.min(1, l / 6);
+        G.x = G.ox + G.sx * l - G.sz * on;
+        G.z = G.oz + G.sz * l + G.sx * on;
+        G.va += dt;
+        tembla(G.x, G.z, 0.45);
+        if (Math.random() < dt * 40) tira(G.x, G.z, 3, 1.1, 4.5);
+        if (yoCerca(G.x, G.z, 1.9) && !G.hizo.pego) {
+          const s = Math.sign(G.sx * (z - G.z) - G.sz * (x - G.x)) || 1;
+          if (VIDA.pegar(1, -G.sz * s + G.sx * 0.4, G.sx * s + G.sz * 0.4)) G.hizo.pego = true;
+        }
+        if (G.arb && (l > G.dura || zonaD(G.x, G.z) > 0.5)) G.plan.length ? seguirPlan() : cambiarG('ronda', { dura: 1 });
+      }
+    } else if (e === 'marca') {
+      // va abajo de uno; un momento antes de salir ya no corrige: ahí se rueda
+      lomo = t < 0.35 ? 1 - t / 0.35 : 0;
+      const q = G.arb && t < G.dura - 0.4 ? cercano(G.tx, G.tz) : null;
+      if (q && !salvo(q)) {
+        G.tx += (q.x - G.tx) * acerca(10, dt);
+        G.tz += (q.z - G.tz) * acerca(10, dt);
+      }
+      tembla(G.tx, G.tz, 0.35 + 0.45 * (t / G.dura));
+      for (let i = 0, n = dt * (40 + 110 * (t / G.dura)); i < n; i++) {
+        const a = Math.random() * 6.283,
+          r = 3 * Math.sqrt(Math.random());
+        if (Math.random() < n - i) tira(G.tx + Math.cos(a) * r, G.tz + Math.sin(a) * r, 1, 0.2, 1.6 + 2.6 * (t / G.dura));
+      }
+      if (t > G.dura && G.arb) {
+        // cae para el lado de alguien, así queda la boca a mano; pero no arriba de la camioneta
+        const h = cercano(G.tx, G.tz);
+        let dx = h ? h.x - G.tx : 0,
+          dz = h ? h.z - G.tz : 0;
+        if (Math.hypot(dx, dz) < 0.4) [dx, dz] = [Math.random() - 0.5, Math.random() - 0.5];
+        const l = Math.hypot(dx, dz) || 1;
+        dx /= l;
+        dz /= l;
+        if (naveCerca(G.tx + dx * 11, G.tz + dz * 11, 9)) [dx, dz] = [-dx, -dz];
+        cambiarG('muerde', { x: G.tx, z: G.tz, sx: dx, sz: dz });
+      }
+    } else if (e === 'muerde') pasoMuerde(dt);
+    else if (e === 'salto') pasoSalto(dt);
+    else if (e === 'muere') pasoMuere();
+    else if (e === 'huye') {
+      lomo = 1 - t / 3;
+      nadar(G.x + G.dx * 40, G.z + G.dz * 40, 16, dt);
+      if (t > 3) return terminar();
+    }
+    if (!G.on) return;
+    G.lomo += (lomo - G.lomo) * acerca(9, dt);
+    abre =
+      G.est === 'muerde'
+        ? t < 0.3
+          ? 1
+          : t < 0.95
+            ? 0.05
+            : t < 0.95 + G.exp
+              ? 0.85 + 0.14 * Math.sin(t * 5)
+              : 0
+        : G.est === 'salto'
+          ? 0.75
+          : G.est === 'muere'
+            ? t < 2.7
+              ? 1
+              : 0.5
+            : 0;
+    G.abre += (abre - G.abre) * acerca(abre > G.abre ? 20 : 26, dt);
+    if (G.curva && ['muerde', 'salto', 'muere'].includes(G.est)) {
+      cuerpoG();
+      if (G.est === 'muere' && G.t > 9) {
+        const k = suaveR(9, 14, G.t) * 3.6;
+        for (let i = 0; i <= AN; i++) G.c.A[i * 3 + 1] -= k;
+      }
+      if (G.fuera) choca();
+    } else {
+      G.fuera = false;
+      dejaRastro(G);
+      cuerpoAbajo(G, zonaD(G.x, G.z) > 0.55 ? 0 : G.lomo);
+      if (G.lomo > 0.6) tocaLomo(G, 13);
+    }
+    // el roce de la arena
+    if ((ruidoS -= dt) <= 0 && (G.lomo > 0.4 || MANADA.length)) {
+      ruidoS = azar_(0.22, 0.36);
+      const g = G.lomo > 0.4 ? G : MANADA[0];
+      MOTOR.ruido('arrastre', G.lomo > 0.4 ? 0.9 : 0.35, { ritmo: azar_(0.5, 0.65), ...oye(g.x, g.z, 70) });
+    }
+    if (G.arb) contar(false);
+  }
+
+  // ---------- entre varios ----------
+  const r2 = v => Math.round(v * 100) / 100;
+  function contar(ya) {
+    const a = performance.now();
+    if (!NET.on || !G.on || (!ya && a - envio < 110)) return;
+    envio = a;
+    enviar([
+      'gus-e',
+      EST.indexOf(G.est),
+      ...[
+        G.t,
+        G.x,
+        G.z,
+        G.dx,
+        G.dz,
+        G.tx,
+        G.tz,
+        G.sx,
+        G.sz,
+        G.vida,
+        G.max,
+        G.exp,
+        G.dura,
+        G.ox,
+        G.oz,
+        G.fase,
+        MANADA.length,
+        G.vez,
+      ].map(r2),
+    ]);
+  }
+  MOTOR.mensaje('gus-e', (m, de) => {
+    if (!MUNDO_P || !EST[m[1]] || m.length !== 20 || !m.slice(2).every(Number.isFinite) || !enDomus()) return;
+    const [x, z] = yoP(),
+      est = EST[m[1]];
+    if (dist(x, z, m[3], m[4]) > 220) return;
+    // si dos lo despertaron a la vez, queda el del número más bajo
+    if (G.on && G.arb && !(de < NET.yo)) return;
+    if (G.on && !G.arb && G.de !== de && performance.now() - G.llego < 2000) return;
+    if (!G.on) Object.assign(G, { curva: null, furia: 0, abre: 0, flash: 0, rastro: [], lomo: 0 });
+    const nuevo = !G.on || G.est !== est || Math.abs(G.t - m[2]) > 0.7,
+      q = { x: m[3], z: m[4], dx: m[5], dz: m[6], tx: m[7], tz: m[8], sx: m[9], sz: m[10], ox: m[15], oz: m[16] };
+    if (m[11] < G.vida) G.flash = 1;
+    Object.assign(G, {
+      on: true,
+      arb: false,
+      de,
+      llego: performance.now(),
+      vida: m[11],
+      max: Math.max(1, m[12]),
+      exp: m[13],
+      dura: m[14],
+      fase: m[17],
+      vez: m[19],
+    });
+    const n = clamp(Math.round(m[18]), 0, 4);
+    while (MANADA.length > n) MANADA.pop();
+    while (MANADA.length < n) MANADA.push(otro(x, z));
+    if (nuevo) {
+      Object.assign(G, q, { est, t: m[2], hizo: {} });
+      armarG();
+    } else if (est === 'ronda' || est === 'huye') {
+      G.x += (q.x - G.x) * 0.3;
+      G.z += (q.z - G.z) * 0.3;
+      G.dx = q.dx;
+      G.dz = q.dz;
+    } else if (est === 'marca') ((G.tx = q.tx), (G.tz = q.tz));
+  });
+  MOTOR.mensaje('gus-d', m => {
+    if (G.on && G.arb && m[1] === 1) recibe(1);
+  });
+  // los tiros del revólver: [a qué distancia pega, si fue en la boca]
+  function rayo(o, d, max) {
+    if (!enDomus()) return null;
+    let s0 = max,
+      da = null;
+    const bola = (c, r) => {
+      const v = [c[0] - o[0], c[1] - o[1], c[2] - o[2]],
+        b = dot(v, d),
+        q = r * r - (dot(v, v) - b * b);
+      return b > 0 && q > 0 ? b - Math.sqrt(q) : Infinity;
+    };
+    for (const g of [G, ...MANADA]) {
+      if (!g.c.fuera || (g === G && !G.on)) continue;
+      const A = g.c.A;
+      for (let i = 0; i <= AN; i++) {
+        const s = bola([A[i * 3], A[i * 3 + 1], A[i * 3 + 2]], grueso((i / AN) * LARGO) * 0.95);
+        if (s > 0.2 && s < s0) ((s0 = s), (da = [s, false]));
+      }
+    }
+    // a la boca, con un poco de ayuda: pega aunque roce las mandíbulas
+    if (expuesto()) {
+      const s = bola(boca(), 2);
+      if (s > 0.2 && s < s0 + 1.6) da = [Math.min(s + 0.8, max), true];
+    }
+    return da;
+  }
+  function tiro(enBoca, p) {
+    if (!enBoca) return void MOTOR.ruido('piedrita', 0.9, { ritmo: 0.8, x: p[0], z: p[2], alcance: 60 });
+    G.flash = 1;
+    MOTOR.ruido('carne', 1.5, { ritmo: 0.7, x: p[0], z: p[2], alcance: 80 });
+    MOTOR.chispas({
+      x: p[0],
+      y: p[1],
+      z: p[2],
+      cuantas: 22,
+      color: [255, 150, 60],
+      color2: [190, 40, 20],
+      vel: 5,
+      dir: [0, 0.7, 0],
+      abre: 0.9,
+      vida: 0.8,
+      tam: 0.08,
+      peso: 9,
+    });
+    G.arb ? recibe(1) : enviar(['gus-d', 1]);
+  }
+
+  // ---------- lo que deja ----------
+  let ultimo = 0;
+  PEDIDOS.gusano = (x, z, dx, dz) => {
+    if (
+      !decido() ||
+      !progresion() ||
+      !MUNDO_P ||
+      ![x, z, dx, dz].every(Number.isFinite) ||
+      !enD(x) ||
+      Math.abs(z) > LUNA_M.POLO ||
+      Math.abs(dx) + Math.abs(dz) > 2
+    )
+      return;
+    // nadie mata dos tan seguido
+    if (performance.now() - ultimo < 12000) return;
+    ultimo = performance.now();
+    const l = ['B', ...(Math.random() < 0.45 ? ['B'] : []), ...Array(5 + Math.floor(Math.random() * 2)).fill('W')],
+      c = l.map((q, i) => {
+        const a = (i / (l.length - 1) - 0.45) * 13,
+          s = (i % 2 ? 1 : -1) * azar_(3, 4.2),
+          X = x + dx * a - dz * s,
+          Z = z + dz * a + dx * s,
+          y = AGUA.piso(X, Z),
+          k = 'm|r' + Math.random().toString(36).slice(2, 12);
+        anotarT(k, q);
+        return [k, ['progresion:hallado', Math.max(0, Math.round(y / 3)), num(X), +y.toFixed(3), num(Z), i % 8, 0, 0, 0]];
+      });
+    C.cambiar(c);
+    contarCuenta();
+  };
+  const { bola, palo } = HACER_H;
+  FORMA_H.W = t => {
+    // una placa curva, con el borde más claro
+    const p = (u, v) => [u * 0.15 * (1 - 0.35 * v * v), 0.055 - 0.05 * (u * u + v * v * 0.8), v * 0.19],
+      n = 6;
+    for (let i = 0; i < n; i++)
+      for (let k = 0; k < n; k++) {
+        const u = q => (q / n) * 2 - 1,
+          c = Math.max(Math.abs(u(i + 0.5)), Math.abs(u(k + 0.5))) > 0.7 ? '#b98a6a' : (i + k) % 2 ? '#6b3d30' : '#7a4838';
+        t(p(u(i), u(k)), p(u(i), u(k + 1)), p(u(i + 1), u(k + 1)), c, 1);
+        t(p(u(i), u(k)), p(u(i + 1), u(k + 1)), p(u(i + 1), u(k)), c, 1);
+      }
+  };
+  FORMA_H.B = t => {
+    // un colmillo curvo, parado de costado
+    let A = [-0.15, 0.045, 0];
+    bola(t, A, [0.05, 0.045, 0.05], '#a3553f', undefined, 7, 5);
+    for (let i = 1; i <= 7; i++) {
+      const a = i / 7,
+        B = [-0.15 + 0.34 * a, 0.045 + 0.13 * Math.sin(a * 1.9) * a, 0.02 * a],
+        r = q => 0.042 * (1 - q) ** 0.8;
+      palo(t, A, B, r((i - 1) / 7), i === 7 ? 0 : r(a), ['#e9dcc0', '#dfcfae', '#f1e7d0'][i % 3], 7);
+      A = B;
+    }
+  };
+
+  // ---------- el dibujo ----------
+  // Un solo tubo con los anillos acomodados en la placa. Adelante, cinco mandíbulas con dientes, y adentro la garganta con la brasa
+  const LADOS = 16,
+    MALLA = (() => {
+      const P = [],
+        I = [],
+        v = (...q) => P.push(...q) / 5 - 1;
+      // el cuerpo: [anillo, ángulo, 0, 0, 0]
+      for (let i = 0; i <= AN; i++) for (let k = 0; k <= LADOS; k++) v(i, (k / LADOS) * 6.2831853, 0, 0, 0);
+      const W = LADOS + 1;
+      for (let i = 0; i < AN; i++)
+        for (let k = 0; k < LADOS; k++)
+          I.push(i * W + k, i * W + k + 1, (i + 1) * W + k, i * W + k + 1, (i + 1) * W + k + 1, (i + 1) * W + k);
+      // las mandíbulas: [cuál, a lo largo, a lo ancho, 0, 1]
+      for (let p = 0; p < 5; p++) {
+        const b = P.length / 5;
+        for (let i = 0; i <= 7; i++) for (let k = 0; k <= 4; k++) v(p, i / 7, k / 2 - 1, 0, 1);
+        for (let i = 0; i < 7; i++)
+          for (let k = 0; k < 4; k++)
+            I.push(b + i * 5 + k, b + i * 5 + k + 1, b + i * 5 + k + 5, b + i * 5 + k + 1, b + i * 5 + k + 6, b + i * 5 + k + 5);
+        // los dientes, por los bordes y uno en la punta
+        for (const [u, w, h] of [
+          [0.16, -0.72, 0.8],
+          [0.16, 0.72, 0.8],
+          [0.36, -0.66, 1],
+          [0.36, 0.66, 1],
+          [0.56, -0.56, 1],
+          [0.56, 0.56, 1],
+          [0.76, -0.4, 0.85],
+          [0.76, 0.4, 0.85],
+          [0.95, 0, 1.3],
+          [0.3, 0, 0.7],
+        ]) {
+          const c = [
+              [-0.055, -0.16],
+              [-0.055, 0.16],
+              [0.055, 0.16],
+              [0.055, -0.16],
+            ].map(([a, d]) => v(p, u + a, w + d, 0, 2)),
+            q = v(p, u + 0.02, w * 0.92, h * 0.62, 2);
+          for (let i = 0; i < 4; i++) I.push(c[i], c[(i + 1) % 4], q);
+        }
+      }
+      // la garganta: [hondo, ángulo, 0, 0, 3]
+      const b = P.length / 5;
+      for (let i = 0; i <= 8; i++) for (let k = 0; k <= LADOS; k++) v(i / 8, (k / LADOS) * 6.2831853, 0, 0, 3);
+      for (let i = 0; i < 8; i++)
+        for (let k = 0; k < LADOS; k++)
+          I.push(
+            b + i * W + k,
+            b + i * W + k + 1,
+            b + (i + 1) * W + k,
+            b + i * W + k + 1,
+            b + (i + 1) * W + k + 1,
+            b + (i + 1) * W + k,
+          );
+      const a = gl.createVertexArray();
+      gl.bindVertexArray(a);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(P), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 20, 0);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 20, 16);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
+      return { a, n: I.length, cuerpo: AN * LADOS * 6 };
+    })(),
+    GUS_VS = sombra => `#version 300 es
+precision highp float;precision highp int;layout(location=0) in vec4 aP;layout(location=1) in float aK;
+// A: dónde está cada anillo y su radio. B: para dónde queda su costado, y el piso que tiene abajo
+uniform mat4 uVP;uniform vec4 uA[${AN + 1}],uB[${AN + 1}];uniform vec3 uCo;out highp vec3 vW,vN;out highp vec4 vQ;flat out int vK;
+void main(){int k=int(aK+.5),i=k==0?int(aP.x+.5):0;vec3 c=uA[i].xyz,F=normalize(uA[max(i-1,0)].xyz-uA[min(i+1,${AN})].xyz+vec3(0.,1e-5,0.)),S=uB[i].xyz,U=cross(S,F),p,n;float r=uA[i].w;
+ if(k==0){n=S*cos(aP.y)+U*sin(aP.y);p=c+n*r*(i%3==0?.93:1.03);if(i<3)p=c+n*r*(i==0?.80:i==1?.95:1.);vQ=vec4(float(i)*${(LARGO / AN).toFixed(4)},aP.y,0.,p.y-uB[i].w);}
+ else if(k==3){n=-(S*cos(aP.y)+U*sin(aP.y));p=c-n*r*.80*mix(1.,.16,aP.x)-F*aP.x*3.4;n=normalize(n+F*.5);vQ=vec4(aP.x,aP.y,0.,9.);}
+ else{float a=aP.x*1.2566371+.3,L=3.,u=aP.y,f=mix(-.60,1.02,uCo.x)+u*mix(-.55,.25,uCo.x);vec3 R=S*cos(a)+U*sin(a),T=-S*sin(a)+U*cos(a),D=R*sin(f)+F*cos(f);
+  float an=r*.80*.727*(1.-pow(u,1.7)*.97);n=normalize(R*cos(f)-F*sin(f));p=c+R*r*.80+D*u*L+T*aP.z*an+n*(1.-aP.z*aP.z)*.34*(1.-u*.6)-n*aP.w;n=normalize(n+T*aP.z*.5);vQ=vec4(u,aP.z,aP.w,9.);}
+ ${sombra ? 'float g=uB[i].w;p=vec3(p.xz-uCo.yz*max(p.y-g,0.),g+.10).xzy;' : ''}
+ vW=p;vN=n;vK=k;gl_Position=uVP*vec4(vW,1.);${sombra ? 'gl_Position.z-=.0012*gl_Position.w;' : ''}}`,
+    P_GUS = prog(
+      GUS_VS(false),
+      `#version 300 es
+precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DArray;in highp vec3 vW,vN;in highp vec4 vQ;flat in int vK;uniform vec3 uSun,uSunC,uAmb,uEye,uFogC;uniform vec4 uEs;out vec4 o;
+${GLSL.aire}${GLSL.sombrasLiv}${GLSL.ruido}
+// uEs: la furia, el destello de cuando le pegan, la hora, y si va por abajo de la arena
+void main(){vec3 V=normalize(uEye-vW),n=normalize(vN),c,br=vec3(0.);float ad=dot(n,V);
+ vec3 are=mix(vec3(.70,.43,.285),vec3(.84,.57,.39),vn(vW.xz*1.7));
+ if(vK==0){if(ad<0.)n=-n;
+  // las placas: corridas media en cada fila, con el filo claro y la junta oscura
+  float fi=vQ.x/1.107,f=fract(fi),h=floor(fi),q=vQ.y*1.9099+.5*mod(h,2.),g=abs(fract(q)-.5)*2.,tr=fract(sin(dot(vec2(h,mod(floor(q),12.)),vec2(12.9898,78.233)))*43758.5453);
+  c=mix(vec3(.33,.185,.145),vec3(.50,.30,.225),tr*.7+.3*vn(vec2(vQ.x*5.,vQ.y*9.)));c=mix(c,vec3(.66,.47,.36),smoothstep(.15,-.75,normalize(vN).y)*.75);
+  c*=.62+.5*smoothstep(0.,.35,f);c=mix(c,c*1.55+.05,smoothstep(.80,.93,f)*(1.-smoothstep(.85,1.,g)));float ju=max(smoothstep(.90,1.,g),1.-smoothstep(0.,.09,f));c*=1.-.55*ju;
+  br=vec3(1.3,.32,.06)*ju*uEs.x*(.6+.4*sin(uEs.z*5.+h));n=normalize(n+vec3(0.,.25*(f-.5),0.));
+  float po=(1.-smoothstep(.15,1.5,vQ.w+(vn(vW.xz*2.3+h)-.5)*.9));c=mix(c,are,max(po*.85,uEs.w*(.72+.28*vn(vW.xz*3.))));br*=1.-max(po,uEs.w);}
+ else if(vK==1){bool fu=ad>0.;if(!fu)n=-n;float b=vn(vec2(vQ.x*14.,vQ.y*4.));c=fu?mix(vec3(.36,.20,.155),vec3(.54,.33,.25),b)*(.75+.4*step(.5,fract(vQ.x*5.))):mix(vec3(.50,.15,.13),vec3(.72,.30,.23),b);c=mix(c,vec3(.72,.55,.42),smoothstep(.82,1.,abs(vQ.y))*(fu?.6:.3));if(!fu)br=vec3(.55,.13,.03)*(1.-vQ.x)*(.5+.5*uEs.x);}
+ else if(vK==2){if(ad<0.)n=-n;c=mix(vec3(.55,.40,.27),vec3(.95,.90,.76),smoothstep(0.,.45,vQ.z));}
+ else{float a=vQ.x,d=abs(fract(vQ.y*2.5465+floor(a*5.)*.5)-.5)*2.,e=fract(a*5.);c=mix(vec3(.50,.13,.11),vec3(.14,.03,.03),a);float di=step(d,1.-e*1.5)*step(.12,e)*step(a,.8);c=mix(c,vec3(.92,.86,.72)*(1.-a*.6),di);
+  br=(vec3(1.7,.55,.10)*smoothstep(.25,1.,a)*(.85+.25*sin(uEs.z*7.))+vec3(.35,.07,.02))*(1.-di*.8);}
+ float l=pow(max(dot(n,uSun),0.),.75),ch=chSh(vW);if(vK==3)l*=.35;
+ vec3 al=c;c=c*(uAmb*(.42+.18*n.y)+uSunC*1.02*l*ch);
+ /*FOCO c;al;vW*/c+=br;c=mix(c,vec3(1.35,.95,.75),uEs.y*(vK==0?.28:.55));o=vec4(c,1.);}`,
+      'gusanos',
+    ),
+    P_SOM_G = prog(
+      GUS_VS(true),
+      `#version 300 es
+precision highp float;in highp vec3 vW,vN;in highp vec4 vQ;flat in int vK;uniform float uOs;out vec4 o;void main(){o=vec4(vec3(1.-uOs),1.);}`,
+      'sombra de los gusanos',
+    ),
+    bA = new Float32Array((AN + 1) * 4),
+    bB = new Float32Array((AN + 1) * 4);
+  // los anillos, contados desde donde está la cámara, y el costado de cada uno llevado de uno a otro sin que se retuerza
+  function anillos(g, sombra) {
+    const A = g.c.A,
+      s = [1, 0, 0];
+    // arranca perpendicular a la cabeza
+    let F = norm([A[0] - A[6], A[1] - A[7], A[2] - A[8]]);
+    let S = norm(crz(Math.abs(F[1]) > 0.95 ? [g.sx || 1, 0, g.sz || 0] : [0, 1, 0], F));
+    for (let i = 0; i <= AN; i++) {
+      const a = Math.max(0, i - 1) * 3,
+        b = Math.min(AN, i + 1) * 3;
+      F = norm([A[a] - A[b], A[a + 1] - A[b + 1] + 1e-5, A[a + 2] - A[b + 2]]);
+      const k = dot(S, F);
+      S = norm(S.map((v, j) => v - F[j] * k));
+      const x = A[i * 3],
+        y = A[i * 3 + 1],
+        z = A[i * 3 + 2],
+        p0 = AGUA.relieve(x, z),
+        h = Math.max(0, y - p0);
+      bA.set([x - WR.x, y, z - WR.z, grueso((i / AN) * LARGO)], i * 4);
+      bB.set([...S, sombra && h > 0 ? AGUA.relieve(x - SUNK[0] * h, z - SUNK[2] * h) : p0], i * 4);
+    }
+  }
+  const crz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    aDibujar = v => {
+      if (v.vi || !MUNDO_P || !enD(v.eye[0] + WR.x)) return [];
+      return [G, ...MANADA].filter(
+        g => g.c.fuera && (g !== G || G.on) && dist(g.c.A[0], g.c.A[2], v.eye[0] + WR.x, v.eye[2] + WR.z) < 260,
+      );
+    };
+  MOTOR.pase('gusanos', 232, v => {
+    const l = aDibujar(v);
+    if (!l.length) return;
+    const { p, u } = P_GUS;
+    gl.useProgram(p);
+    cargarLuz(u, v);
+    gl.uniform1i(u.uNz, 2);
+    gl.uniformMatrix4fv(u.uVP, false, v.VP);
+    gl.disable(gl.CULL_FACE);
+    gl.bindVertexArray(MALLA.a);
+    for (const g of l) {
+      const abajo = g !== G || !G.fuera;
+      anillos(g, false);
+      gl.uniform4fv(u['uA[0]'] ?? u.uA, bA);
+      gl.uniform4fv(u['uB[0]'] ?? u.uB, bB);
+      gl.uniform3f(u.uCo, g === G ? G.abre : 0, 0, 0);
+      gl.uniform4f(u.uEs, g === G ? G.furia : 0, g === G ? G.flash : 0, (performance.now() / 1000) % 1000, abajo ? 1 : 0);
+      gl.drawElements(gl.TRIANGLES, abajo ? MALLA.cuerpo : MALLA.n, gl.UNSIGNED_SHORT, 0);
+    }
+    gl.bindVertexArray(null);
+  });
+  MOTOR.pase('', 236.2, v => {
+    if (!G.on || !G.fuera || !aDibujar(v).includes(G)) return;
+    const { p, u } = P_SOM_G,
+      k = Math.min(1, 3 / (Math.hypot(SUNK[0], SUNK[2]) || 1));
+    gl.useProgram(p);
+    gl.uniformMatrix4fv(u.uVP, false, v.VP);
+    anillos(G, true);
+    gl.uniform4fv(u['uA[0]'] ?? u.uA, bA);
+    gl.uniform4fv(u['uB[0]'] ?? u.uB, bB);
+    gl.uniform3f(u.uCo, G.abre, SUNK[0] * k, SUNK[2] * k);
+    gl.uniform1f(u.uOs, 0.52 * SOL_D.dia);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LESS); // donde ya hay sombra, no se oscurece otra vez
+    gl.depthMask(true);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.ZERO, gl.SRC_COLOR, gl.ZERO, gl.ONE);
+    gl.bindVertexArray(MALLA.a);
+    gl.drawElements(gl.TRIANGLES, MALLA.n, gl.UNSIGNED_SHORT, 0);
+    gl.bindVertexArray(null);
+    gl.disable(gl.BLEND);
+    gl.depthFunc(gl.LEQUAL);
+  });
+  window.GUSANOS = { G, rayo, tiro, boca, expuesto, despertar, cambiar: cambiarG, manada: () => MANADA };
 }

@@ -128,6 +128,10 @@ Hace falta Node, Chrome y, en otra carpeta cualquiera: `npm i playwright peer pe
 | `nave-techo.js` | De a tres: cada lado de la camioneta ofrece su lugar, y los dos del techo no se caen ni dada vuelta (tarda unos 2 minutos) |
 | `archivo.js` | Guardar una casa en un archivo desde el modo libre y ponerla en otro lado, derecha y girada; en progresión no aparece |
 | `mapa-espacio.js` | El mapa por capas: plano, la bola, el espacio entero y el de la luna; y la marca que dice para dónde volar. `cel` para el celular |
+| `mapa-sistema.js` | El sistema que se gira, las fichas y la galaxia con mundos de mentira. `cel` para el celular |
+| `domus.js` | Volar a Domus Vermium, bajar, el cielo, una meseta, la noche y su mapa (sobre todo, mirar las fotos) |
+| `gusanos.js`, `gusanos-de-a-dos.js` | Despertar un gusano, pegarle en la boca y en el cuerpo, lo que deja, la barra, el reloj y morir; y de a dos: el mismo gusano, el tiro del que no lo maneja, morir con gente, y que siga si uno se va |
+| `morir.js`, `universo-muerte.js` | Morir después de dormir vuelve a ese momento; y morir de visita en otro mundo vuelve a lo propio |
 | `luna.js`, `luna-de-a-dos.js` | Ir a la luna, bajar, manejar, saltar, construir, dar la vuelta y despegar; dos allá, y dormir en la camioneta y volver a abrir la partida |
 | `casa-girada.js`, `casa-girada-de-a-dos.js` | Una casa a 30 grados: chocar, entrar, adentro es adentro, moverla y torcerla con el mouse, volverla a la grilla, una pared y un mueble adentro; y la visita la ve igual |
 | `casa.js` | Cuánto cuesta cada cosa adentro de una casa de vidrio en la playa |

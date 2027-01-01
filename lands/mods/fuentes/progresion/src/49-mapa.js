@@ -1,13 +1,16 @@
 
 // ==================== el mapa, en el celular ====================
+// (1/1/2027, de Demián: "el mapa mejorado que tiene este otro juego", Astrágora, "y lo de ver los detalles".) El espacio entero se gira con el dedo y
+// se acerca, con sus órbitas; más lejos todavía, la galaxia, con los mundos de los demás; y cada lugar tiene su ficha.
 // El planeta entero, visto de arriba: el norte siempre arriba. Se arrastra, se acerca, y tocando se marca un waypoint.
 // En progresión lo que nadie recorrió está tapado por la niebla. Lo visto se guarda por casilleros de 80 m, los mismos con los que se pintó
 // Va por capas, como Google Earth (27/12/2026, charlado con Demián): de cerca, plano; alejando, la bola entera; más lejos, el planeta, la luna y
 // el sol. Arranca por donde uno está. cu: de cuál es el mapa. sis: se está mirando todo el espacio
-const MAPA = { lon: 0, lat: 0, mpp: 6, cu: 'planeta', sis: false, sigue: true, toca: null, sucio: true, visto: null, cambio: false },
+const MAPA = { lon: 0, lat: 0, mpp: 6, cu: 'planeta', sis: false, sigue: true, toca: null, sucio: true, visto: null, cambio: false, gal: false, giro: 0.5, alto: 0.42, zs: 1, ficha: false },
   CUERPOS = {
     planeta: { n: 'Tierra', V: PL.VUELTA, POLO: PL.POLO, R: PL.R, r: PL.R },
     luna: { n: 'Luna', V: LUNA_M.VUELTA, POLO: LUNA_M.POLO, R: LUNA_M.RP, r: LUNA_M.R },
+    domus: { n: 'Domus Vermium', V: LUNA_M.VUELTA, POLO: LUNA_M.POLO, R: LUNA_M.RP, r: LUNA_M.R },
     sol: { n: 'Sol', r: ASTROS.sol.R },
   },
   LADO_PX = 3, // cada puntito del dibujo, en pantalla
@@ -22,12 +25,12 @@ MOTOR.panel('mapa', {
   },
 });
 MOTOR.estilo(
-  '#mpC{position:relative;flex:1;min-height:150px;margin:0 -16px;touch-action:none;cursor:grab;overflow:hidden;background:#10202e}#mpC:active{cursor:grabbing}#mpC canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}#mpC .z{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}#mpC .z button{width:38px;height:38px;padding:0;font:700 20px/1 system-ui,sans-serif}#mpB{display:flex;align-items:center;gap:8px;min-height:38px;margin-bottom:-6px}#mpB p{flex:1;min-width:0}#mpB i{flex:none;width:14px;height:14px;background:var(--c);transform:rotate(45deg) scale(.8)}#mpB .b{flex:none;padding:0 12px;min-height:36px}',
+  '#tel .pn.mapaG header{position:absolute;z-index:2;right:0;top:0;left:auto;margin:0;padding:8px;background:none;box-shadow:none}#tel .pn.mapaG header::before,#tel .pn.mapaG header::after{display:none}#tel .pn.mapaG header b{display:none}#tel .pn.mapaG{padding-top:0}#mpC .t{position:absolute;z-index:1;left:8px;top:8px;display:flex;gap:6px}#mpC .t .b{min-height:34px;padding:0 11px;font-size:14px}#mpC .t .b[hidden]{display:none}#mpF{position:absolute;inset:0 56px 0 0;padding:50px 14px 14px;overflow:auto;background:#0b1422e8;touch-action:pan-y;cursor:auto;scrollbar-width:thin;scrollbar-color:#36507c transparent}#mpF[hidden]{display:none}#mpF b{display:block;font-size:19px;margin-bottom:8px}#mpF dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:14px;line-height:1.35}#mpF dt{color:#9fb2cc}#mpF dd{margin:0}#mpC{position:relative;flex:1;min-height:150px;margin:0 -16px;touch-action:none;cursor:grab;overflow:hidden;background:#10202e}#mpC:active{cursor:grabbing}#mpC canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}#mpC .z{position:absolute;right:8px;top:54px;display:flex;flex-direction:column;gap:6px}#mpC .z button{width:38px;height:38px;padding:0;font:700 20px/1 system-ui,sans-serif}#mpB{display:flex;align-items:center;gap:8px;min-height:38px;margin-bottom:-6px}#mpB p{flex:1;min-width:0}#mpB i{flex:none;width:14px;height:14px;background:var(--c);transform:rotate(45deg) scale(.8)}#mpB .b{flex:none;padding:0 12px;min-height:36px}',
 );
 MOTOR.seccion(
   'mapa',
   10,
-  '<div id="mpC"><canvas></canvas><div class="z"><button class="b" type="button" aria-label="Acercar">+</button><button class="b" type="button" aria-label="Alejar">−</button><button class="b" type="button" aria-label="Volver a donde estoy">◎</button></div></div><div id="mpB"></div>',
+  '<div id="mpC"><canvas></canvas><div class="z"><button class="b" type="button" aria-label="Acercar">+</button><button class="b" type="button" aria-label="Alejar">−</button><button class="b" type="button" aria-label="Volver a donde estoy">◎</button></div><div id="mpF" hidden></div><div class="t"><button class="b" type="button">Galaxia</button><button class="b" type="button">Sistema</button><button class="b" type="button"></button></div></div><div id="mpB"></div>',
   () => (MAPA.sucio = true),
 );
 const mpC = $('mpC'),
@@ -116,18 +119,23 @@ function seVio(V, lon, lat) {
 // ---------- de cuál es, y a qué distancia ----------
 const cuM = () => CUERPOS[MAPA.cu],
   // qué astro se está pisando (o sobrevolando de cerca). null en el espacio
-  miCuerpo = () => (enLuna() ? 'luna' : altoAca() < 20000 ? 'planeta' : null),
+  miCuerpo = () => (enLuna() ? cuL(aca()[0]) : altoAca() < 20000 ? 'planeta' : null),
   chicoM = () => Math.max(60, Math.min(mpC.clientWidth, mpC.clientHeight)),
   // hasta acá es plano; después, la bola, que en el medio tiene justo el mismo tamaño; y pasada la segunda, el espacio entero
   planoM = () => cuM().R / (chicoM() * 0.42),
   bolaM = () => planoM() * 1.9,
   esBola = () => !MAPA.sis && MAPA.mpp > planoM(),
-  enCuerpo = (x, z) => (enL(x) ? [x - LUNA_M.X, z] : aPlaneta(x, z)),
+  enCuerpo = (x, z) => (enL(x) ? [x - X_DE[cuL(x)], z] : aPlaneta(x, z)),
+  // de cuál es un lugar, y si el mapa que se mira es de otro que la Tierra
+  cuX = x => (enL(x) ? cuL(x) : 'planeta'),
+  afueraM = () => MAPA.cu !== 'planeta',
   miLugarM = () => enCuerpo(casa.P.x + casa.WR.x, casa.P.z + casa.WR.z);
 function dondeEstoyM() {
   const c = miCuerpo();
   MAPA.sigue = MAPA.sucio = true;
   MAPA.sis = !c;
+  MAPA.gal = MAPA.ficha = false;
+  MAPA.zs = 1;
   MAPA.cu = c || 'planeta';
   if (!c) return;
   const lejos = altoAca() > 2600;
@@ -136,7 +144,7 @@ function dondeEstoyM() {
 }
 // pasar a mirar otro
 function verCuerpo(c) {
-  MAPA.sis = false;
+  MAPA.sis = MAPA.gal = MAPA.ficha = false;
   MAPA.sucio = true;
   MAPA.cu = c;
   MAPA.mpp = bolaM() * 0.9;
@@ -152,7 +160,7 @@ function haciaAstro(n) {
   const [x, z] = aca(),
     H = altoAca(),
     G = enL(x) ? marcoLuna(x, z) : marcoEn(x, z),
-    p = enL(x) ? deLuna(G, H) : lugarEnPlaneta(G, H),
+    p = enL(x) ? deLuna(G, H, x) : lugarEnPlaneta(G, H),
     c = n === 'planeta' ? [0, 0, 0] : LUGAR_L(n),
     d = deAca(G, c.map((v, i) => v - p[i]));
   return { d, l: Math.max(0, Math.hypot(...d) - CUERPOS[n].r) };
@@ -160,14 +168,15 @@ function haciaAstro(n) {
 // a cuánto queda un lugar del suelo, aunque sea de otro astro
 function lejosM(q) {
   const [x, z] = aca(),
-    s = enL(q.x) !== enL(x) || altoAca() > 2600 ? MUNDO.verDesde({ x: q.x, y: 0, z: q.z }) : null;
+    s = cuX(q.x) !== cuX(x) || altoAca() > 2600 ? MUNDO.verDesde({ x: q.x, y: 0, z: q.z }) : null;
   return s ? Math.hypot(s.x - x, s.y - casa.P.y - (casa.P.g || 0), s.z - z) : Math.hypot(q.x - x, q.z - z);
 }
 
 // ---------- la luna, vista de arriba ----------
 // las alturas, cada 16 m, hechas una sola vez y de a poco
-const FOTO_L = { w: 768, h: 384, t: null, y: 0, de: null };
-function hacerFotoL() {
+const FOTO_L = { w: 768, h: 384, t: null, y: 0, de: null, cu: 'luna', alto: (x, z) => alturaLuna(x, z) },
+  FOTO_DM = { ...FOTO_L, cu: 'domus', alto: (x, z) => alturaDomus(x, z) };
+function hacerFotoL(FOTO_L) {
   semillaP();
   if (FOTO_L.de !== MUNDO_P) Object.assign(FOTO_L, { de: MUNDO_P, y: 0, t: new Float32Array(FOTO_L.w * FOTO_L.h) });
   if (FOTO_L.y >= FOTO_L.h) return false;
@@ -175,12 +184,12 @@ function hacerFotoL() {
     fin = performance.now() + (MOBILE ? 6 : 12);
   do {
     for (let i = 0, z = ((FOTO_L.y + 0.5) / h) * 2 * LUNA_M.POLO - LUNA_M.POLO; i < w; i++)
-      t[FOTO_L.y * w + i] = alturaLuna(LUNA_M.X + ((i + 0.5) / w) * LUNA_M.VUELTA, z);
+      t[FOTO_L.y * w + i] = FOTO_L.alto(X_DE[FOTO_L.cu] + ((i + 0.5) / w) * LUNA_M.VUELTA, z);
     FOTO_L.y++;
   } while (FOTO_L.y < h && performance.now() < fin);
   return true;
 }
-function altoL(lon, lat) {
+function altoL(lon, lat, FOTO_L) {
   const { w, h, t } = FOTO_L,
     u = (lon / LUNA_M.VUELTA) * w - 0.5,
     v = ((lat + LUNA_M.POLO) / (2 * LUNA_M.POLO)) * h - 0.5,
@@ -194,14 +203,15 @@ function altoL(lon, lat) {
     y1 = clamp(k + 1, 0, h - 1) * w;
   return (t[y0 + x0] * (1 - a) + t[y0 + x1] * a) * (1 - b) + (t[y1 + x0] * (1 - a) + t[y1 + x1] * a) * b;
 }
-function colorLuna(lon, lat, paso) {
+function colorLuna(lon, lat, paso, F = FOTO_L) {
   // de lejos, solo las formas grandes: si no, titila
   const e = Math.max(14, paso * 0.8),
-    h = altoL(lon, lat),
+    h = altoL(lon, lat, F),
     // la luz viene de arriba a la izquierda, como en cualquier mapa
-    s = clamp((altoL(lon + e, lat + e) - altoL(lon - e, lat - e)) * 0.022 * Math.min(1, 26 / e), -0.3, 0.26),
+    s = clamp((altoL(lon + e, lat + e, F) - altoL(lon - e, lat - e, F)) * 0.022 * Math.min(1, 26 / e), -0.3, 0.26),
     m = manta(MANTAS[1], lon * 1.7 + 300, lat * 1.7) * 0.6 + manta(MANTAS[0], lon * 2 + 4000, lat * 2) * 0.7,
     g = clamp(0.62 + Math.min(0.08, h * 0.003) - 0.17 * suaveR(-0.15, 0.2, m) + s, 0.12, 0.96) * 255;
+  if (F === FOTO_DM) return (h > 9 ? [g * 1.02, g * 0.6, g * 0.44] : [g * 1.3, g * 0.84, g * 0.58]).map(c => Math.min(255, c));
   return [g, g * 1.005, g * 1.03];
 }
 function colorPlaneta(lon, lat, paso, V) {
@@ -264,9 +274,9 @@ const ejesBola = (lon, lat, R) => {
       [lon, lat] = [q[0] * R, q[1] * R];
     }
     if (Math.abs(lat) > POLO) return null;
-    let d = lon - (MAPA.cu === 'luna' ? 0 : MUNDO_P.d.lon);
+    let d = lon - (afueraM() ? 0 : MUNDO_P.d.lon);
     d -= Math.round(d / V) * V;
-    if (MAPA.cu === 'luna') return [d + LUNA_M.X, lat];
+    if (afueraM()) return [d + X_DE[MAPA.cu], lat];
     const [a, b] = deCorrida(d, lat - MUNDO_P.d.lat);
     return [a + ANCLA[0], b + ANCLA[1]];
   };
@@ -300,13 +310,13 @@ function pintarTerreno() {
   const w = Math.max(8, Math.ceil(mpC.clientWidth / LADO_PX)),
     h = Math.max(8, Math.ceil(mpC.clientHeight / LADO_PX)),
     paso = MAPA.mpp * LADO_PX,
-    luna = MAPA.cu === 'luna',
+    luna = afueraM(),
     { V: VU, R, POLO } = cuM(),
     V = !luna && conNiebla() ? vistoDe() : null;
   if (mpT.width !== w || mpT.height !== h) [mpT.width, mpT.height] = [w, h];
   const im = mpTG.createImageData(w, h),
     p = new Uint32Array(im.data.buffer),
-    color = luna ? (lon, lat) => colorLuna(lon, lat, paso) : (lon, lat) => colorPlaneta(lon, lat, paso, V);
+    color = luna ? (lon, lat) => colorLuna(lon, lat, paso, MAPA.cu === 'domus' ? FOTO_DM : FOTO_L) : (lon, lat) => colorPlaneta(lon, lat, paso, V);
   if (MAPA.sis) pintarSistema(p, w, h);
   else if (esBola()) {
     for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) p[i] = estrellaM(x, y);
@@ -326,60 +336,122 @@ function pintarTerreno() {
   mpTG.putImageData(im, 0, 0);
 }
 // ---------- el espacio entero ----------
-// Es un esquema: el sol siempre a la izquierda y la luna a la derecha, como quedan de verdad. Las distancias van achicadas cuanto más lejos
-const TAM_M = { planeta: 26, luna: 12, sol: 21 };
-function lugaresSis() {
-  // a la derecha están los botones
-  const W = mpC.clientWidth - 52,
-    rP = TAM_M.planeta,
-    k = Math.log(ASTROS.luna.D / PL.R) / Math.log(ASTROS.sol.D / PL.R),
-    ca = Math.cos(LADO_LUNA),
-    sol = Math.min(330, (W - 84 - ca * rP * (1 - k)) / (1 + ca * k)),
-    lu = rP + k * (sol - rP),
-    x = (W - (sol + ca * lu)) / 2 + sol,
-    y = mpC.clientHeight / 2 + 14;
-  return { sol, planeta: [x, y], solP: [x - sol, y], luna: [x + ca * lu, y - Math.sin(LADO_LUNA) * lu], en: d => rP + ((sol - rP) * Math.log(Math.max(1, d / PL.R))) / Math.log(ASTROS.sol.D / PL.R) };
+// Se gira con el dedo. El planeta va en el medio, y cada cosa queda para el lado que queda de verdad; las distancias van achicadas cuanto más lejos
+const TAM_M = { planeta: 26, luna: 11, domus: 12, sol: 21 },
+  ASTROS_M = ['planeta', 'luna', 'domus', 'sol'];
+// los tres ejes de la mirada, en los del planeta: derecha, arriba y hacia uno
+function miradaSis() {
+  const [A, B, C_] = ejesLuna(),
+    [cg, sg, ct, st] = [Math.cos(MAPA.giro), Math.sin(MAPA.giro), Math.cos(MAPA.alto), Math.sin(MAPA.alto)],
+    R = A.map((v, i) => C_[i] * sg - v * cg),
+    V = A.map((v, i) => -v * sg - C_[i] * cg);
+  return { A, B, C: C_, R, U: B.map((v, i) => v * ct - V[i] * st), V: V.map((v, i) => v * ct + B[i] * st) };
 }
-const lugarAstro = (L, n) => (n === 'sol' ? L.solP : L[n]);
+function lugaresSis() {
+  const W = mpC.clientWidth - 52,
+    H = mpC.clientHeight,
+    z = MAPA.zs,
+    // de cerca crecen todos, pero menos que lo que los separa
+    t = z ** 0.6 * clamp(Math.min(W, H) / 230, 0.62, 1.25),
+    r = Object.fromEntries(ASTROS_M.map(n => [n, TAM_M[n] * t])),
+    sol = Math.max(r.planeta * 2.6, Math.min(W * 0.47, H * 0.95)) * z,
+    m = miradaSis(),
+    en = d => r.planeta + ((sol - r.planeta) * Math.log(Math.max(1, d / PL.R))) / Math.log(ASTROS.sol.D / PL.R),
+    x0 = W / 2,
+    y0 = H / 2 + 6,
+    // un lugar del espacio (en los ejes del planeta): [x, y, qué tan adelante]
+    de = p => {
+      const d = Math.hypot(...p) || 1,
+        k = en(d) / d;
+      return [x0 + dot(p, m.R) * k, y0 - dot(p, m.U) * k, dot(p, m.V) * k];
+    },
+    L = { r, sol, m, de, en, planeta: [x0, y0, 0] };
+  for (const n of ['luna', 'domus', 'sol']) L[n] = de((L['p_' + n] = LUGAR_L(n)));
+  return L;
+}
 // dónde va alguien que está en { x, y: su altura, z }
 function enSistema(L, q) {
-  const l = enL(q.x),
-    p = l ? deLuna(marcoLuna(q.x, q.z), q.y) : lugarEnPlaneta(marcoEn(q.x, q.z), q.y),
-    [A, B] = ejesLuna(),
-    a = Math.atan2(dot(p, B), dot(p, A)),
-    d = L.en(Math.hypot(...p)),
-    P = [L.planeta[0] - Math.cos(a) * d, L.planeta[1] - Math.sin(a) * d],
-    // al lado de la luna, se cuenta desde ella
-    r = p.map((v, i) => v - LUGAR_L('luna')[i]),
-    s = Math.hypot(...r) - LUNA_M.R,
-    k = suaveR(16000, 5000, s);
+  const p = enL(q.x) ? deLuna(marcoLuna(q.x, q.z), q.y, q.x) : lugarEnPlaneta(marcoEn(q.x, q.z), q.y),
+    P = L.de(p),
+    // al lado de una luna, se cuenta desde ella
+    [n, r] = ['luna', 'domus'].map(n => [n, p.map((v, i) => v - L['p_' + n][i])]).sort((a, b) => Math.hypot(...a[1]) - Math.hypot(...b[1]))[0],
+    l = Math.hypot(...r),
+    k = suaveR(16000, 5000, l - LUNA_M.R);
   if (k <= 0) return P;
-  const c = Math.atan2(dot(r, B), dot(r, A)),
-    e = TAM_M.luna + 4 + 22 * clamp(s / 16000, 0, 1);
-  return [L.luna[0] - Math.cos(c) * e, L.luna[1] - Math.sin(c) * e].map((v, i) => P[i] + (v - P[i]) * k);
+  const e = (L.r[n] + 3 + 22 * clamp((l - LUNA_M.R) / 16000, 0, 1)) / l,
+    c = [L[n][0] + dot(r, L.m.R) * e, L[n][1] - dot(r, L.m.U) * e, L[n][2] + dot(r, L.m.V) * e];
+  return P.map((v, i) => v + (c[i] - v) * k);
+}
+// lo que da vueltas: cada uno alrededor del eje del cielo
+function orbitaM(L, n) {
+  const { A, B, C: C_ } = L.m,
+    p = L['p_' + n],
+    [a, b, c] = [dot(p, A), dot(p, B), dot(p, C_)];
+  return Array.from({ length: 73 }, (_, i) => {
+    const t = (i / 72) * 6.2831853,
+      x = a * Math.cos(t) - c * Math.sin(t),
+      z = a * Math.sin(t) + c * Math.cos(t);
+    return L.de(A.map((v, k) => v * x + B[k] * b + C_[k] * z));
+  });
 }
 function pintarSistema(p, w, h) {
+  const corre = Math.round(MAPA.giro * 60),
+    e = LADO_PX;
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) p[i] = estrellaM(x + corre + 4000, y);
+  if (MAPA.gal) return;
   const L = lugaresSis(),
-    e = LADO_PX,
-    [A, B, C_] = ejesLuna(),
-    S = L.solP.map(v => v / e),
-    rs = TAM_M.sol / e;
-  for (let y = 0, i = 0; y < h; y++)
-    for (let x = 0; x < w; x++, i++) {
-      p[i] = estrellaM(x, y);
-      const d = Math.hypot(x + 0.5 - S[0], y + 0.5 - S[1]);
-      if (d < rs) p[i] = d < rs * 0.72 ? 0xffd8f4ff : 0xff8cd6ff;
-      else if (d < rs * 2.6) {
-        // el resplandor, en escalones
-        const k = Math.round((1 - (d - rs) / (rs * 1.6)) ** 2 * 5) / 5;
-        p[i] = 0xff000000 | ((22 + 50 * k) << 16) | ((16 + 100 * k) << 8) | (11 + 150 * k);
-      }
+    { R, U, V, A, B, C: C_ } = L.m,
+    aba = U.map(v => -v),
+    // los mismos ejes, contados como los cuenta el suelo de una luna
+    suyos = [R, aba, V].map(q => [dot(q, A), dot(q, B), dot(q, C_)]);
+  // las órbitas, de puntitos: lo de atrás más apagado
+  for (const n of ['sol', 'domus', 'luna'])
+    for (const [i, [x, y, z]] of orbitaM(L, n).entries()) {
+      const X = Math.round(x / e),
+        Y = Math.round(y / e);
+      if (i % 2 || X < 0 || Y < 0 || X >= w || Y >= h) continue;
+      p[Y * w + X] = z > 0 ? 0xff7a6448 : 0xff4a3c2c;
     }
-  // mirado con el sol a la izquierda y el norte arriba
-  const ejes = [A.map(v => -v), B.map(v => -v), C_.map(v => -v)],
-    R = PL.R;
-  bolaEn(p, w, h, L.planeta[0] / e, L.planeta[1] / e, TAM_M.planeta / e, ejes, A, (a, b) => colorPlaneta(modulo(a * R, PL.VUELTA), b * R, 400, null));
-  bolaEn(p, w, h, L.luna[0] / e, L.luna[1] / e, TAM_M.luna / e, [[-1, 0, 0], [0, -1, 0], [0, 0, -1]], [1, 0, 0], (a, b) => colorLuna(modulo(a * LUNA_M.RP, LUNA_M.VUELTA), b * LUNA_M.RP, 480));
+  for (const n of [...ASTROS_M].sort((a, b) => L[a][2] - L[b][2])) {
+    const [X, Y] = L[n].map(v => v / e),
+      r = L.r[n] / e;
+    if (n === 'sol') {
+      for (let y = Math.max(0, Math.floor(Y - r * 2.6)); y < Math.min(h, Y + r * 2.6); y++)
+        for (let x = Math.max(0, Math.floor(X - r * 2.6)); x < Math.min(w, X + r * 2.6); x++) {
+          const d = Math.hypot(x + 0.5 - X, y + 0.5 - Y),
+            i = y * w + x;
+          if (d < r) p[i] = d < r * 0.72 ? 0xffd8f4ff : 0xff8cd6ff;
+          else if (d < r * 2.6) {
+            // el resplandor, en escalones
+            const k = Math.round((1 - (d - r) / (r * 1.6)) ** 2 * 5) / 5;
+            if (k) p[i] = 0xff000000 | (Math.max((p[i] >> 16) & 255, 22 + 50 * k) << 16) | (Math.max((p[i] >> 8) & 255, 16 + 100 * k) << 8) | Math.max(p[i] & 255, 11 + 150 * k);
+          }
+        }
+    } else if (n === 'planeta') bolaEn(p, w, h, X, Y, r, [R, aba, V], A, (a, b) => colorPlaneta(modulo(a * PL.R, PL.VUELTA), b * PL.R, 400 / Math.max(1, MAPA.zs), null));
+    else bolaEn(p, w, h, X, Y, r, suyos, [1, 0, 0], (a, b) => colorLuna(modulo(a * LUNA_M.RP, LUNA_M.VUELTA), b * LUNA_M.RP, 480 / Math.max(1, MAPA.zs), n === 'domus' ? FOTO_DM : FOTO_L));
+  }
+}
+// ---------- la galaxia: los mundos de los demás ----------
+const hayGalaxia = () => !!window.UNIVERSO?.abierto;
+function lugaresGal() {
+  const U = window.UNIVERSO,
+    { casa: CA, sis } = U.ver(),
+    yo = U.yo(),
+    l = U.todos().map(f => ({ id: f.id, f, p: f.lugar })),
+    W = mpC.clientWidth - 52,
+    H = mpC.clientHeight,
+    d = q => q.map((v, i) => v - yo[i]),
+    lejos = Math.max(4e6, ...l.map(q => Math.hypot(...d(q.p)))),
+    e = ((Math.min(W * 0.5, H * 0.85) - 18) / lejos) * MAPA.zs,
+    [cg, sg, ct, st] = [Math.cos(MAPA.giro), Math.sin(MAPA.giro), Math.cos(MAPA.alto), Math.sin(MAPA.alto)],
+    de = q => {
+      const [x, y, z] = d(q),
+        X = x * cg - z * sg,
+        Z = x * sg + z * cg;
+      return [W / 2 + X * e, H / 2 + 6 + (Z * st - y * ct) * e, Z * ct + y * st, Z * st * e];
+    };
+  for (const q of l) q.a = de(q.p);
+  return { l, yo: de(yo), casa: CA.id, sis };
 }
 let pisosM = [],
   pisosMT = 0;
@@ -409,8 +481,7 @@ function pintarMapa() {
   if (mpK.width !== w || mpK.height !== h) [mpK.width, mpK.height] = [w, h];
   g.imageSmoothingEnabled = false;
   g.drawImage(mpT, 0, 0, mpT.width * LADO_PX * e, mpT.height * LADO_PX * e);
-  const luna = MAPA.cu === 'luna',
-    en = (a, b, f) => {
+  const en = (a, b, f) => {
       if (a < -40 || b < -40 || a > w + 40 || b > h + 40) return;
       g.save();
       g.translate(a, b);
@@ -419,7 +490,7 @@ function pintarMapa() {
       g.restore();
     },
     // cada mapa muestra lo suyo
-    pon = (x, z, f) => enL(x) === luna && en(...aPantalla(...enCuerpo(x, z)), f),
+    pon = (x, z, f) => cuX(x) === MAPA.cu && en(...aPantalla(...enCuerpo(x, z)), f),
     borde = (color, f) => {
       g.beginPath();
       f();
@@ -446,19 +517,50 @@ function pintarMapa() {
       g.fillStyle = '#fff';
       g.fillText(t, 0, y);
     };
+  const aro = (r, c) => {
+    g.beginPath();
+    g.arc(0, 0, r, 0, 7);
+    g.lineWidth = 2;
+    g.strokeStyle = c;
+    g.stroke();
+  };
+  if (MAPA.gal) {
+    if (!hayGalaxia()) return;
+    const L = lugaresGal(),
+      fijo = window.NAVE?.fijo?.();
+    en(L.yo[0] * e, L.yo[1] * e, () => rotulo('Vos', -14));
+    for (const { id, f, a } of L.l.sort((p, q) => p.a[2] - q.a[2])) {
+      const c = window.UNIVERSO.color(f),
+        toca = MAPA.toca?.mundo === id;
+      // un hilito hasta el plano, para entender si está arriba o abajo
+      en(a[0] * e, a[1] * e, () => {
+        g.globalAlpha = 0.4;
+        g.fillStyle = c;
+        const y = L.yo[1] + a[3] - a[1];
+        g.fillRect(-0.75, Math.min(0, y), 1.5, Math.abs(y));
+        g.globalAlpha = 1;
+        if (toca || fijo === '*' + id) aro(13, toca ? '#fff' : '#ffc56b');
+        g.globalAlpha = 0.25;
+        g.beginPath();
+        g.arc(0, 0, 9, 0, 7);
+        g.fill();
+        g.globalAlpha = f.cod || id === L.casa ? 1 : 0.55;
+        borde(c, () => g.arc(0, 0, 5, 0, 7));
+        g.globalAlpha = 1;
+        rotulo(id === L.casa ? 'Tu mundo' : f.nombre, 22);
+      });
+    }
+    en(L.yo[0] * e, L.yo[1] * e, () => aro(9 + Math.sin(performance.now() / 300) * 1.5, '#ffc56b'));
+    return;
+  }
   if (MAPA.sis) {
     const L = lugaresSis();
-    for (const n of ['planeta', 'luna', 'sol']) {
-      const [x, y] = lugarAstro(L, n);
+    // primero los rótulos de los que se juegan, y después los de los astros, de adelante para atrás
+    for (const n of [...ASTROS_M].sort((a, b) => L[b][2] - L[a][2])) {
+      const [x, y] = L[n];
       en(x * e, y * e, () => {
-        if (MAPA.toca?.astro === n || RUMBO.a === n) {
-          g.beginPath();
-          g.arc(0, 0, TAM_M[n] + 6, 0, 7);
-          g.lineWidth = 2;
-          g.strokeStyle = RUMBO.a === n ? '#ffc56b' : '#fff';
-          g.stroke();
-        }
-        rotulo(CUERPOS[n].n, TAM_M[n] + 19);
+        if (MAPA.toca?.astro === n || RUMBO.a === n) aro(L.r[n] + 6, RUMBO.a === n ? '#ffc56b' : '#fff');
+        rotulo(CUERPOS[n].n, L.r[n] + 17);
       });
     }
     // los que juegan: un puntito
@@ -477,7 +579,7 @@ function pintarMapa() {
     const l = Math.max(1.5, 1 / MAPA.mpp) * e;
     g.fillStyle = '#7a5a40';
     for (const [x, z] of pisosM) {
-      if (enL(x) !== luna) continue;
+      if (cuX(x) !== MAPA.cu) continue;
       const [a, b] = aPantalla(...enCuerpo(x, z));
       if (a > -l && b > -l && a < w + l && b < h + l) g.fillRect(a - l / 2, b - l / 2, l + 0.6, l + 0.6);
     }
@@ -535,12 +637,99 @@ function pintarMapa() {
 }
 // para dónde apunta en la pantalla algo que en el mundo mira para (sin a, cos a): 0 es para arriba
 function rumboM(a) {
-  const [c, s] = MAPA.cu === 'luna' ? [1, 0] : RUMBOS[MUNDO_P.d.k],
+  const [c, s] = afueraM() ? [1, 0] : RUMBOS[MUNDO_P.d.k],
     x = Math.sin(a),
     z = Math.cos(a);
   return Math.atan2(x * c - z * s, -(x * s + z * c));
 }
 const distM = d => (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(d < 10000 ? 1 : 0).replace('.', ',') + ' km');
+const lejosU = f => {
+    const l = Math.hypot(...f.lugar.map((v, i) => v - window.UNIVERSO.yo()[i]));
+    return l < 1e6 ? distM(l) : (l / 1e6).toFixed(1).replace('.', ',') + ' mil km';
+  },
+  tabsM = (mpC.closest('.pn')?.classList.add('mapaG'), mpC.querySelectorAll('.t button')),
+  mpF = $('mpF');
+function pestañas() {
+  const en = MAPA.gal ? 0 : MAPA.sis ? 1 : 2;
+  tabsM[0].hidden = !hayGalaxia();
+  tabsM[2].textContent = CUERPOS[MAPA.cu].n;
+  tabsM.forEach((b, i) => b.setAttribute('aria-pressed', i === en));
+}
+tabsM.forEach((b, i) =>
+  b.addEventListener('click', () => {
+    b.blur();
+    if (i === 2) return verCuerpo(MAPA.cu);
+    Object.assign(MAPA, { sis: true, gal: i === 0, toca: null, ficha: false, zs: 1, sucio: true });
+  }),
+);
+// ---------- la ficha: cómo es cada lugar ----------
+const numM = (v, d = 0) => v.toFixed(d).replace('.', ',');
+function datosM(n) {
+  const f = MAPA.gal && window.UNIVERSO?.todos().find(f => f.id === n);
+  if (f) {
+    const mio = window.UNIVERSO.ver().casa.id === f.id;
+    return [mio ? 'Tu mundo' : 'Mundo de ' + f.nombre, [
+      ['De quién es', mio ? 'tuyo' : f.nombre],
+      ['Ahora', mio ? 'abierto: los demás te pueden visitar' : f.cod ? 'está en su mundo' + (f.n > 1 ? ', con ' + (f.n - 1) + ' más' : '') : 'no está en su mundo'],
+      ['Queda a', lejosU(f)],
+      ['Cómo se llega', 'volando con la camioneta: se toca Ir y la trompa lo sigue sola'],
+    ]];
+  }
+  const c = CUERPOS[n],
+    // quiénes andan por ahí
+    gente = JUG.filter(j => { const q = lugarDeM(j); return n === 'sol' ? false : enL(q.x) ? cuL(q.x) === n : n === 'planeta' && q.y < 20000; }).map(j => (j === casa ? 'vos' : j.nom || 'alguien')),
+    ya = miCuerpo() === n,
+    alSol = n === 'planeta' ? ASTROS.sol.D : Math.hypot(...LUGAR_L('sol').map((v, i) => v - (n === 'sol' ? 0 : LUGAR_L(n)[i]))),
+    sol = () => { const [x, z] = aca(), a = MUNDO.alturaSolEn(x, z); return a > 0.5 ? 'el sol está alto' : a > 0.05 ? 'el sol está bajo' : a > -0.08 ? 'está por salir o por irse el sol' : 'es de noche'; },
+    l = {
+      planeta: [
+        ['Clima', 'templado, con lluvias y tormentas'],
+        ['Suelo', 'playa, bosques y sierras'],
+        ['Gravedad', '1 g, la de siempre'],
+        ['Aire', 'sí, con nubes'],
+        ['Mar', 'sí, con peces'],
+        ['Tiene', 'árboles para talar, rocas para picar y cosas que deja la mañana'],
+      ],
+      luna: [
+        ['Clima', 'no tiene'],
+        ['Suelo', 'llanos grises y cráteres'],
+        ['Gravedad', '0,4 g: se salta alto y se cae despacio'],
+        ['Aire', 'no tiene: el cielo es negro'],
+        ['Mar', 'no tiene'],
+        ['Día y noche', 'un lado siempre de día y el otro siempre de noche'],
+        ['Tiene', 'piedras que brillan en los cráteres, y valen mucho'],
+      ],
+      domus: [
+        ['Su nombre', 'quiere decir «la casa de los gusanos»'],
+        ['Clima', 'seco, con viento'],
+        ['Suelo', 'arenales con dunas, mesetas y cañones'],
+        ['Gravedad', '1 g, como en la Tierra'],
+        ['Aire', 'sí: el cielo es anaranjado'],
+        ['Mar', 'no tiene'],
+        ['Día y noche', 'un lado siempre de día y el otro siempre de noche'],
+        ['Peligro', 'gusanos gigantes abajo de la arena, del lado de día. En la roca y al lado de la camioneta no llegan'],
+        ['Tiene', 'las escamas y los colmillos que dejan, que se venden'],
+      ],
+      sol: [['Qué es', 'una estrella: da la luz de todo esto'], ['Suelo', 'no se puede pisar']],
+    }[n];
+  l.push(['Tamaño', distM(c.r * 2) + ' de ancho']);
+  if (n !== 'sol') l.push(['Distancia al sol', distM(alSol)]);
+  l.push(['Queda a', ya ? 'estás acá, y ' + sol() : distM(haciaAstro(n).l)]);
+  if (n === 'planeta' && conNiebla()) l.push(['Recorriste', numM((vistoDe().reduce((a, v) => a + v, 0) / vistoDe().length) * 100, 1) + ' %']);
+  if (gente.length) l.push(['Ahora hay', gente.join(', ')]);
+  return [c.n, l];
+}
+let fichaDe = null;
+function verFicha(n) {
+  mpF.hidden = !n;
+  if (!n) return void (fichaDe = null);
+  const [t, l] = datosM(n),
+    d = nodo('dl');
+  for (const [a, b] of l) d.append(nodo('dt', '', a), nodo('dd', '', b));
+  mpF.replaceChildren(nodo('b', '', t), d);
+  if (fichaDe !== n) mpF.scrollTop = 0;
+  fichaDe = n;
+}
 function pintarBarraM() {
   const q = MAPA.toca,
     boton = (t, f, cl = 'b') => {
@@ -551,8 +740,28 @@ function pintarBarraM() {
       return b;
     };
   mpB.textContent = '';
+  pestañas();
+  const queF = MAPA.gal ? q?.mundo : MAPA.sis ? q?.astro : q ? null : MAPA.cu,
+    ficha = () => boton(MAPA.ficha ? 'Cerrar ficha' : 'Ver ficha', () => ((MAPA.ficha = !MAPA.ficha), pintarBarraM()));
+  if (!queF) MAPA.ficha = false;
+  verFicha(MAPA.ficha ? queF : null);
+  if (q?.mundo) {
+    const f = window.UNIVERSO?.todos().find(f => f.id === q.mundo);
+    if (!f) return ((MAPA.toca = null), pintarBarraM());
+    const aca_ = window.UNIVERSO.ver().sis === f.id,
+      va = window.NAVE?.fijo?.() === '*' + f.id,
+      vuela = window.NAVE?.pilotando?.();
+    mpB.append(nodo('p', '', (window.UNIVERSO.ver().casa.id === f.id ? 'Tu mundo' : 'Mundo de ' + f.nombre) + ' · ' + (aca_ ? 'estás acá' : lejosU(f))), ficha());
+    if (!aca_) {
+      const b = boton(vuela ? (va ? 'Dejar de ir' : 'Ir') : 'Subite a la camioneta', () => (NAVE.fijar(va ? null : '*' + f.id), pintarBarraM()), va || !vuela ? 'b' : 'b g');
+      b.disabled = !vuela;
+      mpB.append(b);
+    }
+    return;
+  }
   if (!q) {
-    if (MAPA.sis) return void mpB.append(nodo('p', '', 'Tocá un astro para ver su mapa o marcar el rumbo.'));
+    if (MAPA.gal) return void mpB.append(nodo('p', '', (window.UNIVERSO?.todos().length > 1 ? 'Cada estrella es el mundo de alguien. Tocá una.' : 'Por ahora, el único mundo abierto es el tuyo.') + ' Arrastrando se gira.'));
+    if (MAPA.sis) return void mpB.append(nodo('p', '', 'Arrastrá para girar. Tocá un astro para conocerlo o marcar el rumbo.'));
     let t = 'Arrastrá para mirar y tocá un lugar para marcarlo.';
     if (conNiebla() && MAPA.cu === 'planeta') {
       const V = vistoDe();
@@ -561,12 +770,13 @@ function pintarBarraM() {
       const pc = (n / V.length) * 100;
       t += ' Recorriste el ' + (pc < 10 ? pc.toFixed(1).replace('.', ',') : Math.round(pc)) + ' % del planeta.';
     }
-    return void mpB.append(nodo('p', '', t));
+    return void mpB.append(nodo('p', '', t), ficha());
   }
   if (q.astro) {
     const n = q.astro,
       aqui = miCuerpo() === n;
     mpB.append(nodo('p', '', CUERPOS[n].n + ' · ' + (aqui ? 'estás acá' : distM(haciaAstro(n).l))));
+    mpB.append(ficha());
     if (!aqui) mpB.append(boton(RUMBO.a === n ? 'Sacar' : 'Marcar', () => ((RUMBO.a = RUMBO.a === n ? null : n), pintarBarraM()), RUMBO.a === n ? 'b' : 'b g'));
     if (n !== 'sol') mpB.append(boton('Ver mapa', () => verCuerpo(n)));
     return;
@@ -610,9 +820,9 @@ MOTOR.cuando('cuadro', dt => {
   if (!MUNDO_P || !PANELES.mapa.abierto) return;
   if (MAPA.sigue && !MAPA.sis && miCuerpo() === MAPA.cu) [MAPA.lon, MAPA.lat] = miLugarM();
   // la luna se dibuja de a poco, la primera vez
-  if ((MAPA.sis || MAPA.cu === 'luna') && hacerFotoL() && (FOTO_L.y >= FOTO_L.h || !(FOTO_L.y & 31))) terrenoDe = '';
+  for (const F of [FOTO_L, FOTO_DM]) if ((MAPA.sis || MAPA.cu === F.cu) && hacerFotoL(F) && (F.y >= F.h || !(F.y & 31))) terrenoDe = '';
   const fijo = v => Math.round(v / (MAPA.mpp * 0.5)),
-    como = [MAPA.sis ? 'sis' + Math.round(HOUR * 20) : MAPA.cu + fijo(MAPA.lon) + ',' + fijo(MAPA.lat) + ',' + MAPA.mpp.toFixed(3) + (esBola() ? Math.round(HOUR * 10) : ''), mpC.clientWidth, mpC.clientHeight].join();
+    como = [MAPA.sis ? 'sis' + (MAPA.gal ? 'g' : Math.round(HOUR * 20)) + [Math.round(MAPA.giro * 120), Math.round(MAPA.alto * 120), MAPA.zs.toFixed(2)] : MAPA.cu + fijo(MAPA.lon) + ',' + fijo(MAPA.lat) + ',' + MAPA.mpp.toFixed(3) + (esBola() ? Math.round(HOUR * 10) : ''), mpC.clientWidth, mpC.clientHeight].join();
   if (MAPA.sucio) pintarBarraM();
   if (como !== terrenoDe || MAPA.sucio) {
     terrenoDe = como;
@@ -621,7 +831,8 @@ MOTOR.cuando('cuadro', dt => {
     mapaT = 0;
   }
   if ((mapaT -= dt) > 0) return;
-  mapaT = 0.12;
+  mapaT = MAPA.sis ? 0.05 : 0.12;
+  if (MAPA.gal && !hayGalaxia()) MAPA.gal = false;
   pintarMapa();
 });
 
@@ -639,9 +850,9 @@ function astroEn(p, cuanto, sinSol) {
   const L = lugaresSis();
   let n = null,
     m = cuanto;
-  for (const q of ['planeta', 'luna', 'sol']) {
-    const [x, y] = lugarAstro(L, q),
-      l = Math.hypot(x - p[0], y - p[1]) - TAM_M[q];
+  for (const q of ASTROS_M) {
+    const [x, y] = L[q],
+      l = Math.hypot(x - p[0], y - p[1]) - L.r[q];
     if (l < m && !(sinSol && q === 'sol')) [n, m] = [q, l];
   }
   return n;
@@ -650,8 +861,17 @@ function astroEn(p, cuanto, sinSol) {
 let acumM = 0;
 function acercarM(k, px, py) {
   if (MAPA.sis) {
-    acumM = k < 1 ? acumM + Math.log(k) : 0;
-    if (acumM > -0.2) return;
+    // primero se acerca el dibujo; pasándose, se entra al mapa del que se señala. Y alejándose del todo, la galaxia
+    const z = MAPA.zs / k;
+    MAPA.zs = clamp(z, 0.7, MAPA.gal ? 8 : 2.6);
+    acumM = z === MAPA.zs ? 0 : acumM + Math.log(k);
+    if (MAPA.gal ? acumM > -0.4 : Math.abs(acumM) < 0.3) return;
+    if (MAPA.gal || acumM > 0) {
+      const gal = acumM > 0;
+      acumM = 0;
+      if (gal && !hayGalaxia()) return;
+      return void Object.assign(MAPA, { gal, zs: 1, toca: null, ficha: false, sucio: true });
+    }
     acumM = 0;
     const t = MAPA.toca?.astro;
     return verCuerpo((px !== undefined && astroEn([px, py], 1e9, true)) || (t && t !== 'sol' ? t : miCuerpo() || 'planeta'));
@@ -660,7 +880,7 @@ function acercarM(k, px, py) {
     { V, POLO } = cuM(),
     [dx, dy] = px === undefined ? [0, 0] : [px - mpC.clientWidth / 2, py - mpC.clientHeight / 2];
   if (antes * k > bolaM() && k > 1) {
-    Object.assign(MAPA, { sis: true, sucio: true, toca: null });
+    Object.assign(MAPA, { sis: true, gal: false, zs: 1.6, ficha: false, sucio: true, toca: null });
     acumM = 0;
     return;
   }
@@ -670,9 +890,11 @@ function acercarM(k, px, py) {
   MAPA.lat = clamp(MAPA.lat + dy * (antes - MAPA.mpp), -POLO, POLO);
 }
 mpC.addEventListener('pointerdown', e => {
-  if (e.target.closest('button') || !MUNDO_P) return;
+  if (e.target.closest('button,#mpF') || !MUNDO_P) return;
   e.preventDefault();
-  mpC.setPointerCapture?.(e.pointerId);
+  try {
+    mpC.setPointerCapture(e.pointerId);
+  } catch (_) {}
   DEDOS.set(e.pointerId, lugarM(e));
   if (DEDOS.size === 1) dedoIni = { p: lugarM(e), movio: false };
   else if (dedoIni) dedoIni.movio = true;
@@ -692,7 +914,12 @@ mpC.addEventListener('pointermove', e => {
     pellizco = l;
     return;
   }
-  if (MAPA.sis) return;
+  if (MAPA.sis) {
+    MAPA.giro = modulo(MAPA.giro + (p[0] - antes[0]) * 0.008, 6.2831853);
+    MAPA.alto = clamp(MAPA.alto + (p[1] - antes[1]) * 0.006, -0.25, 1.5);
+    mapaT = 0;
+    return;
+  }
   MAPA.sigue = false;
   const { V, POLO, R } = cuM();
   MAPA.lon = modulo(MAPA.lon - ((p[0] - antes[0]) * MAPA.mpp) / (esBola() ? Math.max(0.3, Math.cos(MAPA.lat / R)) : 1), V);
@@ -706,6 +933,11 @@ const sueltaM = e => {
   dedoIni = null;
   if (movio || e.type === 'pointercancel') return;
   mapaT = 0;
+  if (MAPA.gal) {
+    const q = hayGalaxia() ? lugaresGal().l.map(q => [Math.hypot(q.a[0] - p[0], q.a[1] - p[1]), q.id]).sort((a, b) => a[0] - b[0])[0] : null;
+    MAPA.toca = q && q[0] < 26 ? { mundo: q[1] } : null;
+    return pintarBarraM();
+  }
   if (MAPA.sis) {
     const n = astroEn(p, 16);
     MAPA.toca = n ? { astro: n } : null;
@@ -715,7 +947,7 @@ const sueltaM = e => {
   let cual = null,
     mejor = 18;
   for (const w of window.WAYPOINTS?.lista() || []) {
-    if (enL(w.x) !== (MAPA.cu === 'luna')) continue;
+    if (cuX(w.x) !== MAPA.cu) continue;
     const [a, b] = aPantalla(...enCuerpo(w.x, w.z)),
       l = Math.hypot(a / MAPA.e - p[0], b / MAPA.e - p[1]);
     if (l < mejor) [cual, mejor] = [w, l];
@@ -729,6 +961,7 @@ mpC.addEventListener('pointercancel', sueltaM);
 mpC.addEventListener(
   'wheel',
   e => {
+    if (e.target.closest('#mpF')) return void e.stopPropagation();
     e.preventDefault();
     e.stopPropagation();
     acercarM(Math.exp(clamp(e.deltaY, -120, 120) * 0.0022), ...lugarM(e));
@@ -745,7 +978,7 @@ MOTOR.tecla('KeyM', e => {
   if ((e && e.repeat) || !MUNDO_P) return;
   PANELES.mapa.abierto ? MOTOR.menu(true) : PANELES.mapa.abrir();
 });
-MOTOR.ayuda(133, 'M abre el mapa. Alejando se ve el planeta entero, y después la luna y el sol');
+MOTOR.ayuda(133, 'M abre el mapa. Alejando se ve el planeta entero, después el sistema, que se gira, y después la galaxia');
 
 // ==================== el rumbo marcado ====================
 // Una marca chiquita sobre el astro que se eligió en el mapa. Si queda fuera de la pantalla, una flecha en el borde dice para dónde girar

@@ -478,7 +478,7 @@ function simular(E, o) {
     for (let k = 0; k < 3; k++) {
       let v = (q[k] - b[k]) * 0.9992;
       v = clamp(v, -26 * d, 26 * d);
-      if (k === 1) v -= (enL(cx) ? 2.5 : 11) * d * d;
+      if (k === 1) v -= (enL(cx) && !enD(cx) ? 2.5 : 11) * d * d;
       else v += (k ? o.z : o.x) * d * d;
       b[k] = q[k];
       q[k] += v;

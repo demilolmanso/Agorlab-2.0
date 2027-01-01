@@ -278,7 +278,7 @@ function apoyarN(N, dt) {
     lado = Math.atan2((ai + ti - ad - td) / 2, RUE[0][0] * 2);
   N.cuesta = clamp(cuesta, -0.7, 0.7);
   if (N.y > y + 0.03) {
-    N.vy -= (enL(N.x) ? 3.4 : 17) * dt;
+    N.vy -= (enL(N.x) ? (enD(N.x) ? 14 : 3.4) : 17) * dt;
     N.y += N.vy * dt;
     if (N.y <= y) {
       if (N.vy < -4) {
@@ -318,6 +318,7 @@ const AJ_V = { aire: [45, 0.025], aireT: [80, 0.05], sale: [600, 2500], vacio: [
   ponerQ = (N, q) => { const e = enTres(q); [N.giro, N.cab, N.rollo] = [e.giro, e.cabeceo, e.vuelco]; },
   // un giro de a radianes alrededor de una dirección cualquiera
   alrededor = (e, a) => { const l = Math.hypot(...e) || 1, s = Math.sin(a / 2) / l; return [e[0] * s, e[1] * s, e[2] * s, Math.cos(a / 2)]; };
+const NOMBRE_E = { planeta: 'la Tierra', luna: 'la Luna', domus: 'Domus Vermium' };
 let fijoN = null, // el astro fijado: 'planeta', 'luna', 'sol', la estrella de alguien ('*' y su número) o null
   turboT = false; // el botón del celular
 // ¿hay otro astro en el medio?
@@ -334,7 +335,8 @@ function tapadoN(n) {
     return t > 0 && t < l && dot(w, w) - t * t < CUERPOS[o].r ** 2;
   });
 }
-const enSuAire = (N, n) => n === (enL(N.x) ? 'luna' : 'planeta') && N.y < aireDe(N);
+const astroDe = N => (enL(N.x) ? cuL(N.x) : 'planeta'),
+  enSuAire = (N, n) => n === astroDe(N) && N.y < aireDe(N);
 // el que está cerca del centro de la vista, o de donde apunta la trompa
 function astroMirado(N) {
   let mejor = null, menor = 1;
@@ -497,7 +499,7 @@ function volarN(N, dt) {
     // estacionada: vuelve a ser camioneta
     Object.assign(N, { vuela: 0, baja: false, v: 0, vx: 0, vy: 0, vz: 0, vel: 0, vuelco: N.rollo + N.ladeo });
     MOTOR.ruido('suspension', 0.6);
-    aviso(enL(N.x) ? 'Estacionada en la Luna' : 'Estacionada', 2200);
+    aviso(enL(N.x) ? 'Estacionada en ' + NOMBRE_E[cuL(N.x)] : 'Estacionada', 2200);
     contarN(N);
   }
 }
@@ -1353,7 +1355,7 @@ function dibujarNave(N, dt) {
   if ((cerca > 0.25 && Math.random() < dt * 30 * cerca) || (patina && Math.random() < dt * 40)) {
     const a = Math.random() * 6.28, [X, Z] = patina ? puntoN(N, Math.random() < 0.5 ? 0.76 : -0.76, -1.2) : [N.x + Math.sin(a) * 1.7, N.z + Math.cos(a) * 2.2],
       agua = AGUA.costa(X, Z) > 0;
-    MOTOR.chispas({ x: X, y: abajoN(X, Z, N.y) + 0.05, z: Z, cuantas: 3, color: agua ? [225, 240, 245] : enL(X) ? [176, 174, 168] : [196, 174, 132], color2: agua ? [190, 215, 225] : enL(X) ? [128, 127, 125] : [150, 130, 96], vel: 2.2, dir: [Math.sin(a), 0.4, Math.cos(a)], abre: 0.4, vida: 0.8, tam: 0.055, peso: agua ? 8 : 2, brilla: false });
+    MOTOR.chispas({ x: X, y: abajoN(X, Z, N.y) + 0.05, z: Z, cuantas: 3, color: agua ? [225, 240, 245] : enD(X) ? [205, 140, 98] : enL(X) ? [176, 174, 168] : [196, 174, 132], color2: agua ? [190, 215, 225] : enL(X) ? [128, 127, 125] : [150, 130, 96], vel: 2.2, dir: [Math.sin(a), 0.4, Math.cos(a)], abre: 0.4, vida: 0.8, tam: 0.055, peso: agua ? 8 : 2, brilla: false });
     MOTOR.aplastar(X - WR.x, Z - WR.z, 1.1, 0.7);
   }
   if (!N.vuela && Math.abs(N.v) > 0.5) for (const lx of [0.76, -0.76]) { const [X, Z] = puntoN(N, lx, -0.98); MOTOR.aplastar(X - WR.x, Z - WR.z, 0.35, 1); }
@@ -1457,7 +1459,7 @@ function sonarNave(N, cuanto, dt) {
   E.piso.poner(N.vuela ? 0 : cuanto * clamp(v / 22, 0, 1) * 0.3, { ritmo: 0.8 + 0.5 * clamp(v / 30, 0, 1) });
   E.goma.poner(!N.vuela && v > 3.5 ? cuanto * Math.min(0.5, (clamp((N.patina - 0.15) * 2.5, 0, 1) + (N.clava ? 0.6 : 0)) * 0.4) : 0, { ritmo: 0.8 + v / 60 });
   // en el espacio no hay aire: queda lo que se siente adentro
-  const vacio = enL(N.x) ? 1 : sube01(2600, 9000, N.y),
+  const vacio = enL(N.x) && !enD(N.x) ? 1 : sube01(2600, 9000, N.y),
     emp = N.empuje || 0,
     c = clamp(Math.hypot(N.vx || 0, N.vy || 0, N.vz || 0) / 90, 0, 1);
   E.tur.poner(cuanto * aire * (0.22 + 0.55 * emp) * (1 - 0.5 * vacio), { ritmo: 0.6 + 0.65 * emp, lp: (700 + 5000 * emp) * (1 - 0.8 * vacio) + 200 });
@@ -1510,8 +1512,8 @@ MOTOR.cuando(
     if (HUD_A.dataset.t !== hace) HUD_A.innerHTML = MOBILE ? '' : (HUD_A.dataset.t = hace);
     // al cruzar el borde de la atmósfera
     if (MUNDO_P) {
-      const z = N.y < aireDe(N) ? (enL(N.x) ? 'luna' : 'planeta') : '';
-      if (zonaN !== null && z !== zonaN) aviso(z ? (z === 'planeta' && window.UNIVERSO?.aca() ? 'Entrando al m' + UNIVERSO.aca().slice(1) : 'Entrando a la ' + CUERPOS[z].n) : zonaN === 'luna' ? 'Saliste de la Luna' : 'Saliste de la atmósfera', 2200);
+      const z = N.y < aireDe(N) ? astroDe(N) : '';
+      if (zonaN !== null && z !== zonaN) aviso(z ? (z === 'planeta' && window.UNIVERSO?.aca() ? 'Entrando al m' + UNIVERSO.aca().slice(1) : 'Entrando a ' + NOMBRE_E[z]) : NOMBRE_E[zonaN] && zonaN !== 'planeta' ? 'Saliste de ' + NOMBRE_E[zonaN] : 'Saliste de la atmósfera', 2200);
       zonaN = z;
     }
     // las marcas: solo mientras se mantiene el Espacio; en el celular, siempre
@@ -1529,7 +1531,7 @@ MOTOR.cuando(
         continue;
       }
       const e = MARCAS_N[n],
-        si = ver && (esEstrella(n) ? n === fijoN || n === mira || (!MOBILE && enVista(v, haciaN(n).d) && !tapadoN(n)) : (n === fijoN || n === mira || ((enL(N.x) ? 'luna' : 'planeta') !== n && !(n === 'luna' && N.y > 6e5)) || alto > CUERPOS[n].r * 1.5) && !(enSuAire(N, 'planeta') && n !== fijoN && tapadoN(n)));
+        si = ver && (esEstrella(n) ? n === fijoN || n === mira || (!MOBILE && enVista(v, haciaN(n).d) && !tapadoN(n)) : (n === fijoN || n === mira || (astroDe(N) !== n && !((n === 'luna' || n === 'domus') && N.y > 6e5)) || alto > CUERPOS[n].r * 1.5) && !(enSuAire(N, 'planeta') && n !== fijoN && tapadoN(n)));
       if (e.hidden === si) e.hidden = !si;
       if (!si) continue;
       const { d, l } = haciaN(n);

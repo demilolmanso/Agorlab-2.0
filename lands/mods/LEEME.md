@@ -133,6 +133,14 @@ Son **grabaciones**, no cuentas: pidió que nada suene "a juguete". No volver a 
 - Una partida lleva la cuenta con la que se guardó (`cuenta`): si en ese navegador entra otra persona, no se la lleva.
 - Prueba: `nube.js`.
 
+### Progresión 101: Domus Vermium, los gusanos, la vida y el mapa (1/1/2027)
+
+- **Otro cuerpo es otro pedazo del mismo mapa plano.** La luna está en x ≈ 204.800 y Domus en 512.000 (`X_DOMUS`, `enD(x)`, `cuL(x)`, en `28-espacio.js`); miden lo mismo. `enLuna()` da sí en los dos; `enDomus()`, solo ahí. El centro queda a un múltiplo justo de la vuelta y de 4096: si se suma otro, respetarlo, que de eso dependen los dibujos que se repiten.
+- `61-domus.js`: el relieve está dos veces (JS y placa, `alturaDomus` y `ALTURA_D`): si se toca uno, se toca el otro. El suelo y la bola usan la misma piel. La bola y el cielo son un solo pase. `luzDomus` pone la luz **y el color de la bruma (VB, VF, VS)**: en negro, el motor oscurece todo lo que está lejos.
+- `62-vida.js`: `VIDA.pegar(cuánto, dx, dz, fuerte, quién)` es lo único que hay que llamar para lastimar. Rodando no pega, y deja 1,3 s de respiro. Morir solo en lo propio abre la partida de nuevo desde lo guardado; con gente, aparece en la cama y no se pierde nada del mundo.
+- `63-gusanos.js`: lo maneja uno solo (`G.arb`, quien lo despertó; manda `gus-e` unas 9 veces por segundo) y los demás lo siguen; si se va, lo toma otro. Cada uno decide si lo agarró a él. Lo que deja lo anota `PEDIDOS.gusano`. `GUSANOS.cambiar('muerde', {...})` sirve para probar.
+- `49-mapa.js`: `MAPA.sis` es el sistema y `MAPA.gal` la galaxia; `lugaresSis().de(lugar)` pone cualquier punto del espacio en el dibujo. Las fichas, en `datosM`.
+
 ### Progresión 98: el universo de todos (31/12/2026)
 
 - `60-universo.js`: la galaxia (quiénes están, de mano en mano, sala `lands-universo-1` en PeerJS), los lugares, el viaje, las estrellas y el botón de público o privado. La partida sigue siendo la de `red.js`: al ser público se abre sola una sala, y el código viaja en la "ficha" de cada uno.

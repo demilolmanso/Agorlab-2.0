@@ -6,7 +6,7 @@
 // ESPACIO.extra, y con eso el fondo dibuja todo del tamaño que toca.
 const TOPE_Y = 12000,
   // la luna mide justo lo que da la vuelta a su mapa: así, de lejos y de cerca, cada cosa tiene el mismo tamaño
-  ASTROS = { sol: { D: 912000, R: 24000 }, luna: { D: 61000, R: 12288 / (2 * Math.PI) } },
+  ASTROS = { sol: { D: 912000, R: 24000 }, luna: { D: 61000, R: 12288 / (2 * Math.PI) }, domus: { D: 260000, R: 12288 / (2 * Math.PI) } }, // domus: el planeta de los gusanos (61-domus.js)
   // la luna no está justo enfrente del sol: así, desde ella, el planeta se ve con su borde iluminado
   LADO_LUNA = (25 * Math.PI) / 180,
   ESPACIO = { extra: 0 },
@@ -23,7 +23,8 @@ const TOPE_Y = 12000,
   SEIS = solDe(6),
   DOCE = cruz(EJE, SEIS),
   // hacia dónde queda cada uno, visto desde el campamento
-  haciaDe = { sol: h => solDe(h), luna: h => solDe(h).map((v, i) => EJE[i] * Math.sin(LADO_LUNA) - v * Math.cos(LADO_LUNA)) };
+  // domus queda casi de costado al sol: desde allá la Tierra se ve por la mitad
+  haciaDe = { sol: h => solDe(h), domus: h => { const s = solDe(h), c = norm(cruz(s, EJE)); return norm(s.map((v, i) => v * 0.22 + EJE[i] * 0.16 + c[i])); }, luna: h => solDe(h).map((v, i) => EJE[i] * Math.sin(LADO_LUNA) - v * Math.cos(LADO_LUNA)) };
 // para dónde quedan la x, el arriba y la z de un lugar, en el planeta
 function marcoEn(x, z) {
   const [lon, lat] = aPlaneta(x, z),
@@ -47,7 +48,14 @@ const alPlaneta = (F, v) => [0, 1, 2].map(i => F[0][i] * v[0] + F[1][i] * v[1] +
 // Es otro pedazo del mismo mapa plano, lejísimos para el lado de la x: ahí todo (pisar, construir, la nave) anda igual que en el planeta.
 // Da la vuelta cada 12.288 m en x, y en z llega hasta los polos, a 3072. enL(x): ¿eso queda en la luna?
 const LUNA_M = { X: 204800, VUELTA: 12288, POLO: 3072, RP: 12288 / (2 * Math.PI), R: ASTROS.luna.R, ENTRA: 900, SALE: 1200 }, // hasta esa altura se la sobrevuela siguiendo su curva
+  // y más lejos todavía, domus. Mide lo mismo que la luna y su mapa empieza a un número justo de vueltas: por eso casi todo lo de la luna le sirve
+  // igual. enL(x): afuera de la Tierra, en cualquiera de los dos. enD(x): en domus
+  X_DOMUS = LUNA_M.X + 12288 * 25,
   enL = x => x > 100000 && x < 900000,
+  enD = x => x > 400000 && x < 900000,
+  cuL = x => (enD(x) ? 'domus' : 'luna'),
+  X_DE = { luna: LUNA_M.X, domus: X_DOMUS },
+  enDomus = (j = casa) => MUNDO_P && enD(j.P.x + j.WR.x),
   enLuna = (j = casa) => MUNDO_P && enL(j.P.x + j.WR.x),
   LUGAR_L = n => alPlaneta(marcoCampo(), haciaDe[n](HOUR)).map(v => v * ASTROS[n].D);
 // los ejes de la luna: el primero mira al sol, así que siempre le da del mismo lado; el segundo va a los polos
@@ -70,13 +78,14 @@ function marcoLuna(x, z) {
   return [q(-sa, 0, ca), q(cb * ca, sb, cb * sa), q(-sb * ca, cb, -sb * sa)];
 }
 // del espacio (metros desde el centro del planeta) a un lugar de cada uno, y al revés
-const deLuna = (G, y) => LUGAR_L('luna').map((v, i) => v + G[1][i] * (LUNA_M.R + y));
-function aLuna(p) {
-  const c = LUGAR_L('luna'),
+// x: en cuál de los dos
+const deLuna = (G, y, x) => LUGAR_L(cuL(x)).map((v, i) => v + G[1][i] * (LUNA_M.R + y));
+function aLuna(p, n_ = 'luna') {
+  const c = LUGAR_L(n_),
     r = p.map((v, i) => v - c[i]),
     n = Math.hypot(...r),
     [a, b, d] = ejesLuna().map(e => dot(e, r) / n);
-  return { x: LUNA_M.X + Math.atan2(d, a) * LUNA_M.RP, y: n - LUNA_M.R, z: Math.asin(clamp(b, -1, 1)) * LUNA_M.RP };
+  return { x: X_DE[n_] + Math.atan2(d, a) * LUNA_M.RP, y: n - LUNA_M.R, z: Math.asin(clamp(b, -1, 1)) * LUNA_M.RP };
 }
 function deEspacio(p) {
   const n = Math.hypot(...p),
@@ -88,7 +97,7 @@ function deEspacio(p) {
 // alguien parado en la luna, contado como si flotara en el espacio: { x, y, z } arriba del planeta, y los dos marcos
 function ojoLuna(x, y, z) {
   const G = marcoLuna(x, z),
-    p = deLuna(G, y),
+    p = deLuna(G, y, x),
     s = deEspacio(p);
   return { G, p, s, F: marcoEn(s.x, s.z) };
 }
@@ -167,10 +176,11 @@ MUNDO.verDesde = q => {
   if (!MUNDO_P) return null;
   if (enLuna() || enL(q.x)) {
     // las dos cosas en la luna: el mismo lugar, más abajo según lo lejos que esté
-    if (enLuna() && enL(q.x)) return enBolaL(q);
-    const [a, b] = aca(),
+    const [a, b] = aca();
+    if (enL(a) && enL(q.x) && cuL(a) === cuL(q.x)) return enBolaL(q);
+    const
       yo = enL(a) ? ojoLuna(a, H, b) : { G: marcoEn(a, b), p: lugarEnPlaneta(marcoEn(a, b), H) },
-      el = enL(q.x) ? deLuna(marcoLuna(q.x, q.z), q.y) : lugarEnPlaneta(marcoEn(q.x, q.z), q.y),
+      el = enL(q.x) ? deLuna(marcoLuna(q.x, q.z), q.y, q.x) : lugarEnPlaneta(marcoEn(q.x, q.z), q.y),
       d = deAca(yo.G, el.map((v, i) => v - yo.p[i]));
     return { x: a + d[0], y: H - ESPACIO.extra + d[1], z: b + d[2], tapa: H < LEJOS_T[0] && d[1] < 0 };
   }
@@ -278,8 +288,9 @@ function pasarLuna(N, girar) {
   } else {
     if (N.y < 20000) return;
     F = marcoEn(N.x, N.z);
-    const l = aLuna(lugarEnPlaneta(F, N.y));
-    if (l.y > LUNA_M.ENTRA) return;
+    const p = lugarEnPlaneta(F, N.y),
+      l = ['luna', 'domus'].map(n => aLuna(p, n)).find(l => l.y <= LUNA_M.ENTRA);
+    if (!l) return;
     Object.assign(N, l);
     G = marcoLuna(N.x, N.z);
   }
@@ -290,9 +301,9 @@ function pasarLuna(N, girar) {
 }
 const lugarDe_ = n => alPlaneta(marcoCampo(), haciaDe[n](HOUR)).map(v => v * ASTROS[n].D);
 // ni la luna ni el sol se atraviesan: se los rodea
-const PISO_ASTRO = { sol: ASTROS.sol.R * 1.2, luna: ASTROS.luna.R + 45 };
+const PISO_ASTRO = { sol: ASTROS.sol.R * 1.2, luna: ASTROS.luna.R + 45, domus: ASTROS.domus.R + 120 };
 function sinAtravesar(N, F, p, gira) {
-  for (const n of ['sol', 'luna']) {
+  for (const n of ['sol', 'luna', 'domus']) {
     const c = lugarDe_(n),
       r = p.map((v, i) => v - c[i]),
       l = Math.hypot(...r),
@@ -327,7 +338,7 @@ function lejosDeTodo(N, orbita) {
     v = alPlaneta(F, [N.vx, N.vy, N.vz]),
     va = Math.hypot(...v);
   let l = h;
-  for (const n of ['sol', 'luna']) {
+  for (const n of ['sol', 'luna', 'domus']) {
     const c = lugarDe_(n);
     const r = c.map((v, i) => v - p[i]),
       d = Math.hypot(...r);

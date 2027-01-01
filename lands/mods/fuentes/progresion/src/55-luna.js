@@ -50,7 +50,8 @@ MOTOR.cuando(
     const P = casa.P,
       W = casa.WR,
       V = LUNA_M.VUELTA;
-    let x = P.x + W.x - LUNA_M.X,
+    const X0 = X_DE[cuL(P.x + W.x)];
+    let x = P.x + W.x - X0,
       z = P.z + W.z,
       giro = false;
     if (Math.abs(z) > LUNA_M.POLO) {
@@ -60,7 +61,7 @@ MOTOR.cuando(
     }
     const v = Math.round(x / V);
     if (!v && !giro) return;
-    x += LUNA_M.X - v * V;
+    x += X0 - v * V;
     W.x = Math.round((x - P.x) / 4096) * 4096;
     W.z = Math.round((z - P.z) / 4096) * 4096;
     P.x = x - W.x;
@@ -82,11 +83,11 @@ MOTOR.cuando(
     () => {
       for (const j of JUG) {
         const h = j.AC.L?.human,
-          g = enLuna(j) ? 3.6 : LOCFG.gravity;
+          g = enLuna(j) && !enDomus(j) ? 3.6 : LOCFG.gravity;
         if (h && h.config.gravity !== g) h.setConfig({ gravity: g });
       }
       // el salto es de la casa: más alto y mucho más largo
-      if (enLuna()) {
+      if (enLuna() && !enDomus()) {
         if (era === null) ((era = VEL.salto), (VEL.salto = 3));
       } else if (era !== null) ((VEL.salto = era), (era = null));
     },
@@ -97,6 +98,7 @@ MOTOR.cuando(
 MOTOR.reemplazar('setHour', antes => h => {
   antes(h);
   if (!MUNDO_P) return;
+  if (enDomus()) return luzDomus();
   // en el espacio la luz es la misma que en la luna, desde lejos del planeta: si no, al llegar cambiaba el tono de golpe
   const l = enLuna(),
     e = l ? 1 : suaveR(12000, 22000, altoAca());
@@ -122,7 +124,7 @@ let estabaL = false,
 MOTOR.cuando(
   'cuadro',
   () => {
-    const l = !!enLuna();
+    const l = enLuna() ? cuL(aca()[0]) : false;
     if (l === estabaL) return;
     estabaL = l;
     setHour(HOUR);
@@ -149,7 +151,7 @@ const vistaL = v => MUNDO_P && enL(v.eye[0] + WR.x),
     const antes = p.fn;
     if (NO.has(p.nombre) || (!p.nombre && LLUVIA.has(p.orden))) p.fn = v => (vistaL(v) ? undefined : antes(v));
     // el clima y las nubes creen que se está bien arriba: ni truenos ni bruma
-    else if (p.nombre === 'rayos' || (!p.nombre && (p.orden === 99 || p.orden === 101) && /OJO/.test(antes.toString()))) p.fn = v => antes(vistaL(v) ? alto(v) : v);
+    else if (p.nombre === 'rayos' || (!p.nombre && (p.orden === 99 || p.orden === 101) && /OJO/.test(antes.toString()))) p.fn = v => antes(vistaL(v) && !(p.nombre === 'rayos' && enD(v.eye[0] + WR.x)) ? alto(v) : v);
     else if (p.nombre === 'planeta') p.fn = v => antes(vistaL(v) ? vistaVacio(v) : v);
     else if (!p.nombre && p.orden === 303)
       p.fn = v => {
@@ -190,7 +192,7 @@ MOTOR.shader('*', ({ vs, fs }) => {
   return { vs, fs: fs.replaceAll(a, '(' + a + '*(1.-uLa))').replace(/^(#version 300 es\n)/, '$1uniform highp float uLa;\n') };
 });
 MOTOR.luz(u => {
-  if (u.uLa) gl.uniform1f(u.uLa, enLuna() ? 1 : 0);
+  if (u.uLa) gl.uniform1f(u.uLa, enDomus() ? 0.5 : enLuna() ? 1 : 0);
 });
 // ---------- el suelo ----------
 // De cerca es un terreno de verdad; de lejos, la bola del fondo. A lo lejos se curva, y al subir se deshace en la bola.
@@ -395,9 +397,9 @@ MOTOR.reemplazar('suelo', antes => v => {
 MUNDO.gravedad = () => {
   if (!MUNDO_P) return 1;
   const y = altoAca();
-  return enLuna() ? 0.3 * (1 - suaveR(900, 2400, y)) : 1 - suaveR(1700, 3800, y);
+  return enLuna() ? (enDomus() ? 0.85 : 0.3) * (1 - suaveR(900, 2400, y)) : 1 - suaveR(1700, 3800, y);
 };
-MUNDO.sinAire = () => !!enLuna();
+MUNDO.sinAire = () => !!enLuna() && !enDomus();
 // ---------- el fondo del celular: la luna, o el espacio ----------
 MOTOR.reemplazar('fondo', antes => () => {
   const l = MUNDO_P && enLuna();

@@ -403,7 +403,7 @@ const UNI_ = { publico: leer('universo') === 'si' };
   // quién mira, y desde dónde
   function ojoU() {
     const [x, z] = aca(), H = altoAca(), G = enL(x) ? marcoLuna(x, z) : marcoEn(x, z);
-    return { G, p: enL(x) ? deLuna(G, H) : lugarEnPlaneta(G, H) };
+    return { G, p: enL(x) ? deLuna(G, H, x) : lugarEnPlaneta(G, H) };
   }
   // la que manejo, o la que me lleva mientras cambiamos de mundo
   const miNaveU = () => { const N = window.NAVE?.mia() || ((llevado || viaje?.llevado) && window.NAVE?.conmigo()); return N && N.vuela ? N : null; };
@@ -425,6 +425,10 @@ const UNI_ = { publico: leer('universo') === 'si' };
       const { G, p } = ojoU(), d = deAca(G, restar(aAca(f.lugar), p));
       return { d, l: Math.max(0, largo(d) - PL.R) };
     },
+    // para el mapa: todos los mundos, el mío primero; dónde estoy; y el color de cada uno
+    todos: () => [{ ...CASA_S, nombre: CASA_S.nombre || JUG[0].nom || '', cod: 'mio' }, ...otros().filter(f => f.id !== CASA_S.id), ...(sis !== CASA_S && sis.id !== CASA_S.id && !otros().some(f => f.id === sis.id) ? [sis] : [])],
+    yo: () => aUni(ojoU().p),
+    color: f => 'rgb(' + (PALETA_U[f.color] || PALETA_U[5]).map(v => Math.round(Math.min(1, v) * 255)).join() + ')',
     nombre: n => { const f = deId(n); return f ? nombreS(f) + (f === CASA_S || f.cod ? '' : ' (no está en su mundo)') : ''; },
     // en qué mundo estoy, si no es el mío
     aca: () => (sis === CASA_S ? '' : 'Mundo de ' + (sis.nombre || 'otro')),
@@ -1021,7 +1025,7 @@ precision mediump float;in vec4 vC;out vec4 o;void main(){float r=length(gl_Poin
     const L = !!BOLA.luna, k = L ? 1 : Math.max(sube_(...BOLA.vacio, BOLA.H), NIGHT * NIGHT * 0.9);
     if (k <= 0.02) return;
     const F = L ? BOLA.luna.G : marcoEn(...BOLA.ojo), p = L ? BOLA.luna.p : lugarEnPlaneta(F, BOLA.H), E = ejesU(),
-      bolas = [[[0, 0, 0], PL.R - 4], [lugarDe_('luna'), LUNA_M.R - 4], [lugarDe_('sol'), ASTROS.sol.R]].map(([c, r]) => [restar(c, p), r]);
+      bolas = [[[0, 0, 0], PL.R - 4], [lugarDe_('luna'), LUNA_M.R - 4], [lugarDe_('domus'), LUNA_M.R - 4], [lugarDe_('sol'), ASTROS.sol.R]].map(([c, r]) => [restar(c, p), r]);
     let n = 0;
     const poner_ = (c, tam, col, a, halo) => {
       if (n >= MAX_U || a <= 0.01) return;

@@ -346,6 +346,8 @@
         }
     for (const r of rocasEn(o[0], o[2], 45)) palo(r.x, r.z, radioR(r), r.y - 0.2, r.y + 0.85 * r.e, { q: 'roca' });
     for (const j of JUG) if (j !== casa) palo(j.P.x + j.WR.x, j.P.z + j.WR.z, 0.3, (j.P.g || 0) + j.P.y, (j.P.g || 0) + j.P.y + 1.8, { q: 'gente' });
+    const g = window.GUSANOS?.rayo(o, d, t);
+    if (g) gana(g[0], { q: 'gusano', boca: g[1] });
     return { p: p(t), en };
   }
   // cayó el martillo
@@ -367,6 +369,7 @@
       r = rayoV(o.map((q, i) => q + v.F[i] * ade), v.F);
     luzV(casa, r.p, r.en?.q);
     enviar(['rev-tiro', 1, ...r.p.map(num), r.en?.q || '']);
+    if (r.en?.q === 'gusano') GUSANOS.tiro(r.en.boca, r.p);
     if (r.en?.q === 'mata') pedir('mata', r.en.m[9], num(r.en.m[1]), num(r.en.m[2]));
   }
   const RAYOS = [];

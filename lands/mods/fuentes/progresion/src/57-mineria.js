@@ -54,6 +54,7 @@ function rocasEn(x, z, R) {
         for (const q of PARCELAS_B.get(i + ',' + k) || []) if (q[9] >= DE_TIERRA && Math.hypot(q[1] - x, q[2] - z) < R) s.push({ id: q[9], x: q[1], z: q[2], y: q[7], tierra: true, e: q[3], q });
     return s;
   }
+  if (enD(x)) return s; // en domus no hay
   semillaP();
   CRATERES.forEach(([C_, , r1], c) => {
     const M = R + r1;

@@ -29,7 +29,7 @@
       z = j.P.z + j.WR.z,
       y = (j.P.g || 0) + j.P.y,
       a = AGUA.aguaEn ? AGUA.aguaEn(x, z, y + 0.6) : null;
-    if (enL(x) && MUNDO_P) return 'pasoLuna';
+    if (enL(x) && MUNDO_P) return enD(x) ? 'pasoArena' : 'pasoLuna';
     for (const B of BARCOS.values()) if (Math.hypot(B.x - x, B.z - z) < 6.5 && y > AGUA.nivel + 0.25 && y < AGUA.nivel + 4) return 'pasoMadera';
     // en el agua, las salpicaduras las pone la playa
     if (a !== null && a - y > 0.03) return null;
@@ -133,7 +133,8 @@
       z = casa.P.z + casa.WR.z,
       y = (casa.P.g || 0) + casa.P.y,
       o = { suave: 0.8 },
-      luna = MUNDO_P && enL(x),
+      luna = MUNDO_P && enL(x) && !enD(x),
+      domus = MUNDO_P && enD(x),
       // en la luna no hay aire, y arriba de todo tampoco
       aire = luna ? 0 : clamp(1 - (y - 900) / 1500, 0, 1),
       suelo = MUNDO_P ? AGUA.relieve(x, z) : 0,
@@ -144,7 +145,7 @@
       to = window.CLIMA?.tormenta || 0;
     N_.arboles.poner(cerca * bo * (0.08 + 0.2 * to + 0.12 * racha(reloj, 2)) * (1 - 0.7 * llueve), o);
     const alto = clamp((y - 35) / 160, 0, 1);
-    N_.viento.poner(aire * (window.ICARO?.volando || casa.paso?.name === 'pilotear' ? 0 : 0.35 * alto + 0.3 * to + 0.1 * nieve) * (0.55 + 0.6 * racha(reloj, 3)) * (1 - 0.5 * bo), { ...o, lp: 900 + 5000 * alto + 3000 * to });
+    N_.viento.poner(aire * (window.ICARO?.volando || casa.paso?.name === 'pilotear' ? 0 : (domus ? 0.3 : 0) + 0.35 * alto + 0.3 * to + 0.1 * nieve) * (0.55 + 0.6 * racha(reloj, 3)) * (1 - 0.5 * bo), { ...o, lp: 900 + 5000 * alto + 3000 * to });
     natT = 0;
   }
   // ---------- las máquinas ----------

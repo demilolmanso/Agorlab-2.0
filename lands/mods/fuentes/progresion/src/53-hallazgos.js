@@ -22,6 +22,9 @@ const HALLAZGOS = {
     N: ['Piedra', 30, 'piedras', 'roca', 0],
     F: ['Hierro lunar', 150, 'hierros lunares', 'luna', 0],
     C: ['Cristal lunar', 500, 'cristales lunares', 'luna', 0],
+    // lo que deja un gusano (62-gusanos)
+    W: ['Escama de gusano', 200, 'escamas de gusano', 'domus', 0],
+    B: ['Colmillo de gusano', 900, 'colmillos de gusano', 'domus', 0],
   },
   CUANTOS_H = { playa: 9, bosque: 9, monte: 7 },
   EN_MANO_H = 8,

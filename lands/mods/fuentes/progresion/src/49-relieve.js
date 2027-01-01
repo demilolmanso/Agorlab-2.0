@@ -46,7 +46,7 @@ function ponerRelieve() {
 let hondoR = 0.5; // la última cuenta: 0 en el fondo de un barranco, 1 arriba de un filo
 const FILOS_R = [[640, 30, 0.62], [320, 31, 0.34], [160, 32, 0.24], [80, 33, 0.12], [40, 38, 0.055]]; // [tamaño, azar, cuánto]
 function alturaNat(x, z, lejos) {
-  if (enL(x)) return (hondoR = 0.5), alturaLuna(x, z);
+  if (enL(x)) return (hondoR = 0.5), enD(x) ? alturaDomus(x, z) : alturaLuna(x, z);
   const D = -costaLejos(x, z) - 56,
     d = lejos ? D : Math.min(D + 30, -AGUA.costa(x, z) - AGUA.anchoEn(x, z));
   if (d < 12) return (hondoR = 0.5), 0;
