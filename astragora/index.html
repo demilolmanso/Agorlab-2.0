@@ -277,12 +277,13 @@ if (ES_TACTIL) document.body.classList.add('touch');
 const SKINS = false;   // las skins de bloques, apagadas por ahora: todos usan el astronauta
 const RESCATES = false, UNIVERSO = true;   // RESCATES: el personaje rescatista y sus alertas. UNIVERSO: los mundos de los demás en el cielo (no anda junto con COMBATE)
 const COMBATE = false, PORTALES = false;   // COMBATE: disparos, bot y salas con amigos. PORTALES: interfaces y disformidad
+const ESC = 6;   // cuántas veces más grande que al principio es todo lo del espacio: planetas, órbitas, soles y distancias
 const AJ = {
   velBase: 70,        // tope de velocidad pegado al suelo
   velPorAltura: 0.35, // cuánto sube el tope por metro de altura
-  velMax: 900,        // tope en el espacio sin turbo
-  turboBase: 170, turboPorAltura: 0.9, turboMax: 2800,
-  abierto: [20000, 0.3, 0.07],   // en el espacio abierto: a partir de esta distancia al planeta más cercano, cuánto sube el tope por metro, con turbo y sin turbo
+  velMax: 2400,       // tope en el espacio sin turbo
+  turboBase: 190, turboPorAltura: 0.9, turboMax: 9000,
+  abierto: [20000 * ESC, 0.3, 0.07],   // en el espacio abierto: a partir de esta distancia al planeta más cercano, cuánto sube el tope por metro, con turbo y sin turbo
   velVacio: 90, turboVacio: 500,   // en la disformidad se vuela más lento, para mirar
   escala: 10,   // un metro en la disformidad son 10 afuera, parecido al Nether
   puertaDura: 2.5,   // segundos que queda abierta después de cruzarla
@@ -310,7 +311,7 @@ const ASIENTO = V3(0, NAVE.alto / 2 + 0.38, -0.8);
 const render = new THREE.WebGLRenderer({ canvas: $('lienzo'), antialias: !ES_TACTIL, stencil: true, powerPreference: 'high-performance' });
 render.autoClear = false;
 const PIX_MAX = Math.min(devicePixelRatio || 1, 1.5); let escalaPix = Math.min(PIX_MAX, ES_TACTIL ? 1 : 1.25), pixFija = false;
-const cam = new THREE.PerspectiveCamera(65, 1, 0.2, 1600000);
+const cam = new THREE.PerspectiveCamera(65, 1, 0.2, 1600000 * ESC);
 const fondo = new THREE.Scene();   // estrellas, sol, planetas y atmósferas
 const frente = new THREE.Scene();  // nave, cubo, sombras, polvo
 let redibujar = false;   // en pausa solo se vuelve a dibujar si cambia el tamaño de la pantalla
@@ -381,10 +382,10 @@ function azarDe(texto) {   // números al azar que siempre son los mismos para e
   let h = 2166136261; for (const c of texto.toLowerCase()) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); }
   return () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
-const RSOL = 14000, TOPE_VEL = 100000;   // nunca más de 100 km por segundo: sin tope, los números crecen hasta que el dibujo se rompe
-function lugarCrudo(nombre, salto = 0) {   // una grilla de lugares cada 1500 km, corridos un poco para que no se note. Si el lugar que te toca está ocupado se prueba el siguiente (salto), y la grilla se agranda: la galaxia crece con la gente
-  const a = azarDe('lugar ' + nombre + (salto ? '#' + salto : '')), [x, y] = salto < 4 ? [5, 3] : salto < 9 ? [9, 5] : salto < 15 ? [21, 7] : [61, 15], celda = n => Math.floor(a() * n) - (n - 1) / 2, corre = () => (a() - 0.5) * 400000, i = celda(x), j = celda(y), k = celda(x), fila = t => (azarDe('fila ' + t)() - 0.5) * 1500000;
-  return V3(i * 1500000 + fila(j + ' ' + k) + corre(), j * 1500000 + fila(k) + corre(), k * 1500000 + corre());   // cada fila va corrida distinto, para que no parezca una cuadrícula
+const RSOL = 14000 * ESC, TOPE_VEL = 420000;   // nunca más de 420 km por segundo: sin tope, los números crecen hasta que el dibujo se rompe
+function lugarCrudo(nombre, salto = 0) {   // una grilla de lugares cada 9000 km, corridos un poco para que no se note. Si el lugar que te toca está ocupado se prueba el siguiente (salto), y la grilla se agranda: la galaxia crece con la gente
+  const a = azarDe('lugar ' + nombre + (salto ? '#' + salto : '')), [x, y] = salto < 4 ? [5, 3] : salto < 9 ? [9, 5] : salto < 15 ? [21, 7] : [61, 15], celda = n => Math.floor(a() * n) - (n - 1) / 2, corre = () => (a() - 0.5) * 400000 * ESC, i = celda(x), j = celda(y), k = celda(x), fila = t => (azarDe('fila ' + t)() - 0.5) * 1500000 * ESC;
+  return V3(i * 1500000 * ESC + fila(j + ' ' + k) + corre(), j * 1500000 * ESC + fila(k) + corre(), k * 1500000 * ESC + corre());   // cada fila va corrida distinto, para que no parezca una cuadrícula
 }
 /* ---- El mar ---- */
 // Dónde hay mar sale de una cuenta, y es la misma acá y en el dibujo (marF, más abajo): lo que se ve es lo que se pisa. Positivo es tierra, negativo es agua.
@@ -409,17 +410,17 @@ function orilla(pos, p) {   // a cuántos metros está la orilla: positivo en ti
 const CUANTOS_FIJOS = 70, FIJOS = [], silabas = 'ka ve lor mi dra sen tu ba rio nex pha ul gor ti za mer on qui sar el tho na ru dis ke al vor in pla os cy ran te mu ghel ir ax bo lan ne'.split(' ');
 const palabra = a => { const n = 2 + (a() < 0.45 ? 1 : 0); let t = ''; for (let i = 0; i < n; i++) t += silabas[a() * silabas.length | 0]; t = t.slice(0, 9); return t[0].toUpperCase() + t.slice(1); };
 FIJOS.push({ id: 'astro000', fijo: true, mano: true, nombre: 'Ágora', semilla: 'agora', salto: 0, color: 0, n: 0, lugar: V3(), tono: '#ffd98a' });   // en el centro de la galaxia, el sistema con los planetas hechos a mano
-for (let i = 0; FIJOS.length < CUANTOS_FIJOS && i < 2000; i++) { const lugar = lugarCrudo('astro ' + i, i % 3 ? 6 : 0), a = azarDe('astro ' + i), nombre = palabra(a); if (lugar.length() > 1300000 && FIJOS.every(f => f.nombre !== nombre && f.lugar.distanceTo(lugar) > 1200000)) FIJOS.push({ id: 'astro' + String(FIJOS.length).padStart(3, '0'), fijo: true, nombre, semilla: 'astro ' + i, salto: 0, color: 0, n: 0, lugar, tono: ['#ffe9c4', '#fff8ec', '#dfe9ff', '#ffd2a3', '#ffc0a0'][a() * 5 | 0] }); }
+for (let i = 0; FIJOS.length < CUANTOS_FIJOS && i < 2000; i++) { const lugar = lugarCrudo('astro ' + i, i % 3 ? 6 : 0), a = azarDe('astro ' + i), nombre = palabra(a); if (lugar.length() > 1300000 * ESC && FIJOS.every(f => f.nombre !== nombre && f.lugar.distanceTo(lugar) > 1200000 * ESC)) FIJOS.push({ id: 'astro' + String(FIJOS.length).padStart(3, '0'), fijo: true, nombre, semilla: 'astro ' + i, salto: 0, color: 0, n: 0, lugar, tono: ['#ffe9c4', '#fff8ec', '#dfe9ff', '#ffd2a3', '#ffc0a0'][a() * 5 | 0] }); }
 const reservado = n => FIJOS.some(f => f.nombre.toLowerCase() === String(n).toLowerCase());
-function lugarDe(nombre, salto = 0) { let l; for (let k = 0; k < 60; k++) { l = lugarCrudo(nombre + (k ? '~' + k : ''), salto); if (FIJOS.every(f => f.lugar.distanceTo(l) > 1100000)) break; } return l; }
+function lugarDe(nombre, salto = 0) { let l; for (let k = 0; k < 60; k++) { l = lugarCrudo(nombre + (k ? '~' + k : ''), salto); if (FIJOS.every(f => f.lugar.distanceTo(l) > 1100000 * ESC)) break; } return l; }
 /* ---- El relieve ---- */
 // La altura del suelo sale de una cuenta, igual acá y en el dibujo (relF): lo que se ve es lo que se pisa. Si se toca una hay que tocar la otra. Siempre es de cero para arriba
 const paso01 = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Montañas con aspecto de erosionadas: donde ya hay pendiente, el detalle más fino se apaga; así quedan valles lisos y filos marcados
-const OCT = 7;
+const OCT = 8;
 function relF(d, p) {
   const l = p.rel, o = l.o, R = p.R, w = l.w; let s = 1; if (p.mar) { s = marF(d, p.mar); if (s <= 0) return 0; s = paso01(0, 0.3, s); }
-  const L = Math.min(620, R * 0.55), M = Math.min(1700, R * 0.9), m = paso01(-0.3, 0.42, nd(d.x * R / M + o.y, d.y * R / M + o.z, d.z * R / M + o.x));
+  const L = Math.min(1600, R * 0.42), M = Math.min(5200, R * 0.9), m = paso01(-0.3, 0.42, nd(d.x * R / M + o.y, d.y * R / M + o.z, d.z * R / M + o.x));
   let x = d.x * R / L + o.x, y = d.y * R / L + o.y, z = d.z * R / L + o.z, dx = 0, dy = 0, dz = 0, amp = 0.5, fb = 0, rg = 0, peso = 1, n0 = 0;
   for (let i = 0; i < OCT; i++) { const n = nd(x, y, z); if (!i) n0 = n; dx += nX * 0.35; dy += nY * 0.35; dz += nZ * 0.35; fb += amp * n / (1 + dx * dx + dy * dy + dz * dz); let q = 1 - Math.sqrt(n * n + 0.006); q *= q; rg += amp * q * peso; peso = Math.min(1, q * 1.7); amp *= 0.5; const a = 2.03 * (0.8 * y + 0.6 * z), b = 2.03 * (-0.8 * x + 0.36 * y - 0.48 * z), c = 2.03 * (-0.6 * x - 0.48 * y + 0.64 * z); x = a; y = b; z = c; }
   const sn = (d.x * 0.8 + d.z * 0.6) * R / 40 + 5 * n0 + 1.5 * fb, du = 0.5 + 0.5 * Math.sin(sn + 0.55 * Math.sin(sn));
@@ -430,6 +431,10 @@ function relF(d, p) {
   if (l.hoyos) for (const q of l.hoyos) { const ex = d.x - q.x, ey = d.y - q.y, ez = d.z - q.z, g = Math.abs(q.r), u = Math.sqrt(ex * ex + ey * ey + ez * ez) * R / g; if (u > 1.7) continue;
     if (q.r > 0) { const H = Math.min(g * 0.3, l.alto * 0.9), b = (u - 1.02) / 0.2, k = 1 - paso01(0.9, 1.6, u); h = h * (1 - 0.7 * k) * (0.12 + 0.88 * paso01(0.45, 0.98, u)) + H * Math.exp(-b * b) * (0.8 + 0.4 * n0); }
     else { const H = l.alto * 1.25, k = 1 - paso01(0.75, 1.25, u), c = Math.max(0, 1 - u) ** 1.5; h = h * (1 - 0.8 * k) + H * Math.min(c * (1 + 0.16 * fb), 0.5 + 1.9 * u) * (1 - paso01(0.8, 1.0, u)); } }
+  if (l.cr) for (let k = 0; k < 2; k++) {   // cráteres chicos: uno por cada cubito de una grilla, entero adentro del suyo
+    const C = k ? 150 : 620, x = d.x * R / C + o.y, y = d.y * R / C + o.z, z = d.z * R / C + o.x, i = Math.floor(x), j = Math.floor(y), e = Math.floor(z), q = (j + e * 17 & 255) * 256, a = i + e * 37 & 255, q1 = (j + e * 17 + 1 & 255) * 256, a1 = a + 1 & 255, h0 = TABLA[q + a]; if (h0 > 0.72) continue;
+    const r = 0.13 + 0.25 * h0, s = 1 - 3 * r, X = x - i - 0.5 - (TABLA[q + a1] - 0.5) * s, Y = y - j - 0.5 - (TABLA[q1 + a] - 0.5) * s, Z = z - e - 0.5 - (TABLA[q1 + a1] - 0.5) * s, u = Math.sqrt(X * X + Y * Y + Z * Z) / r; if (u > 1.5) continue; const b = (u - 1.04) / 0.2; h += r * C * (0.085 * Math.exp(-b * b) - 0.2 * (1 - paso01(0.25, 1.02, u)));
+  }
   h = Math.min(h, l.alto * 1.5 + 25);
   h += 2; return 0.5 * (h + Math.sqrt(h * h + 4)) * s;
 }
@@ -437,16 +442,18 @@ const REL_GLSL = `
   uniform vec4 uRA, uRW, uRX, uHoyos[8]; uniform vec3 uRO;   // uRA: alto, mesa, radio en metros, si brilla. uRW: pesos
   float relF(vec3 d, float esp){ vec3 o = uRO; float R = uRA.z, s = 1.0; if (uMar.w > 0.5) { s = marF(d, uMar.xyz); if (s <= 0.0) return 0.0; s = smoothstep(0.0, 0.3, s); }
     // esp: cada cuántos metros se mira. Lo que es más fino que eso no se calcula
-    float L = min(620.0, R*0.55), m = smoothstep(-0.3, 0.42, nd(d*R/min(1700.0, R*0.9) + o.yzx).x), amp = 0.5, fb = 0.0, rg = 0.0, peso = 1.0, n0 = 0.0, lam = L; vec3 p = d*R/L + o, g = vec3(0.0);
+    float L = min(1600.0, R*0.42), m = smoothstep(-0.3, 0.42, nd(d*R/min(5200.0, R*0.9) + o.yzx).x), amp = 0.5, fb = 0.0, rg = 0.0, peso = 1.0, n0 = 0.0, lam = L; vec3 p = d*R/L + o, g = vec3(0.0);
     for (int i = 0; i < ${OCT}; i++) { float k = 1.0 - smoothstep(0.3, 0.7, esp/lam); if (k <= 0.0) { rg += amp*0.62*peso; break; } vec4 n = nd(p); if (i == 0) n0 = n.x; g += n.yzw*0.35; fb += k*amp*n.x/(1.0 + dot(g, g)); float q = 1.0 - sqrt(n.x*n.x + 0.006); q = mix(0.5, q*q, k); rg += amp*q*peso; peso = min(1.0, q*1.7); amp *= 0.5; p = GIRA*p*2.03; lam *= 0.493; }
     float sn = (d.x*0.8 + d.z*0.6)*R/40.0 + 5.0*n0 + 1.5*fb, du = 0.5 + 0.5*sin(sn + 0.55*sin(sn))*(1.0 - smoothstep(50.0, 110.0, esp));
     float h = uRA.x*(uRW.x*m*rg*rg*1.75 + uRW.y*(0.4 + 0.75*fb) + uRW.z*smoothstep(0.05, 0.34, abs(n0 + 0.4*fb))*(0.65 + 0.35*m)) + uRW.w*13.0*du*du*(0.6 + 0.5*fb);
     if (uRA.y > 0.0) { float T = uRA.x*0.24, q = (h + fb*9.0)/T, i = floor(q); h = mix(h, T*(i + smoothstep(0.3, 0.8, q - i)), uRA.y); }
     if (uRX.x > 0.0) h += uRA.x*uRX.x*smoothstep(0.24, 0.5, nd(d*R/uRX.y + o.zxy).x)*(0.7 + 0.6*n0);
     if (uRX.z > 0.0) h += uRA.x*uRX.z*smoothstep(0.015, 0.12, abs(nd(d*R/(L*0.8) + o.zxy).x + 0.18*fb));
-    for (int i = 0; i < 8; i++) { if (i >= int(uRX.w)) break; vec4 q = uHoyos[i]; float g = abs(q.w), u = length(d - q.xyz)*R/g; if (u > 1.7) continue;
+    for (int i = 0; i < 8; i++) { if (i >= int(mod(uRX.w, 100.0))) break; vec4 q = uHoyos[i]; float g = abs(q.w), u = length(d - q.xyz)*R/g; if (u > 1.7) continue;
       if (q.w > 0.0) { float H = min(g*0.3, uRA.x*0.9), b = (u - 1.02)/0.2, k = 1.0 - smoothstep(0.9, 1.6, u); h = h*(1.0 - 0.7*k)*(0.12 + 0.88*smoothstep(0.45, 0.98, u)) + H*exp(-b*b)*(0.8 + 0.4*n0); }
       else { float H = uRA.x*1.25, k = 1.0 - smoothstep(0.75, 1.25, u), c = pow(max(0.0, 1.0 - u), 1.5); h = h*(1.0 - 0.8*k) + H*min(c*(1.0 + 0.16*fb), 0.5 + 1.9*u)*(1.0 - smoothstep(0.8, 1.0, u)); } }
+    if (uRX.w > 50.0) for (int k = 0; k < 2; k++) { float C = k == 1 ? 150.0 : 620.0; vec3 p = d*R/C + o.yzx, e = floor(p); vec4 v = rz(ivec3(e)); float r = 0.13 + 0.25*v.x; if (v.x > 0.72 || esp > r*C) continue;
+      float u = length(p - e - 0.5 - (v.yzw - 0.5)*(1.0 - 3.0*r))/r; if (u > 1.5) continue; float b = (u - 1.04)/0.2; h += (1.0 - smoothstep(0.4, 1.0, esp/(r*C)))*r*C*(0.085*exp(-b*b) - 0.2*(1.0 - smoothstep(0.25, 1.02, u))); }
     h = min(h, uRA.x*1.5 + 25.0);
     h += 2.0; return 0.5*(h + sqrt(h*h + 4.0))*s; }
 `;
@@ -471,7 +478,7 @@ function hacerSistema(semilla, lugar, dueno) {   // tus cuatro planetas de siemp
     const t1 = a(), t2 = a(), tono = !semilla || i === 1 ? 0 : i ? t1 : (t1 - 0.5) * 0.05, teñir = c => '#' + new THREE.Color(c).offsetHSL(tono, 0, 0).getHexString();
     return { ...m, i, mar: m.mar ? marDe(semilla) : null, rel: { ...m.relieve, o: marDe('relieve ' + i + semilla) }, cima: [teñir(m.cima[0]), m.cima[1]], nombre: m.nombre + (dueno ? ' de ' + dueno : ''), astro, orb, centro: V3(), R: m.R * (semilla && i ? 0.8 + t2 * 0.45 : 1), tierra: m.tierra.map(teñir), manto: { ...m.manto, a: teñir(m.manto.a), b: teñir(m.manto.b) }, cielo: teñir(m.cielo), borde: teñir(m.borde), capas: [1] };
   }).map((p, i) => { const x = EXTRA_MANO[i]; return Object.assign(p, x, { rel: { ...p.rel, ...x.rel }, grav: gravDe(p.R) }); }).concat([]);   // y las lunas
-  agregarLunas(l, azarDe('lunas ' + semilla), null, (m, k) => 'Luna ' + 'ab'[k] + ' de ' + m.nombre); l.forEach((p, i) => { p.i = i; }); l.forEach(p => enOrbita(p, horaU(), p.centro)); return l;
+  agregarLunas(l, azarDe('lunas ' + semilla), null, (m, k) => 'Luna ' + 'ab'[k] + ' de ' + m.nombre); l.forEach((p, i) => { p.i = i; }); l.forEach(agrandar); l.forEach(p => enOrbita(p, horaU(), p.centro)); return l;
 }
 // Los planetas de los sistemas del juego salen todos del azar, con el nombre del sistema como semilla
 const CLIMAS = [   // tono, saturación y luz de la tierra; suelos; formas que le van; si puede tener mar, y pasto
@@ -502,6 +509,10 @@ function adornar(p, a) {   // lo que hace único a cada uno. Cada planeta saca u
   if (p.R > 1300 && sale(0.3)) p.anillo = { a: 1.45 + a() * 0.2, b: 2.1 + a() * 0.55, rocas: sale(0.4), semilla: a() * 100 };
   if (!p.rel.hoyos && !p.mar && p.R > 700 && sale(0.35)) p.rel.hoyos = [{ ...dir(), r: clamp(p.R * 0.16, 90, 420) }];   // un cráter enorme, solo
 }
+// Los chicos crecen un poco más y los gigantes, un poco menos. Montañas, cañones y cráteres también crecen, para que de lejos se vean y de cerca impongan
+function agrandar(p) {
+  p.R = Math.round(p.luna ? p.R * ESC : p.R <= 2500 ? 2500 * ESC * (p.R / 2500) ** 0.75 : 2500 * ESC + (p.R - 2500) * 2.4); p.orb.r *= ESC; const l = p.rel, k = p.luna ? 3 : p.forma === 'llanura' || p.forma === 'dunas' ? 2.6 : p.forma === 'cordillera' || p.forma === 'islas' ? 4.2 : 3.2; l.alto = Math.min(l.alto * k, 1150); if (l.agL) { l.agL *= 1.5; l.ag *= 1.6 / k; } l.hoyos = l.hoyos && l.hoyos.map(h => ({ ...h, r: h.r * (h.r > 0 ? ESC * 0.8 : 3.2) })); l.cr = p.luna || p.forma === 'crateres' ? 1 : 0;
+}
 function agregarLunas(l, a, dichas, nombre) {   // giran alrededor de su planeta. Se puede aterrizar: no tienen aire, y el planeta se ve entero en el cielo
   const madres = l.filter(p => p.R > 1100), hay = []; for (const m of madres) { if (l.length + hay.length >= 9) break; const n = a() < 0.55 ? 1 + (m.R > 2600 && a() < 0.35 ? 1 : 0) : 0; let r = m.R * (m.anillo ? m.anillo.b + 0.9 : 2.6 + a() * 0.7);
     for (let k = 0; k < n && l.length + hay.length < 9; k++) { const R = Math.round(clamp(m.R * (0.13 + a() * 0.14), 300, 950)); r += R * 2.4; const g = a() * 6.283, helada = a() < 0.35, h = helada ? 0.56 : a(), v = helada ? 0.72 : 0.3 + a() * 0.28, hsl = (h, s, v) => '#' + new THREE.Color().setHSL(h, s, v).getHexString(), s = helada ? 0.12 : 0.05 + a() * 0.12, alto = 34 + R * 0.05;
@@ -523,7 +534,7 @@ function hacerProcedural(f, lugar, dePersona) {   // dePersona: el primero de la
     adornar(p, a); l.push(p); r += entre(0.7, 1.3) * (470 - r) / (n - i);
   }
   if (casa > 0) l.unshift(l.splice(casa, 1)[0]); agregarLunas(l, a, nombres, dePersona ? () => { let x = palabra(a); for (let k = 0; k < 20 && (nombres.has(x) || x.length < 4); k++) x = palabra(a); nombres.add(x); return x; } : (m, k) => 'Luna ' + 'ab'[k] + ' de ' + m.nombre);
-  l.forEach((p, i) => { p.i = i; }); l.forEach(p => enOrbita(p, horaU(), p.centro)); return l;
+  l.forEach((p, i) => { p.i = i; }); l.forEach(agrandar); l.forEach(p => enOrbita(p, horaU(), p.centro)); return l;
 }
 const TONOS = ['#ffdf9a', '#ffdf9a', '#ffc27a', '#ff9d6a', '#fff3df', '#dce8ff', '#bcd3ff'];   // el color del sol de cada persona
 const sistemaDe = (semilla, lugar) => hacerProcedural({ semilla: 'de ' + semilla.toLowerCase(), tono: TONOS[azarDe('sol ' + semilla)() * TONOS.length | 0] }, lugar, true);   // el de una persona: sale de su nombre, y no hay dos iguales
@@ -567,7 +578,7 @@ for (const esc of [fondo, frente]) {
 const AIRE = `uniform vec3 uColSol, uAlSol, uOjo, uSol, uCielo, uBorde; uniform vec2 uDisco; uniform float uAlto, uPiso, uFuera, uDia, uGris, uDens; uniform vec3 uAtar;
 float disco = 1.0;
 vec4 aireEn(vec3 d, float t0, float t1, float suelo){
-  float paso = (t1 - t0) / 5.0, aire = 0.0, luz = 0.0, caida = mix(4.5, 22.0, uFuera);
+  float paso = (t1 - t0) / 5.0, aire = 0.0, luz = 0.0, caida = mix(4.5, 11.0, uFuera);
   for (int i = 0; i < 5; i++) {
     vec3 p = uOjo + d * (t0 + (float(i) + 0.5) * paso);
     float r = length(p), h = clamp((r - 1.0) / uAlto, 0.0, 1.0);
@@ -578,7 +589,7 @@ vec4 aireEn(vec3 d, float t0, float t1, float suelo){
   float dia = luz / max(aire, 1e-5);
   float a = 1.0 - exp(-aire * mix(mix(9.0, 4.5, uFuera), 2.2, suelo));
   vec3 c = mix(uCielo, uBorde, a * a * 0.6);
-  { float ta = clamp((1.0 - dia) * dia * 2.9, 0.0, 1.0); float alt = dot(normalize(uOjo), uSol); ta = max(ta, (1.0 - uFuera) * smoothstep(0.34, 0.02, alt) * smoothstep(-0.32, -0.04, alt) * pow(0.5 + 0.5 * dot(d, uAlSol), 1.6) * 0.95); c = mix(c, mix(uAtar, uAtar*vec3(0.75, 0.45, 0.65), smoothstep(0.55, 0.1, dia)), ta * (0.35 + 0.65 * a) * (0.55 + 0.45 * max(0.0, dot(d, uAlSol)))); }   // atardecer: el color sale del sol y del aire de cada planeta
+  { float ta = clamp((1.0 - dia) * dia * 2.9, 0.0, 1.0); float alt = dot(normalize(uOjo), uSol); ta = max(ta, (1.0 - uFuera) * smoothstep(0.34, 0.02, alt) * smoothstep(-0.32, -0.04, alt) * pow(max(0.0, 0.5 + 0.5 * dot(d, uAlSol)), 1.6) * 0.95); c = mix(c, mix(uAtar, uAtar*vec3(0.75, 0.45, 0.65), smoothstep(0.55, 0.1, dia)), ta * (0.35 + 0.65 * a) * (0.55 + 0.45 * max(0.0, dot(d, uAlSol)))); }   // atardecer: el color sale del sol y del aire de cada planeta
   float mira = max(dot(d, uAlSol), 0.0);
   float brillo = (1.0 - suelo) * (1.0 - uFuera) * (pow(mira, 24.0) * 0.35 + disco * smoothstep(uDisco.y, uDisco.x, mira));
   c = mix(c + vec3(1.0, 0.9, 0.7) * brillo, mix(c, mix(vec3(1.0, 0.98, 0.9), uColSol, 0.4), min(1.0, brillo * 1.8)), uDia);
@@ -623,7 +634,7 @@ void main(){
 
 // La galaxia de fondo: se calcula una sola vez y queda guardada en un cubo de imágenes
 const galaxiaU = { uM: { value: null }, uB: { value: 1 }, uNeb: { value: V3() }, uGira: { value: new THREE.Matrix3() } }, galaxiaM = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({ uniforms: galaxiaU, side: THREE.BackSide, depthWrite: false, depthTest: false,
-  vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position * 100.0, 1.0); }',
+  vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position * 100.0, 1.0); gl_Position.z = 0.0; }',
   fragmentShader: 'uniform samplerCube uM; uniform float uB; uniform vec3 uNeb; uniform mat3 uGira; varying vec3 d; void main(){ vec3 c = textureCube(uM, d).rgb, g = textureCube(uM, uGira*d).rgb; float a = max(0.0, g.r - 0.05)*1.5 + max(0.0, g.b - 0.06); c += uNeb*(a*0.55 + pow(a, 2.0)*1.6); gl_FragColor = vec4(c * uB + (fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00583)))) - 0.5) / 200.0, 1.0); }' }));
 galaxiaM.frustumCulled = false; galaxiaM.renderOrder = -10; fondo.add(galaxiaM);
 {
@@ -682,14 +693,14 @@ const DETALLE = (() => {
 const uCol = c => ({ value: new THREE.Color(c) });
 function unisPlaneta(p) {
   const v4 = (...a) => ({ value: new THREE.Vector4(...a) }), cual = l => l.reduce((m, x, i) => x > l[m] ? i : m, 0) + 2, c = new THREE.Color(p.cima[0]), a = p.agua || ['#000', '#000'], nube = p.nubes || [0, '#fff'];
-  return { uRA: v4(p.rel.alto, p.rel.mesa, p.R, p.radia ? 1 : 0), uRW: v4(...p.rel.w), uRO: { value: p.rel.o }, uMar: p.mar ? v4(p.mar.x, p.mar.y, p.mar.z, 1.5 + (p.mar.n || 0)) : v4(0, 0, 0, 0), uRX: v4(p.rel.ag || 0, p.rel.agL || 80, p.rel.gr || 0, (p.rel.hoyos || []).length), uHoyos: { value: Array.from({ length: 8 }, (_, i) => { const h = p.rel.hoyos && p.rel.hoyos[i]; return h ? new THREE.Vector4(h.x, h.y, h.z, h.r) : new THREE.Vector4(0, 1, 0, 1); }) }, uEx: v4(p.lava ? 1 : 0, p.hielo ? 1 : 0, p.sinAire ? 0 : 1, 0), uEmi: { value: new THREE.Color(p.radia ? '#4cc81a' : '#ff8a22').multiplyScalar(p.radia ? 0.35 : 1.5) }, uT0: uCol(p.tierra[0]), uT1: uCol(p.tierra[1]), uT2: uCol(p.tierra[2]), uCA: uCol(p.manto.a), uCB: uCol(p.manto.b),
+  return { uRA: v4(p.rel.alto, p.rel.mesa, p.R, p.radia ? 1 : 0), uRW: v4(...p.rel.w), uRO: { value: p.rel.o }, uMar: p.mar ? v4(p.mar.x, p.mar.y, p.mar.z, 1.5 + (p.mar.n || 0)) : v4(0, 0, 0, 0), uRX: v4(p.rel.ag || 0, p.rel.agL || 80, p.rel.gr || 0, (p.rel.hoyos || []).length + (p.rel.cr ? 100 : 0)), uHoyos: { value: Array.from({ length: 8 }, (_, i) => { const h = p.rel.hoyos && p.rel.hoyos[i]; return h ? new THREE.Vector4(h.x, h.y, h.z, h.r) : new THREE.Vector4(0, 1, 0, 1); }) }, uEx: v4(p.lava ? 1 : 0, p.hielo ? 1 : 0, p.sinAire ? 0 : 1, 0), uEmi: { value: new THREE.Color(p.radia ? '#4cc81a' : '#ff8a22').multiplyScalar(p.radia ? 0.35 : 1.5) }, uT0: uCol(p.tierra[0]), uT1: uCol(p.tierra[1]), uT2: uCol(p.tierra[2]), uCA: uCol(p.manto.a), uCB: uCol(p.manto.b),
     uCima: v4(c.r, c.g, c.b, p.cima[1]), uAguaA: uCol(a[0]), uAguaB: uCol(a[1]), uCapas: v4(p.pasto ? 0 : 1, cual(p.manto.pa), Math.max(...p.manto.pb) > 0 ? cual(p.manto.pb) : 1, 5), uNube: { value: new THREE.Vector4(...new THREE.Color(nube[1]).toArray(), nube[0]) } };
 }
 const UNIS_PLANETA = 'uniform vec3 uT0, uT1, uT2, uCA, uCB, uAguaA, uAguaB; uniform vec4 uCima;';
 // De qué color es cada lugar. d: dirección; h: altura; lad: pendiente; sd: metros a la orilla
 const COLOR_GLSL = `
   vec3 colorDe(vec3 d, float esp, float h, float lad, float hueco, float f, out vec4 zonas){ float R = uRA.z; vec3 P = d*R;
-    float a0 = fbm(d*2.6 + uRO.zxy, 3), a1 = fbm(P/430.0 + uRO, 4), a2 = esp < 45.0 ? fbm(P/95.0 + uRO.yzx, 4) : 0.0, a3 = esp < 9.0 ? fbm(P/17.0, 4) : 0.0, a4 = esp < 1.2 ? fbm(P/3.1, 3) : 0.0;
+    float a0 = fbm(d*2.6 + uRO.zxy, 3), a1 = fbm(P/1500.0 + uRO, 5), a2 = esp < 90.0 ? fbm(P/170.0 + uRO.yzx, 4) : 0.0, a3 = esp < 9.0 ? fbm(P/17.0, 4) : 0.0, a4 = esp < 1.2 ? fbm(P/3.1, 3) : 0.0;
     float zA = smoothstep(0.02, 0.2, a2*0.7 + a1*0.35 + a3*0.3 + a4*0.12), zB = (1.0 - zA)*smoothstep(0.0, 0.18, a1*0.55 - a2*0.5 + a3*0.3 - a4*0.1 + 0.02);
     float roca = smoothstep(0.42, 0.72, lad + a3*0.35 + a2*0.1 + a4*0.08), alta = smoothstep(uCima.w - 0.08, uCima.w + 0.12, h/uRA.x + a2*0.22 + a3*0.12 - lad*0.12)*(1.0 - roca*0.9);
     float mz = clamp(a0*3.0, -1.0, 1.0); vec3 c = mix(uT0, mz > 0.0 ? uT1 : uT2, abs(mz));
@@ -704,7 +715,7 @@ const COLOR_GLSL = `
 const BOLA = new THREE.SphereGeometry(1, 40, 24), MOLDE = { aire: new THREE.SphereGeometry(1, 40, 24) };
 const matFoto = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: {}, vertexShader: CUADRO_V, fragmentShader: `varying vec2 u; uniform vec4 uCapas, uEx; ${UNIS_PLANETA} ${RUIDO_GLSL} ${MAR_GLSL} ${REL_GLSL} ${COLOR_GLSL}
   void main(){ float la = u.y*1.5707963, lo = u.x*3.14159265; vec3 d = vec3(cos(la)*cos(lo), sin(la), cos(la)*sin(lo)), e = vec3(-sin(lo), 0.0, cos(lo)), n = cross(e, d); float R = uRA.z, esp = R*0.0125, f = uMar.w > 0.5 ? marF(d, uMar.xyz) : 1.0, h = relF(d, esp), x = (relF(normalize(d + e*esp/R), esp) - h)/esp, y = (relF(normalize(d + n*esp/R), esp) - h)/esp; vec4 z;
-    vec3 c = colorDe(d, esp, h, length(vec2(x, y))*1.6, 0.0, f, z)*(1.0 - 0.5*clamp(x + y, -0.7, 0.7)); float a = smoothstep(0.012, -0.012, f); c = mix(c, mix(uAguaA, uAguaB, sqrt(clamp(-f*1.6, 0.0, 1.0))) + uRA.w*vec3(0.02, 0.1, 0.0), a); float em = uRA.w*a; if (uEx.x > 0.5) { float g = smoothstep(-0.02, 0.22, fbm(d*R/260.0 + uRO, 4)); c = mix(c, mix(vec3(0.05, 0.02, 0.015), vec3(1.0, 0.32, 0.03), g), a); em = a*(0.25 + 0.75*g); } if (uEx.y > 0.5) { float g = 1.0 - smoothstep(0.0, 0.05, abs(nd(d*R/210.0 + uRO).x)); c = mix(c, mix(vec3(0.42, 0.6, 0.7), vec3(0.75, 0.86, 0.9), g), a*0.85); em = 0.0; } for (int i = 0; i < 8; i++) { if (i >= int(uRX.w)) break; if (uHoyos[i].w < 0.0) { float q = length(d - uHoyos[i].xyz)*R/-uHoyos[i].w; em = max(em, 1.0 - smoothstep(0.1, 0.2, q)); c = mix(c, vec3(0.07, 0.055, 0.05), (1.0 - smoothstep(0.4, 1.0, q))*0.8); c = mix(c, vec3(1.0, 0.35, 0.04), 1.0 - smoothstep(0.08, 0.17, q)); } } gl_FragColor = vec4(sqrt(c), em); }` });
+    vec3 c = colorDe(d, esp, h, length(vec2(x, y))*1.6, 0.0, f, z)*(1.0 - 0.5*clamp(x + y, -0.7, 0.7)); float a = smoothstep(0.012, -0.012, f); c = mix(c, mix(uAguaA, uAguaB, sqrt(clamp(-f*1.6, 0.0, 1.0))) + uRA.w*vec3(0.02, 0.1, 0.0), a); float em = uRA.w*a; if (uEx.x > 0.5) { float g = smoothstep(-0.02, 0.22, fbm(d*R/260.0 + uRO, 4)); c = mix(c, mix(vec3(0.05, 0.02, 0.015), vec3(1.0, 0.32, 0.03), g), a); em = a*(0.25 + 0.75*g); } if (uEx.y > 0.5) { float g = 1.0 - smoothstep(0.0, 0.05, abs(nd(d*R/210.0 + uRO).x)); c = mix(c, mix(vec3(0.42, 0.6, 0.7), vec3(0.75, 0.86, 0.9), g), a*0.85); em = 0.0; } for (int i = 0; i < 8; i++) { if (i >= int(mod(uRX.w, 100.0))) break; if (uHoyos[i].w < 0.0) { float q = length(d - uHoyos[i].xyz)*R/-uHoyos[i].w; em = max(em, 1.0 - smoothstep(0.1, 0.2, q)); c = mix(c, vec3(0.07, 0.055, 0.05), (1.0 - smoothstep(0.4, 1.0, q))*0.8); c = mix(c, vec3(1.0, 0.35, 0.04), 1.0 - smoothstep(0.08, 0.17, q)); } } gl_FragColor = vec4(sqrt(c), em); }` });
 // Se pinta de a franjas finitas, una por cuadro: al llegar a un sistema hay hasta nueve planetas, y pintarlos enteros de corrido ahogaba la placa de video de los teléfonos
 const fotos = [];
 function pintarLejos(p, filas = 256) {
@@ -783,18 +794,18 @@ const SUELO = (() => {
   const mS = new THREE.ShaderMaterial({ uniforms: U, clipping: true,
     vertexShader: `uniform vec4 uRA; ${AIRE} ${NUBES_GLSL} ${ALTURAS} uniform highp sampler2D uH0, uH1, uH2; uniform vec3 uHay; uniform float uCal;
       float dentro(vec2 u){ u = abs(u); return 1.0 - smoothstep(0.88, 0.96, max(u.x, u.y)); }
-      ${[0, 1, 2].map(i => `float lee${i}(vec2 u){ vec2 p = clamp((u*0.5 + 0.5)*${LADO}.0 - 0.5, vec2(0.0), vec2(${LADO - 1}.0 - 0.001)); ivec2 q = ivec2(p); vec2 w = p - vec2(q); return TOPE*mix(mix(de24(texelFetch(uH${i}, q, 0)), de24(texelFetch(uH${i}, q + ivec2(1, 0), 0)), w.x), mix(de24(texelFetch(uH${i}, q + ivec2(0, 1), 0)), de24(texelFetch(uH${i}, q + ivec2(1, 1), 0)), w.x), w.y); }`).join('\n      ')}
-      uniform vec3 uC, uT, uB, uPT[3], uPB[3]; uniform float uPE[3], uR0, uRM, uHC; uniform mat3 uGiro; varying vec3 vRel, vP; varying vec2 vU0, vU1, vU2; varying vec4 vAire; varying float vNube, vH;
+      ${[0, 1, 2].map(i => `float leeA${i}(vec2 p, int s){ ivec2 q = (ivec2(p)/s)*s, m = ivec2(${LADO - 1}); vec2 w = (p - vec2(q))/float(s); return mix(mix(de24(texelFetch(uH${i}, q, 0)), de24(texelFetch(uH${i}, min(q + ivec2(s, 0), m), 0)), w.x), mix(de24(texelFetch(uH${i}, min(q + ivec2(0, s), m), 0)), de24(texelFetch(uH${i}, min(q + ivec2(s, s), m), 0)), w.x), w.y); }
+      float lee${i}(vec2 u, float g){ vec2 p = clamp((u*0.5 + 0.5)*${LADO}.0 - 0.5, vec2(0.0), vec2(${LADO - 1}.0 - 0.001)); float f = clamp(log2(max(g, 1e-3)), 0.0, 6.0); if (f <= 0.0) return TOPE*leeA${i}(p, 1); int s = 1 << int(f); return TOPE*mix(leeA${i}(p, s), leeA${i}(p, s*2), fract(f)); }`).join('\n      ')}
+      uniform vec3 uC, uT, uB, uPT[3], uPB[3]; uniform float uPE[3], uR0, uRM, uHC; uniform mat3 uGiro; varying vec3 vRel, vP; varying vec2 vU0, vU1, vU2; varying vec4 vAire; varying float vH;
       #include <clipping_planes_pars_vertex>
       void main(){ float R = uRA.z, K = log(uRM/uR0 + 1.0), r = uR0*(exp(position.y*K) - 1.0), an = r/R, esp = max(r*${(Math.PI * 2 / V).toFixed(5)}, (r + uR0)*K/${A}.0); vec3 e = uT*cos(position.x) + uB*sin(position.x), d = normalize(uC*cos(an) + e*sin(an));
         vec3 dr = d*R; vP = dr; vU0 = vec2(dot(dr, uPT[0]), dot(dr, uPB[0]))/uPE[0]; vU1 = vec2(dot(dr, uPT[1]), dot(dr, uPB[1]))/uPE[1]; vU2 = vec2(dot(dr, uPT[2]), dot(dr, uPB[2]))/uPE[2];
-        float k0 = uHay.x*dentro(vU0), k1 = (1.0 - k0)*uHay.y*dentro(vU1), k2 = 1.0 - k0 - k1, h = 0.0, sm = sin(an*0.5); if (k0 > 0.001) h += k0*lee0(vU0); if (k1 > 0.001) h += k1*lee1(vU1); if (k2 > 0.001) h += k2*lee2(vU2); vH = h; vec3 rel = uC*(h*cos(an) - uHC - 2.0*R*sm*sm) + e*((R + h)*sin(an));   // respecto de la cámara, sin restar números enormes: no tiembla
+        float k0 = uHay.x*dentro(vU0), k1 = (1.0 - k0)*uHay.y*dentro(vU1), k2 = 1.0 - k0 - k1, h = 0.0, sm = sin(an*0.5); if (k0 > 0.001) h += k0*lee0(vU0, esp*${LADO * 0.7 | 0}.0/uPE[0]); if (k1 > 0.001) h += k1*lee1(vU1, esp*${LADO * 0.7 | 0}.0/uPE[1]); if (k2 > 0.001) h += k2*lee2(vU2, esp*${LADO * 0.7 | 0}.0/uPE[2]); vH = h; vec3 rel = uC*(h*cos(an) - uHC - 2.0*R*sm*sm) + e*((R + h)*sin(an));   // respecto de la cámara, sin restar números enormes: no tiembla
         vRel = uGiro*rel; vec4 mvPosition = vec4(mat3(viewMatrix)*vRel, 1.0); gl_Position = projectionMatrix*mvPosition;
         float l = length(vRel); vec3 v = vRel/max(l, 1e-4); float b = dot(uOjo, v), H = 1.0 + uAlto, s = b*b - dot(uOjo, uOjo) + H*H; vAire = vec4(0.0); if (s > 0.0) { s = sqrt(s); float t0 = max(0.0, -b - s), t1 = min(l/R, -b + s); if (t1 > t0) vAire = aireEn(v, t0, t1, 1.0); }
-        vNube = nubes(d);
         #include <clipping_planes_vertex>
       }`,
-    fragmentShader: `${[0, 1, 2].map(i => `uniform sampler2D uM${i}0, uM${i}1, uM${i}2;`).join(' ')} precision highp sampler2DArray; uniform sampler2DArray uDet; uniform vec3 uPT[3], uPB[3], uPC[3], uHay, uLuz, uSol, uCielo, uBorde; uniform float uPO[3], uTm, uGris, uDia, uCal, uVis, uFlash; uniform vec4 uRA, uCapas, uNube, uMar, uRX, uHoyos[8], uEx, uFaros[4], uTor; uniform vec3 uFaroC[4], uSoX[2], uSoZ[2]; uniform vec4 uSoP[2]; uniform mat3 uGiro; varying vec3 vRel, vP; varying vec2 vU0, vU1, vU2; varying vec4 vAire; varying float vNube, vH;
+    fragmentShader: `${[0, 1, 2].map(i => `uniform sampler2D uM${i}0, uM${i}1, uM${i}2;`).join(' ')} precision highp sampler2DArray; uniform sampler2DArray uDet; uniform vec3 uPT[3], uPB[3], uPC[3], uHay, uLuz, uSol, uCielo, uBorde; uniform float uPO[3], uTm, uGris, uDia, uCal, uVis, uFlash; uniform vec4 uRA, uCapas, uNube, uMar, uRX, uHoyos[8], uEx, uFaros[4], uTor; uniform vec3 uFaroC[4], uSoX[2], uSoZ[2]; uniform vec4 uSoP[2]; uniform mat3 uGiro; uniform float uNubeT, uNubeL; uniform sampler2D uNubeM; varying vec3 vRel, vP; varying vec2 vU0, vU1, vU2; varying vec4 vAire; varying float vH;
       #include <clipping_planes_pars_fragment>
       float dentro(vec2 u){ u = abs(u); return 1.0 - smoothstep(0.88, 0.96, max(u.x, u.y)); }
       float a_det(vec2 q, sampler2DArray d){ return textureLod(d, vec3(q*0.11, 5.0), 1.0).x; }
@@ -821,9 +832,9 @@ const SUELO = (() => {
           if (uRA.w > 0.5) { float gr = smoothstep(0.3, 0.04, a.w)*z.y*step(2.5, i1)*step(i1, 3.5); brilla += vec3(0.30, 0.95, 0.05)*gr*cerca*(0.7 + 0.3*sin(t*0.9 + q.x*0.05)); }
         }
         brilla += uEx.x*(1.0 - agua)*vec3(1.5, 0.36, 0.04)*max(0.0, exp(-max(sd, 0.0)/6.5)*0.42 - 0.012)*(0.25 + col*3.0); brilla += uRA.w*(1.0 - agua)*(vec3(0.03, 0.10, 0.005)*z.y*0.4 + vec3(0.16, 0.50, 0.03)*exp(-max(sd, 0.0)/3.5)*0.3);
-        float sN = mix(1.0, 0.45, vNube*uDia), directa = max(0.0, dot(n, L))*som*sN*smoothstep(-0.02, 0.16, dot(nG, L)); vec3 cielo = mix(vec3(0.006, 0.008, 0.015), mix(uCielo, vec3(0.75, 0.8, 0.9), 0.45)*0.55*(0.18 + 0.82*uEx.z), dia); directa *= 1.0 - 0.8*uTor.w; luzN = uLuz*directa*1.12 + cielo*(0.65 + 0.35*dot(n, dir))*ao + uLuz*0.09*dia*max(0.0, dot(n, -L) + 0.4)*ao;
+        float sN = uDia <= 0.0 ? 1.0 : mix(1.0, 0.45, uDia*textureLod(uNubeM, vec2(atan(dir.z, dir.x)*0.15915494 + uNubeT, asin(clamp(dir.y, -1.0, 1.0))*0.31830989 + 0.5), uNubeL).r), directa = max(0.0, dot(n, L))*som*sN*smoothstep(-0.02, 0.16, dot(nG, L)); vec3 cielo = mix(vec3(0.006, 0.008, 0.015), mix(uCielo, vec3(0.75, 0.8, 0.9), 0.45)*0.55*(0.18 + 0.82*uEx.z), dia); directa *= 1.0 - 0.8*uTor.w; luzN = uLuz*directa*1.12 + cielo*(0.65 + 0.35*dot(n, dir))*ao + uLuz*0.09*dia*max(0.0, dot(n, -L) + 0.4)*ao;
         { vec3 nM = uGiro*n; for (int i = 0; i < 4; i++) { if (uFaros[i].w > 0.0) { vec3 D = uFaros[i].xyz - vRel; float a = length(D), k = 1.0/(1.0 + a*a*0.028); k *= smoothstep(70.0, 10.0, a); luzN += uFaroC[i]*uFaros[i].w*k*(0.3 + 0.7*max(0.0, dot(nM, D/max(a, 0.01)))); } } luzN += uFlash*vec3(0.75, 0.85, 1.0); }
-        if (uRX.w > 0.5) for (int i = 0; i < 8; i++) { if (i >= int(uRX.w)) break; vec4 hy = uHoyos[i]; if (hy.w >= 0.0) continue; vec3 e = vP - hy.xyz*uRA.z; float g = length(e)/-hy.w; if (g > 1.0) continue;
+        if (uRX.w > 0.5) for (int i = 0; i < 8; i++) { if (i >= int(mod(uRX.w, 100.0))) break; vec4 hy = uHoyos[i]; if (hy.w >= 0.0) continue; vec3 e = vP - hy.xyz*uRA.z; float g = length(e)/-hy.w; if (g > 1.0) continue;
           vec3 T1 = normalize(cross(hy.xyz, vec3(0.31, 0.9, 0.22))), T2 = cross(T1, hy.xyz); float an = atan(dot(e, T1), dot(e, T2))*0.15915494, lo = clamp(log2(dist*0.004) + 3.0, 0.0, 7.0), s = textureLod(uDet, vec3(an*3.0 + 0.1*g, g*0.7 - t*0.0012, 5.0), lo).w*0.62 + textureLod(uDet, vec3(an*7.0, g*2.2 - t*0.003, 1.0), lo).w*0.5;
           float cr = 1.0 - smoothstep(0.10, 0.135, g), rio = smoothstep(0.50, 0.60, s + 0.10*(1.0 - g))*(1.0 - smoothstep(0.35, 0.85, g)); col = mix(col, vec3(0.045, 0.036, 0.034)*(0.6 + a_det(q, uDet)), (1.0 - smoothstep(0.45, 0.95, g))*0.9); brilla += vec3(1.9, 0.42, 0.035)*max(rio*(0.55 + 0.35*sin(t*0.7 + g*30.0)), cr*1.5); }
         vec3 sale = col*luzN; float sb = 1.0; for (int i = 0; i < 2; i++) if (uSoP[i].w > 0.0) { vec3 D = vRel - uSoP[i].xyz; float a = length(vec2(dot(D, uSoX[i]), dot(D, uSoZ[i]))); if (a < 1.0) sb *= 1.0 - uSoP[i].w*smoothstep(1.0, 0.25, a)*(0.72 + 0.28*dia)*step(abs(dot(D, uGiro*dir)), 14.0); }
@@ -849,7 +860,7 @@ const SUELO = (() => {
   const malla = new THREE.Mesh(geo, mS); malla.frustumCulled = false; malla.visible = false; fondo.add(malla);
   // --- El cielo desde adentro del aire: cambia tan suave que se calcula con un dieciseisavo de los puntos, con las nubes incluidas
   const fino = render.extensions.has('EXT_color_buffer_float'), rtC = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, type: fino ? THREE.HalfFloatType : THREE.UnsignedByteType }), UC = { uAzar, uInv: { value: new THREE.Matrix4() }, uGiro: U.uGiro, uNubeT: nubeT, uNubeL: U.uNubeL, uNubeM: U.uNubeM, uDeAbajo: { value: 1 }, uLuz: luzU, ...AMB };
-  const mC = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: UC, vertexShader: 'varying vec3 v; uniform mat4 uInv; void main(){ vec4 p = uInv * vec4(position.xy, 1.0, 1.0); v = p.xyz / p.w; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  const mC = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: UC, vertexShader: 'varying vec3 v; uniform mat4 uInv; void main(){ vec4 p = uInv * vec4(position.xy, -1.0, 1.0); v = p.xyz; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `varying vec3 v; uniform vec4 uRA; uniform mat3 uGiro; uniform vec3 uLuz; uniform float uDeAbajo, uFlash; uniform vec4 uTor; ${NUBES_GLSL} ${AIRE}
       void main(){ disco = 0.0; vec3 d = normalize(v); float b = dot(uOjo, d), oo = dot(uOjo, uOjo), H = 1.0 + uAlto, s = b*b - oo + H*H; if (s <= 0.0) { gl_FragColor = vec4(0.0); return; } s = sqrt(s); float t0 = max(0.0, -b - s), t1 = -b + s, ps = b*b - oo + 0.996; if (ps > 0.0 && b < 0.0) t1 = min(t1, max(t0 + 1e-4, -b - sqrt(ps))); vec4 a = aireEn(d, t0, t1, 0.0);
         float hn = 1.0 + uAlto*${NUBE_ALTO}, q = b*b - oo + hn*hn; if (uDeAbajo > 0.0 && q > 0.0) { float t = -b + sqrt(q); vec3 p = normalize(uOjo + d*t); float n = nubes(p*uGiro); if (n > 0.0) { float m = nubes(normalize(p + uSol*0.012)*uGiro), dia = smoothstep(-0.15, 0.25, dot(p, uSol)), lej = exp(-t/(uAlto*2.6)); vec3 c = uNube.rgb*(mix(vec3(0.012, 0.014, 0.022), mix(vec3(1.0), uBorde, 0.25), dia)*(1.0 - 0.24*m*n) + pow(max(dot(d, uAlSol), 0.0), 12.0)*0.35*dia*(1.0 - n*0.6)); c = mix(uBorde*mix(0.012, 0.85, dia), c, 0.25 + 0.75*lej); c = mix(c, vec3(dot(c, vec3(0.33))*0.7), uGris); float k = n*uDeAbajo*(0.35 + 0.6*lej)*0.94; a = vec4(mix(a.rgb, c, k), mix(a.a, 1.0, k)); a.rgb += uFlash*n*0.6*vec3(0.75, 0.85, 1.0); } }
@@ -858,8 +869,8 @@ const SUELO = (() => {
     fragmentShader: 'varying vec3 vRayo; uniform sampler2D uBaja; uniform vec2 uRes, uDisco; uniform vec4 uOtros[OTROS]; uniform vec3 uAlSol, uColSol, uOjo; uniform float uFuera, uGris; uniform vec4 uTor; void main(){ vec4 c = texture2D(uBaja, gl_FragCoord.xy/uRes); float m = dot(normalize(vRayo), uAlSol), s = smoothstep(uDisco.y, uDisco.x, m)*(1.0 - uFuera)*(1.0 - uGris)*(1.0 - uTor.w*0.97); if (s > 0.0) { vec3 d = normalize(vRayo); for (int i = 0; i < OTROS; i++) { vec3 o = uOjo - uOtros[i].xyz; float b = dot(o, d), h = length(o - d*b); if (b < 0.0) s *= smoothstep(uOtros[i].w*0.998, uOtros[i].w*1.002, h); } } c = mix(c, vec4(mix(vec3(1.0, 0.98, 0.9), uColSol, 0.3), 1.0), s*0.93); c.rgb += (fract(52.98*fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00583)))) - 0.5)/255.0; gl_FragColor = c; }' });
   const cielo = new THREE.Mesh(MOLDE.aire, matCielo); cielo.frustumCulled = false; cielo.visible = false; cielo.renderOrder = 1; fondo.add(cielo);
   // --- Las nubes vistas desde arriba
-  const mN = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uAzar, uNubeT: nubeT, uNubeL: nubeL, uNubeM: U.uNubeM, uFuerza: { value: 0 }, uLuz: luzU, uSolL: { value: V3() }, uCamL: { value: V3() }, uRayo: { value: new THREE.Vector4(0, 1, 0, 0) } }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }',
-    fragmentShader: `varying vec3 d; uniform vec4 uRA; uniform float uFuerza, uGris; uniform vec3 uLuz, uSolL, uCamL; uniform vec4 uRayo; ${NUBES_GLSL} void main(){ vec3 n = normalize(d), v = normalize(uCamL - n); float a = nubes(n); if (a <= 0.004) discard; float m = nubes(normalize(n + uSolL*0.012)), dia = smoothstep(-0.12, 0.3, dot(n, uSolL)); vec3 c = uNube.rgb*(uLuz*dia*(1.0 - 0.4*m*a) + 0.006); { vec3 y = n - uRayo.xyz; c += vec3(0.7, 0.8, 1.0)*uRayo.w*exp(-dot(y, y)*60.0); } c = mix(c, vec3(dot(c, vec3(0.33))*0.7), uGris); gl_FragColor = vec4(c, a*0.9*uFuerza*smoothstep(0.02, 0.3, dot(n, v)));
+  const mN = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uAzar, uNubeT: nubeT, uNubeL: nubeL, uNubeM: U.uNubeM, uFuerza: { value: 0 }, uBordeN: { value: 0.4 }, uLuz: luzU, uSolL: { value: V3() }, uCamL: { value: V3() }, uRayo: { value: new THREE.Vector4(0, 1, 0, 0) } }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }',
+    fragmentShader: `varying vec3 d; uniform vec4 uRA; uniform float uFuerza, uGris, uBordeN; uniform vec3 uLuz, uSolL, uCamL; uniform vec4 uRayo; ${NUBES_GLSL} void main(){ vec3 n = normalize(d), v = normalize(uCamL - n); float a = nubes(n); if (a <= 0.004) discard; float m = nubes(normalize(n + uSolL*0.012)), dia = smoothstep(-0.12, 0.3, dot(n, uSolL)); vec3 c = uNube.rgb*(uLuz*dia*(1.0 - 0.4*m*a) + 0.006); { vec3 y = n - uRayo.xyz; c += vec3(0.7, 0.8, 1.0)*uRayo.w*exp(-dot(y, y)*60.0); } c = mix(c, vec3(dot(c, vec3(0.33))*0.7), uGris); gl_FragColor = vec4(c, a*0.9*uFuerza*smoothstep(0.45, 1.15, dot(n, v)/uBordeN));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
@@ -901,7 +912,7 @@ const SUELO = (() => {
     // El cielo
     const dentro = hc < p.aire * R * 0.98; if (dentro) { conCielo = true; p.cielM.visible = false; cielo.position.copy(p.centro); cielo.scale.setScalar(R * (1 + p.aire) * 1.01); cielo.updateMatrixWorld(); render.getDrawingBufferSize(tamB); const DIV = U.uCal.value > 1 ? 4 : 6; matCielo.uniforms.uRes.value.copy(tamB); matCielo.uniformsNeedUpdate = true; const w = Math.max(48, Math.round(tamB.x / DIV)), h = Math.max(48, Math.round(tamB.y / DIV)); if (rtC.width !== w || rtC.height !== h) rtC.setSize(w, h);
       _m.copy(cam.matrixWorldInverse); _m.setPosition(0, 0, 0); UC.uInv.value.multiplyMatrices(cam.projectionMatrix, _m).invert(); UC.uDeAbajo.value = 1 - suave(0.8, 1, hc / (p.aire * R * NUBE_ALTO)); mC.uniformsNeedUpdate = true; if (!yo.apagar.baja) pintar(mC, rtC); }
-    const fN = p.sinAire ? 0 : suave(1, 1.25, hc / (p.aire * R * NUBE_ALTO)); conNubes = fN > 0 && p.nubes && p.nubes[0] > 0; if (conNubes) { nubesM.position.copy(p.centro); mN.uniforms.uRayo.value.copy(p.mat.uniforms.uRayo.value); nubesM.quaternion.copy(p.grupo.quaternion); nubesM.scale.setScalar(R * (1 + p.aire * NUBE_ALTO)); nubesM.updateMatrixWorld(); mN.uniforms.uFuerza.value = fN; nubeL.value = Math.max(0, Math.log2(rtN.width / (Math.PI * 2) * hc / R / (render.domElement.height / 2 / Math.tan(cam.fov * Math.PI / 360)))); mN.uniforms.uSolL.value.copy(solL); mN.uniforms.uCamL.value.copy(cL).multiplyScalar((R + hc) / (R * (1 + p.aire * NUBE_ALTO))); mN.uniformsNeedUpdate = true; }
+    const fN = p.sinAire ? 0 : suave(1, 1.25, hc / (p.aire * R * NUBE_ALTO)); conNubes = fN > 0 && p.nubes && p.nubes[0] > 0; if (conNubes) { nubesM.position.copy(p.centro); mN.uniforms.uRayo.value.copy(p.mat.uniforms.uRayo.value); nubesM.quaternion.copy(p.grupo.quaternion); nubesM.scale.setScalar(R * (1 + p.aire * NUBE_ALTO)); nubesM.updateMatrixWorld(); mN.uniforms.uFuerza.value = fN; { const k = 1 + p.aire * NUBE_ALTO; mN.uniforms.uBordeN.value = Math.sqrt(1 - 1 / (k * k)); } nubeL.value = Math.max(0, Math.log2(rtN.width / (Math.PI * 2) * hc / R / (render.domElement.height / 2 / Math.tan(cam.fov * Math.PI / 360)))); mN.uniforms.uSolL.value.copy(solL); mN.uniforms.uCamL.value.copy(cL).multiplyScalar((R + hc) / (R * (1 + p.aire * NUBE_ALTO))); mN.uniformsNeedUpdate = true; }
     ver(true);
   }
   yo.probar = () => { if (!yo.listo()) return 0; const g = render.getContext(), px = new Uint8Array(4), n = N[1], t = performance.now(); obra = null; for (let i = 0; i < 2; i++) { empezarNivel(1, n.E, n.C); while (obra) tira(1); } g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); return (performance.now() - t) / 2; };
@@ -920,8 +931,8 @@ function atardecerDe(p) { const s = new THREE.Color(p.astro.color), c = new THRE
 function construir(p, hermanos) {
   p.eje = ejeDe(p.i); p.hermanos = hermanos; p.idM = 'marcaP' + cuantasMarcas++; const e = document.createElement('div'); e.className = 'marca'; e.id = p.idM; e.hidden = true; $('hud').prepend(e);
   p.gris = { value: 0 };
-  p.aire = clamp(p.R * 0.2, 140, 1000) / p.R;   // alto de la atmósfera, en radios: entre 140 y 1000 metros
-  p.escala = clamp(Math.sqrt(p.R / 700 / TAMANO), 0.45, 1.6);  // en uno chico se vuela más lento, en uno grande más rápido
+  p.aire = clamp(p.R * 0.19, 900, 3400) / p.R;   // alto de la atmósfera, en radios: hasta 3400 metros
+  p.escala = clamp(Math.sqrt(p.R / 700 / TAMANO / ESC) * 1.6, 0.9, 2.1);  // en uno chico se vuela más lento, en uno grande más rápido
   p.grupo = new THREE.Group(); p.angU = (horaU() / (p.dia * 60)) % 1 * Math.PI * 2; p.grupo.quaternion.setFromAxisAngle(p.eje, p.angU); p.grupo.position.copy(p.centro); fondo.add(p.grupo);
   p.tu = unisPlaneta(p); p.mapa = null;
   p.lejos = new THREE.Mesh(BOLA, p.mat = matLejos(p)); p.lejos.scale.setScalar(p.R); p.grupo.add(p.lejos); fotos.push(p);
@@ -955,7 +966,7 @@ function desarmar(p) {
 const estrellas = (() => {
   const pos = [], col = [];
   for (let i = 0; i < 2600; i++) {
-    const d = V3().randomDirection().multiplyScalar(300000), b = 0.14 + Math.random() ** 7 * 0.75, t = Math.random();   // las de fondo, bien tenues: las que brillan son las de los jugadores
+    const d = V3().randomDirection().multiplyScalar(300000 * ESC), b = 0.14 + Math.random() ** 7 * 0.75, t = Math.random();   // las de fondo, bien tenues: las que brillan son las de los jugadores
 
     pos.push(d.x, d.y, d.z); col.push(b, b * (0.86 + t * 0.12), b * (0.7 + t * 0.35));
   }
@@ -1739,7 +1750,7 @@ function fijarPlaneta(p = planetaMirado()) {
   if (p && p.esObjetivo) { fijo = fijo === p ? null : p; vibrar(12); if (fijo) { nave.gas = Math.max(nave.gas, 0.8); nave.frena = false; } avisar(!fijo ? 'Rumbo suelto' : p.esMundo ? (p.esMundo.propio ? 'Rumbo a tu mundo' : p.esMundo.fijo ? 'Rumbo a ' + p.nombre : 'Rumbo al mundo de ' + p.nombre) : p.esGente ? 'Rumbo a ' + p.nombre : p.esSol ? 'Rumbo ' + (p.esSol.propio ? 'a tu sol' : 'al sol de ' + p.esSol.nombre) : 'Rumbo ' + (p === BASE ? 'a la base' : 'al cliente')); return; }
   if (p && p.esRival) { fijo = fijo === p ? null : p; vibrar(12); return; }
   if (fijo && fijo.esRival && !p) { fijo = null; return; }
-  if (p && p !== fijo) { fijo = p; avisar(p.esInterfaz ? p.nombre + ' fijada' : 'Rumbo a ' + p.nombre); }
+  if (p && p !== fijo) { fijo = p; if (p.orb) { nave.gas = Math.max(nave.gas, 0.8); nave.frena = false; } avisar(p.esInterfaz ? p.nombre + ' fijada' : 'Rumbo a ' + p.nombre); }
   else if (fijo) { const fijoAntes = fijo; fijo = null; avisar(fijoAntes.esInterfaz ? 'Interfaz soltada' : 'Rumbo suelto'); }
   else avisar('Mirá un planeta para fijarlo');
 }
@@ -1750,7 +1761,7 @@ function seguirFijo(dt) {
     if (!vigente(fijo)) { fijo = null; return; }
     if (fijo.esMundo || fijo.esGente || fijo.esSol) { pasoRumbo(fijo); if (!fijo || !fijo.esObjetivo) return; }
     if (!rumboObjetivo(fijo, vA)) return;
-    esquivarSol(vA, fijo.centro, fijo.esSol); esquivarSistema(vA, fijo);
+    esquivarSol(vA, fijo.centro, fijo.esSol); esquivarSistema(vA, fijo); if (fijo.esMundo || fijo.esSol) esquivarPlanetas(vA, fijo);
     const libre = 1 - suave(0.08, 0.4, Math.hypot(miraNave.x, miraNave.y)), ang = vB.set(0, 0, -1).applyQuaternion(nave.q).angleTo(vA); if (ang < 1e-5 || libre <= 0) return;
     vC.copy(vB).cross(vA); if (vC.lengthSq() < 1e-10) vC.set(0, 1, 0).applyQuaternion(nave.q);
     nave.q.premultiply(qA.setFromAxisAngle(vC.normalize(), Math.min(ang * acerca(4, dt), 1.9 * dt) * libre)).normalize(); return;
@@ -1766,9 +1777,9 @@ function seguirFijo(dt) {
     nave.vel = Math.min(nave.vel, 6 + Math.max(0, falta) * 1.3);
     if (falta < 2) { avisar(fijo.nombre + ' está acá, del otro lado'); fijo = null; nave.gas = 0; nave.vel = 0; nave.quieta = 1.2; return; }
   } else if (!fijo.esRival && alturaEn(nave.pos, fijo) < fijo.R * fijo.aire) { fijo = null; nave.entrando = true; return; }   // ya llegó: se nivela y queda en órbita
-  if (tapado(nave.pos, fijo)) return;
+  if (tapado(nave.pos, fijo) && (fijo.esRival || fijo.esSombra || fijo.esInterfaz)) return;
   const libre = 1 - suave(0.08, 0.4, Math.hypot(miraNave.x, miraNave.y));
-  vA.copy(fijo.centro).sub(nave.pos).normalize(); esquivarSol(vA, fijo.centro);
+  vA.copy(fijo.centro).sub(nave.pos).normalize(); esquivarSol(vA, fijo.centro); if (fijo.orb) esquivarPlanetas(vA, fijo);
   vB.set(0, 0, -1).applyQuaternion(nave.q);
   const ang = vB.angleTo(vA); if (ang < 1e-5 || libre <= 0) return;
   vC.copy(vB).cross(vA); if (vC.lengthSq() < 1e-10) vC.set(0, 1, 0).applyQuaternion(nave.q);
@@ -1828,6 +1839,25 @@ function girarPlanetas(dt) {
 const up = V3(), dir = V3(), der = V3(), tmp = V3(), loc = V3(), qTmp = Q(), qObj = Q();
 const quiere = c => !foto.si && !!tecla[c];
 const pared = { p: null, v: V3() };
+/* ============ IMPULSO: el motor para viajar lejos ============ */
+// Con un destino fijado y fuera del aire: carga, arranca, y frena solo al llegar. IMP.k: qué tan prendido está; IMP.c: la carga
+const IMP = { t: 0, k: 0, c: 0, tope: 26000, CARGA: 1.6, LEJOS: 60000 }, impA = V3();
+function pasoImpulso(dt, puede) {
+  const d = puede ? fijo.centro.distanceTo(nave.pos) - fijo.R : 0, al = puede ? impA.copy(fijo.centro).sub(nave.pos).normalize().dot(tmp.set(0, 0, -1).applyQuaternion(nave.q)) : 0, si = puede && d > IMP.LEJOS && al > (IMP.t > 0 || IMP.k > 0.1 ? 0.35 : 0.9), antes = IMP.t;
+  if (si && !antes) IMP.tope = clamp(d / 36, 26000, 130000); IMP.t = si ? IMP.t + dt : IMP.k > 0.3 ? 0 : Math.max(0, IMP.t - dt * 4); if (si && !antes) SONIDO.carga(); if (si && antes < IMP.CARGA && IMP.t >= IMP.CARGA) { golpe = Math.max(golpe, 0.9); vibrar(60); SONIDO.arranque(); }
+  const k = si && IMP.t > IMP.CARGA ? 1 : 0; IMP.k += (k - IMP.k) * acerca(k ? 1.1 : 1.8, dt); if (IMP.k < 0.002) IMP.k = 0; IMP.c += ((si && !k ? IMP.t / IMP.CARGA : 0) - IMP.c) * acerca(8, dt); if (IMP.c > 0.1) golpe = Math.max(golpe, IMP.c * 0.42);
+  return !puede ? 0 : d > IMP.LEJOS ? Math.max(0.015, IMP.k * IMP.k) : 1;   // ya cerca, es la frenada
+}
+const tunel = (() => {   // las estrellas que se estiran: rayas alrededor de la nave, a lo largo del rumbo
+  const N = ES_TACTIL ? 260 : 420, pos = [], fin = []; for (let i = 0; i < N; i++) { const a = Math.random() * 6.283, r = 16 + 110 * Math.random() ** 1.5, z = Math.random(), s = Math.random(); for (const f of [0, 1]) { pos.push(Math.cos(a) * r, Math.sin(a) * r, z); fin.push(f, s); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('fin', new THREE.Float32BufferAttribute(fin, 2));
+  const m = new THREE.LineSegments(g, new THREE.ShaderMaterial({ uniforms: { uF: { value: 0 }, uK: { value: 0 }, uCol: { value: new THREE.Color('#bfe0ff') } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute vec2 fin; uniform float uF, uK; varying float vA; void main(){ float z = fract(position.z + uF*(0.55 + 0.9*fin.y))*900.0 - 760.0; vA = (1.0 - fin.x)*uK*smoothstep(-760.0, -430.0, z)*smoothstep(140.0, 30.0, z)*(0.25 + 0.75*fin.y); gl_Position = projectionMatrix*modelViewMatrix*vec4(position.xy, z - fin.x*(6.0 + 210.0*uK*(0.4 + fin.y)), 1.0); }',
+    fragmentShader: 'uniform vec3 uCol; varying float vA; void main(){ gl_FragColor = vec4(mix(uCol, vec3(1.0), 0.35)*vA, 1.0); }' }));
+  m.frustumCulled = false; m.visible = false; frente.add(m); return m;
+})();
+function dibujarImpulso(dt) { const u = tunel.material.uniforms; tunel.visible = IMP.k > 0.01 && modo === 'nave' && capaYo() === 1; u.uK.value = IMP.k; u.uF.value = (u.uF.value + dt * (0.25 + 1.5 * IMP.k)) % 1000; tunel.position.copy(nave.pos); tunel.quaternion.copy(vista.q); }
+const llegaEn = d => { const v = nave.vel; if (modo !== 'nave' || v < 800 || d < 5000) return ''; const s = Math.round(d / v + Math.min(7, Math.log(1 + v / 900) * 2)); return s > 900 ? '' : ' · ' + (s < 90 ? s + ' s' : Math.round(s / 60) + ' min'); };
 /* ============ VUELO ============ */
 function pasoNave(dt) {
   const p = nave.planeta = masCerca(nave.pos, nave.capa);
@@ -1849,15 +1879,16 @@ function pasoNave(dt) {
   if (arriba) nave.gas = Math.min(1, nave.gas + 0.7 * dt);
   if (abajo) nave.gas = Math.max(0, nave.gas - 0.9 * dt);
   const alto = Math.max(0, p ? sueloEn(nave.pos, p) - ALTURA_NAVE : h);
-  const libreSol = p ? Math.max(0, nave.pos.distanceTo(solCercano(nave.pos).centro) - RSOL - 2500) : 0;   // cerca de un sol también frena
+  const libreSol = p ? Math.max(0, nave.pos.distanceTo(solCercano(nave.pos).centro) - RSOL - 2500 * ESC) : 0;   // cerca de un sol también frena
   const lejos = Math.max(0, Math.min(alto, libreSol) - AJ.abierto[0]);   // entre un sistema y otro se va cada vez más rápido, y frena solo al acercarse
   const topeN = p ? Math.min(AJ.velMax + lejos * AJ.abierto[2], AJ.velBase * p.escala + Math.min(alto, libreSol) * AJ.velPorAltura) : AJ.velVacio;
-  const topeT = p ? Math.min(AJ.turboMax + lejos * AJ.abierto[1], AJ.turboBase * p.escala + Math.min(alto, libreSol) * AJ.turboPorAltura) : AJ.turboVacio;
-  const crucero = fijo && fijo.R && !fijo.esRival && !fijo.esInterfaz && !fijo.esSombra && !fijo.esGente && p && h > p.R * p.aire ? Math.min(fijo.esMundo ? TOPE_VEL : 26000, alto * 0.75, 400 + libreSol * 0.6) * suave(0.2, 0.9, tmp.set(0, 0, -1).applyQuaternion(nave.q).dot(vA.copy(fijo.centro).sub(nave.pos).normalize())) : 0;
-  const meta = Math.max(crucero, turbo ? topeT : nave.gas * topeN);
+  const topeT = p ? Math.min(AJ.turboMax + lejos * AJ.abierto[1], AJ.turboBase * p.escala + Math.min(alto, p.R * p.aire) * 0.3 + Math.max(0, Math.min(alto, libreSol) - p.R * p.aire) * AJ.turboPorAltura) : AJ.turboVacio;   // adentro del aire cuesta más: salir y entrar lleva su tiempo
+  const puede = !!(fijo && fijo.R && !fijo.esRival && !fijo.esInterfaz && !fijo.esSombra && !fijo.esGente && p && h > p.R * p.aire && dentro), marcha = pasoImpulso(dt, puede);
+  const crucero = puede ? Math.min(fijo.esMundo ? TOPE_VEL : IMP.tope, alto * 0.75, 400 + libreSol * 0.6) * suave(0.2, 0.9, tmp.set(0, 0, -1).applyQuaternion(nave.q).dot(vA.copy(fijo.centro).sub(nave.pos).normalize())) * marcha : 0, suelta = puede && IMP.k < 0.5 ? Math.min(6000, 400 + alto * 0.4) * (1 - IMP.c) : fijo && (fijo.orb || fijo.esMundo) && dentro && p && nave.gas > 0.3 ? 250 + alto * 0.3 : 0;   // con rumbo fijado, sube sola y sale del aire
+  const meta = Math.max(crucero, suelta, turbo ? topeT : nave.gas * topeN);
   if (nave.gas > 0 || turbo) nave.frena = false;
   nave.vel += (meta - nave.vel) * acerca(nave.frena ? 7 : 3.2, dt);
-  nave.vel = Math.min(nave.vel, Math.max(crucero, topeT), TOPE_VEL);   // frena solo al acercarse a un planeta
+  nave.vel = Math.min(nave.vel, Math.max(crucero, suelta, topeT), TOPE_VEL);   // frena solo al acercarse a un planeta
 
   // Curva suave: cerca del centro la mira es más fina
   const giroS = ES_TACTIL ? sensi : 1;
@@ -1877,7 +1908,7 @@ function pasoNave(dt) {
   }
   // Órbita, solo dentro de la atmósfera: la trompa acompaña la curva, así "derecho" es dar la vuelta
   // a la misma altura. Para irse hay que apuntar hacia arriba. Un planeta fijado a la vista manda más.
-  const yendo = guia || (pelea && blancoCerca()) || (fijo && (fijo.esObjetivo ? !porElSuelo : !tapado(nave.pos, fijo)));
+  const yendo = guia || (pelea && blancoCerca()) || (fijo && (fijo.esObjetivo ? !porElSuelo : fijo.orb || !tapado(nave.pos, fijo)));
   if (orbita > 0 && !yendo) {
     const sube = dir.dot(up);
     if (Math.abs(sube) < 0.05 || Math.hypot(miraNave.x, miraNave.y) > 0.25) nave.entrando = false;
@@ -1930,7 +1961,7 @@ function dibujarNave(dt, reloj) {
   if (nave.planeta) diaT.value = 0.08 + 0.92 * (1 - 0.9 * eclipse) * (alturaEn(nave.pos, nave.planeta) > nave.planeta.R ? 1 : suave(-0.12, 0.25, arribaEn(nave.pos, nave.planeta, tmp).dot(SOL)));
   naveM.position.copy(nave.pos);
   naveM.quaternion.copy(nave.q).multiply(qTmp.setFromAxisAngle(tmp.set(0, 0, 1), nave.balanceo));
-  const metaE = modo === 'pie' || (modo === 'subiendo' && pasoT < T_ENTRA) ? 0 : modo === 'nave' ? 0.35 + nave.gas * 0.9 + nave.turbo * 3 : 0.55; dibujarNave.e = (dibujarNave.e || 0) + (metaE - (dibujarNave.e || 0)) * (modo === 'nave' ? 1 : acerca(6, dt)); const emp = dibujarNave.e < 0.03 ? 0 : dibujarNave.e;
+  const metaE = modo === 'pie' || (modo === 'subiendo' && pasoT < T_ENTRA) ? 0 : modo === 'nave' ? 0.35 + nave.gas * 0.9 + nave.turbo * 3 + IMP.k * 3.5 + IMP.c * 1.2 : 0.55; dibujarNave.e = (dibujarNave.e || 0) + (metaE - (dibujarNave.e || 0)) * (modo === 'nave' ? 1 : acerca(6, dt)); const emp = dibujarNave.e < 0.03 ? 0 : dibujarNave.e;
   fuego.visible = emp > 0;
   const largo = emp * (0.9 + Math.sin(reloj * 40) * 0.1);
   fuego.scale.z = Math.max(0.01, largo * 1.5); fuego.position.z = 2.52 + largo * 0.75;
@@ -1985,7 +2016,7 @@ function pasoCamara(dt) {
   const mal = capaYo() === 2 ? 1 : 0;   // en la disformidad la vista respira y se inclina, apenas
   if (mal) cam.quaternion.multiply(qTmp.setFromAxisAngle(tmp.set(0, 0, 1), 0.035 * Math.sin(reloj * 0.23)));
   // Con la pantalla parada se abre la vista, para que no quede tan angosta
-  const meta = (cam.aspect < 1 ? clamp(Math.atan(0.46 / cam.aspect) * 360 / Math.PI, 65, 90) : 65) + nave.turbo * 18 + mal * 3.5 * Math.sin(reloj * 0.42);
+  const meta = (cam.aspect < 1 ? clamp(Math.atan(0.46 / cam.aspect) * 360 / Math.PI, 65, 90) : 65) + nave.turbo * 18 + IMP.k * 24 - IMP.c * 7 + mal * 3.5 * Math.sin(reloj * 0.42);
   if (Math.abs(meta - angulo) > 0.02) { angulo += (meta - angulo) * acerca(5, dt); cam.fov = angulo; cam.updateProjectionMatrix(); }
   if (golpe > 0) cam.quaternion.multiply(qTmp.setFromAxisAngle(tmp.set(Math.sin(reloj * 71), Math.sin(reloj * 57), Math.sin(reloj * 83)).normalize(), golpe * golpe * 0.025));
   cam.updateMatrixWorld();
@@ -2489,7 +2520,7 @@ function dibujarCapa(c, vis, principal) {
   if (bala.visible) { bala.position.lerpVectors(tiro.de, tiro.a, tiro.t); bala.scale.setScalar(1.6); bala.rotation.set(reloj * 9, reloj * 13, 0); bala.material.color.set(blanco ? '#000' : '#d9f6ff'); }
   frente.fog.near = blanco ? 260 : 1e8; frente.fog.far = blanco ? 620 : 1e9;
   estrellas.material.color.setScalar(blanco ? 0 : brilloEstrellas); galaxiaM.visible = !blanco && brilloEstrellas > 0.01; galaxiaU.uB.value = brilloEstrellas;
-  for (const p of planetas) { { const d = cam.position.distanceTo(p.centro); p.grupo.visible = p.capas.includes(c) && d < 1300000 && p.R / d > 0.0006; } if (p.grupo.visible) p.uni.uOtros.value = p.otros[c]; }
+  for (const p of planetas) { { const d = cam.position.distanceTo(p.centro); p.grupo.visible = p.capas.includes(c) && d < 1300000 * ESC && p.R / d > 0.0006; } if (p.grupo.visible) { p.uni.uOtros.value = p.otros[c]; p.lejos.renderOrder = -cam.position.distanceTo(p.centro); } }
   const verNave = (nave.capa === c || vis.naveMedia) && !(pelea && (pelea.muerto > 0 || (pelea.escudo > 0 && (reloj * 12 | 0) % 2)));
   dibujarRivales(c);
   misionG.visible = !blanco && !pelea;
@@ -2499,7 +2530,8 @@ function dibujarCapa(c, vis, principal) {
   sol.visible = !blanco; SUELO.ver(!blanco);
   for (const it of interfaces) it.marco.visible = principal;   // el borde es de este lado; por el hueco no se ve otro
   marcoMat.color.set(blanco ? '#000000' : '#ffffff'); bordeMat.uniforms.uTono.value = blanco ? 0 : 1; bordeMat.uniforms.uT.value = reloj % 600;
-  render.render(fondo, cam); render.render(frente, cam);
+  const lejosDe = c === 1 && nave.planeta && modo === 'nave' ? sueloEn(cam.position, nave.planeta) : 0, aparte = lejosDe > 2000 && principal;
+  if (aparte) { cam.near = Math.min(4000, lejosDe * 0.08); cam.updateProjectionMatrix(); } render.render(fondo, cam); if (aparte) { cam.near = 0.2; cam.updateProjectionMatrix(); render.clearDepth(); } render.render(frente, cam);
 }
 // Rectángulo de pantalla que ocupan las interfaces visibles: la otra capa se dibuja solo ahí
 const tam = new THREE.Vector2();
@@ -3059,11 +3091,11 @@ function pasoHud(ahora) {
   const verMarcas = planetasTacto || quiere('Space'); hudUniverso(verMarcas);   // solo mientras se mantiene el espacio, o dos dedos quietos
   [...planetas, ...PUERTAS].forEach(q => {
     const idM = q.idM; if (q === PUERTA) { q = interfaces[0]; if (!q) { $(idM).hidden = true; return; } }
-    if (q !== fijo && q.R && !q.esInterfaz && q.centro.distanceTo(yo) > 800000) { $(idM).hidden = true; return; }   // de los sistemas lejanos alcanza con la estrella
+    if (q !== fijo && q.R && !q.esInterfaz && q.centro.distanceTo(yo) > 800000 * ESC) { $(idM).hidden = true; return; }   // de los sistemas lejanos alcanza con la estrella
     if (!p && !q.esInterfaz) q = q.sombra;
     const pista = q === fijo ? (q.esInterfaz ? ' · fijada' : ' · fijado') : q === mirado && !ES_TACTIL ? ' · F fijar' : '';
     $(idM).classList.toggle('fijado', q === fijo);
-    marcar(idM, q.centro, `${q.nombre} ${metros(alturaEn(yo, q) * (q.esSombra ? AJ.escala : 1))}${pista}`, (verMarcas || (ES_TACTIL && q === fijo)) && (q.esInterfaz || q.esSombra || q.capas.includes(capaYo())) && (q === fijo || q === mirado || (q === p ? h > q.R * 1.5 : !(enAire && tapado(yo, q)))));
+    marcar(idM, q.centro, `${q.nombre} ${metros(alturaEn(yo, q) * (q.esSombra ? AJ.escala : 1))}${q === fijo ? llegaEn(alturaEn(yo, q)) : ''}${pista}`, (verMarcas || (ES_TACTIL && q === fijo)) && (q.esInterfaz || q.esSombra || q.capas.includes(capaYo())) && (q === fijo || q === mirado || (q === p ? h > q.R * 1.5 : !(enAire && tapado(yo, q)))));
   });
 
   // Aviso al cruzar el borde de la atmósfera
@@ -3264,7 +3296,7 @@ if (COMBATE && /^#[A-Z]{4}$/.test(location.hash)) { const c = location.hash.slic
 /* ============ UNIVERSO ============ */
 // Todos entran al mismo universo. Tu sol está siempre en el origen de TU juego; los demás, corridos según su dirección:
 // así nadie calcula con números enormes cerca de casa. Lo que se manda por la red va en coordenadas del universo.
-const CUPO = window.cupoDePrueba || 8, CERCA_MUNDO = 500000, BORDE = 600000;   // CUPO: cuántos entran en un mismo sistema, contando al dueño. BORDE: hasta dónde llega un sistema
+const CUPO = window.cupoDePrueba || 8, CERCA_MUNDO = 500000 * ESC, BORDE = 600000 * ESC;   // CUPO: cuántos entran en un mismo sistema, contando al dueño. BORDE: hasta dónde llega un sistema
 let miLugar = lugarDe(miNombre);
 const mundos = new Map(), gente = new Map(), misPlanetas = planetas.slice();   // mundos: por nombre. gente: por conexión
 const estrellaGeo = new THREE.PlaneGeometry(1, 1), wA = V3(), wB = V3(), wC = V3(), wQ = Q();
@@ -3313,7 +3345,7 @@ function pasoUniverso(dt) {
   if (jugando) { pasoCielo(); pasoSaludos(); pasoPermiso(); }
   for (const m of [...mundos.values()]) {
     const d = nave.pos.distanceTo(m.centro);
-    if (!m.planetas && d < 800000 && (m.prendido || m.brillo > 0.5)) levantar(m); else if (m.planetas && d > 1000000) bajarMundo(m);
+    if (!m.planetas && d < 800000 * ESC && (m.prendido || m.brillo > 0.5)) levantar(m); else if (m.planetas && d > 1000000 * ESC) bajarMundo(m);
     // Si el dueño se va mientras estás ahí, te queda una copia apagada hasta que salgas
     const adentro = d < CERCA_MUNDO; m.brillo = clamp(m.brillo + (m.prendido ? dt / 3 : adentro ? 0 : -dt / 5), 0, 1);
     if (m.planetas) for (const p of m.planetas) p.gris.value = clamp(p.gris.value + (m.prendido ? -dt : dt) / 2.5, 0, 1);
@@ -3325,19 +3357,19 @@ function pasoUniverso(dt) {
 function dibujarEstrellas() {
   dibujarCielo();
   for (const m of [mio, ...mundos.values()]) {
-    const d = cam.position.distanceTo(m.centro), k = Math.min(1, 1200000 / d), b = m.brillo * (m.prendido ? 1 : 0.35); m.estrella.visible = m.disco.visible = b > 0.01 && (m.propio || UNIVERSO); if (!m.estrella.visible) continue;
+    const d = cam.position.distanceTo(m.centro), k = Math.min(1, 1200000 * ESC / d), b = m.brillo * (m.prendido ? 1 : 0.35); m.estrella.visible = m.disco.visible = b > 0.01 && (m.propio || UNIVERSO); if (!m.estrella.visible) continue;
     for (const x of [m.estrella, m.disco]) x.position.copy(m.centro).sub(cam.position).multiplyScalar(k).add(cam.position);   // más allá del alcance de la cámara se dibuja más cerca y más chico: se ve igual
-    m.disco.scale.setScalar(RSOL * k); if (d > 3000000) m.disco.visible = false; else m.disco.geometry = d > 500000 ? solGeoLejos : solGeo;   // tan lejos, el sol es menos de un puñado de puntos: alcanza con su brillo
+    m.disco.scale.setScalar(RSOL * k); if (d > 3000000 * ESC) m.disco.visible = false; else m.disco.geometry = d > 500000 * ESC ? solGeoLejos : solGeo;   // tan lejos, el sol es menos de un puñado de puntos: alcanza con su brillo
     m.estrella.quaternion.copy(cam.quaternion); m.uB.value = b; m.uT.value = reloj;
-    m.uCol.value.copy(m.astro.color).lerp(m.color, suave(450000, 1100000, d));   // el color de su dueño es una seña para ubicarlo de lejos; al llegar es un sol como todos
-    m.estrella.scale.setScalar(2 * k * Math.max(RSOL * 4, d * (m.fijo ? 0.017 : 0.034) * achica(d)) * (1 + (d > 700000 ? 0.12 : 0.02) * Math.sin(reloj * 2.3 + m.centro.x) + (d > 700000 ? 0.06 : 0) * Math.sin(reloj * 7.1 + m.centro.z))); m.estrella.material.uniforms.uRayos.value = suave(500000, 1200000, d) * (m.fijo ? 0.3 : 1); m.estrella.material.uniforms.uLleno.value = llenoM(m) ? 1 : 0;
-    brilloEstrellas = Math.min(brilloEstrellas, 1 - 0.8 * suave(120000, 20000, d));   // cerca del sol encandila
+    m.uCol.value.copy(m.astro.color).lerp(m.color, suave(450000 * ESC, 1100000 * ESC, d));   // el color de su dueño es una seña para ubicarlo de lejos; al llegar es un sol como todos
+    m.estrella.scale.setScalar(2 * k * Math.max(RSOL * 4, d * (m.fijo ? 0.017 : 0.034) * achica(d)) * (1 + (d > 700000 * ESC ? 0.12 : 0.02) * Math.sin(reloj * 2.3 + m.centro.x) + (d > 700000 * ESC ? 0.06 : 0) * Math.sin(reloj * 7.1 + m.centro.z))); m.estrella.material.uniforms.uRayos.value = suave(500000 * ESC, 1200000 * ESC, d) * (m.fijo ? 0.3 : 1); m.estrella.material.uniforms.uLleno.value = llenoM(m) ? 1 : 0;
+    brilloEstrellas = Math.min(brilloEstrellas, 1 - 0.8 * suave(120000 * ESC, 20000 * ESC, d));   // cerca del sol encandila
   }
 }
 
 /* ---- El calor del sol ---- */
 // Se puede llegar bastante cerca. Más allá quema: se pone rojo, tiembla y te empuja para afuera
-const CALOR = [2500, 11000]; let avisoCalor = -1e9;
+const CALOR = [2500 * ESC, 11000 * ESC]; let avisoCalor = -1e9;
 function pasoCalor(dt) {
   const m = solCercano(nave.pos); wA.copy(nave.pos).sub(m.centro); const l = wA.length(), h = l - RSOL; if (h > CALOR[1] || nave.capa === 2) return;
   const c = clamp(1 - (h - CALOR[0]) / (CALOR[1] - CALOR[0]), 0, 1); wA.divideScalar(l);
@@ -3347,6 +3379,12 @@ function pasoCalor(dt) {
     wB.set(0, 0, -1).applyQuaternion(nave.q); if (wB.dot(wA) < 0.3) { orientar(wC.copy(wB).addScaledVector(wA, 1.6).normalize(), wB.set(0, 1, 0).applyQuaternion(nave.q), wQ); nave.q.slerp(wQ, acerca(c * 1.6, dt)); }
     if (performance.now() - avisoCalor > 5000) { avisoCalor = performance.now(); avisar('¡Demasiado cerca! Te estás quemando'); vibrar([40, 40, 40]); }
   }
+}
+function esquivarPlanetas(hacia, destino) {   // si hay un planeta en el medio, lo rodea por el lado más corto
+  const largo = destino.centro.distanceTo(nave.pos); let quien = null, menor = largo;
+  for (const o of planetas) { if (o === destino) continue; const M = o.R * (1 + o.aire) * 1.15, t = wA.copy(o.centro).sub(nave.pos).dot(hacia), d = wA.length(); if (t <= 0 || t > menor || d > 4e7) continue; if (wB.copy(hacia).multiplyScalar(t).sub(wA).length() < M) { menor = t; quien = o; } }
+  if (!quien) return; const M = quien.R * (1 + quien.aire) * 1.15; wA.copy(quien.centro).sub(nave.pos); const d = wA.length(), t = wA.dot(hacia); wB.copy(hacia).multiplyScalar(t).sub(wA); if (wB.length() < quien.R * 0.01) wB.set(0, 1, 0).addScaledVector(hacia, -hacia.y); wB.normalize();
+  if (d > M * 1.6) hacia.copy(wB.multiplyScalar(M * 1.3).add(wA).normalize()); else { wA.divideScalar(-d); hacia.copy(wB.addScaledVector(wA, -wB.dot(wA)).normalize().addScaledVector(wA, 0.1 + 0.9 * (1 - suave(M, M * 1.35, d))).normalize()); }
 }
 function esquivarSol(hacia, destino, aEl) {   // si hay un sol en el medio, le da la vuelta
   if (aEl) return; const m = solCercano(nave.pos), a = wA.copy(m.centro).sub(nave.pos), t = a.dot(hacia); if (t < 0 || t > destino.distanceTo(nave.pos)) return;
@@ -3385,8 +3423,8 @@ function recibirMuestra(b, a, dequien, cual) {
 }
 const dondeG = (b, sal) => sal.set(0, 0, -1).applyQuaternion(b.dato.q).multiplyScalar(b.dato.vel * pasadoG(b)).add(aca(b.dato.pos, b.dato.ref, wC));
 function pasoGente(b, dt) {
-  const ver = !!b.dato && b.pos.distanceTo(cam.position) < 1200000 && jugando; if (b.dato) { b.error.multiplyScalar(1 - acerca(6, dt)); dondeG(b, b.pos).add(b.error); b.q.slerp(b.dato.q, acerca(12, dt)); }
-  b.g.visible = ver; b.ab = clamp((b.ab || 0) + (b.pie ? dt / T_SALE : -dt / 0.8), 0, 1); b.cuboG.visible = ver && (!!b.pie || b.ab > 0.05); b.g.tapa.rotation.x = ANG_TAPA * tapaDe(b.ab); b.estela.visible = ver && b.vel > 3; if (!ver) return;
+  const ver = !!b.dato && b.pos.distanceTo(cam.position) < 1200000 * ESC && jugando; if (b.dato) { b.error.multiplyScalar(1 - acerca(6, dt)); dondeG(b, b.pos).add(b.error); b.q.slerp(b.dato.q, acerca(12, dt)); }
+  b.g.visible = ver && !(ver && b.pos.distanceToSquared(cam.position) > 9e6 && tapado(cam.position, b.destino)); b.ab = clamp((b.ab || 0) + (b.pie ? dt / T_SALE : -dt / 0.8), 0, 1); b.cuboG.visible = ver && (!!b.pie || b.ab > 0.05); b.g.tapa.rotation.x = ANG_TAPA * tapaDe(b.ab); b.estela.visible = ver && b.vel > 3; if (!ver) return;
   b.g.position.copy(b.pos); b.g.quaternion.copy(b.q); const f = Math.min(4, 0.4 + b.vel / 200); b.fuegoG.visible = !b.pie; b.g.patas.visible = !!b.pie; b.fuegoG.scale.z = f * 1.5; b.fuegoG.position.z = 2.52 + f * 0.75;
   if (b.pie && b.planeta && b.ab >= LIBRE && pasoCuerpoG(b, dt)) { const g = b.cuboG; g.scale.setScalar(1); g.plegado = false; g.mochila = 1; for (const x of g.d.children) x.visible = true; }
   else if (b.cuboG.cuerpo && (b.cuboG.cuerpo.vivo = false)) ;
@@ -3404,7 +3442,7 @@ function llevarGente(p, ang) {   // si están en el aire de un planeta, giran co
 let saludosEn = 0;
 function pasoSaludos() {   // avisa cuando alguien entra a tu sistema, o al que estás visitando
   const ahora = performance.now(); if (ahora < saludosEn) return; saludosEn = ahora + 700;
-  for (const b of gente.values()) { if (!b.dato) continue; const cerca = b.pos.distanceTo(nave.pos) < 400000; if (cerca && b.cerca === false) avisar(b.nombre + (b.pos.distanceTo(mio.centro) < CERCA_MUNDO ? ' entró a tu mundo' : ' está cerca')); b.cerca = cerca; }
+  for (const b of gente.values()) { if (!b.dato) continue; const cerca = b.pos.distanceTo(nave.pos) < 400000 * ESC; if (cerca && b.cerca === false) avisar(b.nombre + (b.pos.distanceTo(mio.centro) < CERCA_MUNDO ? ' entró a tu mundo' : ' está cerca')); b.cerca = cerca; }
   for (const [id, b] of [...gente]) if (b.dato && ahora - b.llego > 25000) borrarDeAca(id);
 }
 function hudUniverso(verMarcas) {
@@ -3414,7 +3452,7 @@ function hudUniverso(verMarcas) {
     const d = yo.distanceTo(m.centro), adentro = d < CERCA_MUNDO, elegido = fijo === m.destino || fijo === m.alSol, conNombre = elegido || (verMarcas && (m.propio || adentro || nombrados.has(m.nombre))), e = $(m.id); e.classList.toggle('fijado', elegido); e.classList.toggle('apagado', !m.prendido);
     // Tan lejos queda fuera del alcance de la cámara: se marca más cerca, para el mismo lado
     wA.copy(m.centro).sub(cam.position); if (wA.length() > 200000) wA.setLength(200000); wA.add(cam.position);
-    marcar(m.id, wA, (adentro ? m.alSol.nombre : m.nombre) + '\n' + (llenoM(m) && !adentro ? 'lleno · ' : '') + metros(adentro ? d - RSOL : d), capaYo() === 1 && m.brillo > 0.05 && conNombre);   // el cielo queda limpio: los nombres salen solo cuando los buscás
+    marcar(m.id, wA, (adentro ? m.alSol.nombre : m.nombre) + '\n' + (llenoM(m) && !adentro ? 'lleno · ' : '') + metros(adentro ? d - RSOL : d) + (elegido ? llegaEn(d) : ''), capaYo() === 1 && m.brillo > 0.05 && conNombre);   // el cielo queda limpio: los nombres salen solo cuando los buscás
   }
   carteles.forEach((id, i) => {   // las estrellas que son solo un punto
     const c = verMarcas && capaYo() === 1 ? enCartel[i] : null; if (!c) { $(id).hidden = true; return; } aDonde(c, wA).sub(cam.position); if (wA.length() > 200000) wA.setLength(200000); wA.add(cam.position); $(id).style.color = c.f.fijo ? '#e8e2d8' : colorTexto(c.f.color);
@@ -3443,16 +3481,16 @@ function miradoUniverso() {   // en la compu, con F: lo que está más centrado
 const vigente = o => o.esSol ? o.esSol.propio || mundos.has(o.esSol.nombre) : o.esMundo ? o.esMundo.propio || mundos.has(o.esMundo.nombre) : o.esGente ? [...gente.values()].includes(o.esGente) : o === objetivo();
 function pasoRumbo(o) {   // lo que tiene de especial ir hacia un mundo o hacia alguien
   if (o.esSol) { const h = nave.pos.distanceTo(o.centro) - RSOL - CALOR[1]; nave.vel = Math.min(nave.vel, 15 + Math.max(0, h) * 0.9); if (h < 60) { fijo = null; nave.gas = 0; nave.frena = true; avisar('Hasta acá: más cerca quema'); } return; }
-  if (o.esMundo) o.centro.copy(nave.pos.distanceTo(o.esMundo.centro) > 750000 ? o.esMundo.centro : o.esMundo.sistema[0].centro);   // de lejos apunta a su sol; al llegar, a su primer planeta
-  if (o.esMundo && o.esMundo.planetas && nave.pos.distanceTo(o.centro) < 90000) { fijo = o.esMundo.planetas[0]; return; }   // ya se ve: desde acá es un planeta como cualquiera
+  if (o.esMundo) o.centro.copy(nave.pos.distanceTo(o.esMundo.centro) > 750000 * ESC ? o.esMundo.centro : o.esMundo.sistema[0].centro);   // de lejos apunta a su sol; al llegar, a su primer planeta
+  if (o.esMundo && o.esMundo.planetas && nave.pos.distanceTo(o.centro) < 90000 * ESC) { fijo = o.esMundo.planetas[0]; return; }   // ya se ve: desde acá es un planeta como cualquiera
   if (o.esGente) { const d = nave.pos.distanceTo(o.centro); nave.vel = Math.min(nave.vel, o.esGente.vel + Math.max(4, d - 45) * 1.1); if (d < 55 && o.esGente.vel < 3) { fijo = null; nave.gas = 0; nave.frena = true; } }   // lo alcanza y va a la par
 }
 
 /* ---- El cielo: las estrellas de todos ---- */
 // Puede haber cientos. Todas son puntos que se dibujan de una sola vez; solo las más cercanas, y la que elegiste, se arman como sol con sus planetas
 const cielo = new Map(), CUANTOS_CERCA = 14, MAX_PUNTOS = 5000, MAX_NOMBRES = 10;   // cielo: por identificador. c.f: su ficha; c.b: brillo; c.m: su sol, si está armado
-const aDonde = (c, sal) => sal.copy(c.f.lugar).sub(miLugar), achica = d => 1 - 0.5 * suave(9000000, 40000000, d);   // las lejanas, más chicas: se siente la profundidad
-const haciaPunto = c => { aDonde(c, wC).sub(cam.position); if (wC.length() > 1000000) wC.setLength(1000000); return wC.add(cam.position); };
+const aDonde = (c, sal) => sal.copy(c.f.lugar).sub(miLugar), achica = d => 1 - 0.5 * suave(9000000 * ESC, 40000000 * ESC, d);   // las lejanas, más chicas: se siente la profundidad
+const haciaPunto = c => { aDonde(c, wC).sub(cam.position); if (wC.length() > 1000000 * ESC) wC.setLength(1000000 * ESC); return wC.add(cam.position); };
 const colorTexto = i => '#' + new THREE.Color(PALETA[enPaleta(i, 0)]).lerp(new THREE.Color('#fff'), 0.35).getHexString();
 const llenoM = m => { const c = !m.propio && cielo.get(m.dueno); return !!c && c.f.n >= CUPO && !m.permiso; };
 const puntosU = { uCam: { value: V3() }, uPx: { value: 1 }, uT: { value: 0 } }, puntosGeo = new THREE.BufferGeometry();
@@ -3523,13 +3561,13 @@ function elegirNombres() {
 // En cada uno entran ocho contando al dueño, que siempre tiene su lugar. El celular del dueño lleva la cuenta. Si está lleno, la nave frena sola en el borde y entra apenas alguien se va
 let avisoBorde = -1e9;
 function esquivarSistema(hacia, o) {   // si va lejos y hay otro sistema en el medio, lo rodea
-  const m = solCercano(nave.pos); if (!o.esMundo || o.esMundo === m || m.propio || !m.prendido) return; const a = wA.copy(m.centro).sub(nave.pos), t = a.dot(hacia); if (t < 0 || t > 6000000 || a.length() < BORDE) return;
+  const m = solCercano(nave.pos); if (!o.esMundo || o.esMundo === m || m.propio || !m.prendido) return; const a = wA.copy(m.centro).sub(nave.pos), t = a.dot(hacia); if (t < 0 || t > 6000000 * ESC || a.length() < BORDE) return;
   wB.copy(hacia).multiplyScalar(t).sub(a); if (wB.length() > BORDE * 1.15) return; if (wB.length() < 1000) wB.set(0, 1, 0).addScaledVector(hacia, -hacia.y); wB.normalize().multiplyScalar(BORDE * 1.35).add(m.centro).sub(nave.pos); hacia.copy(wB.normalize());
 }
 function pasoPermiso() {
   if (!galaxia || !galaxia.yo) return; const m = solCercano(nave.pos), d = nave.pos.distanceTo(m.centro), hacia = fijo && fijo.esMundo && !fijo.esMundo.propio ? fijo.esMundo : null; let q = null;
   if (m.fijo && d < BORDE) { galaxia.enCasa(false); galaxia.enFijo(m.dueno); for (const o of mundos.values()) o.permiso = o.adentro = false; return; } galaxia.enFijo('');   // en los sistemas del juego entra cualquiera
-  if (hacia && !hacia.fijo && hacia.prendido && nave.pos.distanceTo(hacia.centro) < 4000000 && d > 450000) q = hacia; else if (d < 1100000) q = m; else if (d < 1300000 && (m.permiso || m.propio)) q = m;
+  if (hacia && !hacia.fijo && hacia.prendido && nave.pos.distanceTo(hacia.centro) < 4000000 * ESC && d > 450000 * ESC) q = hacia; else if (d < 1100000 * ESC) q = m; else if (d < 1300000 * ESC && (m.permiso || m.propio)) q = m;
   if (q && q.fijo) { if (galaxia.puerta) galaxia.salir(); galaxia.enCasa(false); return; }
   if (q && q.propio) { if (galaxia.puerta) galaxia.salir(); galaxia.enCasa(true); return; } galaxia.enCasa(false);
   for (const o of mundos.values()) if (o.permiso && o !== q) o.permiso = o.adentro = false;
@@ -3540,10 +3578,10 @@ function cambioPuerta(id, estado, antes) {
   const c = cielo.get(id), m = c && c.m; if (!m) return; m.permiso = estado === 'pasa'; if (estado === 'pasa' && antes === 'lleno') { avisar('Se hizo un lugar: podés entrar'); vibrar(30); } if (estado === 'lleno') avisoBorde = -1e9;
 }
 function pasoBorde() {
-  const m = solCercano(nave.pos); if (m.propio || m.fijo || !m.prendido || m.permiso || m.adentro || !UNIVERSO) return; wA.copy(nave.pos).sub(m.centro); const l = wA.length(), h = l - BORDE; if (h > 400000) return; if (h >= 0) m.fuera = true; if (!m.fuera) return;
+  const m = solCercano(nave.pos); if (m.propio || m.fijo || !m.prendido || m.permiso || m.adentro || !UNIVERSO) return; wA.copy(nave.pos).sub(m.centro); const l = wA.length(), h = l - BORDE; if (h > 400000 * ESC) return; if (h >= 0) m.fuera = true; if (!m.fuera) return;
   if (fijo && ((fijo.esMundo && fijo.esMundo !== m) || fijo.esGente)) { if (h < 0) nave.pos.copy(m.centro).addScaledVector(wA, BORDE / l); return; }   // va de paso: lo bordea
   wB.set(0, 0, -1).applyQuaternion(nave.q); if (wB.dot(wA) < 0) nave.vel = Math.min(nave.vel, Math.max(0, h) * 0.9); if (h < 0) nave.pos.copy(m.centro).addScaledVector(wA, BORDE / l);
-  const lleno = galaxia && galaxia.puerta && galaxia.puerta.id === m.dueno && galaxia.puerta.estado === 'lleno', ahora = performance.now(); if (ahora - avisoBorde < (lleno ? 6000 : 3000) || h > (lleno ? 300000 : 3000)) return; avisoBorde = ahora;
+  const lleno = galaxia && galaxia.puerta && galaxia.puerta.id === m.dueno && galaxia.puerta.estado === 'lleno', ahora = performance.now(); if (ahora - avisoBorde < (lleno ? 6000 : 3000) || h > (lleno ? 300000 : 3000) * ESC) return; avisoBorde = ahora;
   avisar(lleno ? 'El mundo de ' + m.nombre + ' está lleno: entran ' + CUPO : 'Llegando al mundo de ' + m.nombre + '…');
 }
 
@@ -3752,9 +3790,9 @@ async function conectarse() {
   if (!UNIVERSO || COMBATE || !publico || (galaxia && galaxia.activa)) return; const v = ++vueltaU, denuevo = ms => { uni.estado = 'Sin conexión. Podés jugar igual.'; verEstado(); setTimeout(() => { if (v === vueltaU) conectarse(); }, ms); }; uni.estado = 'Buscando a los demás…'; verEstado();
   try { await traerPeer(); } catch (e) { if (v === vueltaU) denuevo(15000); return; } if (v !== vueltaU) return;
   galaxia = galaxia || crearGalaxia({
-    Peer: function (id, o) { return new Peer(id, o); }, opciones: window.opcionesPeer, sala: 'agorlab6-sala', prefijo: 'agorlab6-', sello: SELLO, cupo: CUPO, reservados: FIJOS.map(f => f.nombre.toLowerCase()), limpiar, lugar: lugarDe, ahora: () => performance.now(), luego: (f, ms) => setTimeout(f, ms), no: t => clearTimeout(t), cada: (f, ms) => setInterval(f, ms), noCada: t => clearInterval(t),
+    Peer: function (id, o) { return new Peer(id, o); }, opciones: window.opcionesPeer, sala: 'agorlab7-sala', prefijo: 'agorlab7-', sello: SELLO, cupo: CUPO, reservados: FIJOS.map(f => f.nombre.toLowerCase()), limpiar, lugar: lugarDe, ahora: () => performance.now(), luego: (f, ms) => setTimeout(f, ms), no: t => clearTimeout(t), cada: (f, ms) => setInterval(f, ms), noCada: t => clearInterval(t),
     ficha: llegaFicha, sinFicha: seVaFicha, sale: borrarDeAca, nombre: tomarNombre, puerta: cambioPuerta, estado: t => { uni.estado = t; verEstado(); }, cayo: () => { callado = true; denuevo(12000); callado = false; },
-    juntos: id => { const b = gente.get(id); return !!b && !!b.dato && b.pos.distanceTo(nave.pos) < 1500000; },
+    juntos: id => { const b = gente.get(id); return !!b && !!b.dato && b.pos.distanceTo(nave.pos) < 1500000 * ESC; },
     skin: recibirSkin, chat: llegaChat, desc: llegaDesc, sonda: llegaSonda,
     dato: (id, m) => { const f = galaxia.fichas.get(id); if (!f) return; let b = gente.get(id); if (b && b.nombre !== f.nombre) { borrarDeAca(id); b = null; } if (!b) { b = nuevaGente(f.nombre, f.color); gente.set(id, b); ponerSkinG(id); verEstado(); } recibirMuestra(b, m[1], m[2], m[3]); }
   });
@@ -3776,7 +3814,7 @@ function ponerSkinG(id) { const b = gente.get(id), t = pielesG.get(id); if (!b |
 function mandarSkin(p, ahora) { if (SKINS && !(p.kV === skinV && (p.kN >= 3 || ahora - p.kT < 6000))) { if (p.kV !== skinV) { p.kV = skinV; p.kN = 0; } p.kN++; p.kT = ahora; galaxia.enviarA(p, ['k', miSkin ? miSkin.url : '']); } }   // la conexión puede perder mensajes: se repite un par de veces
 function mandarEstados(ahora) {   // 12 veces por segundo a los que están en tu sistema; si se alejan, una
   if (!jugando || !galaxia || !galaxia.listo) return; let mia = null;
-  for (const p of galaxia.pares.values()) { if (!p.cerca || !galaxia.abierto(p)) continue; const b = gente.get(p.id), lejos = b && b.dato && b.pos.distanceTo(nave.pos) > 1200000; if (ahora - p.envio < (lejos ? 900 : 80)) continue; p.envio = ahora; mandarSkin(p, ahora); if (!mia) { const ref = refMia(); mia = ['e', muestraMia(), ref ? mundoDe(ref) : '', ref ? ref.i : 0]; } galaxia.enviarA(p, mia); }
+  for (const p of galaxia.pares.values()) { if (!p.cerca || !galaxia.abierto(p)) continue; const b = gente.get(p.id), lejos = b && b.dato && b.pos.distanceTo(nave.pos) > 1200000 * ESC; if (ahora - p.envio < (lejos ? 900 : 80)) continue; p.envio = ahora; mandarSkin(p, ahora); if (!mia) { const ref = refMia(); mia = ['e', muestraMia(), ref ? mundoDe(ref) : '', ref ? ref.i : 0]; } galaxia.enviarA(p, mia); }
 }
 $('mundoPub').addEventListener('click', () => { publico = !publico; try { localStorage.setItem('publico', publico ? '1' : '0'); } catch (e) {} if (publico) conectarse(); else desconectarse(); verEstado(); redibujar = true; });
 $('nombre').value = miNombre;
@@ -3850,7 +3888,7 @@ function verVista() { $('mapaG').setAttribute('aria-selected', mapa.vista === 'g
 const yoMapa = () => modo === 'nave' ? nave.pos : cubo.pos;
 function dondeEstoy() { const yo = yoMapa(), m = solCercano(yo), p = masCerca(yo, 1); return { s: m && m.centro.distanceTo(yo) < BORDE ? m : null, p: p && p.grupo && (modo !== 'nave' || alturaEn(yo, p) < p.R * p.aire * 1.15) ? p : null }; }
 function nivelesMapa() { const d = dondeEstoy(); $('mapaS').hidden = !d.s; $('mapaP').hidden = !d.p; if ((mapa.vista === 'p' && !d.p) || (mapa.vista === 's' && !d.s)) { mapa.vista = d.s ? 's' : 'g'; mapa.elegido = null; mapa.zoom = 1; mapa.fx = mapa.fz = 0; verVista(); return null; }
-  const l = Math.hypot(yoMapa().x, yoMapa().z), nombreS = d.s && (d.s.propio ? 'tu sistema' : (d.s.fijo ? 'sistema ' : 'sistema de ') + d.s.nombre), zona = l < 1500000 ? 'el centro de la galaxia' : l < 6000000 ? 'el medio de la galaxia' : 'las afueras de la galaxia'; d.dice = 'Estás en ' + [d.p && d.p.nombre, nombreS, zona].filter(Boolean).join(', ') + '.'; return d; }
+  const l = Math.hypot(yoMapa().x, yoMapa().z), nombreS = d.s && (d.s.propio ? 'tu sistema' : (d.s.fijo ? 'sistema ' : 'sistema de ') + d.s.nombre), zona = l < 1500000 * ESC ? 'el centro de la galaxia' : l < 6000000 * ESC ? 'el medio de la galaxia' : 'las afueras de la galaxia'; d.dice = 'Estás en ' + [d.p && d.p.nombre, nombreS, zona].filter(Boolean).join(', ') + '.'; return d; }
 // El planeta: una bola que se gira con el dedo. Sale de la misma foto que se ve desde lejos
 const globo = { p: null, foto: null, lo: 0, la: 0, clave: '', c: document.createElement('canvas'), sigue: true }, glA = V3(), glB = V3();
 const lugarGlobo = (pos, p) => { enSuelo(pos, p, glA); return [Math.atan2(glA.z, glA.x), Math.asin(clamp(glA.y, -1, 1))]; };
@@ -3879,7 +3917,7 @@ function cosasMapa() {
     for (const c of cielo.values()) if (!c.adios) l.push({ id: c.f.id, nombre: c.f.nombre, que: c.f.fijo ? 'Sistema ' + c.f.nombre : 'Sistema de ' + c.f.nombre, fijo: c.f.fijo, color: c.f.fijo ? c.f.tono : PALETA[enPaleta(c.f.color, 0)], p: aDonde(c, V3()), r: c.f.fijo ? 3.4 : 7, meta: () => traer(c).destino, n: c.f.n, d: 0 });
   } else {
     const m = solCercano(yo); l.push({ id: 'sol', nombre: m.propio ? 'Tu sol' : 'Sol de ' + m.nombre, que: 'Estrella', color: '#ffdf9a', p: m.centro.clone(), r: 13, meta: () => m.alSol });
-    for (const p of m.planetas || []) l.push({ id: 'p' + p.i, nombre: p.nombre, que: 'Planeta', color: p.tierra[0], borde: p.borde, p: p.centro.clone(), r: p.luna ? 4 : 8 + p.R / 260, meta: () => p, orbita: p.luna ? null : m.centro, madre: p.madre || null });
+    for (const p of m.planetas || []) l.push({ id: 'p' + p.i, nombre: p.nombre, que: 'Planeta', color: p.tierra[0], borde: p.borde, p: p.centro.clone(), r: p.luna ? 4 : 8 + p.R / 260 / ESC, meta: () => p, orbita: p.luna ? null : m.centro, madre: p.madre || null });
     l.push({ id: 'cometa', nombre: 'Cometa', que: 'Cometa', color: '#9fd4ff', p: lugarCometa(m, V3()), r: 3, solo: true, meta: () => null });
     for (const b of gente.values()) if (b.dato && b.pos.distanceTo(m.centro) < BORDE) l.push({ id: 'g' + b.id, nombre: b.nombre, que: 'Piloto', color: b.estela.material.color.getStyle(), p: b.pos.clone(), r: 4, meta: () => b.destino, nave: true });
   }
@@ -3890,14 +3928,14 @@ function dibujarMapa() {
   if (!mapa.abierto) return; requestAnimationFrame(dibujarMapa); const px = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight; if (mapaC.width !== Math.round(W * px) || mapaC.height !== Math.round(H * px)) { mapaC.width = Math.round(W * px); mapaC.height = Math.round(H * px); } mx.setTransform(px, 0, 0, px, 0, 0); mx.fillStyle = '#0a0709'; mx.fillRect(0, 0, W, H);
   for (const [a, b, c] of estrellitas) { mx.fillStyle = `rgba(244,238,230,${0.08 + c * 0.25})`; mx.fillRect((a + mapa.giro * 0.02 * c + 9) % 1 * W, b * H, 1 + c, 1 + c); }
   if (mapa.vista === 'p') { dibujarGlobo(W, H); return; }
-  const l = cosasMapa(), yo = modo === 'nave' ? nave.pos : cubo.pos, foco = mapa.vista === 's' ? solCercano(yo).centro : maV2.set(0, 0, 0); let lejos = mapa.vista === 's' ? 60000 : 1500000; for (const x of l) lejos = Math.max(lejos, Math.hypot(x.p.x - foco.x, x.p.z - foco.z));
+  const l = cosasMapa(), yo = modo === 'nave' ? nave.pos : cubo.pos, foco = mapa.vista === 's' ? solCercano(yo).centro : maV2.set(0, 0, 0); let lejos = mapa.vista === 's' ? 60000 : 1500000 * ESC; for (const x of l) lejos = Math.max(lejos, Math.hypot(x.p.x - foco.x, x.p.z - foco.z));
   if (mapa.vista === 'g') lejos = Math.max(lejos, yo.length()); const v = mapa.vista, meta = Math.min(W, (H - 230) / 0.75) * 0.45 / lejos; mapa.escala[v] = mapa.escala[v] ? mapa.escala[v] + (meta - mapa.escala[v]) * 0.12 : meta;
   const e = mapa.escala[v] * mapa.zoom, cg = Math.cos(mapa.giro), sg = Math.sin(mapa.giro), sa = Math.sin(mapa.alto), ca = Math.cos(mapa.alto), mX = W / 2, mY = 70 + (H - 230) / 2; let cx = mX, cy = mY; const va = (p, piso) => { const x = p.x - foco.x, y = piso ? 0 : p.y - foco.y, z = p.z - foco.z, a = x * cg - z * sg, b = x * sg + z * cg; return [cx + a * e, cy + (b * sa - y * ca) * e, b]; };
   // El zoom es hacia donde estás vos: ese punto se queda quieto, y cuanto más te acercás, más al medio queda
   { const [a, b] = va(yo), k = 1 / mapa.zoom, q = Math.max(0, 1 - k); cx += mX + (a - mX) * k * (1 - q) - a; cy += mY + (b - mY) * k * (1 - q) - b; const m = lejos * 1.7 / Math.max(lejos, Math.hypot(mapa.fx, mapa.fz)) ; if (m < 1.0) { mapa.fx *= m; mapa.fz *= m; } mapa.e = e; mapa.sa = sa; cx -= (mapa.fx * cg - mapa.fz * sg) * e; cy -= (mapa.fx * sg + mapa.fz * cg) * sa * e; $('mapaCentro').hidden = Math.hypot(mapa.fx, mapa.fz) * e < 40; }   // fx, fz: cuánto corriste el mapa, en metros; por eso al girar o acercar se queda en lo que estás mirando
   // Anillos de referencia
   mx.lineWidth = 1; const anillo = (r, o) => { mx.strokeStyle = `rgba(243,193,131,${o})`; mx.beginPath(); mx.ellipse(cx, cy, r * e, r * e * sa, 0, 0, 7); mx.stroke(); }; if (v === 'g') for (const k of [0.33, 0.66, 1]) anillo(lejos * k, 0.13); else for (const x of l) if (x.orbita) anillo(x.p.distanceTo(foco), 0.3);
-  const pts = l.map(x => { const a = va(x.p); if (x.madre) { const m = va(x.madre.centro), d = Math.hypot(a[0] - m[0], a[1] - m[1]) || 1, q = Math.max(d, 8 + x.madre.R / 260 + 11); a[0] = m[0] + (a[0] - m[0]) / d * q; a[1] = m[1] + (a[1] - m[1]) / d * q; } return { x, a, b: va(x.p, true) }; }).sort((a, b) => a.a[2] - b.a[2]); mapa.puntos = pts; const cajas = [];
+  const pts = l.map(x => { const a = va(x.p); if (x.madre) { const m = va(x.madre.centro), d = Math.hypot(a[0] - m[0], a[1] - m[1]) || 1, q = Math.max(d, 8 + x.madre.R / 260 / ESC + 11); a[0] = m[0] + (a[0] - m[0]) / d * q; a[1] = m[1] + (a[1] - m[1]) / d * q; } return { x, a, b: va(x.p, true) }; }).sort((a, b) => a.a[2] - b.a[2]); mapa.puntos = pts; const cajas = [];
   if (v === 'g') for (const { x, a, b } of pts) { if (x.fijo && mapa.elegido !== x.id) continue; mx.strokeStyle = x.color + '55'; mx.beginPath(); mx.moveTo(a[0], a[1]); mx.lineTo(b[0], b[1]); mx.stroke(); mx.fillStyle = x.color + '55'; mx.beginPath(); mx.ellipse(b[0], b[1], 4, 4 * sa, 0, 0, 7); mx.fill(); }   // la altura de cada estrella, como en las cartas de navegación
   for (const { x, a } of pts) {
     if (v === 'g' || x.id === 'sol') { const R = x.r * 3.4, g = mx.createRadialGradient(a[0], a[1], 0, a[0], a[1], R); g.addColorStop(0, x.color + 'cc'); g.addColorStop(0.35, x.color + '44'); g.addColorStop(1, x.color + '00'); mx.fillStyle = g; mx.beginPath(); mx.arc(a[0], a[1], R, 0, 7); mx.fill(); }
@@ -3916,7 +3954,7 @@ const colorClaro = c => '#' + new THREE.Color(c).lerp(new THREE.Color('#fff'), 0
 const CLIMA_DICE = ['Templado, con praderas', 'Seco y arenoso', 'Helado', 'Árido', 'Rocoso', 'Raro, de tierras de colores', 'Radiactivo', 'Volcánico', 'De sal'], FORMA_DICE = { llanura: 'llanuras y lomas', cordillera: 'cordilleras altísimas', mesetas: 'mesetas y cañones', agujas: 'agujas de roca', dunas: 'un mar de dunas', crateres: 'cráteres por todos lados', volcanes: 'volcanes con lava', terrazas: 'terrazas escalonadas', grietas: 'llanura partida en grietas', islas: 'casi todo océano, con islas' }, COSA_DICE = { geiser: 'géiseres', cristal: 'cristales gigantes', arco: 'arcos de roca', flota: 'rocas flotantes' }, TIEMPO_DICE = { lluvia: 'lluvias', tormenta: 'tormentas eléctricas', nieve: 'nevadas', arena: 'tormentas de arena', ceniza: 'lluvia de ceniza' };
 const mundoDeP = p => [mio, ...mundos.values()].find(m => m.sistema.includes(p));
 function datosDe(p) {
-  const orb = p.madre ? p.madre.orb : p.orb, r = orb.r / 1000, c = p.clima, grados = Math.round((330 * Math.sqrt(170 / r) - 273 + (c === 2 ? -35 : c === 1 ? 18 : c === 6 ? 12 : c === 7 ? 90 : 0)) / 5) * 5, l = [['Clima', CLIMA_DICE[c] || 'Desconocido'], ['Temperatura', 'unos ' + (grados + ' °C').replace('-', '−')], ['Suelo', FORMA_DICE[p.forma] || (p.nombre.startsWith('Óxar') ? FORMA_DICE.mesetas : FORMA_DICE.cordillera)], ['Gravedad', p.grav.toFixed(1).replace('.', ',') + ' g' + (p.grav < 0.6 ? ', se camina flotando' : p.grav > 1.4 ? ', cuesta despegar los pies' : '')], ['Aire', p.sinAire ? 'no tiene: el cielo es negro' : p.nubes && p.nubes[0] > 0.45 ? 'sí, con muchas nubes' : 'sí, con pocas nubes'], ['Mar', p.mar ? p.lava ? 'de lava' : p.hielo ? 'congelado, se puede caminar' : p.radia ? 'sí, verde y radiactivo' : 'sí' : 'no tiene'], ['Tamaño', metros(p.R * 2) + ' de ancho'], ['Un día dura', p.dia + ' minutos'], ['Distancia al sol', metros(orb.r)]], des = DESC.get(claveP(p)); l.unshift(['Lo descubrió', des ? des[1] + (des[4] ? ', y dejó su bandera' : '') : 'nadie todavía']); const m = mundoDeP(p), lunas = m ? m.sistema.filter(q => q.madre === p) : [], hay = [...(p.cosas || []).map(x => COSA_DICE[x]), TIEMPO_DICE[p.tiempo], p.aurora && 'auroras', p.anillo && (p.anillo.rocas ? 'un anillo de asteroides' : 'anillos'), p.rel.hoyos && p.rel.hoyos.length === 1 && 'un cráter enorme'].filter(Boolean);
+  const orb = p.madre ? p.madre.orb : p.orb, r = orb.r / 1000 / ESC, c = p.clima, grados = Math.round((330 * Math.sqrt(170 / r) - 273 + (c === 2 ? -35 : c === 1 ? 18 : c === 6 ? 12 : c === 7 ? 90 : 0)) / 5) * 5, l = [['Clima', CLIMA_DICE[c] || 'Desconocido'], ['Temperatura', 'unos ' + (grados + ' °C').replace('-', '−')], ['Suelo', FORMA_DICE[p.forma] || (p.nombre.startsWith('Óxar') ? FORMA_DICE.mesetas : FORMA_DICE.cordillera)], ['Gravedad', p.grav.toFixed(1).replace('.', ',') + ' g' + (p.grav < 0.6 ? ', se camina flotando' : p.grav > 1.4 ? ', cuesta despegar los pies' : '')], ['Aire', p.sinAire ? 'no tiene: el cielo es negro' : p.nubes && p.nubes[0] > 0.45 ? 'sí, con muchas nubes' : 'sí, con pocas nubes'], ['Mar', p.mar ? p.lava ? 'de lava' : p.hielo ? 'congelado, se puede caminar' : p.radia ? 'sí, verde y radiactivo' : 'sí' : 'no tiene'], ['Tamaño', metros(p.R * 2) + ' de ancho'], ['Un día dura', p.dia + ' minutos'], ['Distancia al sol', metros(orb.r)]], des = DESC.get(claveP(p)); l.unshift(['Lo descubrió', des ? des[1] + (des[4] ? ', y dejó su bandera' : '') : 'nadie todavía']); const m = mundoDeP(p), lunas = m ? m.sistema.filter(q => q.madre === p) : [], hay = [...(p.cosas || []).map(x => COSA_DICE[x]), TIEMPO_DICE[p.tiempo], p.aurora && 'auroras', p.anillo && (p.anillo.rocas ? 'un anillo de asteroides' : 'anillos'), p.rel.hoyos && p.rel.hoyos.length === 1 && 'un cráter enorme'].filter(Boolean);
   if (p.madre) l.splice(1, 0, ['Es luna de', p.madre.nombre]); if (lunas.length) l.push([lunas.length > 1 ? 'Lunas' : 'Luna', lunas.map(q => q.nombre).join(' y ')]); if (hay.length) l.push(['Tiene', hay.join(', ')]); return l;
 }
 let fichaAbierta = false;
@@ -3978,15 +4016,15 @@ function pasoRocaSuelta(dt) {
   if (!afuera) return; PASA.t -= dt; if (PASA.t > 0) return; PASA.t = 25 + Math.random() * 50; PASA.vida = 26; dir.set(0, 0, -1).applyQuaternion(nave.q); amA.randomDirection().cross(dir).normalize(); PASA.m.position.copy(nave.pos).addScaledVector(dir, 500 + nave.vel * 5).addScaledVector(amA, 320); PASA.v.copy(amA).multiplyScalar(-28 - Math.random() * 18).addScaledVector(amB.randomDirection(), 8); PASA.m.scale.setScalar(12 + Math.random() * 26); PASA.m.visible = true;
 }
 /* ---- El cometa: uno por sistema. Sale de la hora, así que todos lo ven en el mismo lugar, y se lo puede perseguir ---- */
-const COMETA = (() => { const g = new THREE.Group(), n = new THREE.Mesh(piedra(2, 0.7, 5), new THREE.MeshPhongMaterial({ color: '#c8d6e0', flatShading: true, shininess: 30, fog: false, emissive: '#1a2a36' })); n.scale.setScalar(260); const tira = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2)); g.setIndex([0, 1, 2, 1, 3, 2]); return g; };
+const COMETA = (() => { const g = new THREE.Group(), n = new THREE.Mesh(piedra(2, 0.7, 5), new THREE.MeshPhongMaterial({ color: '#c8d6e0', flatShading: true, shininess: 30, fog: false, emissive: '#1a2a36' })); n.scale.setScalar(260 * ESC); const tira = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2)); g.setIndex([0, 1, 2, 1, 3, 2]); return g; };
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uT: marT, uK: { value: 1 } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', fragmentShader: `varying vec2 u; uniform float uT, uK; float h(float x){ return fract(sin(x*91.7)*43758.5); } float n(float x){ float i = floor(x), f = fract(x); return mix(h(i), h(i + 1.0), f*f*(3.0 - 2.0*f)); }
       void main(){ float x = u.x*2.0 - 1.0, y = u.y, an = 0.10 + 0.9*y, s = x/an; float gas = exp(-s*s*9.0)*exp(-y*3.2), polvo = exp(-pow(s - 0.42*y, 2.0)*5.0)*exp(-y*2.4)*0.5, hilo = 0.65 + 0.5*n(s*13.0 + sin(y*7.0 - uT*0.5)*0.6)*n(y*8.0 - uT*0.9 + s*3.0); float cab = exp(-(x*x*55.0 + pow(y - 0.02, 2.0)*4200.0)); vec3 c = vec3(0.30, 0.62, 1.0)*gas*hilo + vec3(1.0, 0.85, 0.62)*polvo*hilo + vec3(0.85, 0.95, 1.0)*cab*0.6; gl_FragColor = vec4(c*uK*smoothstep(1.0, 0.75, y)*smoothstep(1.0, 0.8, abs(x)), 1.0); }` });
   const cola = new THREE.Mesh(tira(), m), luzC = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uK: m.uniforms.uK }, vertexShader: 'varying vec2 u; void main(){ u = uv*2.0 - 1.0; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', fragmentShader: 'varying vec2 u; uniform float uK; void main(){ float r = length(u), k = max(0.0, 1.0 - r); gl_FragColor = vec4(vec3(0.55, 0.85, 1.0)*(k*k*k*1.1 + pow(k, 12.0)*1.5)*uK, 1.0); }' })); cola.frustumCulled = luzC.frustumCulled = false; g.add(cola, luzC); amF.add(g); n.visible = false; amF.add(n); return { g, n, cola, luzC, pos: V3(), de: null, o: null }; })();
-function lugarCometa(m, sal) { let o = m.cometa; if (!o) { const a = azarDe('cometa ' + (m.propio ? 'de ' + miNombre.toLowerCase() : m.semilla)), g = a() * 6.283, i = (a() - 0.5) * 1.1; o = m.cometa = { a: 300000 + a() * 60000, e: 0.7 + a() * 0.1, T: (55 + a() * 40) * 60, f: a(), u: V3(Math.cos(g), Math.sin(i) * 0.4, Math.sin(g)).normalize(), v: V3(-Math.sin(g), Math.sin(i), Math.cos(g)).normalize() }; o.v.addScaledVector(o.u, -o.v.dot(o.u)).normalize(); }
+function lugarCometa(m, sal) { let o = m.cometa; if (!o) { const a = azarDe('cometa ' + (m.propio ? 'de ' + miNombre.toLowerCase() : m.semilla)), g = a() * 6.283, i = (a() - 0.5) * 1.1; o = m.cometa = { a: (300000 + a() * 60000) * ESC, e: 0.7 + a() * 0.1, T: (55 + a() * 40) * 60, f: a(), u: V3(Math.cos(g), Math.sin(i) * 0.4, Math.sin(g)).normalize(), v: V3(-Math.sin(g), Math.sin(i), Math.cos(g)).normalize() }; o.v.addScaledVector(o.u, -o.v.dot(o.u)).normalize(); }
   const M = ((horaU() / o.T + o.f) % 1) * 6.2831853; let E = M; for (let k = 0; k < 9; k++) E -= (E - o.e * Math.sin(E) - M) / (1 - o.e * Math.cos(E)); return sal.copy(m.centro).addScaledVector(o.u, o.a * (Math.cos(E) - o.e)).addScaledVector(o.v, o.a * Math.sqrt(1 - o.e * o.e) * Math.sin(E)); }
 function dibujarCometa() {
-  const C = COMETA, m = solCercano(cam.position), d0 = m ? m.centro.distanceTo(cam.position) : 1e9; C.g.visible = C.n.visible = d0 < BORDE && capaYo() === 1; if (!C.g.visible) return; lugarCometa(m, C.pos); const d = C.pos.distanceTo(cam.position), sd = C.pos.distanceTo(m.centro), k = clamp(1.25 - sd / 620000, 0.35, 1.1); C.n.position.copy(C.pos); C.n.rotation.set(reloj * 0.05, reloj * 0.08, 0); C.n.visible = d < 200000;
-  const p = nave.planeta, dia = p && alturaEn(cam.position, p) < p.R * p.aire && !p.sinAire ? 1 - NOCHE.k : 0; C.cola.material.uniforms.uK.value = k * (1 - 0.93 * dia); amA.copy(C.pos).sub(m.centro).normalize(); amB.copy(C.pos).sub(cam.position).cross(amA).normalize(); const L = 80000 * k, W = 15000 * k, q = C.cola.geometry.attributes.position; C.g.position.copy(C.pos); [[-1, -0.02], [1, -0.02], [-1, 1], [1, 1]].forEach(([x, y], i) => q.setXYZ(i, amB.x * x * W + amA.x * y * L, amB.y * x * W + amA.y * y * L, amB.z * x * W + amA.z * y * L)); q.needsUpdate = true; C.luzC.quaternion.copy(cam.quaternion); C.luzC.scale.setScalar(Math.max(5200, d * 0.02));
+  const C = COMETA, m = solCercano(cam.position), d0 = m ? m.centro.distanceTo(cam.position) : 1e9; C.g.visible = C.n.visible = d0 < BORDE && capaYo() === 1; if (!C.g.visible) return; lugarCometa(m, C.pos); const d = C.pos.distanceTo(cam.position), sd = C.pos.distanceTo(m.centro), k = clamp(1.25 - sd / 620000 / ESC, 0.35, 1.1); C.n.position.copy(C.pos); C.n.rotation.set(reloj * 0.05, reloj * 0.08, 0); C.n.visible = d < 200000 * ESC;
+  const p = nave.planeta, dia = p && alturaEn(cam.position, p) < p.R * p.aire && !p.sinAire ? 1 - NOCHE.k : 0; C.cola.material.uniforms.uK.value = k * (1 - 0.93 * dia); amA.copy(C.pos).sub(m.centro).normalize(); amB.copy(C.pos).sub(cam.position).cross(amA).normalize(); const L = 80000 * ESC * k, W = 15000 * ESC * k, q = C.cola.geometry.attributes.position; C.g.position.copy(C.pos); [[-1, -0.02], [1, -0.02], [-1, 1], [1, 1]].forEach(([x, y], i) => q.setXYZ(i, amB.x * x * W + amA.x * y * L, amB.y * x * W + amA.y * y * L, amB.z * x * W + amA.z * y * L)); q.needsUpdate = true; C.luzC.quaternion.copy(cam.quaternion); C.luzC.scale.setScalar(Math.max(5200 * ESC, d * 0.02));
 }
 /* ---- Auroras ---- */
 const AURORA = (() => { const N = 200, pos = [], ix = []; for (let s = 0; s < 2; s++) for (let c = 0; c < 2; c++) { const b = pos.length / 3; for (let i = 0; i <= N; i++) for (const h of [0, 1]) pos.push(i / N * 6.2831853, h, s * 2 + c); for (let i = 0; i < N; i++) { const a = b + i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix);
@@ -4138,7 +4176,7 @@ const SONIDO = (() => {
   const tono = (f, en, dur, v) => { if (!c || !si || c.state !== 'running') return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + en; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g).connect(S.sale); o.start(t); o.stop(t + dur); };
   const ver = () => { $('sonidoBoton').textContent = si ? 'Sonido: sí' : 'Sonido: no'; }; ver();
   let est = null; const radio = (si2, k) => { if (!c || c.state !== 'running') return; if (!est) { if (!si2) return; est = canal(S.blanco, 'bandpass', 2600, 0.8); const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 640; g.gain.value = 0; o.connect(g).connect(S.sale); o.start(); est.t = { g, a: 0 }; } sube(est, si2 ? 0.05 * (1 - k) + 0.004 : 0, 0.05); sube(est.t, si2 && k > 0 && k < 1 ? 0.022 * k * (0.5 + 0.5 * Math.sign(Math.sin(performance.now() / 70))) : 0, 0.02); };
-  return { pisada: (v, hielo, mudo) => golpeS(0.11, hielo ? 1500 : 520, hielo ? 500 : 110, v * (mudo ? 0.07 : 0.2)), radio, empezar, paso, trueno: l => golpeS(3.2, 420 - l * 0.2, 45, 1.5 * (1 - l / 2200)), golpe: () => golpeS(0.35, 300, 60, 0.7), festejo: () => { [392, 523.3, 659.3, 784].forEach((f, i) => tono(f, i * 0.13, 0.9, 0.13)); }, cambiar() { si = !si; try { localStorage.setItem('sonido', si ? '1' : '0'); } catch (e) {} ver(); if (si) empezar(); else if (c) c.suspend(); }, estado: () => [c && c.state, Object.fromEntries(Object.entries(S).filter(([, v]) => v && v.g).map(([k, v]) => [k, +v.a.toFixed(3)]))] };
+  return { carga: () => golpeS(1.6, 70, 900, 0.5), arranque: () => { golpeS(2.8, 1600, 60, 1.1); golpeS(0.9, 120, 40, 0.9); }, pisada: (v, hielo, mudo) => golpeS(0.11, hielo ? 1500 : 520, hielo ? 500 : 110, v * (mudo ? 0.07 : 0.2)), radio, empezar, paso, trueno: l => golpeS(3.2, 420 - l * 0.2, 45, 1.5 * (1 - l / 2200)), golpe: () => golpeS(0.35, 300, 60, 0.7), festejo: () => { [392, 523.3, 659.3, 784].forEach((f, i) => tono(f, i * 0.13, 0.9, 0.13)); }, cambiar() { si = !si; try { localStorage.setItem('sonido', si ? '1' : '0'); } catch (e) {} ver(); if (si) empezar(); else if (c) c.suspend(); }, estado: () => [c && c.state, Object.fromEntries(Object.entries(S).filter(([, v]) => v && v.g).map(([k, v]) => [k, +v.a.toFixed(3)]))] };
 })();
 $('sonidoBoton').addEventListener('click', () => SONIDO.cambiar()); for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { if (jugando) SONIDO.empezar(); }, { passive: true }); $('jugar').addEventListener('click', () => SONIDO.empezar());
 /* ---- Sondas: un mensaje escrito que queda transmitiendo en un planeta ---- */
@@ -4209,7 +4247,7 @@ function simular(dt) {
   pide.v = 0; pasoPie(dt); pasoCuerpo(dt, cubo.planeta); pasoChoques();
   pasoInterfaces();
   pasoTiro(dt);
-  dibujarNave(dt, reloj);
+  dibujarNave(dt, reloj); dibujarImpulso(dt);
   dibujarPie(); pasoAmbiente(dt);
   pasoTrabajo(dt); pasoUniverso(dt);
   pasoCamara(dt);
@@ -4298,7 +4336,7 @@ if (caliente && caliente.ready) caliente.ready(d => {
   nave.pos.fromArray(d.n).add(planetas[0].centro); nave.q.fromArray(d.q); nave.gas = d.g; nave.planeta = masCerca(nave.pos, 1); vista.q.copy(nave.q); fijo = planetas[d.fijo] || null;
 });
 
-window.juego = { cuerpoDe, plantar, zancadaC, andar, posar, empezarC, alturaC, cfgCuerpo, AS, pide, eclipse: () => eclipse, CAJA, fotos, SONDAS, RADIO, abrirRadio, anotarSonda, planetaRadio, CHORROS, TIEMPO, COSAS, SONIDO, DESC, COMETA, AURORA, lugarCometa, chocaCosa, pasoCosas, ROCAS, NOCHE, AMB, sobreHielo, datosDe, foto, camaraLibre, girarFoto, acercarFoto, MOJA, globo, dondeEstoy, cuboM, hacerMuneco, vestir, teñirRopa, animar, frente, sistemaDe, V3, costo, calidad: () => [calidad, escalaPix], ponerCalidad, medirTodo, SUELO, fijarRes: v => { pixFija = true; escalaPix = v; medir(); }, res: () => escalaPix, sueloEn, relieve, relF, FIJOS, traer, normalEn, acomodarChat, orilla, marF, rastro, avisoTexto: () => $('aviso').textContent, chat, mapa, abrirMapa, abrirChat, polvo: polvareda, usarSkin, leeSkin, render, solCercano, RSOL, SOL, SOLN, moverPlanetas, uni, galaxia: () => galaxia, cielo, llegaFicha, seVaFicha, mundos, gente, mio, nombre: () => miNombre, miLugar: () => miLugar, lugarDe, obra, publico: () => publico, elegirPersonaje, personaje: () => personaje, mision, objetivo, irAlCliente, CLIENTE, BASE, nuevaAlerta, modo: () => modo, cubo, ojo, bajar, volverANave, tocarPie, cortaNave, BX, BZ, red: () => red, pelea: () => pelea, rivales, balas, arrancar, fijarA: p => fijarPlaneta(p), fijoObj: () => fijo, recibir, gatillo: v => { gatillo = v; }, pausado: () => pausado, sensi: () => sensi, tacto: () => ({ mira: miraTacto, turbo: turboTacto, rol: rolTacto }), lugarPunto, nave, vista, planetas, interfaces, SOL, ancla, afuera, adentro, tiro, guia: () => guia, abrir: dispararInterfaz, cerrar: cerrarInterfaz, vacio, capaCam: () => capaCam, cruzar, AJ, cam, miraNave, tecla, simular, fijo: () => fijo && fijo.nombre, info: () => render.info.render };
+window.juego = { IMP, tunel, ESC, cuerpoDe, plantar, zancadaC, andar, posar, empezarC, alturaC, cfgCuerpo, AS, pide, eclipse: () => eclipse, CAJA, fotos, SONDAS, RADIO, abrirRadio, anotarSonda, planetaRadio, CHORROS, TIEMPO, COSAS, SONIDO, DESC, COMETA, AURORA, lugarCometa, chocaCosa, pasoCosas, ROCAS, NOCHE, AMB, sobreHielo, datosDe, foto, camaraLibre, girarFoto, acercarFoto, MOJA, globo, dondeEstoy, cuboM, hacerMuneco, vestir, teñirRopa, animar, frente, sistemaDe, V3, costo, calidad: () => [calidad, escalaPix], ponerCalidad, medirTodo, SUELO, fijarRes: v => { pixFija = true; escalaPix = v; medir(); }, res: () => escalaPix, sueloEn, relieve, relF, FIJOS, traer, normalEn, acomodarChat, orilla, marF, rastro, avisoTexto: () => $('aviso').textContent, chat, mapa, abrirMapa, abrirChat, polvo: polvareda, usarSkin, leeSkin, render, solCercano, RSOL, SOL, SOLN, moverPlanetas, uni, galaxia: () => galaxia, cielo, llegaFicha, seVaFicha, mundos, gente, mio, nombre: () => miNombre, miLugar: () => miLugar, lugarDe, obra, publico: () => publico, elegirPersonaje, personaje: () => personaje, mision, objetivo, irAlCliente, CLIENTE, BASE, nuevaAlerta, modo: () => modo, cubo, ojo, bajar, volverANave, tocarPie, cortaNave, BX, BZ, red: () => red, pelea: () => pelea, rivales, balas, arrancar, fijarA: p => fijarPlaneta(p), fijoObj: () => fijo, recibir, gatillo: v => { gatillo = v; }, pausado: () => pausado, sensi: () => sensi, tacto: () => ({ mira: miraTacto, turbo: turboTacto, rol: rolTacto }), lugarPunto, nave, vista, planetas, interfaces, SOL, ancla, afuera, adentro, tiro, guia: () => guia, abrir: dispararInterfaz, cerrar: cerrarInterfaz, vacio, capaCam: () => capaCam, cruzar, AJ, cam, miraNave, tecla, simular, fijo: () => fijo && fijo.nombre, info: () => render.info.render };
 }
 </script>
 </body>
