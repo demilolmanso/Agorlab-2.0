@@ -6,7 +6,7 @@
 // En progresión lo que nadie recorrió está tapado por la niebla. Lo visto se guarda por casilleros de 80 m, los mismos con los que se pintó
 // Va por capas, como Google Earth (27/12/2026, charlado con Demián): de cerca, plano; alejando, la bola entera; más lejos, el planeta, la luna y
 // el sol. Arranca por donde uno está. cu: de cuál es el mapa. sis: se está mirando todo el espacio
-const MAPA = { lon: 0, lat: 0, mpp: 6, cu: 'planeta', sis: false, sigue: true, toca: null, sucio: true, visto: null, cambio: false, gal: false, giro: 0.5, alto: 0.42, zs: 1, ficha: false },
+const MAPA = { lon: 0, lat: 0, mpp: 6, cu: 'planeta', sis: false, sigue: true, toca: null, sucio: true, visto: null, cambio: false, gal: false, giro: 0.5, alto: 0.62, zs: 1, ficha: false },
   CUERPOS = {
     planeta: { n: 'Tierra', V: PL.VUELTA, POLO: PL.POLO, R: PL.R, r: PL.R },
     luna: { n: 'Luna', V: LUNA_M.VUELTA, POLO: LUNA_M.POLO, R: LUNA_M.RP, r: LUNA_M.R },
@@ -336,8 +336,10 @@ function pintarTerreno() {
   mpTG.putImageData(im, 0, 0);
 }
 // ---------- el espacio entero ----------
-// Se gira con el dedo. El planeta va en el medio, y cada cosa queda para el lado que queda de verdad; las distancias van achicadas cuanto más lejos
-const TAM_M = { planeta: 26, luna: 11, domus: 12, sol: 21 },
+// Todo va alrededor del Sol, y la luna alrededor de la Tierra; la cámara gira alrededor de uno, esté donde esté (1/1/2027, de Demián: "las órbitas
+// deberían ser alrededor del Sol, y la cámara del mapa debería girar alrededor tuyo"). Las distancias son las de verdad; lo único que se estira es lo
+// pegado a la Tierra, que si no quedaría adentro de su dibujo
+const TAM_M = { planeta: 15, luna: 7, domus: 11, sol: 19 },
   ASTROS_M = ['planeta', 'luna', 'domus', 'sol'];
 // los tres ejes de la mirada, en los del planeta: derecha, arriba y hacia uno
 function miradaSis() {
@@ -354,19 +356,36 @@ function lugaresSis() {
     // de cerca crecen todos, pero menos que lo que los separa
     t = z ** 0.6 * clamp(Math.min(W, H) / 230, 0.62, 1.25),
     r = Object.fromEntries(ASTROS_M.map(n => [n, TAM_M[n] * t])),
-    sol = Math.max(r.planeta * 2.6, Math.min(W * 0.47, H * 0.95)) * z,
+    sol = Math.max(r.planeta * 2.6, Math.min(W * 0.44, H * 0.95)) * z,
     m = miradaSis(),
-    en = d => r.planeta + ((sol - r.planeta) * Math.log(Math.max(1, d / PL.R))) / Math.log(ASTROS.sol.D / PL.R),
+    e = sol / ASTROS.sol.D,
+    // hasta dónde se estira: la luna, apenas separada
+    junto = r.planeta + r.luna + 13 * t,
+    en = d => Math.max(d * e, Math.min(junto, r.planeta + ((junto - r.planeta) * Math.log(Math.max(1, d / PL.R))) / Math.log(ASTROS.luna.D / PL.R))),
     x0 = W / 2,
     y0 = H / 2 + 6,
-    // un lugar del espacio (en los ejes del planeta): [x, y, qué tan adelante]
-    de = p => {
-      const d = Math.hypot(...p) || 1,
-        k = en(d) / d;
-      return [x0 + dot(p, m.R) * k, y0 - dot(p, m.U) * k, dot(p, m.V) * k];
+    crudo = (p, k) => [dot(p, m.R) * k, -dot(p, m.U) * k, dot(p, m.V) * k],
+    // un lugar del espacio (en los ejes del planeta), contado desde la Tierra: [x, y, qué tan adelante]
+    deT = p => {
+      const d = Math.hypot(...p) || 1;
+      return crudo(p, en(d) / d);
     },
-    L = { r, sol, m, de, en, planeta: [x0, y0, 0] };
-  for (const n of ['luna', 'domus', 'sol']) L[n] = de((L['p_' + n] = LUGAR_L(n)));
+    L = { r, m, e, crudo };
+  for (const n of ['luna', 'domus', 'sol']) L['p_' + n] = LUGAR_L(n);
+  // primero con la Tierra en el medio, para saber dónde queda uno; y después se corre todo para que el medio sea uno
+  L.cx = L.cy = L.cz = 0;
+  L.de = p => {
+    const q = deT(p);
+    return [x0 + q[0] - L.cx, y0 + q[1] - L.cy, q[2] - L.cz];
+  };
+  const pone = () => {
+    L.planeta = [x0 - L.cx, y0 - L.cy, -L.cz];
+    for (const n of ['luna', 'domus', 'sol']) L[n] = L.de(L['p_' + n]);
+  };
+  pone();
+  const yo = enSistema(L, lugarDeM(casa));
+  [L.cx, L.cy, L.cz] = [yo[0] - x0, yo[1] - y0, yo[2]];
+  pone();
   return L;
 }
 // dónde va alguien que está en { x, y: su altura, z }
@@ -382,16 +401,21 @@ function enSistema(L, q) {
     c = [L[n][0] + dot(r, L.m.R) * e, L[n][1] - dot(r, L.m.U) * e, L[n][2] + dot(r, L.m.V) * e];
   return P.map((v, i) => v + (c[i] - v) * k);
 }
-// lo que da vueltas: cada uno alrededor del eje del cielo
+// por dónde da la vuelta cada uno: la Tierra y Domus alrededor del Sol, y la luna alrededor de la Tierra
 function orbitaM(L, n) {
-  const { A, B, C: C_ } = L.m,
-    p = L['p_' + n],
-    [a, b, c] = [dot(p, A), dot(p, B), dot(p, C_)];
-  return Array.from({ length: 73 }, (_, i) => {
-    const t = (i / 72) * 6.2831853,
-      x = a * Math.cos(t) - c * Math.sin(t),
-      z = a * Math.sin(t) + c * Math.cos(t);
-    return L.de(A.map((v, k) => v * x + B[k] * b + C_[k] * z));
+  const c = n === 'luna' ? [0, 0, 0] : L.p_sol,
+    h = (n === 'planeta' ? [0, 0, 0] : L['p_' + n]).map((v, i) => v - c[i]),
+    l = Math.hypot(...h),
+    // para el otro lado, acostada sobre el plano en el que gira todo
+    t = norm(cruz(L.m.B, h)).map(v => v * l),
+    N = n === 'luna' ? 48 : 220;
+  return Array.from({ length: N }, (_, i) => {
+    const a = (i / N) * 6.2831853,
+      p = h.map((v, k) => c[k] + v * Math.cos(a) + t[k] * Math.sin(a));
+    if (n === 'luna') return L.de(p);
+    const q = L.crudo(p, L.e),
+      o = L.planeta;
+    return [o[0] + q[0], o[1] + q[1], o[2] + q[2]];
   });
 }
 function pintarSistema(p, w, h) {
@@ -405,12 +429,12 @@ function pintarSistema(p, w, h) {
     // los mismos ejes, contados como los cuenta el suelo de una luna
     suyos = [R, aba, V].map(q => [dot(q, A), dot(q, B), dot(q, C_)]);
   // las órbitas, de puntitos: lo de atrás más apagado
-  for (const n of ['sol', 'domus', 'luna'])
+  for (const n of ['planeta', 'domus', 'luna'])
     for (const [i, [x, y, z]] of orbitaM(L, n).entries()) {
       const X = Math.round(x / e),
         Y = Math.round(y / e);
-      if (i % 2 || X < 0 || Y < 0 || X >= w || Y >= h) continue;
-      p[Y * w + X] = z > 0 ? 0xff7a6448 : 0xff4a3c2c;
+      if ((n === 'luna' && i % 2) || X < 0 || Y < 0 || X >= w || Y >= h) continue;
+      p[Y * w + X] = z > L.sol[2] ? 0xff8a7252 : 0xff4f4030;
     }
   for (const n of [...ASTROS_M].sort((a, b) => L[a][2] - L[b][2])) {
     const [X, Y] = L[n].map(v => v / e),
@@ -428,7 +452,7 @@ function pintarSistema(p, w, h) {
           }
         }
     } else if (n === 'planeta') bolaEn(p, w, h, X, Y, r, [R, aba, V], A, (a, b) => colorPlaneta(modulo(a * PL.R, PL.VUELTA), b * PL.R, 400 / Math.max(1, MAPA.zs), null));
-    else bolaEn(p, w, h, X, Y, r, suyos, [1, 0, 0], (a, b) => colorLuna(modulo(a * LUNA_M.RP, LUNA_M.VUELTA), b * LUNA_M.RP, 480 / Math.max(1, MAPA.zs), n === 'domus' ? FOTO_DM : FOTO_L));
+    else bolaEn(p, w, h, X, Y, r, suyos, norm([A, B, C_].map(q => dot(q, L.p_sol.map((v, i) => v - L['p_' + n][i])))), (a, b) => colorLuna(modulo(a * LUNA_M.RP, LUNA_M.VUELTA), b * LUNA_M.RP, 480 / Math.max(1, MAPA.zs), n === 'domus' ? FOTO_DM : FOTO_L));
   }
 }
 // ---------- la galaxia: los mundos de los demás ----------
@@ -555,22 +579,26 @@ function pintarMapa() {
   }
   if (MAPA.sis) {
     const L = lugaresSis();
-    // primero los rótulos de los que se juegan, y después los de los astros, de adelante para atrás
-    for (const n of [...ASTROS_M].sort((a, b) => L[b][2] - L[a][2])) {
-      const [x, y] = L[n];
-      en(x * e, y * e, () => {
-        if (MAPA.toca?.astro === n || RUMBO.a === n) aro(L.r[n] + 6, RUMBO.a === n ? '#ffc56b' : '#fff');
-        rotulo(CUERPOS[n].n, L.r[n] + 17);
-      });
-    }
-    // los que juegan: un puntito
-    for (const j of JUG.slice().reverse()) {
+    // los que juegan: un puntito. Uno va primero, así su nombre siempre tiene lugar
+    for (const j of JUG) {
       const yo = j === casa,
         [x, y] = enSistema(L, lugarDeM(j));
       en(x * e, y * e, () => {
         borde(yo ? '#ffc56b' : '#7fe0ff', () => g.arc(0, 0, yo ? 4.5 : 3.5, 0, 7));
         rotulo(yo ? 'Vos' : j.nom || '', -10);
       });
+    }
+    // los nombres de los astros: abajo, y si ahí ya hay otro, al costado o arriba
+    for (const n of ASTROS_M) {
+      const [x, y] = L[n],
+        r = L.r[n],
+        l = CUERPOS[n].n.length * 3.6 + 8;
+      en(x * e, y * e, () => (MAPA.toca?.astro === n || RUMBO.a === n) && aro(r + 6, RUMBO.a === n ? '#ffc56b' : '#fff'));
+      for (const [dx, dy] of [[0, r + 17], [r + l, 4], [-r - l, 4], [0, -r - 9], [r + l * 0.7, r + 15], [-r - l * 0.7, r + 15], [0, r + 31]]) {
+        const antes = puestos.length;
+        en((x + dx) * e, (y + dy) * e, () => rotulo(CUERPOS[n].n, 0));
+        if (puestos.length > antes) break;
+      }
     }
     return;
   }
@@ -858,10 +886,12 @@ function astroEn(p, cuanto, sinSol) {
   const L = lugaresSis();
   let n = null,
     m = cuanto;
+  // si el dedo cae en dos a la vez, el que está adelante
+  let z = -1e9;
   for (const q of ASTROS_M) {
-    const [x, y] = L[q],
-      l = Math.hypot(x - p[0], y - p[1]) - L.r[q];
-    if (l < m && !(sinSol && q === 'sol')) [n, m] = [q, l];
+    if (sinSol && q === 'sol') continue;
+    const l = Math.hypot(L[q][0] - p[0], L[q][1] - p[1]) - L.r[q];
+    if (l <= 3 ? m > 3 || L[q][2] > z : l < m) [n, m, z] = [q, l, L[q][2]];
   }
   return n;
 }
@@ -871,7 +901,7 @@ function acercarM(k, px, py) {
   if (MAPA.sis) {
     // primero se acerca el dibujo; pasándose, se entra al mapa del que se señala. Y alejándose del todo, la galaxia
     const z = MAPA.zs / k;
-    MAPA.zs = clamp(z, 0.7, MAPA.gal ? 8 : 2.6);
+    MAPA.zs = clamp(z, MAPA.gal ? 0.7 : 0.35, MAPA.gal ? 8 : 4);
     acumM = z === MAPA.zs ? 0 : acumM + Math.log(k);
     if (MAPA.gal ? acumM > -0.4 : Math.abs(acumM) < 0.3) return;
     if (MAPA.gal || acumM > 0) {

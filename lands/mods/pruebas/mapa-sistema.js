@@ -19,6 +19,11 @@ const B = require('./base');
   for (const n of ['Sol', 'Luna', 'Tierra']) { await toca('Cerrar ficha'); console.log(n, await p.evaluate(n => BUSCA(n), n), await toca('Ver ficha'), (await p.evaluate(() => document.querySelector('#mpF').innerText.replace(/\n/g, ' | '))).slice(0, 700)); }
   console.log('ver mapa', await toca('Cerrar ficha'), await p.evaluate(() => BUSCA('Domus')), await toca('Ver mapa')); await p.waitForTimeout(3500); await foto('5-domus');
   falla('sistema');
+  // desde la luna y volando: el medio es siempre uno, y la Tierra va alrededor del Sol
+  await p.evaluate(() => { P.x = 204500 - WR.x; P.z = 100 - WR.z; P.y = 0; }); await p.waitForTimeout(2500); await toca('Sistema'); await p.waitForTimeout(1500); await foto('8-desde-la-luna');
+  await p.evaluate(() => { P.x = 512400 - WR.x; P.z = 100 - WR.z; P.y = 0; }); await p.waitForTimeout(2500); await toca('Sistema'); await p.waitForTimeout(1500); await foto('9-desde-domus');
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#mpC .z button')][1].click(); }); await p.waitForTimeout(900); await foto('10-lejos');
+  await p.evaluate(() => { P.x = 46 - WR.x; P.z = -640 - WR.z; P.y = 0; }); await p.waitForTimeout(2500);
   await p.evaluate(() => { const F = UNIVERSO.galaxia.fichas; [['Beto', [-9e6, 3e6, 1e6], '1111'], ['Caro', [-7e6, 1e6, -4e6], '1112'], ['Dani', [-1.6e7, 5e6, 7e6], ''], ['Eva', [6e6, 2e6, 1e6], '1114'], ['Fede', [1e6, -1e6, 8e6], '1115']].forEach(([nombre, lugar, cod], i) => F.set('falsa' + i + 'aa', { id: 'falsa' + i + 'aa', l: 1, c: 1, nombre, salto: 0, color: i % 8, cod, donde: '', n: 2, visto: performance.now() + 1e9, lugar })); });
   await toca('Sistema'); await p.waitForTimeout(500); console.log('galaxia', await toca('Galaxia')); await p.waitForTimeout(1200); await foto('6-galaxia');
   console.log('toca Beto', await p.evaluate(() => BUSCA('Mundo de Beto')), await toca('Ver ficha')); await p.waitForTimeout(700); await foto('7-beto');

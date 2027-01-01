@@ -1469,7 +1469,7 @@ MOTOR.pase('marcas de derrape', 235.3, v => {
   gl.disable(gl.BLEND);
 });
 // Todo grabado: el motor en ralentí y el motor exigido, que se cruzan con las vueltas; el piso que pasa por abajo; las gomas; y volando, la turbina y el aire
-const SON_N = { ral: MOTOR.bucle('ralenti'), mot: MOTOR.bucle('motor'), piso: MOTOR.bucle('andar'), goma: MOTOR.bucle('patina'), tur: MOTOR.bucle('turbina'), aire: MOTOR.bucle('viento'), rpm: 0 };
+const SON_N = { ral: MOTOR.bucle('ralenti'), mot: MOTOR.bucle('motor'), piso: MOTOR.bucle('andar'), goma: MOTOR.bucle('patina'), tur: MOTOR.bucle('turbina'), agudo: MOTOR.bucle('turbina'), helice: MOTOR.bucle('aspas'), pot: 0, turbo: false, alzo: false, aire: MOTOR.bucle('viento'), rpm: 0 };
 function sonarNave(N, cuanto, dt) {
   const E = SON_N;
   if (!N || !cuanto) return void (E.rpm = 0);
@@ -1491,8 +1491,34 @@ function sonarNave(N, cuanto, dt) {
   const vacio = enL(N.x) && !enD(N.x) ? 1 : sube01(2600, 9000, N.y),
     emp = N.empuje || 0,
     c = clamp(Math.hypot(N.vx || 0, N.vy || 0, N.vz || 0) / 90, 0, 1);
-  E.tur.poner(cuanto * aire * (0.22 + 0.55 * emp) * (1 - 0.5 * vacio), { ritmo: 0.6 + 0.65 * emp, lp: (700 + 5000 * emp) * (1 - 0.8 * vacio) + 200 });
-  E.aire.poner(cuanto * aire * (0.08 + 0.5 * c) * (1 - vacio), { ritmo: 0.9 + 0.7 * c, lp: 1200 + 5000 * c });
+  // ("No tiene un sonido acorde, suena como un vientito leve", Demián, 1/1/2027: andando, el viento tapaba a la turbina.) Ahora manda el motor: la turbina
+  // grave y otra vez más aguda, el motor de la camioneta trabajando abajo, y el batido de los propulsores. Suben con la potencia, trepando y con el
+  // turbo. El aire queda atrás. Está medido con las grabaciones: crucero parejo con el auto a fondo, y el motor 14 dB arriba del viento
+  const vuela_ = N.vuela && aire > 0.02,
+    F1 = vuela_ ? -Math.sin(N.cab || 0) : 0,
+    meta = N.despega > 0 ? 0.85 : N.baja ? 0.35 : clamp((N.mando || 0) * 0.8 + 0.25 * Math.max(0, F1) + 0.18 * Math.min(1, Math.abs(N.gira || 0) + Math.abs(N.pica || 0)), 0, 1);
+  E.pot += (meta - E.pot) * Math.min(1, dt * 2.4);
+  const po = E.pot,
+    f = cuanto * aire,
+    dentro = mia(N) || sillaDe(N, casa) ? clamp(1 - CAM.c * 2, 0, 1) : 0,
+    s = 1 - 0.72 * vacio,
+    lp = (a, b) => (a + (b - a) * (1 - 0.9 * vacio)) * (1 - 0.45 * dentro);
+  E.tur.poner(f * s * (0.6 + 0.45 * po + 0.2 * emp), { ritmo: 0.72 + 0.3 * po + 0.38 * emp, lp: lp(300, 3200 + 3200 * po + 5000 * emp) });
+  E.agudo.poner(f * (1 - vacio) * (0.38 + 0.6 * po + 0.45 * emp), { ritmo: 1.75 + 0.55 * po + 0.6 * emp, lp: lp(300, 5200 + 6000 * emp) });
+  E.helice.poner(f * (1 - vacio) * (0.05 + 0.07 * po + 0.05 * emp), { ritmo: 1.5 + 0.9 * po + 0.5 * emp, lp: lp(300, 2600 + 2000 * emp) });
+  if (aire > 0.02) E.mot.poner(Math.max(cuanto * tierra * (0.05 + 0.3 * r + 0.1 * th), f * s * (0.1 + 0.15 * po + 0.08 * emp)), { ritmo: 0.42 + 0.34 * po + 0.3 * emp, lp: lp(260, 1300 + 1500 * po + 1500 * emp) });
+  E.aire.poner(f * (1 - vacio) * (0.02 + 0.17 * c), { ritmo: 0.9 + 0.7 * c, lp: (1200 + 5000 * c) * (1 - 0.45 * dentro) });
+  // el golpe de cuando arranca, y el del turbo
+  const turbo = vuela_ && emp > 0.12 && emp > (E.emp || 0);
+  if (turbo && !E.turbo) {
+    MOTOR.ruido('trueno', 0.42 * cuanto * (1 - 0.6 * vacio), { ritmo: 1.5, lp: 2400 });
+    MOTOR.ruido('sisea', 0.5 * cuanto * (1 - vacio), { ritmo: 0.7 });
+  }
+  E.turbo = vuela_ && (turbo || (E.turbo && emp > 0.06));
+  E.emp = emp;
+  const alza = N.vuela && N.despega > 0;
+  if (alza && !E.alzo) MOTOR.ruido('prendeMotor', 0.9 * cuanto, { ritmo: 0.7 });
+  E.alzo = alza;
 }
 // ---------- la pantalla de vuelo, como en "Dos planetas" ----------
 // La mira (un círculo donde apunta la nave, y el puntito que la dirige), la velocidad y la altura con la raya de la velocidad elegida, qué se
@@ -1711,6 +1737,8 @@ MOTOR.cuando('bienvenida', mandarle => {
 window.NAVE = { todas: () => [...NAVES.values()], girar: girarN, sentar: sentarN, contar: contarN, dato: datoN, mia: () => [...NAVES.values()].find(mia), pasajeros: N => VAN.some(p => N[p]),
   fijo: () => fijoN,
   fijar: n => (fijoN = n),
+  // para las pruebas: cuánto se le pide a cada bucle
+  suena: () => Object.fromEntries(Object.entries(SON_N).filter(([, B]) => B?.poner).map(([k, B]) => [k, +B.v.toFixed(2)])),
   frente: frenteN,
   conmigo: () => [...NAVES.values()].find(conmigo),
   silla: N => sillaDe(N, casa),
