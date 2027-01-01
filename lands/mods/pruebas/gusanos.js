@@ -4,6 +4,7 @@ const B = require('./base');
   await B.server(8312);
   const b = await B.abrir(), p = await B.pagina(b, { port: 8312, nom: 'Ana' }), foto = async n => p.screenshot({ path: B.foto('gu-' + n + '.png') });
   await p.ir(); await p.boton('Nueva partida'); await p.waitForTimeout(500); await p.boton('Empezar'); await p.waitForTimeout(4000);
+  p.log2 = []; p.on('console', m => /No hay un sonido/.test(m.text()) && p.log2.push(m.text()));
   const falla = t => { if (p.E.length) console.log('FALLA', t, p.E.splice(0, 4)); };
   const ok = (t, v) => console.log(v ? 'bien ' : 'FALLA', t, v === true ? '' : JSON.stringify(v));
   await p.evaluate(() => {
@@ -42,6 +43,13 @@ const B = require('./base');
   const tir = await p.evaluate(() => { const e = MOTOR.ojo, o = [e.eye[0] + WR.x, e.eye[1], e.eye[2] + WR.z], a = GUSANOS.boca(), n = q => { const l = Math.hypot(...q); return q.map(v => v / l); }; const r = REVOLVER.rayo(o, n(a.map((v, i) => v - o[i]))); const A = GUSANOS.G.c.A, c = REVOLVER.rayo([A[90] + 30, A[91] + 4, A[92]], n([-30, -4, 0])); if (r.en?.q === 'gusano') GUSANOS.tiro(r.en.boca, r.p); return [r.en, c.en]; });
   ok('a la boca, y al cuerpo', tir); ok('le sacó uno', (await p.evaluate(() => GUSANOS.G.vida)) === v0 - 1);
   falla('pelea');
+  // los sonidos que pide, que existan todos
+  ok('no pide sonidos que no hay', p.log2.length === 0 && true);
+  // al lado de la camioneta se carga el revólver
+  await p.evaluate(() => { const x = P.x + WR.x + 2.5, z = P.z + WR.z + 2; PESCA.taller().cambiarManos(JUG[0], [['revolver', 'm|rev9'], 0]); CONSTRUIR.cambiar([['m|naveg', ['progresion:nave', 0, x, +AGUA.piso(x, z).toFixed(3), z, 0, 0, 0, 0]]]); });
+  await p.waitForTimeout(1200); await p.evaluate(() => { const m = REVOLVER.mio; if (m) { m.cam = [2, 2, 2, 2, 0, 1]; m.ll = 0; m.ga = 7; } });
+  await p.waitForTimeout(14000); const r = await p.evaluate(() => { const m = REVOLVER.mio; return m && [m.cam.join(''), m.ll, m.ga]; }); ok('la camioneta carga el revólver', r && r[0] === '111111' && r[1] === 24 && r);
+  await p.evaluate(() => { CONSTRUIR.cambiar([['m|naveg', null]]); });
   // que le pegue a uno
   const vi = await p.evaluate(() => { VIDA.pegar(2, 1, 0); return VIDA.v; });
   await p.waitForTimeout(250);

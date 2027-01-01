@@ -19,7 +19,8 @@
     rojo = 0,
     verT = 0,
     mira = 0,
-    miraK = 0;
+    miraK = 0,
+    late = 0;
   const BARRA = MOTOR.html('<div id="vida" role="meter" aria-label="Vida" aria-valuemin="0" aria-valuemax="5"><i></i></div>'),
     ROJO = MOTOR.html('<div id="vidaR" aria-hidden="true"></div>');
   MOTOR.estilo(`#vida{position:fixed;left:50%;bottom:calc(58px + env(safe-area-inset-bottom));width:150px;height:5px;margin-left:-75px;border-radius:3px;background:#0008;box-shadow:0 0 0 1px #0006;overflow:hidden;opacity:0;transition:opacity .35s;pointer-events:none;z-index:3}#vida.ve{opacity:1}#vida i{display:block;height:100%;background:#f3efe6;transform-origin:0 50%;transition:transform .2s}#vida.poca i{background:#ff5f4a}
@@ -42,7 +43,9 @@
     const l = Math.hypot(dx, dz) || 1;
     dir = [dx / l, dz / l];
     empuje = fuerte ? 0.34 : 0.24;
-    MOTOR.ruido('cuerpo', 1, { ritmo: 0.8 });
+    MOTOR.ruido('cuerpo', 1.5, { ritmo: 0.75 });
+    MOTOR.ruido('hueso', 0.7, { ritmo: 0.8 });
+    MOTOR.ruido('tela', 1, { ritmo: 0.7 });
     if (navigator.vibrate) try { navigator.vibrate([40, 30, 90]); } catch (_) {}
     pintar();
     contar();
@@ -176,6 +179,12 @@
     'cuadro',
     dt => {
       inv = Math.max(0, inv - dt);
+      // con poca vida, el corazón
+      if (v <= 2 && !muerto && JUGANDO && (late -= dt) <= 0) {
+        late = v <= 1 ? 0.75 : 1.05;
+        MOTOR.ruido('sordo', 0.8, { ritmo: 0.5, callado: 1 });
+        setTimeout(() => MOTOR.ruido('sordo', 0.55, { ritmo: 0.45, callado: 1 }), 190);
+      }
       rojo = Math.max(muerto ? 1 : v <= 1 ? 0.35 + 0.12 * Math.sin(performance.now() / 260) : 0, rojo - dt * 1.3);
       tiembla = Math.max(0, tiembla - dt * 1.7);
       verT -= dt;

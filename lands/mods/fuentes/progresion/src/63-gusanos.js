@@ -46,13 +46,29 @@
     fase = () => (G.vida > G.max * 0.66 ? 0 : G.vida > G.max * 0.33 ? 1 : 2);
 
   // ---------- los ruidos: todos del banco ----------
-  const ruge = (v, x = G.x, z = G.z) => {
-      MOTOR.ruido('trueno', v * 0.9, { ritmo: azar_(0.5, 0.62), ...oye(x, z, 190) });
-      MOTOR.ruido('crujeArbol', v * 1.2, { ritmo: azar_(0.42, 0.52), ...oye(x, z, 150) });
+  // ("le faltan sonidos", Demián, 1/1/2027.) De fondo, la tierra que tiembla grave y la arena que corre; y cada cosa que hace, la suya
+  const TIERRA_S = MOTOR.bucle('abajoAgua'),
+    CORRE_S = MOTOR.bucle('lluvia'),
+    de_ = (que, v, ritmo, x, z, r = 120) => MOTOR.ruido(que, v, { ritmo: ritmo * azar_(0.94, 1.06), ...oye(x, z, r) }),
+    luego_ = (ms, f) => setTimeout(() => G.on && enDomus() && f(), ms),
+    ruge = (v, x = G.x, z = G.z) => {
+      de_('trueno', v * 1.1, 0.55, x, z, 220);
+      de_('crujeArbol', v * 1.5, 0.45, x, z, 170);
+      luego_(130, () => de_('crujeArbol', v * 1.1, 0.33, x, z, 170));
+      luego_(420, () => de_('coletazo', v * 0.9, 0.4, x, z, 140));
+    },
+    // le dolió
+    queja = v => {
+      const b = boca();
+      de_('crujeArbol', v * 1.5, 0.7, b[0], b[2], 130);
+      de_('carne', v * 1.3, 0.55, b[0], b[2], 90);
     },
     revienta = (v, x, z) => {
-      MOTOR.ruido('parteRoca', v * 1.3, { ritmo: 0.55, ...oye(x, z) });
-      MOTOR.ruido('caeTierra', v * 1.6, { ritmo: 0.6, ...oye(x, z) });
+      de_('parteRoca', v * 1.5, 0.55, x, z, 150);
+      de_('caeTierra', v * 1.9, 0.6, x, z, 130);
+      de_('pesado', v * 1.5, 0.5, x, z, 150);
+      // la arena que vuelve a caer
+      for (const t of [260, 480, 760]) luego_(t, () => de_('caeTierra', v * 0.8, 0.85, x + azar_(-4, 4), z + azar_(-4, 4), 80));
     },
     tembla = (x, z, k) => {
       if (!enDomus()) return;
@@ -258,7 +274,7 @@
     const a = Math.random() * 6.283,
       [x, z] = yoP(),
       n = blancos(1e9).length,
-      max = 9 + 4 * Math.max(0, Math.min(4, n) - 1);
+      max = 6 + 3 * Math.max(0, Math.min(4, n) - 1);
     Object.assign(G, { on: true, arb: true, de: null, x: x + Math.cos(a) * 32, z: z + Math.sin(a) * 32, dx: -Math.sin(a), dz: Math.cos(a), vida: max, max, plan: [], rastro: [], solo: 0, nadie: 0, furia: 0, abre: 0, flash: 0, fuera: false, curva: null, va: 0, lomo: 0, giro: Math.random() < 0.5 ? -1 : 1, fase: Math.random() * 6.28, probo: false });
     MANADA = Array.from({ length: 2 + (Math.random() < 0.5 ? 1 : 0) }, () => otro(x, z));
     cambiarG('aviso');
@@ -271,7 +287,7 @@
   // murió el que peleaba: entra otro de los que daban vueltas
   function relevo() {
     const o = MANADA.shift(),
-      max = 6 + 3 * Math.max(0, Math.min(4, blancos(1e9).length) - 1);
+      max = 4 + 2 * Math.max(0, Math.min(4, blancos(1e9).length) - 1);
     Object.assign(G, { on: true, arb: true, de: null, x: o.x, z: o.z, dx: o.dx, dz: o.dz, vida: max, max, plan: [], rastro: o.rastro, solo: 0, nadie: 0, furia: 0, abre: 0, flash: 0, fuera: false, curva: null, va: o.va, giro: o.giro, lomo: 0.5, fase: Math.random() * 6.28, probo: true });
     ruge(0.6);
     cambiarG('ronda', { dura: 2.4 });
@@ -279,6 +295,8 @@
   function terminar() {
     Object.assign(G, { on: false, est: '', fuera: false, nadie: 0 });
     G.c.fuera = false;
+    TIERRA_S.poner(0);
+    CORRE_S.poner(0);
     anduvo = -60;
   }
   function plan() {
@@ -312,6 +330,7 @@
     if (!expuesto() || G.vez >= Math.max(3, G.max / 3)) return;
     G.vida = Math.max(0, G.vida - n);
     G.vez += n;
+    queja(1);
     G.flash = 1;
     if (G.vida <= 0) return cambiarG('muere');
     if (G.vez >= Math.max(3, G.max / 3)) {
@@ -336,7 +355,7 @@
         const [x, z] = yoP();
         if (VIDA.pegar(2, x - G.x + G.sx * 0.01, z - G.z + G.sz * 0.01, true, 'Te comió un gusano')) G.hizo.pego = true;
       }
-      if (t > 0.3 && unaVez('cierra')) (MOTOR.ruido('hueso', 1.6, { ritmo: 0.55, ...oye(G.x, G.z) }), MOTOR.ruido('carne', 1.4, { ritmo: 0.6, ...oye(G.x, G.z) }));
+      if (t > 0.3 && unaVez('cierra')) (de_('hueso', 1.9, 0.5, G.x, G.z), de_('puertaCierra', 1.4, 0.55, G.x, G.z), de_('carne', 1.5, 0.6, G.x, G.z), luego_(90, () => de_('hueso', 1.3, 0.62, G.x, G.z)));
     } else if (t < 0.95) {
       const k = (t - 0.4) / 0.55;
       G.w = k * k * (3 - 2 * k);
@@ -344,12 +363,19 @@
     } else if (t < fin) {
       G.w = 1;
       G.cab = F.largo - 0.25 * Math.sin(t * 1.9);
+      // jadea, con la boca abierta: también avisa que es el momento de tirarle
+      if ((G.jadea = (G.jadea || 0) - dt) <= 0) {
+        G.jadea = azar_(0.75, 0.95);
+        const b = boca();
+        de_('sisea', 1.3, 0.38, b[0], b[2], 70);
+        de_('arrastre', 0.9, 0.4, b[0], b[2], 70);
+      }
       if (unaVez('cae')) {
         const b = boca();
         estalla(b[0], b[2], 0.6);
         tembla(b[0], b[2], 0.9);
         revienta(0.8, b[0], b[2]);
-        MOTOR.ruido('pesado', 1.5, { ritmo: 0.6, ...oye(b[0], b[2]) });
+        de_('caeArbol', 1.3, 0.75, b[0], b[2], 150);
         if (yoCerca(b[0], b[2], 2.6)) {
           const [x, z] = yoP();
           VIDA.pegar(2, x - b[0] + G.sx * 0.5, z - b[2] + G.sz * 0.5, true, 'Te aplastó un gusano');
@@ -409,7 +435,11 @@
   function pasoMuere() {
     const t = G.t,
       A = G.c.A;
-    if (unaVez('grito')) ruge(1.4);
+    if (unaVez('grito')) {
+      ruge(1.5);
+      luego_(900, () => ruge(1.2));
+      luego_(1700, () => de_('crujeArbol', 1.7, 0.28, G.x, G.z, 170));
+    }
     tembla(G.x, G.z, t < 2.6 ? 0.5 : 0.1);
     G.w = suaveR(2.05, 2.75, t);
     if (t > 2.72 && unaVez('cae')) {
@@ -580,6 +610,11 @@
       cuerpoAbajo(G, zonaD(G.x, G.z) > 0.55 ? 0 : G.lomo);
       if (G.lomo > 0.6) tocaLomo(G, 13);
     }
+    // la tierra y la arena, cuanto más cerca más fuerte
+    const fuerte = e === 'aviso' ? 0.3 + 0.7 * suaveR(0, 3, t) : e === 'marca' ? 0.6 + 0.6 * (t / G.dura) : e === 'carga' ? 1.1 : e === 'ronda' ? 0.55 : e === 'muerde' && t < 1 ? 0.9 : e === 'salto' ? 0.9 : 0.12,
+      [fx, fz] = e === 'marca' ? [G.tx, G.tz] : [G.x, G.z];
+    TIERRA_S.poner(fuerte * 1.3, { lp: 260, ritmo: 0.7, suave: 0.15, ...oye(fx, fz, 130) });
+    CORRE_S.poner(fuerte * 0.55, { lp: 2200, ritmo: 0.8, suave: 0.12, ...oye(fx, fz, 70) });
     // el roce de la arena
     if ((ruidoS -= dt) <= 0 && (G.lomo > 0.4 || MANADA.length)) {
       ruidoS = azar_(0.22, 0.36);
@@ -653,11 +688,12 @@
     return da;
   }
   function tiro(enBoca, p) {
-    if (!enBoca) return void MOTOR.ruido('piedrita', 0.9, { ritmo: 0.8, x: p[0], z: p[2], alcance: 60 });
+    // en las placas rebota: suena duro, y así se entiende que no sirve
+    if (!enBoca) return void (de_('hierro', 0.8, 0.75, p[0], p[2], 70), de_('piedrita', 1.1, 0.8, p[0], p[2], 60));
     G.flash = 1;
     MOTOR.ruido('carne', 1.5, { ritmo: 0.7, x: p[0], z: p[2], alcance: 80 });
     MOTOR.chispas({ x: p[0], y: p[1], z: p[2], cuantas: 22, color: [255, 150, 60], color2: [190, 40, 20], vel: 5, dir: [0, 0.7, 0], abre: 0.9, vida: 0.8, tam: 0.08, peso: 9 });
-    G.arb ? recibe(1) : enviar(['gus-d', 1]);
+    G.arb ? recibe(1) : (queja(1), enviar(['gus-d', 1]));
   }
 
   // ---------- lo que deja ----------

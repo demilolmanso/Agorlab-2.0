@@ -6,6 +6,7 @@
 {
   const LLENAS_V = 12, // las de repuesto con que viene
     MAX_V = 60,
+    LLEVA_V = 24, // hasta cuántas de repuesto completa la camioneta
     LUZ_V = 15, // lo que gasta cargar una, de los 3000 de una batería
     SEXTO = Math.PI / 3,
     EJE = [0, 0.055],
@@ -254,7 +255,7 @@
   });
   PRECIOS['progresion:revolver'] = 3000;
   DE_MANO['progresion:revolver'] = 'revolver';
-  QUE_HACE['progresion:revolver'] = `Dispara luz. Lleva seis baterías chiquitas, y trae ${LLENAS_V} de repuesto. ${MOBILE ? 'Con sus dos botones disparás y lo abrís' : 'Clic dispara, clic derecho apunta y la R lo abre'}: el tambor sale, y las ponés, las sacás o lo hacés girar. Las gastadas se cargan solas si te parás cerca de una batería con carga.`;
+  QUE_HACE['progresion:revolver'] = `Dispara luz. Lleva seis baterías chiquitas, y trae ${LLENAS_V} de repuesto. ${MOBILE ? 'Con sus dos botones disparás y lo abrís' : 'Clic dispara, clic derecho apunta y la R lo abre'}: el tambor sale, y las ponés, las sacás o lo hacés girar. Al lado de la camioneta se carga solo, y te completa ${LLEVA_V} de repuesto. Las gastadas también se cargan cerca de una batería.`;
 
   let MIO = null, // el que se lleva
     avisaT = 0;
@@ -708,6 +709,7 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
   let modoV = 0,
     modoT = 0,
     cargaT = 0,
+    cargaN = 0,
     dijoR = false,
     dicho = '';
   MOTOR.cuando('cuadro', dt => {
@@ -795,6 +797,26 @@ body.tactil #revP{display:none}body.tactil #revL{bottom:auto;top:calc(12px + env
       // desde la camioneta se apunta para cualquier lado, así que va también para dónde
       const va = m && pasajeroV() && MOTOR.ojo && (modoT += dt) > 0.2;
       if (MIO && (m !== modoV || va)) ((modoV = m), (modoT = 0), enviar(['rev-modo', m, ...(pasajeroV() && MOTOR.ojo ? Array.from(MOTOR.ojo.F, v => +v.toFixed(3)) : [])]));
+    }
+    // la camioneta siempre tiene: adentro o al lado se cargan las gastadas, también las del tambor, y se completan las de repuesto
+    // (1/1/2027, peleando con los gusanos: "no tengo tantas balas", "aparte no tengo cómo cargar nuevas")
+    if (MIO && !ABIERTO && !libreV() && (cargaN += dt) > 0.3) {
+      cargaN = 0;
+      const x = casa.P.x + casa.WR.x,
+        z = casa.P.z + casa.WR.z,
+        y = casa.P.y + (casa.P.g || 0);
+      if (window.NAVE?.conmigo?.() || window.NAVE?.todas().some(N => !N.vuela && Math.hypot(N.x - x, N.z - z) < 5 && Math.abs(N.y - y) < 4)) {
+        const i = MIO.cam.findIndex(q => q !== 1),
+          falta = MIO.ga || i >= 0 || MIO.ll < LLEVA_V;
+        if (i >= 0 && !(RV.get(casa)?.t < 0.5)) (MIO.cam[i] === 2 || !MIO.ll ? 0 : MIO.ll--, (MIO.cam[i] = 1));
+        else if (MIO.ga) (MIO.ga--, MIO.ll++);
+        else if (MIO.ll < LLEVA_V) MIO.ll++;
+        if (falta) {
+          suenaV('carga', 0.16, 0.9 + 0.05 * (MIO.ll % 6));
+          guardaV();
+          if (!MIO.ga && MIO.ll >= LLEVA_V && MIO.cam.every(q => q === 1)) aviso('Revólver cargado, con ' + MIO.ll + ' de repuesto', 2500);
+        }
+      }
     }
     // cerca de una batería, las gastadas de repuesto se cargan de a una
     if (MIO && MIO.ga && (cargaT += dt) > 0.7) {
