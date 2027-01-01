@@ -677,9 +677,22 @@ const BOLA = new THREE.SphereGeometry(1, 40, 24), MOLDE = { aire: new THREE.Sphe
 const matFoto = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: {}, vertexShader: CUADRO_V, fragmentShader: `varying vec2 u; uniform vec4 uCapas, uEx; ${UNIS_PLANETA} ${RUIDO_GLSL} ${MAR_GLSL} ${REL_GLSL} ${COLOR_GLSL}
   void main(){ float la = u.y*1.5707963, lo = u.x*3.14159265; vec3 d = vec3(cos(la)*cos(lo), sin(la), cos(la)*sin(lo)), e = vec3(-sin(lo), 0.0, cos(lo)), n = cross(e, d); float R = uRA.z, esp = R*0.0125, f = uMar.w > 0.5 ? marF(d, uMar.xyz) : 1.0, h = relF(d, esp), x = (relF(normalize(d + e*esp/R), esp) - h)/esp, y = (relF(normalize(d + n*esp/R), esp) - h)/esp; vec4 z;
     vec3 c = colorDe(d, esp, h, length(vec2(x, y))*1.6, 0.0, f, z)*(1.0 - 0.5*clamp(x + y, -0.7, 0.7)); float a = smoothstep(0.012, -0.012, f); c = mix(c, mix(uAguaA, uAguaB, sqrt(clamp(-f*1.6, 0.0, 1.0))) + uRA.w*vec3(0.02, 0.1, 0.0), a); float em = uRA.w*a; if (uEx.x > 0.5) { float g = smoothstep(-0.02, 0.22, fbm(d*R/260.0 + uRO, 4)); c = mix(c, mix(vec3(0.05, 0.02, 0.015), vec3(1.0, 0.32, 0.03), g), a); em = a*(0.25 + 0.75*g); } if (uEx.y > 0.5) { float g = 1.0 - smoothstep(0.0, 0.05, abs(nd(d*R/210.0 + uRO).x)); c = mix(c, mix(vec3(0.42, 0.6, 0.7), vec3(0.75, 0.86, 0.9), g), a*0.85); em = 0.0; } for (int i = 0; i < 8; i++) { if (i >= int(uRX.w)) break; if (uHoyos[i].w < 0.0) { float q = length(d - uHoyos[i].xyz)*R/-uHoyos[i].w; em = max(em, 1.0 - smoothstep(0.1, 0.2, q)); c = mix(c, vec3(0.07, 0.055, 0.05), (1.0 - smoothstep(0.4, 1.0, q))*0.8); c = mix(c, vec3(1.0, 0.35, 0.04), 1.0 - smoothstep(0.08, 0.17, q)); } } gl_FragColor = vec4(sqrt(c), em); }` });
-function pintarLejos(p) {
-  if (p.fuera || p.mapa || !p.grupo) return; const rt = p.mapa = new THREE.WebGLRenderTarget(512, 256, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter }); rt.texture.wrapS = THREE.RepeatWrapping; Object.assign(matFoto.uniforms, p.tu, { uAzar }); matFoto.uniformsNeedUpdate = true; pintar(matFoto, rt); mips(rt.texture, render.getContext().TEXTURE_2D); p.mat.uniforms.uFoto.value = rt.texture; p.mat.uniforms.uHay.value = 1;
+// Se pinta de a franjas finitas, una por cuadro: al llegar a un sistema hay hasta nueve planetas, y pintarlos enteros de corrido ahogaba la placa de video de los teléfonos
+const fotos = [];
+function pintarLejos(p, filas = 256) {
+  if (p.fuera || p.mapa || !p.grupo) return true; if (!p.fotoRT) { const n = p.fotoRT = new THREE.WebGLRenderTarget(512, 256, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter }); n.texture.wrapS = THREE.RepeatWrapping; n.scissorTest = true; p.fotoK = 0; }
+  const rt = p.fotoRT, n = Math.min(filas, 256 - p.fotoK); rt.scissor.set(0, p.fotoK, 512, n); Object.assign(matFoto.uniforms, p.tu, { uAzar }); matFoto.uniformsNeedUpdate = true; pintar(matFoto, rt); p.fotoK += n; if (p.fotoK < 256) return false;
+  mips(rt.texture, render.getContext().TEXTURE_2D); p.mapa = rt; p.fotoRT = null; p.mat.uniforms.uFoto.value = rt.texture; p.mat.uniforms.uHay.value = 1; return true;
 }
+function pasoFotos() {   // primero el que se ve más grande
+  if (!fotos.length) return; let k = 0, mas = -1; fotos.forEach((p, i) => { const v = p.fotoRT ? 1e9 : p.R / Math.max(1, p.centro.distanceTo(nave.pos)); if (v > mas) { mas = v; k = i; } }); const p = fotos[k]; if (jugando && SUELO.ocupado()) { if (pasoFotos.salta = !pasoFotos.salta) return; }
+  CAJA.que = 'pintando ' + p.nombre + ', quedan ' + fotos.length; if (pintarLejos(p, !jugando ? 64 : !ES_TACTIL ? 48 : CAJA.cuidado ? 8 : 16)) { fotos.splice(k, 1); if (!fotos.length) CAJA.que = 'volando'; }
+}
+/* ---- Caja negra: si el juego se corta, la próxima vez dice en qué andaba ---- */
+const CAJA = { que: 'empezando', previa: null, cuidado: false, t: 0, sucia: false };
+try { const c = JSON.parse(localStorage.getItem('caja') || 'null'); if (c && !c.bien && Date.now() - c.t < 864e5) { CAJA.previa = c; CAJA.cuidado = true; } localStorage.removeItem('caja'); } catch (e) {}
+function anotarCaja(bien) { if (CAJA.error) bien = false; if (!CAJA.sucia && bien) return; CAJA.sucia = !bien; try { localStorage.setItem('caja', JSON.stringify({ t: Date.now(), que: CAJA.que, donde: CAJA.donde || '', bien: bien ? 1 : 0 })); } catch (e) {} }
+const contarCaja = c => 'La última vez se cortó ' + c.que + (c.donde ? ', cerca de ' + c.donde : '') + (c.placa ? ' (se reinició la placa de video)' : '');
 const matLejos = p => new THREE.ShaderMaterial({ uniforms: { uFoto: { value: null }, uHay: { value: 0 }, uT0: p.tu.uT0, uGris: p.gris, uLuz: luzU, uSolL: { value: V3() }, uEmi: p.tu.uEmi, uRayo: { value: new THREE.Vector4(0, 1, 0, 0) } },
   vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `varying vec3 d; uniform sampler2D uFoto; uniform float uHay, uGris; uniform vec3 uT0, uLuz, uSolL, uEmi; uniform vec4 uRayo; void main(){ vec3 n = normalize(d); float em = 0.0; float a = atan(n.z, n.x)*0.15915494 + 0.5, b = fract(a + 0.5) - 0.5; vec2 q = vec2(fwidth(a) < fwidth(b) + 1e-5 ? a : b, asin(clamp(n.y, -1.0, 1.0))*0.31830989 + 0.5);
@@ -707,7 +720,7 @@ const SUELO = (() => {
   const nuevoRT = () => { const rt = new THREE.WebGLMultipleRenderTargets(LADO, LADO, 3, { depthBuffer: false }); for (const t of rt.texture) { t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.anisotropy = ES_TACTIL ? 2 : 8; } return rt; };
   const nivel = () => ({ rt: null, listo: false, C: V3(0, 1, 0), T: V3(1, 0, 0), B: V3(0, 0, 1), E: 1, sol: V3(), orilla: 24 });
   const N = [nivel(), nivel(), nivel()]; let libre = null, obra = null, tiras = ES_TACTIL ? 10 : 8;
-  const yo = { apagar: {}, p: null, ver, paso, soltar, ritmo: n => { tiras = clamp(tiras + (n < 0 ? 4 : -1), 6, 24); }, niveles: N, get U() { return U; }, listo: () => yo.p && N[2].listo };
+  const yo = { apagar: {}, p: null, ver, paso, soltar, ritmo: n => { tiras = clamp(tiras + (n < 0 ? 4 : -1), 6, 24); }, niveles: N, get U() { return U; }, listo: () => yo.p && N[2].listo, ocupado: () => !!obra };
   // --- Los pintores de los mapas
   const ALTURAS = `
     vec3 en24(float v){ v = clamp(v, 0.0, 0.9999999)*255.0; float a = floor(v); v = (v - a)*255.0; float b = floor(v); return vec3(a, b, (v - b)*255.0)/255.0; }
@@ -847,7 +860,7 @@ const SUELO = (() => {
     aux.copy(cL); if (modo === 'nave' && nave.vel > 20) { aT.set(0, 0, -1).applyQuaternion(nave.q).applyQuaternion(qL); aT.addScaledVector(cL, -aT.dot(cL)); }
     if (!obra) { let quien = -1, peor = 1; for (const i of [2, 1, 0]) { const E = [E0, E1, E2][i], f = falta(i, E, cL) + (N[i].listo ? 0 : i); if (f > peor) { peor = f; quien = i; } }
       if (quien >= 0) { const E = [E0, E1, E2][quien]; if (modo === 'nave' && nave.vel > 20) aux.addScaledVector(aT, Math.min(E * 0.3, nave.vel * 0.9) / R).normalize(); empezarNivel(quien, E, aux); obra.lento = peor < 1.3 && N[quien].listo && nave.vel < 60; } }
-    if (obra && !yo.apagar.obra) { const n = N[2].listo; if (yo.yaMismo) { while (obra) tira(1); } else tira(jugando ? (n ? 1 / (!N[obra.i].listo ? Math.min(tiras, 8) : obra.lento ? tiras * 4 : tiras) : 0.25) : 1); }
+    if (obra && !yo.apagar.obra) { const n = N[2].listo; if (yo.yaMismo) { while (obra) tira(1); } else tira(jugando ? (n ? 1 / (!N[obra.i].listo ? Math.min(tiras, 8) : obra.lento ? tiras * 4 : tiras) : ES_TACTIL ? 0.0625 : 0.25) : 1); }
     if (!N[2].listo) { ver(true); return; }
     cont = true; p.lejos.visible = false; p.cielM.material.depthTest = true;
     U.uC.value.copy(cL); marco(cL, U.uT.value, U.uB.value); U.uHC.value = hc; U.uR0.value = Math.max(0.45, hs * 0.07); U.uRM.value = lejos * R; U.uGiro.value.setFromMatrix4(_m.makeRotationFromQuaternion(p.grupo.quaternion)); U.uHay.value.set(N[0].listo ? 1 : 0, N[1].listo ? 1 : 0, 1);
@@ -879,7 +892,7 @@ function construir(p, hermanos) {
   p.escala = clamp(Math.sqrt(p.R / 700 / TAMANO), 0.45, 1.6);  // en uno chico se vuela más lento, en uno grande más rápido
   p.grupo = new THREE.Group(); p.angU = (horaU() / (p.dia * 60)) % 1 * Math.PI * 2; p.grupo.quaternion.setFromAxisAngle(p.eje, p.angU); p.grupo.position.copy(p.centro); fondo.add(p.grupo);
   p.tu = unisPlaneta(p); p.mapa = null;
-  p.lejos = new THREE.Mesh(BOLA, p.mat = matLejos(p)); p.lejos.scale.setScalar(p.R); p.grupo.add(p.lejos); obra.push(() => pintarLejos(p));
+  p.lejos = new THREE.Mesh(BOLA, p.mat = matLejos(p)); p.lejos.scale.setScalar(p.R); p.grupo.add(p.lejos); fotos.push(p);
   p.uni = {
     uGris: p.gris, uAlSol: { value: V3(0, 1, 0) }, uColSol: { value: p.astro.color }, uDisco: { value: new THREE.Vector2(0.9993, 0.9988) },
     uOjo: { value: V3() }, uSol: { value: SOL }, uAlto: { value: p.aire }, uPiso: { value: 0.9985 }, uFuera: { value: 0 }, uDia: { value: 0 }, uDens: { value: p.sinAire ? 0 : 1 }, uAtar: { value: atardecerDe(p) },
@@ -889,7 +902,7 @@ function construir(p, hermanos) {
   };
   p.otros = {};
   for (const c of p.capas) {
-    p.otros[c] = hermanos.filter(o => o !== p).map(o => { const v = o.centro.clone().sub(p.centro).divideScalar(p.R); return new THREE.Vector4(v.x, v.y, v.z, o.R / p.R); });
+    p.otros[c] = hermanos.filter(o => o !== p).slice(0, OTROS).map(o => { const v = o.centro.clone().sub(p.centro).divideScalar(p.R); return new THREE.Vector4(v.x, v.y, v.z, o.R / p.R); });
     while (p.otros[c].length < OTROS) p.otros[c].push(new THREE.Vector4(1e6, 0, 0, 0.001));
   }
   p.uni.uOtros.value = p.otros[p.capas[0]];
@@ -901,10 +914,10 @@ function construir(p, hermanos) {
   p.sombra = { nombre: p.nombre, de: p, esSombra: true, centro: V3(), R: p.R / AJ.escala, aire: p.aire };
 }
 function desarmar(p) {
-  p.fuera = true; fondo.remove(p.grupo); if (p.aro) { p.aro.geometry.dispose(); p.aro.material.dispose(); p.aro = null; } p.mat.dispose(); p.cielM.material.dispose(); if (p.mapa) { p.mapa.dispose(); p.mapa = null; } if (SUELO.p === p) SUELO.soltar(); $(p.idM).remove();
+  p.fuera = true; fondo.remove(p.grupo); if (p.aro) { p.aro.geometry.dispose(); p.aro.material.dispose(); p.aro = null; } p.mat.dispose(); p.cielM.material.dispose(); if (p.mapa) { p.mapa.dispose(); p.mapa = null; } if (p.fotoRT) { p.fotoRT.dispose(); p.fotoRT = null; } { const k = fotos.indexOf(p); if (k >= 0) fotos.splice(k, 1); } if (SUELO.p === p) SUELO.soltar(); $(p.idM).remove();
   const i = planetas.indexOf(p); if (i >= 0) planetas.splice(i, 1);
 }
-planetas.forEach(p => construir(p, planetas)); while (obra.length) obra.shift()();
+{ const l = planetas.slice(); l.forEach(p => construir(p, l)); }   // una copia: la lista general crece al llegar a otros sistemas, y estos no son sus hermanos
 
 /* ============ ESTRELLAS, SOL Y POLVO ============ */
 const estrellas = (() => {
@@ -1743,7 +1756,7 @@ function moverPlanetas() {
     if (k > 0) { nave.pos.addScaledVector(oB, k); polvoDe.addScaledVector(oB, k); cam.position.addScaledVector(oB, k); if (nave.capa === 1) { for (const it of interfaces) it.centro.addScaledVector(oB, k); vacio.centro.addScaledVector(oB, k); ancla.addScaledVector(oB, k); } for (const b of balas) b.pos.addScaledVector(oB, k); for (const c of chispas) c.pos.addScaledVector(oB, k); }
     if (modo !== 'nave' && cubo.planeta === p) { cubo.pos.add(oB); if (cubo.ir) cubo.ir.add(oB); }
     if (BASE.p === p) BASE.centro.add(oB); if (mision.p === p && mision.fase !== 'espera') mision.pos.add(oB);
-    for (const c of p.capas) { let n = 0; for (const o of p.hermanos) if (o !== p) { oC.copy(o.centro).sub(p.centro).divideScalar(p.R); p.otros[c][n++].set(oC.x, oC.y, oC.z, o.R / p.R); } }
+    for (const c of p.capas) { let n = 0; for (const o of p.hermanos) if (o !== p && n < p.otros[c].length) { oC.copy(o.centro).sub(p.centro).divideScalar(p.R); p.otros[c][n++].set(oC.x, oC.y, oC.z, o.R / p.R); } }
   }
 }
 function pasoLuz(dt) {   // de dónde viene la luz: del sol del sistema en el que estás
@@ -3149,7 +3162,7 @@ function nuevoMundo(nombre, semilla, propio, lugar, ficha) {   // ficha: solo lo
 const solCercano = pos => { let mejor = mio, d = pos.distanceTo(mio.centro); for (const m of mundos.values()) { const l = pos.distanceTo(m.centro); if (l < d) { d = l; mejor = m; } } return mejor; };
 const mio = nuevoMundo('Tu mundo', '', true);
 function levantar(m) {   // al acercarte, la estrella se vuelve sus planetas. Primero la versión liviana; la detallada se va armando de a poco
-  m.planetas = m.sistema; m.planetas.forEach(p => { p.fuera = false; }); m.planetas.forEach(p => { construir(p, m.planetas); p.gris.value = m.prendido ? 0 : 1; }); planetas.push(...m.planetas);
+  m.planetas = m.sistema; CAJA.que = 'armando los planetas de ' + m.nombre; m.planetas.forEach(p => { p.fuera = false; }); m.planetas.forEach(p => { construir(p, m.planetas); p.gris.value = m.prendido ? 0 : 1; }); planetas.push(...m.planetas); anotarCaja(false);
 }
 function bajarMundo(m) { if (!m.planetas) return; for (const p of m.planetas) { if (fijo === p) fijo = null; desarmar(p); p.grupo = null; } m.planetas = null; }
 function borrarMundo(m) { bajarMundo(m); if (fijo === m.destino || fijo === m.alSol) fijo = null; for (const x of [m.estrella, m.disco]) { sol.remove(x); x.material.dispose(); } $(m.id).remove(); mundos.delete(m.nombre); }
@@ -3166,7 +3179,7 @@ for (const [id, clave, leer, poner] of [['elegirCubo', 'colorCubo', () => miCubo
 }
 pintarMundo(mio, miCubo); pintarNave(naveM, miCubo); teñirRopa(cuboM, miCubo);
 function pasoUniverso(dt) {
-  if (obra.length) obra.shift()();
+  if (obra.length) obra.shift()(); else pasoFotos();
   if (jugando) { pasoCielo(); pasoSaludos(); pasoPermiso(); }
   for (const m of [...mundos.values()]) {
     const d = nave.pos.distanceTo(m.centro);
@@ -4054,6 +4067,12 @@ function dibujarAmbiente() {
   const m = solCercano(cam.position); if (m && NEB.de !== m) { NEB.de = m; const a = azarDe('nebulosa ' + (m.propio ? miNombre : m.nombre)); amQ.setFromEuler(new THREE.Euler(a() * 6.28, a() * 6.28, a() * 6.28)); galaxiaU.uGira.value.setFromMatrix4(amM.makeRotationFromQuaternion(amQ)); NEB.meta.copy(m.astro.color).lerp(amCol.setHSL(a(), 0.8, 0.5), 0.45); } if (m) { NEB.c.lerp(NEB.meta, acerca(0.8, dt)); const k = aleja(300000, 900000, m.centro.distanceTo(cam.position)); galaxiaU.uNeb.value.set(NEB.c.r * k, NEB.c.g * k, NEB.c.b * k); }
 }
 const NEB = { de: null, c: new THREE.Color(0, 0, 0), meta: new THREE.Color() };
+/* ---- Si la placa de video se cae, no queda la pantalla muerta ---- */
+$('lienzo').addEventListener('webglcontextlost', e => { if (!CAJA.sucia || saliendo) return; e.preventDefault(); try { localStorage.setItem('caja', JSON.stringify({ t: Date.now(), que: CAJA.que, donde: CAJA.donde || '', placa: 1, bien: 0 })); } catch (x) {} saliendo = true; setTimeout(() => location.reload(), 300); }); let saliendo = false;
+addEventListener('pagehide', () => { if (!saliendo) anotarCaja(true); saliendo = true; }, true); addEventListener('pageshow', e => { if (e.persisted) saliendo = false; }); document.addEventListener('visibilitychange', () => { if (!saliendo && jugando) anotarCaja(document.hidden); });
+addEventListener('error', e => { if (!jugando || CAJA.error || !e.message) return; CAJA.error = true; CAJA.que = 'por un error del juego (' + String(e.message).slice(0, 90) + ', línea ' + e.lineno + ') ' + CAJA.que; anotarCaja(false); });
+setInterval(() => { if (!jugando || document.hidden || saliendo) return; const m = solCercano(nave.pos), d = m ? m.centro.distanceTo(nave.pos) : 1e9; CAJA.donde = d < BORDE * 1.5 ? (m.propio ? 'tu sistema' : m.nombre) + (nave.planeta && alturaEn(nave.pos, nave.planeta) < nave.planeta.R * 2 ? ', ' + nave.planeta.nombre : '') : ''; anotarCaja(false); }, 1000);
+if (CAJA.previa) { $('medirDice').textContent = contarCaja(CAJA.previa) + '.'; $('errorNombre').textContent = contarCaja(CAJA.previa) + '. Ahora carga más de a poco.'; $('errorNombre').hidden = false; }
 /* ============ BUCLE ============ */
 let cuadroDt = 0, antes = 0, reloj = 0, suma = 0, cuenta = 0, achicar = false;
 const antesPie = V3();
@@ -4116,7 +4135,7 @@ function calibrar() {   // al empezar: prueba y elige lo mejor que entra en poco
 function medirTodo() {
   const l = [], g = render.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'), a = SUELO.apagar, f = x => x.toFixed(1).replace('.', ',') + ' ms', c0 = calidad, p0 = escalaPix;
   l.push(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'Placa desconocida', innerWidth + '×' + innerHeight + ' · nitidez ' + p0.toFixed(2) + ' · calidad ' + c0); a.obra = 1; l.push('Todo: ' + f(costo(12))); a.malla = 1; l.push('Sin suelo: ' + f(costo(12))); a.cielo = a.baja = 1; l.push('Sin suelo ni cielo: ' + f(costo(12))); a.malla = a.cielo = a.baja = 0;
-  ponerCalidad(c0, 0.4); l.push('Con poca nitidez: ' + f(costo(12))); ponerCalidad(0, p0); l.push('Con poco detalle: ' + f(costo(12))); ponerCalidad(c0, p0); a.obra = 0; l.push('Pintar un mapa: ' + f(SUELO.probar())); redibujar = true; return l;
+  ponerCalidad(c0, 0.4); l.push('Con poca nitidez: ' + f(costo(12))); ponerCalidad(0, p0); l.push('Con poco detalle: ' + f(costo(12))); ponerCalidad(c0, p0); a.obra = 0; l.push('Pintar un mapa: ' + f(SUELO.probar())); if (CAJA.previa) l.push(contarCaja(CAJA.previa)); redibujar = true; return l;
 }
 $('medirBoton').addEventListener('click', () => { $('medirDice').textContent = 'Midiendo…'; setTimeout(() => { $('medirDice').textContent = medirTodo().join('\n'); }, 60); });
 document.querySelectorAll('[data-de]').forEach(e => { e.hidden = !({ combate: COMBATE, portales: PORTALES, rescates: RESCATES }[e.dataset.de]); });
@@ -4154,7 +4173,7 @@ if (caliente && caliente.ready) caliente.ready(d => {
   nave.pos.fromArray(d.n).add(planetas[0].centro); nave.q.fromArray(d.q); nave.gas = d.g; nave.planeta = masCerca(nave.pos, 1); vista.q.copy(nave.q); fijo = planetas[d.fijo] || null;
 });
 
-window.juego = { SONDAS, RADIO, abrirRadio, anotarSonda, planetaRadio, CHORROS, TIEMPO, COSAS, SONIDO, DESC, COMETA, AURORA, saltarPie, lugarCometa, chocaCosa, pasoCosas, ROCAS, NOCHE, AMB, sobreHielo, datosDe, foto, camaraLibre, girarFoto, acercarFoto, MOJA, globo, dondeEstoy, cuboM, hacerMuneco, vestir, teñirRopa, animar, frente, sistemaDe, V3, costo, calidad: () => [calidad, escalaPix], ponerCalidad, medirTodo, SUELO, fijarRes: v => { pixFija = true; escalaPix = v; medir(); }, res: () => escalaPix, sueloEn, relieve, relF, FIJOS, traer, normalEn, acomodarChat, orilla, marF, rastro, avisoTexto: () => $('aviso').textContent, chat, mapa, abrirMapa, abrirChat, polvo: polvareda, usarSkin, leeSkin, render, solCercano, RSOL, SOL, SOLN, moverPlanetas, uni, galaxia: () => galaxia, cielo, llegaFicha, seVaFicha, mundos, gente, mio, nombre: () => miNombre, miLugar: () => miLugar, lugarDe, obra, publico: () => publico, elegirPersonaje, personaje: () => personaje, mision, objetivo, irAlCliente, CLIENTE, BASE, nuevaAlerta, modo: () => modo, cubo, ojo, bajar, volverANave, tocarPie, cortaNave, BX, BZ, red: () => red, pelea: () => pelea, rivales, balas, arrancar, fijarA: p => fijarPlaneta(p), fijoObj: () => fijo, recibir, gatillo: v => { gatillo = v; }, pausado: () => pausado, sensi: () => sensi, tacto: () => ({ mira: miraTacto, turbo: turboTacto, rol: rolTacto }), lugarPunto, nave, vista, planetas, interfaces, SOL, ancla, afuera, adentro, tiro, guia: () => guia, abrir: dispararInterfaz, cerrar: cerrarInterfaz, vacio, capaCam: () => capaCam, cruzar, AJ, cam, miraNave, tecla, simular, fijo: () => fijo && fijo.nombre, info: () => render.info.render };
+window.juego = { CAJA, fotos, SONDAS, RADIO, abrirRadio, anotarSonda, planetaRadio, CHORROS, TIEMPO, COSAS, SONIDO, DESC, COMETA, AURORA, saltarPie, lugarCometa, chocaCosa, pasoCosas, ROCAS, NOCHE, AMB, sobreHielo, datosDe, foto, camaraLibre, girarFoto, acercarFoto, MOJA, globo, dondeEstoy, cuboM, hacerMuneco, vestir, teñirRopa, animar, frente, sistemaDe, V3, costo, calidad: () => [calidad, escalaPix], ponerCalidad, medirTodo, SUELO, fijarRes: v => { pixFija = true; escalaPix = v; medir(); }, res: () => escalaPix, sueloEn, relieve, relF, FIJOS, traer, normalEn, acomodarChat, orilla, marF, rastro, avisoTexto: () => $('aviso').textContent, chat, mapa, abrirMapa, abrirChat, polvo: polvareda, usarSkin, leeSkin, render, solCercano, RSOL, SOL, SOLN, moverPlanetas, uni, galaxia: () => galaxia, cielo, llegaFicha, seVaFicha, mundos, gente, mio, nombre: () => miNombre, miLugar: () => miLugar, lugarDe, obra, publico: () => publico, elegirPersonaje, personaje: () => personaje, mision, objetivo, irAlCliente, CLIENTE, BASE, nuevaAlerta, modo: () => modo, cubo, ojo, bajar, volverANave, tocarPie, cortaNave, BX, BZ, red: () => red, pelea: () => pelea, rivales, balas, arrancar, fijarA: p => fijarPlaneta(p), fijoObj: () => fijo, recibir, gatillo: v => { gatillo = v; }, pausado: () => pausado, sensi: () => sensi, tacto: () => ({ mira: miraTacto, turbo: turboTacto, rol: rolTacto }), lugarPunto, nave, vista, planetas, interfaces, SOL, ancla, afuera, adentro, tiro, guia: () => guia, abrir: dispararInterfaz, cerrar: cerrarInterfaz, vacio, capaCam: () => capaCam, cruzar, AJ, cam, miraNave, tecla, simular, fijo: () => fijo && fijo.nombre, info: () => render.info.render };
 }
 </script>
 </body>
