@@ -33,8 +33,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .tactil{display:none}
 body.touch .tactil{display:block}
 /* Táctil: todo son gestos sobre la pantalla. El joystick aparece, sutil, donde apoyás el dedo */
-#libre{position:absolute;left:0;top:0;width:104px;height:104px;margin:-52px;border-radius:50%;border:1.5px solid #fff3}
-#libre i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:#fff5}
+#libre{position:absolute;left:0;top:0;width:calc(108px*var(--t,1));height:calc(108px*var(--t,1));margin:calc(-54px*var(--t,1));border-radius:50%;border:1.5px solid #ffffff80;opacity:var(--alfa)}
+#libre i{position:absolute;left:50%;top:50%;width:calc(44px*var(--t,1));height:calc(44px*var(--t,1));margin:calc(-22px*var(--t,1));border-radius:50%;background:#ffffffa0}
 #vuelo.on #barra{height:9px}
 #libre.on{border:3px solid #fffb;background:#fff2}.blanco #libre.on{border-color:#16202cb0;background:#16202c22}
 body.touch #mira,body.touch #punto{visibility:hidden}   /* en el celular la pantalla va limpia: solo la velocidad */
@@ -54,7 +54,16 @@ body.touch #mira,body.touch #punto{visibility:hidden}   /* en el celular la pant
 #luDesarma{--a:0%;position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);min-width:170px;min-height:52px;padding:0 26px;border:0;border-radius:10px;background:linear-gradient(90deg,#ffb04a var(--a),#f6efe4 var(--a));color:#1a1210;font:700 18px Figtree,system-ui,sans-serif;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}#luDesarma:focus-visible{outline:3px solid #fff;outline-offset:3px}body:not(.lucha) #luDesarma{bottom:calc(92px + env(safe-area-inset-bottom))}
 #luVidas{position:absolute;left:calc(20px + env(safe-area-inset-left));top:calc(18px + env(safe-area-inset-top));display:flex;gap:7px}#luVidas i{width:20px;height:20px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:#f6efe4;box-shadow:0 0 0 1.5px #0007}#luVidas i.no{background:#0006;box-shadow:0 0 0 1.5px #f6efe477}body:not(.lucha) #luVidas{left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top))}body:not(.lucha) #luchaBoton{bottom:calc(92px + env(safe-area-inset-bottom))}
 #luchaBoton{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:48px;padding:0 24px;border:1.5px solid #fff8;border-radius:10px;background:#0a0709b0;color:#fff;font:700 17px Figtree,system-ui,sans-serif;pointer-events:auto;cursor:pointer}#luchaBoton:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#luApunta{position:absolute;left:0;top:0;width:112px;height:112px;margin:-56px;border-radius:50%;border:1.5px solid #ffb04a88}#luApunta i{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px;border-radius:50%;background:#ffb04a99}#luNegro{position:absolute;inset:0;background:#0a0503;opacity:0}
+:root{--alfa:.62}.palo{position:absolute;left:0;top:0;width:calc(108px*var(--t,1));height:calc(108px*var(--t,1));margin:calc(-54px*var(--t,1));border-radius:50%;border:1.5px solid #ffffff90;background:#0000001f;opacity:var(--alfa);pointer-events:none}.palo[hidden],.redondo[hidden],#palGas[hidden],#mando[hidden],#mando [hidden],#ajustes[hidden],#ajustes [hidden],#girar[hidden],#teclado[hidden]{display:none}.palo i{position:absolute;left:50%;top:50%;width:calc(46px*var(--t,1));height:calc(46px*var(--t,1));margin:calc(-23px*var(--t,1));border-radius:50%;background:#ffffffb0;box-shadow:0 1px 6px #0005}#luApunta{border-color:#ffb04ab0}#luApunta i{background:#ffb04ac0}.blanco .palo{border-color:#16202c90}.blanco #luMover i,.blanco #libre i{background:#16202ca0}
+.redondo{position:absolute;left:0;top:0;width:calc(68px*var(--t,1));height:calc(68px*var(--t,1));margin:calc(-34px*var(--t,1));display:grid;place-items:center;border-radius:50%;border:1.5px solid #ffffff90;background:#0000002e;color:#fff;font-weight:700;font-size:calc(14px*var(--t,1));opacity:var(--alfa);pointer-events:none}.redondo.usa{background:var(--acento);border-color:var(--acento);color:#1a1210;opacity:1}.blanco .redondo:not(.usa){color:#16202c;border-color:#16202c90;text-shadow:none}
+#palGas{--g:0;position:absolute;left:0;top:0;width:calc(68px*var(--t,1));height:calc(168px*var(--t,1));margin:calc(-84px*var(--t,1)) calc(-34px*var(--t,1));pointer-events:none;opacity:var(--alfa)}#palGas::before{content:'';position:absolute;left:calc(50% - 5px);top:12px;bottom:12px;width:10px;border-radius:5px;background:linear-gradient(0deg,var(--acento) calc(var(--g)*100%),#ffffff66 calc(var(--g)*100%));box-shadow:0 0 0 1px #0005}#palGas i{position:absolute;left:calc(50% - 23px);bottom:calc(1px + var(--g)*(100% - 24px));width:46px;height:22px;border-radius:8px;background:#f6efe4;box-shadow:0 1px 6px #0007}#palGas.usa{opacity:1}
+#mando{position:fixed;inset:0;z-index:20;background:#02040cb8;touch-action:none;user-select:none;-webkit-user-select:none}#mando [data-m]{position:absolute;left:0;top:0;padding:0;border:2px solid #ffffff90;border-radius:50%;background:#ffffff1f;color:#fff;font:600 14px Figtree,system-ui,sans-serif;touch-action:none}#mando [data-m=apuntar]{border-color:#ffb04a;background:#ffb04a24}#mando [data-m=boton]{border-radius:12px}#mando [data-m=gas]{border-radius:16px;font-size:12px}#mando [data-m].no{border-style:dashed;opacity:.55}#mando [data-m].sel{box-shadow:0 0 0 3px #fff;opacity:1}#mando [data-m].on{background:#ffffff40}#mando [data-m].mal{border-color:#ff5a3c;background:#ff5a3c40}#mando .panel{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,calc(100vw - 24px));display:grid;gap:8px;text-align:center;font-size:15px;z-index:1}#mando .panel p{margin:0}#mando .panel label{display:flex;align-items:center;gap:12px;justify-content:center}#mandoTam{flex:1;max-width:200px;height:40px;accent-color:var(--acento)}#mando .fila{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}#mando .fila button{min-height:42px;padding:0 16px;font-size:15px}
+#ajustes{position:fixed;inset:0;z-index:12;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;background:#0a0709;padding:calc(18px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}#ajustes>div{max-width:620px;margin:0 auto;display:grid;gap:12px}#ajustes .tope{display:flex;align-items:center;justify-content:space-between;position:sticky;top:calc(-18px - env(safe-area-inset-top));z-index:1;margin:-18px 0 0;padding:14px 0 10px;background:#0a0709}#mando:not([hidden])~#pausa,#mando:not([hidden])~#inicio,#ajustes:not([hidden])~#pausa{visibility:hidden}@media (max-height:519px){#hud #aviso{top:18%;padding:0 20%}body:not(.lucha) #luVidas{left:calc(20px + env(safe-area-inset-left))!important;transform:none!important;top:calc(64px + env(safe-area-inset-top))!important}}#ajustes h2{margin:0;font-size:28px}#ajustes h3{margin:18px 0 0;font-size:19px}#ajustes h4{margin:12px 0 2px;font-size:15px;color:var(--acento)}#ajustes p{margin:0;max-width:60ch;color:#d9cfc3;font-size:15px}#ajustes label{display:grid;gap:4px;font-size:16px}#ajustes input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--acento)}#ajustes .fila{justify-content:flex-start}#padLista{display:grid;gap:6px}.fp{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:46px;padding:6px 14px;border:0;border-radius:8px;background:#ffffff12;color:#f6efe4;font:500 16px Figtree,system-ui,sans-serif;text-align:left;cursor:pointer}.fp b{font-weight:700;color:var(--acento);text-align:right;white-space:nowrap}
+#girar{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;background:#0a0709;text-align:center}#girar p{margin:0;font-size:24px;font-weight:700}#girar svg{width:84px;height:84px;fill:none;stroke:var(--acento);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#teclado{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:#0a0709f5}#teclado p{margin:0;font-size:17px}#tecTexto{min-height:44px;min-width:min(420px,90vw);padding:4px 16px;border-bottom:2px solid var(--acento);font-size:26px;text-align:center}#tecLetras{display:grid;grid-template-columns:repeat(10,minmax(0,52px));gap:6px}#tecLetras button,#teclado .fila button{min-height:44px;border:0;border-radius:8px;background:#ffffff1c;color:#fff;font:600 19px Figtree,system-ui,sans-serif}#teclado .fila button{padding:0 20px;font-size:17px}
+body.pad,body.pad *,body.tele,body.tele *{cursor:none!important}body.pad :focus,body.tele :focus,#ajustes :focus-visible,#mando :focus-visible{outline:3px solid #fff!important;outline-offset:3px}body.pad #bPausa,body.pad #chatBoton,body.pad #mapaBoton,body.pad #bolsaBoton,body.pad #fotoBoton,body.pad #radioBoton,body.desarma #banderaBoton{visibility:hidden}body.pad #mira,body.pad #punto{visibility:hidden}
+#pausa{overflow:auto;touch-action:pan-y;justify-content:safe center!important}@media (max-height:519px){#pausa{gap:12px!important;padding:12px!important}#pausa h2{font-size:24px!important}}
+@media (max-height:619px) and (min-aspect-ratio:6/5){#mapa .abajo{right:auto!important;width:34%;top:62px;display:flex;flex-direction:column;justify-content:flex-end;padding-left:max(16px,env(safe-area-inset-left))!important}#mapa .abajo>*{max-width:none!important;width:auto;text-align:left!important;margin-left:0!important;margin-right:0!important}#mapaInfo{align-self:flex-start}#mapaFicha{flex-wrap:wrap}#mapaDatos{max-height:none!important}}#luNegro{position:absolute;inset:0;background:#0a0503;opacity:0}
 body.lucha #chatBoton,body.lucha #mapaBoton,body.lucha #radioBoton,body.lucha #banderaBoton,body.lucha #chatTira,body.lucha #vuelo{display:none}body.lucha #aviso{top:20%}#hud.jefe #banderaBoton{display:none}
 @media (hover:hover) and (pointer:fine){html,body,body *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Cpath d='M3 3l18 7.5-7.6 2.9L10.5 21z' fill='%23f6efe4' stroke='%23140d0a' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M3 3l10.4 10.4L10.5 21z' fill='%23f3a94a'/%3E%3C/svg%3E") 3 3,auto!important}button,button *,summary,a,select,input[type=range],label{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Ccircle cx='15' cy='15' r='9.5' fill='none' stroke='%23140d0a' stroke-width='5'/%3E%3Ccircle cx='15' cy='15' r='9.5' fill='none' stroke='%23f3a94a' stroke-width='2.4'/%3E%3Ccircle cx='15' cy='15' r='3' fill='%23f6efe4' stroke='%23140d0a' stroke-width='1.2'/%3E%3C/svg%3E") 15 15,pointer!important}input:not([type=range]),textarea{cursor:text!important}body.lucha #lienzo,body.lucha #hud,body.lucha{cursor:none!important}}
 #luMira{position:absolute;left:0;top:0;width:52px;height:52px;margin:-26px;display:none;color:#fff3dc;will-change:transform}#luMira svg{width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;filter:drop-shadow(0 0 1.5px #000) drop-shadow(0 1px 2px #000a)}#luMira .p{fill:currentColor;stroke:none}#luMira .x{opacity:0;stroke:#ff6a2a;stroke-width:3}#luMira svg{stroke-opacity:1}#luMira.blanco{color:#fff}#luMira.blanco svg{stroke-width:3.4;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #ff5a1a)}#luMira.dio .x{opacity:1}
@@ -92,7 +101,7 @@ button:disabled{opacity:.45;cursor:default}
 #inicio dl{display:grid;grid-template-columns:auto auto;gap:3px 16px;margin:0;font-size:15px}
 #inicio dt{color:var(--acento);font-weight:700}
 #inicio dd{margin:0}
-#jugar,#seguir,#revancha,#crear,#largar{min-height:48px;padding:0 30px;border:0;border-radius:10px;background:#f6efe4;color:#1a1210;font:700 18px Figtree,system-ui,sans-serif;cursor:pointer}
+#jugar,#mandoListo,#ajustesListo,#tecListo,#seguir,#revancha,#crear,#largar{min-height:48px;padding:0 30px;border:0;border-radius:10px;background:#f6efe4;color:#1a1210;font:700 18px Figtree,system-ui,sans-serif;cursor:pointer}
 #jugar:focus-visible,#revancha:focus-visible,#crear:focus-visible,#largar:focus-visible,#codigo:focus-visible,#seguir:focus-visible,#sensi:focus-visible{outline:3px solid #fff;outline-offset:3px}
 body.touch #inicio .solopc,body:not(.touch) #inicio .solotactil{display:none}
 #nombre{width:190px;height:48px;padding:0 14px;border:1.5px solid #fff8;border-radius:10px;background:#0006;color:#fff;font:600 17px Figtree,system-ui,sans-serif;user-select:text;-webkit-user-select:text}
@@ -110,7 +119,7 @@ body.touch #vin{display:none}#vin{position:fixed;inset:0;pointer-events:none;bac
 .lema{margin:0;font-size:17px;max-width:46ch;color:#e6dccd}
 a.otro{display:inline-flex;align-items:center;text-decoration:none}.piel{align-items:center;justify-content:flex-start}#skinDice{font-size:14px;color:#d9cdbd}
 @media(max-height:560px){.lema{display:none}}
-#girar{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b0706;font-size:20px;text-align:center}#girar[hidden]{display:none}#chatBoton{position:absolute;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));width:48px;height:48px;padding:0;border:0;background:none;pointer-events:auto;opacity:.75;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#chatBoton{position:absolute;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));width:48px;height:48px;padding:0;border:0;background:none;pointer-events:auto;opacity:.75;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #chatBoton[hidden],#chatTira[hidden],#chat[hidden]{display:none}#chatBoton svg,#chat svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 1px 2px #000a)}
 #chatPunto{position:absolute;right:2px;top:2px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#f3c183;color:#1a1210;font:700 12px/18px Figtree,system-ui,sans-serif;text-shadow:none}
 #chatTira{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(60px + env(safe-area-inset-top));width:min(300px,72vw);margin:0;padding:0;list-style:none;font-size:15px;line-height:1.35}#chatTira li{margin:0 0 6px;overflow-wrap:anywhere}#chatTira li::before{content:attr(data-canal);font-size:12px;opacity:.7;margin-right:6px}
@@ -137,7 +146,7 @@ a.otro{display:inline-flex;align-items:center;text-decoration:none}.piel{align-i
 <div id="hud" hidden>
   <div id="mira"></div><div id="punto"></div>
   <div id="golpe"></div>
-  <div id="luBolsa" hidden><svg viewBox="0 0 24 24" aria-label="Escamas"><path d="M5 4c4-2 10-2 14 0 1 7-1 13-7 17C6 17 4 11 5 4z"/><path d="M12 4v14" class="l"/></svg><b id="luEsc">0</b><svg viewBox="0 0 24 24" aria-label="Colmillos"><path d="M7 3c5 1 8 2 10 3 0 7-3 12-10 15 3-6 3-12 0-18z"/></svg><b id="luCol">0</b></div><button type="button" id="luDesarma" hidden>Desarmar</button><div id="luVidas" role="img" hidden></div><button type="button" id="luchaBoton" hidden>Pelear</button><div id="luApunta" hidden><i></i></div><div id="luNegro"></div><div id="luMira" aria-hidden="true"><svg viewBox="0 0 52 52"><path d="M26 6a20 20 0 0 1 17.3 10M46 26a20 20 0 0 1-10 17.3M26 46A20 20 0 0 1 8.7 36M6 26A20 20 0 0 1 16 8.7"/><path d="M26 15v5M26 32v5M15 26h5M32 26h5"/><circle class="p" cx="26" cy="26" r="1.9"/><path class="x" d="M17 17l5 5M35 17l-5 5M17 35l5-5M35 35l-5-5"/></svg></div>
+  <div id="luBolsa" hidden><svg viewBox="0 0 24 24" aria-label="Escamas"><path d="M5 4c4-2 10-2 14 0 1 7-1 13-7 17C6 17 4 11 5 4z"/><path d="M12 4v14" class="l"/></svg><b id="luEsc">0</b><svg viewBox="0 0 24 24" aria-label="Colmillos"><path d="M7 3c5 1 8 2 10 3 0 7-3 12-10 15 3-6 3-12 0-18z"/></svg><b id="luCol">0</b></div><button type="button" id="luDesarma" hidden>Desarmar</button><div id="luVidas" role="img" hidden></div><button type="button" id="luchaBoton" hidden>Pelear</button><div class="palo" id="luMover" hidden><i></i></div><div class="palo" id="luApunta" hidden><i></i></div><div class="redondo" id="palRod" hidden>Rodar</div><div class="redondo" id="palTur" hidden>Turbo</div><div id="palGas" hidden><i></i></div><div id="luNegro"></div><div id="luMira" aria-hidden="true"><svg viewBox="0 0 52 52"><path d="M26 6a20 20 0 0 1 17.3 10M46 26a20 20 0 0 1-10 17.3M26 46A20 20 0 0 1 8.7 36M6 26A20 20 0 0 1 16 8.7"/><path d="M26 15v5M26 32v5M15 26h5M32 26h5"/><circle class="p" cx="26" cy="26" r="1.9"/><path class="x" d="M17 17l5 5M35 17l-5 5M17 35l5-5M35 35l-5-5"/></svg></div>
   <div id="tablero" hidden><div id="tantos"></div><div id="vida"><i></i></div></div>
   <div id="cartel" hidden><span id="cartelT"></span><b id="cartelN"></b></div>
   <div class="marca" id="marcaNave" hidden></div>
@@ -166,13 +175,31 @@ a.otro{display:inline-flex;align-items:center;text-decoration:none}.piel{align-i
   <ul id="chatLista" aria-live="polite"></ul><p id="chatNota"></p>
   <form id="chatForm" autocomplete="off"><input id="chatTexto" maxlength="160" placeholder="Escribí algo" aria-label="Mensaje" enterkeyhint="send" autocomplete="off"><button aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button></form>
 </div>
-<div id="girar" role="alert" hidden><svg viewBox="0 0 48 48" width="72" height="72" fill="none" stroke="#f3c183" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="6" width="18" height="32" rx="3"/><path d="M39 24a15 15 0 0 1-11 18m0 0 5-.5M28 42l1-5"/></svg><p>Girá el teléfono: se vuela en vertical</p></div>
+<div id="mando" role="dialog" aria-label="Mover los controles" hidden>
+  <div class="panel"><p id="mandoDice" role="status"></p><div class="fila"><b id="mandoN"></b><button type="button" class="otro" id="mandoFijo"></button><label><span id="mandoTamN"></span><input id="mandoTam" type="range" step="5"></label></div><div class="fila"><button type="button" class="otro" id="mandoDe"></button><button type="button" class="otro" id="mandoBase">Como venían</button><button type="button" id="mandoListo">Listo</button></div></div>
+  <button type="button" data-m="mover"></button><button type="button" data-m="apuntar"></button><button type="button" data-m="rodar"></button><button type="button" data-m="boton"></button><button type="button" data-m="dirigir"></button><button type="button" data-m="gas"></button><button type="button" data-m="turbo"></button>
+</div>
+<div id="girar" role="dialog" aria-label="Girá el teléfono" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="10.500" rx="2"/><path d="M18.500 12.200h.01M8 3.500c3-1.300 6.500-.9 9 1M17 1.800v2.900h-2.900"/></svg><p>Girá el teléfono</p><button type="button" class="otro" id="girarNo">Jugar parado igual</button></div>
+<div id="teclado" role="dialog" aria-label="Escribir" hidden><p id="tecDice"></p><div id="tecTexto" aria-live="polite"></div><div id="tecLetras"></div><div class="fila"><button type="button" id="tecMayus">Mayúscula</button><button type="button" id="tecEsp">Espacio</button><button type="button" id="tecBorra">Borrar</button><button type="button" id="tecListo">Listo</button></div></div>
+<div id="ajustes" role="dialog" aria-labelledby="ajustesT" hidden><div>
+  <div class="tope"><h2 id="ajustesT">Ajustes</h2><button type="button" id="ajustesListo">Listo</button></div>
+  <h3>Vuelo</h3>
+  <label><span>Sensibilidad al apuntar: <b id="sensiN"></b></span><input id="sensi" type="range" min="30" max="250" step="5"></label>
+  <label><span>Distancia de la cámara a la nave: <b id="lejosN"></b></span><input id="lejos" type="range" min="60" max="250" step="5"></label>
+  <h3>Pantalla y sonido</h3>
+  <div class="fila"><button type="button" class="otro" id="mandosBoton" hidden>Mover los controles</button><button type="button" class="otro" id="giroBoton" hidden></button><button class="otro" id="pPlena" hidden>Pantalla completa</button><button class="otro" id="sonidoBoton">Sonido: sí</button></div>
+  <h3>Gamepad</h3>
+  <p id="padDice" role="status"></p>
+  <label><span>Sensibilidad de los sticks: <b id="padSensiN"></b></span><input id="padSensi" type="range" min="40" max="250" step="5"></label>
+  <label><span>Zona muerta: <b id="padZonaN"></b></span><input id="padZona" type="range" min="2" max="45" step="1"></label>
+  <div id="padLista"></div>
+  <div class="fila"><button type="button" class="otro" id="padBase">Gamepad como venía</button></div>
+</div></div>
 <div id="pausa" hidden>
   <h2>Pausa</h2>
   <p id="uniDice" role="status"></p>
-  <label><span>Sensibilidad al apuntar: <b id="sensiN"></b></span><input id="sensi" type="range" min="30" max="250" step="5"></label>
   <button id="seguir">Seguir</button>
-  <div class="fila"><button class="otro" data-personaje data-de="rescates"></button><button class="otro" id="mundoPub"></button><button class="otro" id="pPlena" hidden>Pantalla completa</button><button class="otro" id="sonidoBoton">Sonido: sí</button><button class="otro" id="medirBoton">Medir rendimiento</button><button class="otro" id="pInicio">Salir</button></div>
+  <div class="fila"><button class="otro" data-personaje data-de="rescates"></button><button type="button" class="otro" id="ajustesBoton">Ajustes</button><button class="otro" id="mundoPub"></button><button class="otro" id="medirBoton">Medir rendimiento</button><button class="otro" id="pInicio">Salir</button></div>
   <p id="medirDice" role="status" style="white-space:pre-line;font-size:14px;user-select:text;-webkit-user-select:text"></p>
 </div>
 
@@ -220,27 +247,31 @@ a.otro{display:inline-flex;align-items:center;text-decoration:none}.piel{align-i
     <dt>Pelear</dt><dd>abajo de la nave, W A S D camina y Shift corre. F saca el arma: el mouse apunta y dispara, Espacio rueda. En Domus Vermium hay gusanos, solo de día: tirales a la boca cuando quedan afuera, y con R desarmás al que cayó</dd>
     <dt>Tu sistema</dt><dd>sale de tu nombre: nadie más tiene tus planetas. Con otro nombre, otros planetas</dd>
     <dt>Otros mundos</dt><dd>mirá una estrella y F para ir. Las de colores son de personas; las comunes, sistemas del juego. Con Espacio se ven los nombres. En el sistema de una persona entran ocho: si tiene un anillo, está lleno</dd>
-    <dt>Esc</dt><dd>pausa y sensibilidad</dd>
+    <dt>Gamepad</dt><dd>conectalo y apretá cualquier botón: se maneja todo con él, menús incluidos. En Ajustes están todos los botones, y se pueden cambiar</dd>
+    <dt>Esc</dt><dd>pausa y ajustes</dd>
   </dl>
   <dl class="solotactil">
     <dt>Deslizar</dt><dd>dirige la nave</dd>
     <dt>Desde la nave</dt><dd>arriba o abajo cambia la velocidad; a los costados, rola</dd>
+    <dt>Velocidad</dt><dd>la palanca de la derecha; el botón Turbo, mientras lo apretás</dd>
+    <dt>Controles</dt><dd>en Ajustes los movés adonde quieras, cambiás el tamaño y elegís si el joystick queda fijo o aparece donde apoyás el dedo. Ahí también está la distancia de la cámara</dd>
+    <dt>Gamepad</dt><dd>conectalo y apretá cualquier botón: se maneja todo con él, menús incluidos. En Ajustes están todos los botones, y se pueden cambiar</dd>
     <dt>Dedo quieto</dt><dd>turbo, hasta que soltás; podés seguir girando</dd>
     <dt data-de="portales">Doble toque</dt><dd data-de="portales">abre un portal a la disformidad, o de vuelta</dd>
     <dt data-de="combate">Disparar</dt><dd data-de="combate">sale solo cuando apuntás a otra nave</dd>
     <dt id="tocarQue">Un planeta</dt><dd>tocalo para fijarlo; otra vez, para soltarlo</dd>
     <dt>Dos dedos</dt><dd>quietos muestran los planetas y los otros mundos; un toque, frenan</dd>
     <dt>Bajarte</dt><dd>frená cerca del suelo, no sobre el mar, y tocá la nave; para subir, tocala otra vez</dd>
-    <dt>Abajo</dt><dd>tocá adónde ir; deslizar gira la cámara; dos dedos, zoom</dd>
+    <dt>Abajo</dt><dd>el joystick izquierdo camina, y a fondo corre; deslizar gira la cámara; dos dedos, zoom</dd>
     <dt data-de="rescates">Personaje</dt><dd data-de="rescates">abajo, tocá el cubito y cambia. El rescatista recibe alertas</dd>
-    <dt>Pelear</dt><dd>abajo de la nave, girá el teléfono: el pulgar izquierdo te mueve, el derecho apunta y dispara, y un toque corto a la derecha rueda. En Domus Vermium hay gusanos, solo de día: tirales a la boca cuando quedan afuera, y desarmá al que cayó</dd>
+    <dt>Pelear</dt><dd>abajo de la nave, el joystick derecho saca el arma, apunta y dispara; un toque corto ahí, rueda. Después de un rato sin tirar, el arma se guarda sola. En Domus Vermium hay gusanos, solo de día: tirales a la boca cuando quedan afuera, y desarmá al que cayó</dd>
     <dt>Tu sistema</dt><dd>sale de tu nombre: nadie más tiene tus planetas. Con otro nombre, otros planetas</dd>
     <dt>Otros mundos</dt><dd>tocá una estrella y volá hasta ahí. Las de colores son de personas; las comunes, sistemas del juego. Con dos dedos quietos se ven los nombres. En el sistema de una persona entran ocho: si tiene un anillo, está lleno</dd>
     <dt>El sol</dt><dd>tocalo y vas; muy cerca, quema</dd>
   </dl></details>
   <div class="colores" id="elegirCubo"><span>Tu color</span></div>
   <p id="errorNombre" role="alert" hidden></p>
-  <div class="fila"><input id="nombre" maxlength="14" placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="off" spellcheck="false"><button id="jugar">Jugar</button><button class="otro" data-personaje data-de="rescates"></button><button class="otro" id="amigosIni" data-de="combate">Con amigos</button><button class="otro" id="libreIni" data-de="combate">Volar libre</button></div>
+  <div class="fila"><input id="nombre" maxlength="14" placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="off" spellcheck="false"><button id="jugar">Jugar</button><button type="button" class="otro" id="ajustesIni">Ajustes</button><button class="otro" data-personaje data-de="rescates"></button><button class="otro" id="amigosIni" data-de="combate">Con amigos</button><button class="otro" id="libreIni" data-de="combate">Volar libre</button></div>
   <p id="ayudaIOS" hidden>En iPhone, para verlo a pantalla completa: tocá Compartir y después «Agregar a inicio».</p>
 </div>
 
@@ -284,7 +315,9 @@ const Q = () => new THREE.Quaternion();
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const suave = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const acerca = (ritmo, dt) => 1 - Math.exp(-ritmo * dt);   // suavizado que no depende de los fps
-const ES_TACTIL = matchMedia('(pointer:coarse)').matches;
+const TELE = /\bTV\b|SmartTV|SMART-TV|GoogleTV|\bAFT[A-Z]|BRAVIA|Tizen|Web0S|CrKey/i.test(navigator.userAgent) || (/Android/.test(navigator.userAgent) && !navigator.maxTouchPoints);   // una tele: sin dedo ni mouse, y con una placa como la de un teléfono
+const ES_TACTIL = !TELE && matchMedia('(pointer:coarse)').matches, LIVIANO = ES_TACTIL || TELE;
+if (TELE) document.body.classList.add('tele');
 if (ES_TACTIL) document.body.classList.add('touch');
 
 /* ============ AJUSTES: lo que más se toca ============ */
@@ -323,9 +356,9 @@ const ALTURA_NAVE = NAVE.alto / 2 + NAVE.patas;   // del suelo al centro
 const ASIENTO = V3(0, NAVE.alto / 2 + 0.38, -0.8);
 
 /* ============ RENDER ============ */
-const render = new THREE.WebGLRenderer({ canvas: $('lienzo'), antialias: !ES_TACTIL, stencil: true, powerPreference: 'high-performance' });
+const render = new THREE.WebGLRenderer({ canvas: $('lienzo'), antialias: !LIVIANO, stencil: true, powerPreference: 'high-performance' });
 render.autoClear = false;
-const PIX_MAX = Math.min(devicePixelRatio || 1, 1.5); let escalaPix = Math.min(PIX_MAX, ES_TACTIL ? 1 : 1.25), pixFija = false;
+const PIX_MAX = Math.min(devicePixelRatio || 1, 1.5); let escalaPix = Math.min(PIX_MAX, LIVIANO ? 1 : 1.25), pixFija = false;
 const cam = new THREE.PerspectiveCamera(65, 1, 0.2, 1600000 * ESC);
 const fondo = new THREE.Scene();   // estrellas, sol, planetas y atmósferas
 const frente = new THREE.Scene();  // nave, cubo, sombras, polvo
@@ -674,7 +707,7 @@ const galaxiaU = { uM: { value: null }, uB: { value: 1 }, uNeb: { value: V3() },
   fragmentShader: 'uniform samplerCube uM; uniform float uB; uniform vec3 uNeb; uniform mat3 uGira; varying vec3 d; void main(){ vec3 c = textureCube(uM, d).rgb, g = textureCube(uM, uGira*d).rgb; float a = max(0.0, g.r - 0.05)*1.5 + max(0.0, g.b - 0.06); c += uNeb*(a*0.55 + pow(a, 2.0)*1.6); gl_FragColor = vec4(c * uB + (fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00583)))) - 0.5) / 200.0, 1.0); }' }));
 galaxiaM.frustumCulled = false; galaxiaM.renderOrder = -10; fondo.add(galaxiaM);
 {
-  const rt = new THREE.WebGLCubeRenderTarget(ES_TACTIL ? 384 : 640, { generateMipmaps: false, minFilter: THREE.LinearFilter }), cc = new THREE.CubeCamera(0.1, 10, rt), e = new THREE.Scene();
+  const rt = new THREE.WebGLCubeRenderTarget(LIVIANO ? 384 : 640, { generateMipmaps: false, minFilter: THREE.LinearFilter }), cc = new THREE.CubeCamera(0.1, 10, rt), e = new THREE.Scene();
   e.add(new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec3 d;
       float h(vec3 p){ p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -702,8 +735,8 @@ const uAzar = { value: AZAR }, luzU = { value: new THREE.Color('#fff4dc') };
 /* ---- Las texturas de cerca, hechas en la placa de video ---- */
 // Siete suelos en una sola textura con capas: pasto, tierra, arena, placas, pedregullo, roca y olas. Rojo: tono; verde y azul: hacia dónde mira; alfa: altura
 const DETALLE = (() => {
-  const S = ES_TACTIL ? 512 : 1024, rt = new THREE.WebGLArrayRenderTarget(S, S, 7, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: false, depthBuffer: false });
-  rt.texture.minFilter = THREE.LinearMipmapLinearFilter; rt.texture.magFilter = THREE.LinearFilter; rt.texture.wrapS = rt.texture.wrapT = THREE.RepeatWrapping; rt.texture.generateMipmaps = false; rt.texture.anisotropy = ES_TACTIL ? 2 : 8;
+  const S = LIVIANO ? 512 : 1024, rt = new THREE.WebGLArrayRenderTarget(S, S, 7, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: false, depthBuffer: false });
+  rt.texture.minFilter = THREE.LinearMipmapLinearFilter; rt.texture.magFilter = THREE.LinearFilter; rt.texture.wrapS = rt.texture.wrapT = THREE.RepeatWrapping; rt.texture.generateMipmaps = false; rt.texture.anisotropy = LIVIANO ? 2 : 8;
   const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uAzar, uCapa: { value: 0 } }, vertexShader: CUADRO_V, fragmentShader: `varying vec2 u; uniform highp sampler2D uAzar; uniform int uCapa; 
     float az(ivec2 i, int per, int s){ i = ((i % per) + per) % per; return texelFetch(uAzar, (i + ivec2(s*53, s*97)) & 255, 0).r; }
     float pn(vec2 x, int per, int s){ vec2 f = floor(x), w = x - f; w = w*w*w*(w*(w*6.0 - 15.0) + 10.0); ivec2 i = ivec2(f); return mix(mix(az(i, per, s), az(i + ivec2(1, 0), per, s), w.x), mix(az(i + ivec2(0, 1), per, s), az(i + ivec2(1, 1), per, s), w.x), w.y); }
@@ -762,7 +795,7 @@ function pintarLejos(p, filas = 256) {
 }
 function pasoFotos() {   // primero el que se ve más grande
   if (!fotos.length) return; let k = 0, mas = -1; fotos.forEach((p, i) => { const v = p.fotoRT ? 1e9 : p.R / Math.max(1, p.centro.distanceTo(nave.pos)); if (v > mas) { mas = v; k = i; } }); const p = fotos[k]; if (jugando && SUELO.ocupado()) { if (pasoFotos.salta = !pasoFotos.salta) return; }
-  CAJA.que = 'pintando ' + p.nombre + ', quedan ' + fotos.length; if (pintarLejos(p, !jugando ? 64 : !ES_TACTIL ? 48 : CAJA.cuidado ? 6 : clamp(Math.round(4000 / (512 * 4 * SUELO.PINTOR.h)), 3, 16))) { fotos.splice(k, 1); if (!fotos.length) CAJA.que = 'volando'; }
+  CAJA.que = 'pintando ' + p.nombre + ', quedan ' + fotos.length; if (pintarLejos(p, !jugando ? 64 : !LIVIANO ? 48 : CAJA.cuidado ? 6 : clamp(Math.round(4000 / (512 * 4 * SUELO.PINTOR.h)), 3, 16))) { fotos.splice(k, 1); if (!fotos.length) CAJA.que = 'volando'; }
 }
 /* ---- Caja negra: si el juego se corta, la próxima vez dice en qué andaba ---- */
 const CAJA = { que: 'empezando', previa: null, cuidado: false, t: 0, sucia: false };
@@ -790,14 +823,14 @@ const NUBE_ALTO = 0.3, nubeT = { value: 0 }, NUBES_GLSL = `
 // Lo que cambia con la hora y el tiempo. uFaros: luces prendidas cerca (xyz respecto de la cámara, w fuerza). uTor: color y fuerza de la tormenta. uVis: hasta dónde se ve
 const AMB = { uFaros: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uFaroC: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(1, 0.9, 0.75)) }, uTor: { value: new THREE.Vector4(0.5, 0.5, 0.5, 0) }, uVis: { value: 900 }, uFlash: { value: 0 }, uSoP: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uSoX: { value: [V3(), V3(), V3()] }, uSoZ: { value: [V3(), V3(), V3()] } };
 const SUELO = (() => {
-  const LADO = ES_TACTIL ? 640 : 1024, V = ES_TACTIL ? 224 : 352, A = ES_TACTIL ? 170 : 260, SECT = 32, TEX2 = render.getContext().TEXTURE_2D, NIV = 4, NN = Array.from({ length: NIV }, (_, i) => i), PASO = LADO / 16, BORDE_M = Math.floor(LADO / 160) * 8, CEL = 8;   // NIV: cuántos mapas, del más fino al más grande. PASO: de a cuántos puntos se corre. BORDE_M: puntos de la orilla del mapa que no se muestran, porque les faltan vecinos. CEL: lo suave del relieve se calcula una vez cada CEL puntos
+  const LADO = LIVIANO ? 640 : 1024, V = LIVIANO ? 224 : 352, A = LIVIANO ? 170 : 260, SECT = 32, TEX2 = render.getContext().TEXTURE_2D, NIV = 4, NN = Array.from({ length: NIV }, (_, i) => i), PASO = LADO / 16, BORDE_M = Math.floor(LADO / 160) * 8, CEL = 8;   // NIV: cuántos mapas, del más fino al más grande. PASO: de a cuántos puntos se corre. BORDE_M: puntos de la orilla del mapa que no se muestran, porque les faltan vecinos. CEL: lo suave del relieve se calcula una vez cada CEL puntos
   // Cada mapa se pinta en dos pasadas: primero las alturas, que es lo caro, una sola vez por punto; y después color, sombras e inclinación, que solo leen esas alturas
   const nuevasAlturas = () => { const rt = new THREE.WebGLMultipleRenderTargets(LADO, LADO, 2, { depthBuffer: false }); for (const t of rt.texture) { t.minFilter = t.magFilter = THREE.NearestFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = false; } return rt; };
-  const nuevoRT = () => { const rt = new THREE.WebGLMultipleRenderTargets(LADO, LADO, 3, { depthBuffer: false }); for (const t of rt.texture) { t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.anisotropy = t === rt.texture[2] ? 1 : ES_TACTIL ? 2 : 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; } return rt; }, CS = 4, nuevaSombra = () => { const rt = new THREE.WebGLRenderTarget(LADO / CS, LADO / CS, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }); return rt; };   // la sombra de lo que está lejos tiene el borde suave: alcanza con un punto cada 4
+  const nuevoRT = () => { const rt = new THREE.WebGLMultipleRenderTargets(LADO, LADO, 3, { depthBuffer: false }); for (const t of rt.texture) { t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.anisotropy = t === rt.texture[2] ? 1 : LIVIANO ? 2 : 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; } return rt; }, CS = 4, nuevaSombra = () => { const rt = new THREE.WebGLRenderTarget(LADO / CS, LADO / CS, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }); return rt; };   // la sombra de lo que está lejos tiene el borde suave: alcanza con un punto cada 4
   // ox, oy: dónde empieza el mapa, en puntos, contados desde su centro de origen. ver: el rectángulo que se puede mostrar. Cada punto se guarda en su lugar módulo LADO, así correrse no mueve nada
   const nivel = () => ({ rt: null, listo: false, C: V3(0, 1, 0), T: V3(1, 0, 0), B: V3(0, 0, 1), E: 1, sol: V3(), orilla: 24, ox: 0, oy: 0, ver: [0, 0, 1, 1] });
   const N = NN.map(nivel), ULT = NIV - 1, entero = (ox, oy) => [ox + BORDE_M, oy + BORDE_M, ox + LADO - BORDE_M, oy + LADO - BORDE_M]; let libre = null, obra = null, guardada = null, freno = 1;
-  const PINTOR = { h: ES_TACTIL ? 0.25 : 0.05, c: ES_TACTIL ? 0.25 : 0.05, medido: false }; try { const g = JSON.parse(localStorage.getItem('pintor') || 'null'); if (g && g.h > 0 && g.c > 0) { PINTOR.h = clamp(g.h, 0.002, 3); PINTOR.c = clamp(g.c, 0.002, 3); } } catch (e) {}   // cuántos microsegundos lleva cada punto en este equipo: alturas y colores
+  const PINTOR = { h: LIVIANO ? 0.25 : 0.05, c: LIVIANO ? 0.25 : 0.05, medido: false }; try { const g = JSON.parse(localStorage.getItem('pintor') || 'null'); if (g && g.h > 0 && g.c > 0) { PINTOR.h = clamp(g.h, 0.002, 3); PINTOR.c = clamp(g.c, 0.002, 3); } } catch (e) {}   // cuántos microsegundos lleva cada punto en este equipo: alturas y colores
   const yo = { combate: false, liviano: false, pintado: 0, apagar: {}, p: null, ver, paso, soltar, ritmo: n => { freno = clamp(freno * (n < 0 ? 0.8 : 1.1), 0.5, 1); }, PINTOR, medirPintor, niveles: N, get U() { return U; }, listo: () => yo.p && N[ULT].listo, ocupado: () => !!obra };
   // --- Los pintores de los mapas
   const DENTRO = 'float dentro(vec2 u, vec4 v){ vec2 a = min(u - v.xy, v.zw - u); return smoothstep(0.01, 0.10, min(a.x, a.y)); }';   // cuánto se muestra de un mapa: se funde con el siguiente cerca del borde
@@ -856,10 +889,10 @@ const SUELO = (() => {
   // Hay dos: de muy arriba las lomas ocupan tan poco que alcanza con la cuarta parte de los puntos
   const armar = (V, A) => { const POR = V / SECT, geo = new THREE.BufferGeometry(), pos = new Float32Array((V + 1) * (A + 1) * 3), idx = new Uint32Array(V * A * 6 * 2); let q = 0, k = 0; for (let j = 0; j <= A; j++) for (let i = 0; i <= V; i++) { pos[q++] = i === V ? 0 : i / V * Math.PI * 2; pos[q++] = j / A; pos[q++] = 0; }
     for (let v = 0; v < 2; v++) for (let s = 0; s < SECT; s++) for (let j = 0; j < A; j++) for (let i = s * POR; i < (s + 1) * POR; i++) { const a = j * (V + 1) + i, b = a + V + 1; for (const x of [a, b, b + 1, a, b + 1, a + 1]) idx[k++] = x; }
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.total = V * A * 6; return geo; }, GEO = [armar(V, A), armar(ES_TACTIL ? 128 : 192, ES_TACTIL ? 84 : 128)]; let geo = GEO[0];
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.total = V * A * 6; return geo; }, GEO = [armar(V, A), armar(LIVIANO ? 128 : 192, LIVIANO ? 84 : 128)]; let geo = GEO[0];
   const tx = i => ['M0', 'M1', 'M2', 'H'].map(k => ['u' + k[0] + i + (k[1] || ''), { value: null }]), v3s = () => ({ value: NN.map(() => V3()) });
   const U = Object.fromEntries(NN.flatMap(tx)); Object.assign(U, { uPU: { value: NN.map(() => new THREE.Vector2()) }, uPV: { value: NN.map(() => new THREE.Vector4()) }, uCamM: { value: V3() }, uCal: { value: 3 }, uVol: { value: 0 }, uAzar, uDet: { value: DETALLE }, uPT: v3s(), uPB: v3s(), uPC: v3s(), uPE: { value: NN.map(() => 1) }, uPO: { value: NN.map(() => 24) }, uHay: { value: new THREE.Vector4() }, uC: { value: V3() }, uT: { value: V3() }, uB: { value: V3() }, uR0: { value: 0.5 }, uRM: { value: 100 }, uHC: { value: 1 }, uGiro: { value: new THREE.Matrix3() }, uLuz: luzU, uTm: marT, uNubeT: nubeT, uNubeL: { value: 0 }, uNubeM: { value: null }, ...AMB });
-  const rtN = new THREE.WebGLRenderTarget(ES_TACTIL ? 1024 : 2048, ES_TACTIL ? 512 : 1024, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter }), nubeL = { value: 0 }; rtN.texture.wrapS = THREE.RepeatWrapping; U.uNubeM.value = rtN.texture;
+  const rtN = new THREE.WebGLRenderTarget(LIVIANO ? 1024 : 2048, LIVIANO ? 512 : 1024, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter }), nubeL = { value: 0 }; rtN.texture.wrapS = THREE.RepeatWrapping; U.uNubeM.value = rtN.texture;
   // Lo que se mueve abajo de la arena sale de un mapita que se dibuja aparte (LOMA)
   { const v = new THREE.DataTexture(new Uint8Array(4), 1, 1); v.needsUpdate = true; Object.assign(U, { uLoma: { value: v }, uLoU: { value: new THREE.Vector4() }, uLoV: { value: new THREE.Vector4() } }); }
   const mS = new THREE.ShaderMaterial({ uniforms: U, clipping: true,
@@ -873,7 +906,7 @@ const SUELO = (() => {
         { float l0 = atan(uC.z, uC.x); vNu = vec2((l0 + atan(d.z*cos(l0) - d.x*sin(l0), d.x*cos(l0) + d.z*sin(l0)))*0.15915494 + uNubeT, asin(clamp(d.y, -1.0, 1.0))*0.31830989 + 0.5); }
         float sm = sin(an*0.5), h = 0.0, libre = 1.0, k; vec3 dr = e*(R*sin(an)) - uC*(2.0*R*sm*sm); vP = uCamM + dr;   // dr: respecto del punto de abajo de la cámara; con eso alcanzan los decimales por más grande que sea el planeta
         ${NN.map(i => `vU${i} = uPU[${i}] + vec2(dot(dr, uPT[${i}]), dot(dr, uPB[${i}]))/uPE[${i}]; k = ${i === NIV - 1 ? 'libre' : `libre*uHay[${i}]*dentro(vU${i}, uPV[${i}])`}; libre -= k; if (k > 0.001) h += k*lee${i}(vU${i}, esp*${LADO * 0.7 | 0}.0/uPE[${i}]);`).join('\n        ')}
-        vH = h; if (uLoU.w > 0.0 && r < 200.0) { vec2 u = vec2(dot(dr, uLoU.xyz), dot(dr, uLoV.xyz)) + vec2(uLoV.w, uLoU.w - 1.0); if (u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0) h += textureLod(uLoma, u, 0.0).r*4.0; }
+        vH = h; if (uLoU.w > 0.0 && r < 620.0) { vec2 u = vec2(dot(dr, uLoU.xyz), dot(dr, uLoV.xyz)) + vec2(uLoV.w, uLoU.w - 1.0); if (u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0) h += textureLod(uLoma, u, 0.0).r*4.0; }
         vec3 rel = uC*(h*cos(an) - uHC - 2.0*R*sm*sm) + e*((R + h)*sin(an));   // respecto de la cámara, sin restar números enormes: no tiembla
         vRel = uGiro*rel; vec4 mvPosition = vec4(mat3(viewMatrix)*vRel, 1.0); gl_Position = projectionMatrix*mvPosition;
         float l = length(vRel); vec3 v = vRel/max(l, 1e-4); float b = dot(uOjo, v), H = 1.0 + uAlto, s = b*b - dot(uOjo, uOjo) + H*H; vAire = vec4(0.0); if (s > 0.0) { s = sqrt(s); float t0 = max(0.0, -b - s), t1 = min(l/R, -b + s); if (t1 > t0) vAire = aireEn(v, t0, t1, 1.0); }
@@ -887,7 +920,7 @@ const SUELO = (() => {
         #include <clipping_planes_fragment>
         float dist = length(vRel); vec3 V = -vRel/dist, dL = vP - uCamM, dir = normalize(uC + dL/uRA.z), n = vec3(0.0); vec4 c = vec4(0.0), z = vec4(0.0); float ao = 0.0, sd = 0.0, cerca = 1.0 - smoothstep(uCal > 0.5 ? 70.0 : 25.0, uCal > 0.5 ? 320.0 : 110.0, dist), libre = 1.0, k;
         ${NN.map(i => `k = ${i === NIV - 1 ? 'libre' : `libre*uHay[${i}]*dentro(vU${i}, uPV[${i}])`}; libre -= k; if (k > 0.004) { vec2 q = vU${i}*0.5 + 0.5; vec4 a = texture2D(uM${i}0, q), b = texture2D(uM${i}1, q); c += a*k; if (cerca > 0.0) z += texture2D(uM${i}2, q)*k; vec2 m = b.xy*2.0 - 1.0; n += (uPT[${i}]*m.x + uPB[${i}]*m.y + uPC[${i}]*sqrt(max(0.0, 1.0 - dot(m, m))))*k; ao += b.z*k; sd += (b.w*2.0 - 1.0)*uPO[${i}]*k; }`).join('\n        ')}
-        n = normalize(n); vec3 col = c.rgb*c.rgb; if (uLoU.w > 0.0 && dist < 150.0) { vec2 u = vec2(dot(dL, uLoU.xyz), dot(dL, uLoV.xyz)) + vec2(uLoV.w, uLoU.w - 1.0); if (u.x > 0.01 && u.y > 0.01 && u.x < 0.99 && u.y < 0.99) { vec4 o = textureLod(uLoma, u, 0.0); float e = 0.00390625, x = (textureLod(uLoma, u + vec2(e, 0.0), 0.0).r - textureLod(uLoma, u - vec2(e, 0.0), 0.0).r)*4.0, y = (textureLod(uLoma, u + vec2(0.0, e), 0.0).r - textureLod(uLoma, u - vec2(0.0, e), 0.0).r)*4.0, paso = 2.0*e/length(uLoU.xyz); n = normalize(n - (normalize(uLoU.xyz)*x + normalize(uLoV.xyz)*y)/paso); col *= (1.0 - 0.30*o.g)*(1.0 - 0.8*o.b)*(1.0 + 0.20*min(1.0, o.r*2.0)); } }
+        n = normalize(n); vec3 col = c.rgb*c.rgb; if (uLoU.w > 0.0 && dist < 620.0) { vec2 u = vec2(dot(dL, uLoU.xyz), dot(dL, uLoV.xyz)) + vec2(uLoV.w, uLoU.w - 1.0); if (u.x > 0.01 && u.y > 0.01 && u.x < 0.99 && u.y < 0.99) { vec4 o = textureLod(uLoma, u, 0.0); float e = 0.00390625, x = (textureLod(uLoma, u + vec2(e, 0.0), 0.0).r - textureLod(uLoma, u - vec2(e, 0.0), 0.0).r)*4.0, y = (textureLod(uLoma, u + vec2(0.0, e), 0.0).r - textureLod(uLoma, u - vec2(0.0, e), 0.0).r)*4.0, paso = 2.0*e/length(uLoU.xyz); n = normalize(n - (normalize(uLoU.xyz)*x + normalize(uLoV.xyz)*y)/paso); col *= (1.0 - 0.30*o.g)*(1.0 - 0.8*o.b)*(1.0 + 0.20*min(1.0, o.r*2.0)); } }
         vec3  brilla = vec3(0.0), luzN; float som = c.a, borde = max(0.05, dist*0.0016), agua, t = uTm; sd -= uEx.w; agua = uMar.w > 0.5 ? 1.0 - smoothstep(-borde, borde, sd) : 0.0; if (agua > 0.0 && dist < 900.0) agua *= smoothstep(0.45, 0.8, abs(dot(normalize(cross(dFdx(vRel), dFdy(vRel))), uGiro*dir)));
         vec3 eS = uSol*uGiro, L = eS, vL = V*uGiro; float dia = smoothstep(-0.12, 0.22, dot(dir, L));
         // De qué lado se apoya la textura: el eje que más mira para afuera. En la roca, el de la ladera, así no se estira
@@ -932,7 +965,7 @@ const SUELO = (() => {
         #include <colorspace_fragment>
         gl_FragColor.rgb = gl_FragColor.rgb*sb*(1.0 - vAire.a) + vAire.rgb; gl_FragColor.rgb = mix(gl_FragColor.rgb, uTor.rgb + uFlash*0.35, uTor.w*(1.0 - exp(-dist/uVis))); gl_FragColor = vec4(gl_FragColor.rgb + (fract(52.98*fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00583)))) - 0.5)/255.0, 1.0); }` });
   // Desde arriba, peleando, se ve un pedacito chico y todo de cerca: este dibujo hace solo eso. Sin horizonte, sin mar, sin volcanes; con dos mapas en vez de cuatro, y la textura leída con su tamaño ya calculado
-  const N2 = [0, 1], GEO_L = armar(96, ES_TACTIL ? 64 : 90), mL = new THREE.ShaderMaterial({ uniforms: U, vertexShader: `uniform vec4 uRA; ${AIRE} ${ALTURAS} uniform highp sampler2D uH0, uH1, uLoma; uniform vec4 uHay, uLoU, uLoV; uniform vec2 uPU[${NIV}]; uniform vec4 uPV[${NIV}]; uniform vec3 uCamM, uC, uT, uB, uPT[${NIV}], uPB[${NIV}]; uniform float uPE[${NIV}], uR0, uRM, uHC, uNubeT, uNubeL; uniform sampler2D uNubeM; uniform mat3 uGiro; varying highp vec3 vRel, vP; varying vec2 vU0, vU1; varying vec4 vAire; varying float vH, vNub;
+  const N2 = [0, 1], GEO_L = armar(96, LIVIANO ? 64 : 90), mL = new THREE.ShaderMaterial({ uniforms: U, vertexShader: `uniform vec4 uRA; ${AIRE} ${ALTURAS} uniform highp sampler2D uH0, uH1, uLoma; uniform vec4 uHay, uLoU, uLoV; uniform vec2 uPU[${NIV}]; uniform vec4 uPV[${NIV}]; uniform vec3 uCamM, uC, uT, uB, uPT[${NIV}], uPB[${NIV}]; uniform float uPE[${NIV}], uR0, uRM, uHC, uNubeT, uNubeL; uniform sampler2D uNubeM; uniform mat3 uGiro; varying highp vec3 vRel, vP; varying vec2 vU0, vU1; varying vec4 vAire; varying float vH, vNub;
       ${DENTRO} float pto(highp sampler2D m, vec2 p){ return de24(textureLod(m, (p + 0.5)*(1.0/${LADO}.0), 0.0)); }
       ${N2.map(i => `float lee${i}(vec2 u){ vec2 p = (u*0.5 + 0.5)*${LADO}.0 - 0.5, a = floor(p), w = p - a; return TOPE*mix(mix(pto(uH${i}, a), pto(uH${i}, a + vec2(1.0, 0.0)), w.x), mix(pto(uH${i}, a + vec2(0.0, 1.0)), pto(uH${i}, a + 1.0), w.x), w.y); }`).join('\n      ')}
       void main(){ float R = uRA.z, K = log(uRM/uR0 + 1.0), r = uR0*(exp(position.y*K) - 1.0), an = r/R, sm = sin(an*0.5); vec3 e = uT*cos(position.x) + uB*sin(position.x), dr = e*(R*sin(an)) - uC*(2.0*R*sm*sm), d = normalize(uC*cos(an) + e*sin(an)); vP = uCamM + dr;
@@ -1141,7 +1174,7 @@ const polvo = (() => {
 
 // Motas encendidas que flotan en el aire del planeta radioactivo
 const MOTAS = 70, motas = (() => {
-  const pos = [], az = []; for (let i = 0; i < (ES_TACTIL ? 150 : 260); i++) { pos.push(Math.random() * MOTAS, Math.random() * MOTAS, Math.random() * MOTAS); az.push(Math.random()); }
+  const pos = [], az = []; for (let i = 0; i < (LIVIANO ? 150 : 260); i++) { pos.push(Math.random() * MOTAS, Math.random() * MOTAS, Math.random() * MOTAS); az.push(Math.random()); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('az', new THREE.Float32BufferAttribute(az, 1));
   const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { uCam: { value: V3() }, uGira: { value: new THREE.Matrix3() }, uPx: { value: 1 }, uVer: { value: 0 }, uTm: marT },
     vertexShader: `attribute float az; uniform vec3 uCam; uniform mat3 uGira; uniform float uPx, uTm; varying float vA;
@@ -1634,7 +1667,7 @@ const tecla = {}, miraNave = { x: 0, y: 0 };
 let miraTacto = null, turboTacto = false, planetasTacto = false, rolTacto = 0;
 const fijado = () => document.pointerLockElement === $('lienzo');
 function fijar() {
-  if (ES_TACTIL || modo === 'pie' || modo === 'bajando') return;
+  if (LIVIANO || PAD.usa || modo === 'pie' || modo === 'bajando') return;
   try { const r = $('lienzo').requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
 }
 addEventListener('keydown', e => {
@@ -1642,6 +1675,7 @@ addEventListener('keydown', e => {
   if (mapa.abierto) { if (!e.repeat && (e.code === 'KeyM' || e.code === 'Escape')) { e.preventDefault(); abrirMapa(false); } return; }
   if (e.code === 'KeyM' && !pausado && !e.repeat) { abrirMapa(true); return; }
   if ((e.code === 'Enter' || e.code === 'KeyT') && !pausado && !e.repeat) { e.preventDefault(); abrirChat(true); return; }
+  if (e.code === 'Escape' && MANDO.abierto) { abrirMando(false); return; } if (e.code === 'Escape' && !$('ajustes').hidden) { abrirAjustes(false); return; }
   if (e.code === 'Escape' && !e.repeat && !$('bolsa').hidden) { abrirBolsa(false); return; }
   if (e.code === 'Escape' && !e.repeat) { pausar(!pausado); return; }
   if (pausado) return;
@@ -1688,7 +1722,7 @@ addEventListener('contextmenu', e => e.preventDefault());
 const dedos = {}, RADIO_LIBRE = 48, QUIETO = { ms: 190, px: 15 };   // turbo: cuánto hay que dejar el dedo quieto, y cuánto se puede mover sin que cuente como deslizar
 const TOQUE = { ms: 360, px: 34, entre: 430, cerca: 200 };   // toque: cuánto puede durar y correrse; doble toque: tiempo entre uno y otro, y distancia
 let par = null, ultimoToque = null;   // par: dos dedos apoyados casi a la vez, mientras no se muevan
-const vibrar = ms => { if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} };
+const vibrar = ms => { if (PAD.usa) padTiembla(ms); else if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} };
 const quien = rol => Object.values(dedos).find(d => d.rol === rol);
 function tocaNave(x, y) {   // ¿está sobre la nave? Con margen, porque el dedo es más ancho que ella
   vA.copy(nave.pos).project(cam);
@@ -1697,32 +1731,31 @@ function tocaNave(x, y) {   // ¿está sobre la nave? Con margen, porque el dedo
 }
 function pasoDedoLibre(d) {
   let x = d.x - d.x0, y = d.y - d.y0; const l = Math.hypot(x, y);
-  if (l > RADIO_LIBRE) {   // si te pasás del borde, el joystick te sigue
-    const sobra = 1 - RADIO_LIBRE / l; d.x0 += x * sobra; d.y0 += y * sobra; x -= x * sobra; y -= y * sobra;
-  }
+  const RL = RADIO_LIBRE * tamM('dirigir'); if (l > RL) { x *= RL / l; y *= RL / l; }   // la base no se mueve, aunque te pases del borde
   $('libre').style.transform = `translate(${d.x0}px,${d.y0}px)`; $('perillaLibre').style.transform = `translate(${x}px,${y}px)`;
-  const n = Math.min(1, l / RADIO_LIBRE), f = n < 0.1 ? 0 : (n - 0.1) / 0.9 / (n * RADIO_LIBRE);   // un poquito de zona muerta en el centro
+  const n = Math.min(1, l / RL), f = n < 0.1 ? 0 : (n - 0.1) / 0.9 / (n * RL);   // un poquito de zona muerta en el centro
   miraTacto = { x: x * f, y: y * f };
 }
 function pasoDedoNave(d) {
   const x = d.x - d.x0, y = d.y0 - d.y, ax = Math.abs(x), ay = Math.abs(y);
+  if (d.enPal && !d.eje) { d.eje = 'y'; d.gas = nave.gas; }
   if (!d.eje) { if (Math.max(ax, ay) < 9) return; d.eje = ay > ax ? 'y' : 'x'; d.gas = nave.gas; }
   // Manda la dirección en la que arrancó; la otra se suma recién si el dedo se va bastante para ese lado
   const my = d.eje === 'y' ? 9 : 48, mx = d.eje === 'x' ? 9 : 48;
   if (ay > my) {
-    let v = clamp(d.gas + Math.sign(y) * (ay - my) / Math.min(200, innerHeight * 0.38), 0, 1); const antes = nave.gas;
+    let v = clamp(d.gas + Math.sign(y) * (ay - my) / (d.enPal ? 138 * tamM('gas') : Math.min(200, innerHeight * 0.38)), 0, 1); const antes = nave.gas;
     if (v < 0.04) v = 0; else if (v > 0.97) v = 1;
     nave.gas = v; if (v !== antes && (v === 0 || v === 1)) vibrar(12);   // se siente al llegar a cero y al máximo
   }
-  const k = clamp((ax - mx) / 60, 0, 1); rolTacto = Math.sign(x) * k * (0.45 + 0.55 * k);
+  if (d.enPal) return; const k = clamp((ax - mx) / 60, 0, 1); rolTacto = Math.sign(x) * k * (0.45 + 0.55 * k);
 }
 function mover1(d) { if (d.rol === 'nave') pasoDedoNave(d); else if (d.rol === 'gira') pasoDedoLibre(d); }
 function darRol(d) {   // qué hace este dedo, según dónde se apoyó
-  const rol = d.enNave ? 'nave' : 'gira'; d.rol = quien(rol) ? 'nada' : rol;
-  if (d.rol === 'gira') { $('libre').hidden = false; pasoDedoLibre(d); }
+  const rol = d.enNave || d.enPal ? 'nave' : MANDO.c.dirigir.fijo && !d.enFijo ? 'nada' : 'gira'; d.rol = quien(rol) ? 'nada' : rol;
+  if (d.rol === 'gira') pasoDedoLibre(d);
 }
 function sacarRol(d) {
-  if (d.rol === 'gira') { miraTacto = null; $('libre').hidden = true; } else if (d.rol === 'nave') rolTacto = 0;
+  if (d.rol === 'gira') { miraTacto = null; } else if (d.rol === 'nave') rolTacto = 0;
   if (d.turbo) { d.turbo = false; turboTacto = Object.values(dedos).some(q => q.turbo); }
   d.rol = '';
 }
@@ -1731,25 +1764,26 @@ $('lienzo').addEventListener('pointerdown', e => {
   e.preventDefault();
   const ahora = performance.now(), vivos = Object.values(dedos), x = e.clientX, y = e.clientY;
   if (foto.si) { if (vivos.length < 2) dedos[e.pointerId] = { x, y, xI: x, yI: y, lejos: 0, desde: ahora, rol: 'foto' }; return; }
-  if (LUCHA.si) { luchaAbajo(e); return; }
-  if (modo !== 'nave') {   // a pie: un dedo gira la cámara o marca adónde ir; con dos, zoom
-    if (vivos.length > 1) return; for (const o of vivos) o.pinza = true;
-    dedos[e.pointerId] = { x, y, xI: x, yI: y, lejos: 0, desde: ahora, rol: 'pie', pinza: vivos.length > 0 }; return;
+  if (modo !== 'nave') {   // a pie: los dos joysticks, y cualquier otro dedo gira la cámara; con dos, zoom
+    if (modo === 'pie' && ojo.salto >= LIBRE && luchaAbajo(e)) return; const sueltos = vivos.filter(q => q.rol === 'pie');
+    if (sueltos.length > 1) return; for (const o of sueltos) o.pinza = true;
+    dedos[e.pointerId] = { x, y, xI: x, yI: y, lejos: 0, desde: ahora, rol: 'pie', pinza: sueltos.length > 0 }; return;
   }
-  if (par || vivos.length > 1) return;
-  const d = dedos[e.pointerId] = { x, y, xI: x, yI: y, x0: x, y0: y, lejos: 0, desde: ahora, enNave: tocaNave(x, y), rol: '' }, otro = vivos[0];
-  if (otro && otro.rol && ahora - otro.desde < 300 && otro.lejos < 14) { sacarRol(otro); par = { a: otro, b: d, desde: ahora }; ultimoToque = null; return; }   // dos dedos juntos
+  if (par || vivos.length > 2) return;
+  if (!pelea && !quien('turbo') && sobreM('turbo', x, y)) { dedos[e.pointerId] = { x, y, xI: x, yI: y, x0: x, y0: y, lejos: 0, desde: ahora, rol: 'turbo', turbo: true }; turboTacto = true; ultimoToque = null; vibrar(15); return; }
+  const d = dedos[e.pointerId] = { x, y, xI: x, yI: y, x0: x, y0: y, lejos: 0, desde: ahora, enPal: !pelea && sobreM('gas', x, y), rol: '' }, otro = vivos.length === 1 && vivos[0]; d.enNave = !d.enPal && tocaNave(x, y); d.enFijo = !d.enPal && !!MANDO.c.dirigir.fijo && enPalo('dirigir', x, y); if (d.enFijo) { d.enNave = false; d.pasado = true; const q = puestoM('dirigir'); d.x0 = q.x; d.y0 = q.y; }
+  if (otro && otro.rol && otro.rol !== 'turbo' && !d.enPal && !otro.enPal && !d.enFijo && !otro.enFijo && ahora - otro.desde < 300 && otro.lejos < 14) { sacarRol(otro); par = { a: otro, b: d, desde: ahora }; ultimoToque = null; return; }   // dos dedos juntos
   darRol(d);
   // Doble toque: el portal sale apenas apoya el segundo, así no depende de cómo se levante. Lo que hizo el primero se deshace
   const u = ultimoToque; ultimoToque = null;
-  if (PORTALES && !otro && u && ahora - u.cuando < TOQUE.entre && Math.hypot(x - u.x, y - u.y) < TOQUE.cerca) { fijo = u.fijo; d.portal = true; $('aviso').style.opacity = 0; vibrar(20); dispararInterfaz(); }
+  if (PORTALES && !otro && !vivos.length && u && ahora - u.cuando < TOQUE.entre && Math.hypot(x - u.x, y - u.y) < TOQUE.cerca) { fijo = u.fijo; d.portal = true; $('aviso').style.opacity = 0; vibrar(20); dispararInterfaz(); }
 });
 addEventListener('pointermove', e => {
   const d = dedos[e.pointerId]; if (!d) return;
   if (performance.now() - (d.cuandoR || 0) > 70) { d.xR = d.x; d.yR = d.y; d.cuandoR = performance.now(); }   // dónde estaba hace un instante
-  if (d.rol === 'luM' || d.rol === 'luA') { d.x = e.clientX; d.y = e.clientY; d.lejos = Math.max(d.lejos, Math.hypot(d.x - d.xI, d.y - d.yI)); luchaMueve(d); return; }
+  if (d.rol === 'luM' || d.rol === 'luA' || d.rol === 'luT') { d.x = e.clientX; d.y = e.clientY; d.lejos = Math.max(d.lejos, Math.hypot(d.x - d.xI, d.y - d.yI)); luchaMueve(d); return; }
   if (d.rol === 'pie' || d.rol === 'foto') {
-    const o = Object.values(dedos).find(q => q !== d), antesD = o && Math.hypot(d.x - o.x, d.y - o.y), dx = e.clientX - d.x, dy = e.clientY - d.y;
+    const o = Object.values(dedos).find(q => q !== d && q.rol === d.rol), antesD = o && Math.hypot(d.x - o.x, d.y - o.y), dx = e.clientX - d.x, dy = e.clientY - d.y;
     d.x = e.clientX; d.y = e.clientY; d.lejos = Math.max(d.lejos, Math.hypot(d.x - d.xI, d.y - d.yI));
     const f = d.rol === 'foto'; if (o) (f ? acercarFoto : acercarOjo)(antesD / Math.max(20, Math.hypot(d.x - o.x, d.y - o.y))); else if (f) girarFoto(dx, dy); else if (d.lejos > 12) girarOjo(dx, dy);
     return;
@@ -1765,14 +1799,14 @@ function soltarDedo(id, toque) {
   const d = dedos[id]; if (!d) return;
   delete dedos[id];
   const ahora = performance.now();
-  if (d.rol === 'foto') return; if (d.rol === 'luM' || d.rol === 'luA') { luchaSuelta(d, toque); return; }
+  if (d.rol === 'foto') return; if (d.rol === 'luM' || d.rol === 'luA' || d.rol === 'luT') { luchaSuelta(d, toque); return; }
   if (d.rol === 'pie') { if (toque && !d.pinza && d.lejos < 16 && ahora - d.desde < 450) tocarPie(d.x, d.y); return; }
   if (par && (d === par.a || d === par.b)) {
     if (toque && ahora - par.desde < 400) { nave.gas = 0; nave.frena = true; vibrar(20); avisar('Freno'); }
     par = null; planetasTacto = false; return;   // el dedo que queda apoyado ya no hace nada hasta que se levante
   }
-  const hacia = d.rol; sacarRol(d);
-  if (!toque || !hacia || d.portal || ahora - d.desde > TOQUE.ms || d.lejos > TOQUE.px || Object.keys(dedos).length) return;
+  const hacia = d.rol; sacarRol(d); if (hacia === 'turbo') return;
+  if (!toque || !hacia || d.portal || d.enPal || d.enFijo || ahora - d.desde > TOQUE.ms || d.lejos > TOQUE.px || Object.keys(dedos).length) return;
   ultimoToque = { cuando: ahora, x: d.x, y: d.y, fijo };
   if (d.enNave && frenada() && !(objetivo() && nave.pos.distanceTo(objetivo().centro) > 80 && tocoMarca('marcaMision', d.x, d.y))) { ultimoToque = null; bajar(); return; }
   const p = planetaTocado(d.x, d.y); if (p) fijarPlaneta(p);
@@ -1803,10 +1837,7 @@ $('sensi').addEventListener('input', e => ponerSensi(e.target.value / 100));
 // En el teléfono se juega a pantalla completa: el navegador solo lo permite como respuesta a un toque
 const plena = { raiz: document.documentElement, puede: !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), esta: () => !!(document.fullscreenElement || document.webkitFullscreenElement) };
 plena.entrar = () => { if (!ES_TACTIL || !plena.puede || plena.esta()) return; try { const e = plena.raiz, r = e.requestFullscreen ? e.requestFullscreen({ navigationUI: 'hide' }) : e.webkitRequestFullscreen(); if (r && r.then) r.then(vertical).catch(() => {}); else vertical(); } catch (e) {} };
-function vertical() { try { const r = screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait'); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
-// Donde el navegador no deja trabar el giro (iPhone, o sin pantalla completa), se pide girarlo
-function verGiro() { const t = screen.orientation ? screen.orientation.type : Math.abs(window.orientation) === 90 ? 'landscape' : '', mal = ES_TACTIL && Math.min(screen.width, screen.height) < 600 && /^landscape/.test(t) && !(jugando && modo !== 'nave'); if (mal === !$('girar').hidden) return; $('girar').hidden = !mal; if (mal) pausar(true); }
-if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', verGiro); addEventListener('orientationchange', () => setTimeout(verGiro, 60)); addEventListener('resize', verGiro); setTimeout(verGiro, 0);
+const vertical = () => { GIRO.pide = ''; pasoGiro(); };   // recién a pantalla completa deja elegir para dónde mira
 plena.salir = () => { try { const r = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
 plena.ver = () => { $('pPlena').hidden = !ES_TACTIL || !plena.puede; $('pPlena').textContent = plena.esta() ? 'Salir de pantalla completa' : 'Pantalla completa'; };
 $('pPlena').addEventListener('click', () => plena.esta() ? plena.salir() : plena.entrar()); for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, plena.ver); plena.ver();
@@ -1824,7 +1855,7 @@ $('fotoBoton').addEventListener('click', e => { e.currentTarget.blur(); camaraLi
 function arrancar(conPelea) {
   const estaba = jugando; $('inicio').hidden = $('fin').hidden = $('pausa').hidden = $('sala').hidden = true; $('hud').hidden = false; jugando = true; pausado = false;
   if (conPelea) { if (red) { rivales.forEach(b => { b.tipo = '-'; }); ponerRivales(numeros(), 'persona'); } empezarPelea(red && red.puntos, red && red.empezada); } else { salirDePelea(); if (!estaba) nave.gas = 0.3; }
-  if (document.activeElement) document.activeElement.blur(); fijar();
+  if (document.activeElement) document.activeElement.blur(); fijar(); setTimeout(verGiro, 900);
 }
 const salir = () => { salirDeRed(); desconectarse(); alInicio(); };
 $('pInicio').addEventListener('click', salir); $('finSalir').addEventListener('click', salir); $('revancha').addEventListener('click', () => { if (!red) arrancar(true); else if (red.gente.size) largar(); else { alInicio(); $('inicio').hidden = true; $('sala').hidden = false; verSala(); } });
@@ -1993,7 +2024,7 @@ function pasoImpulso(dt, puede) {
   return !puede ? 0 : d > IMP.LEJOS ? Math.max(0.015, IMP.k * IMP.k) : 1;   // ya cerca, es la frenada
 }
 const tunel = (() => {   // las estrellas que se estiran: rayas alrededor de la nave, a lo largo del rumbo
-  const N = ES_TACTIL ? 260 : 420, pos = [], fin = []; for (let i = 0; i < N; i++) { const a = Math.random() * 6.283, r = 16 + 110 * Math.random() ** 1.5, z = Math.random(), s = Math.random(); for (const f of [0, 1]) { pos.push(Math.cos(a) * r, Math.sin(a) * r, z); fin.push(f, s); } }
+  const N = LIVIANO ? 260 : 420, pos = [], fin = []; for (let i = 0; i < N; i++) { const a = Math.random() * 6.283, r = 16 + 110 * Math.random() ** 1.5, z = Math.random(), s = Math.random(); for (const f of [0, 1]) { pos.push(Math.cos(a) * r, Math.sin(a) * r, z); fin.push(f, s); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('fin', new THREE.Float32BufferAttribute(fin, 2));
   const m = new THREE.LineSegments(g, new THREE.ShaderMaterial({ uniforms: { uF: { value: 0 }, uK: { value: 0 }, uCol: { value: new THREE.Color('#bfe0ff') } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: 'attribute vec2 fin; uniform float uF, uK; varying float vA; void main(){ float z = fract(position.z + uF*(0.55 + 0.9*fin.y))*900.0 - 760.0; vA = (1.0 - fin.x)*uK*smoothstep(-760.0, -430.0, z)*smoothstep(140.0, 30.0, z)*(0.25 + 0.75*fin.y); gl_Position = projectionMatrix*modelViewMatrix*vec4(position.xy, z - fin.x*(6.0 + 210.0*uK*(0.4 + fin.y)), 1.0); }',
@@ -2164,7 +2195,7 @@ function dibujarSombra(m, pos, q, p, tope, fuerza) {
 const foto = { si: false, k: 0, giro: 0, alto: 0.2, dist: 9, g: 0, a: 0.2, d: 9 }, foA = V3(), foQ = Q(), foM = new THREE.Matrix4();
 function camaraLibre(si, callado) {
   if (si === foto.si || (si && (modo !== 'nave' || !jugando || pausado || pelea))) return; soltarTodo(); foto.si = si; for (const k in tecla) tecla[k] = false; miraNave.x = miraNave.y = 0;
-  if (si) { foto.giro = foto.g = 0; foto.alto = foto.a = Math.atan2(AJ.camAlto, vista.dist); foto.dist = 8; foto.d = vista.dist; if (!callado) avisar(ES_TACTIL ? 'Girá con un dedo. Con dos, zoom' : 'Girá con el mouse y acercá con la rueda. V para volver'); } vibrar(12);
+  if (si) { foto.giro = foto.g = 0; foto.alto = foto.a = Math.atan2(AJ.camAlto * LEJOS(), vista.dist); foto.dist = 8; foto.d = vista.dist; if (!callado) avisar(segun('Girá con un dedo. Con dos, zoom', 'Girá con el mouse y acercá con la rueda. V para volver', 'Girá con el stick derecho, acercá con el izquierdo. ' + padDe('camara') + ' para volver')); } vibrar(12);
   $('hud').classList.toggle('foto', si); $('fotoBoton').setAttribute('aria-pressed', si); $('fotoBoton').setAttribute('aria-label', si ? 'Volver a manejar' : 'Mirar la nave');
 }
 function girarFoto(dx, dy) { foto.giro -= dx * 0.0075 * sensi; foto.alto = clamp(foto.alto + dy * 0.006 * sensi, -1.35, 1.45); }
@@ -2185,8 +2216,8 @@ const PASE = { et: 0, t: 1, d: 1, o: V3(), q: Q(), p: null, lp: V3(), lq: Q(), s
 function pasoCamara(dt) {
   vista.q.slerp(nave.q, acerca(5.5, dt));
   camQ.copy(vista.q).multiply(qTmp.setFromAxisAngle(tmp.set(1, 0, 0), -BAJA_CAM));
-  vista.dist += (AJ.camLejos + nave.turbo * 3.5 - vista.dist) * acerca(4, dt);
-  camPos.set(0, AJ.camAlto, vista.dist).applyQuaternion(vista.q).add(nave.pos);
+  vista.dist += ((AJ.camLejos + nave.turbo * 3.5) * LEJOS() - vista.dist) * acerca(4, dt);
+  camPos.set(0, AJ.camAlto * LEJOS(), vista.dist).applyQuaternion(vista.q).add(nave.pos);
   // La cámara nunca se mete en el suelo
   const p = masCerca(camPos, capaCam); arribaEn(camPos, p, up);
   if (sueloEn(camPos, p) < 0.8) pisar(camPos, p, 0.8);
@@ -2458,7 +2489,7 @@ function entrarEnJuego(alEmpezar) {   // tu nave, al largar o al volver después
   if (alEmpezar) { const a = yoSoy() * 2.4; aplanar(cB.copy(haciaP2), PARTIDA); cC.copy(PARTIDA).cross(cB.normalize()); cA.copy(ARENA).addScaledVector(cB, Math.cos(a) * 330).addScaledVector(cC, Math.sin(a) * 330); ubicarEn(cA, ARENA, nave.pos, nave.q); }
   else { const v = rivales.filter(viva); lugarNuevo(v.length ? v[Math.random() * v.length | 0].pos : null, nave.pos, nave.q); }
   Object.assign(nave, { capa: 1, vel: 60, gas: Math.max(0.7, nave.gas), turbo: 0, frena: false, entrando: false, quieta: 0, balanceo: 0, planeta: masCerca(nave.pos, 1) });
-  capaCam = 1; vista.q.copy(nave.q); vista.dist = AJ.camLejos; miraNave.x = miraNave.y = 0;
+  capaCam = 1; vista.q.copy(nave.q); vista.dist = AJ.camLejos * LEJOS(); miraNave.x = miraNave.y = 0;
   pelea.vida = AJ.vida; pelea.muerto = 0; pelea.escudo = alEmpezar ? 0 : 2.5; pelea.sinGolpe = 0;
 }
 function empezarPelea(puntos, yaEmpezada) {
@@ -2604,7 +2635,7 @@ function pasoPelea(dt) {
   if (k.fase === 'fin') return;
   k.escudo = Math.max(0, k.escudo - dt); k.sinGolpe += dt; if (k.sinGolpe > AJ.cura[0] && !k.muerto) k.vida = Math.min(AJ.vida, k.vida + AJ.cura[1] * dt);
   if (k.muerto > 0) { nave.vel = 0; k.tira = -1; k.muerto -= dt; if (k.muerto <= 0) entrarEnJuego(false); return; }
-  const puede = k.fase === 'pelea' && !pausado, b = puede ? blancoMio() : null, tira = puede && (ES_TACTIL ? !!b : gatillo);
+  const puede = k.fase === 'pelea' && !pausado, b = puede ? blancoMio() : null, tira = puede && (ES_TACTIL || PAD.usa ? !!b : gatillo);
   k.tira = !tira ? -1 : b ? b.n : 9; if (tira && esperaBala <= 0) { disparar(b); esperaBala = AJ.balaCada; k.escudo = 0; }
   // Los portales de los demás también te llevan: si te abren uno adelante, caés adentro
   if (nave.capa === 1 && !interfaces.length) {
@@ -2778,7 +2809,7 @@ const puedeBajar = () => sueloEn(nave.pos, masCerca(nave.pos, 1)) < AJ.bajarDesd
 const COSTADO = V3(2.7, -ALTURA_NAVE, -0.8);   // donde cae al bajarse, visto desde la nave
 function soltarTodo() { Object.keys(dedos).forEach(id => soltarDedo(id)); par = null; ultimoToque = null; planetasTacto = false; clic = null; arrastre = gatillo = false; miraNave.x = miraNave.y = 0; }
 function bajar() {
-  if (LAN.flota && modo === 'nave') { if (LAN.mojo && frenada()) avisar(ES_TACTIL ? 'Con el turbo despegás. Para bajarte, volá hasta la orilla' : 'Con Shift despegás. Para bajarte, volá hasta la orilla'); return; }
+  if (LAN.flota && modo === 'nave') { if (LAN.mojo && frenada()) avisar(segun('Con el turbo despegás. Para bajarte, volá hasta la orilla', 'Con Shift despegás. Para bajarte, volá hasta la orilla', 'Con ' + padDe('turbo') + ' despegás. Para bajarte, volá hasta la orilla')); return; }
   if (!frenada()) { if (modo === 'nave' && !pelea && nave.capa === 1) avisar('Primero frená del todo'); return; }
   if (!puedeBajar()) { const p = masCerca(nave.pos, 1); avisar(alturaEn(nave.pos, p) < p.R * p.aire ? 'Muy alto: acercate más al suelo' : 'Acá no hay suelo: acercate a un planeta'); return; }
   if (navegable(masCerca(nave.pos, 1))) { apoyarEnAgua(); return; }
@@ -2787,7 +2818,7 @@ function bajar() {
   const p = nave.planeta = cubo.planeta = masCerca(nave.pos, 1); bajaDe = sueloEn(nave.pos, p); bajaT = clamp(bajaDe / 70, 0.3, 1.5); pasoT = 0; modo = 'bajando'; if (encimaDelCliente()) bajaT = Math.max(bajaT, 1);
   if (!ES_TACTIL && fijado()) { estabaFijado = false; document.exitPointerLock(); }
 }
-function volverANave() { if (modo === 'pie') { if (!telefono()) LUCHA.mano = false; cubo.aCliente = false; cubo.aNave = true; cubo.ir = cubo.ir || V3(); vibrar(12); } }
+function volverANave() { if (modo === 'pie') { LUCHA.mano = false; cubo.aCliente = false; cubo.aNave = true; cubo.ir = cubo.ir || V3(); vibrar(12); } }
 function girarOjo(dx, dy) {   // hacia donde va el dedo, mira la cámara
   ojo.frente.applyAxisAngle(arribaEn(cubo.pos, cubo.planeta, apUp), -dx * 0.0062 * sensi); ojo.alto = clamp(ojo.alto + dy * 0.005 * sensi, -0.75, 1.45);
 }
@@ -2804,6 +2835,7 @@ function tocarPie(x, y) {
   if (mision.fase === 'ida') { apB.copy(mision.pos).project(cam); if (tocoMarca('marcaMision', x, y) || (apB.z < 1 && Math.hypot((apB.x + 1) / 2 * innerWidth - x, (1 - apB.y) / 2 * innerHeight - y) < Math.max(34, 1.1 / cam.position.distanceTo(mision.pos) * px))) { irAlCliente(); return; } }
   else if (tocoMarca('marcaMision', x, y)) { volverANave(); return; }
   if (enNave || (m && x > m.left - 14 && x < m.right + 14 && y > m.top - 14 && y < m.bottom + 14)) { volverANave(); return; }
+  if (ES_TACTIL) return;   // en el teléfono se camina con el joystick
   // Si no, el punto del suelo que está bajo el dedo. Si tocó el cielo, camina un buen rato hacia ese lado
   const p = cubo.planeta, up = arribaEn(cubo.pos, p, apUp);
   apB.set((x / innerWidth * 2 - 1) * innerWidth / 2 / px, (1 - y / innerHeight * 2) * innerHeight / 2 / px, -1).normalize().applyQuaternion(cam.quaternion);
@@ -2850,7 +2882,7 @@ function volverPorTierra(p, dt, sal) {   // deja en sal el próximo punto. Si se
 }
 function anotarPaso(p) { if (cubo.aNave || seco(p)) return; if (rastroK !== -1) { rastro.length = Math.min(rastro.length, rastroK === -2 ? 1 : rastroK + 1); rastroK = -1; } pisada(p); }   // si dejó la vuelta por la mitad, las pisadas siguen desde acá
 function pasoPie(dt) {
-  const p = cubo.planeta; if (modo === 'nave') { quietaT = frenada() && puedeBajar() && enSeco() ? quietaT + dt : 0; if (quietaT > 0.5 && avisosBajar < 2) { avisosBajar++; quietaT = -1e9; avisar(ES_TACTIL ? 'Tocá la nave para bajarte' : 'E para bajarte'); } LAN.quieta = !LAN.flota && LAN.avisos < 2 && frenada() && puedeBajar() && navegable(nave.planeta) ? LAN.quieta + dt : 0; if (LAN.quieta > 0.5) { LAN.avisos++; LAN.quieta = -1e9; avisar(ES_TACTIL ? 'Tocá la nave para apoyarla en el agua' : 'E para apoyarla en el agua'); } return; }
+  const p = cubo.planeta; if (modo === 'nave') { quietaT = frenada() && puedeBajar() && enSeco() ? quietaT + dt : 0; if (quietaT > 0.5 && avisosBajar < 2) { avisosBajar++; quietaT = -1e9; avisar(segun('Tocá la nave para bajarte', 'E para bajarte', padDe('bajar') + ' para bajarte')); } LAN.quieta = !LAN.flota && LAN.avisos < 2 && frenada() && puedeBajar() && navegable(nave.planeta) ? LAN.quieta + dt : 0; if (LAN.quieta > 0.5) { LAN.avisos++; LAN.quieta = -1e9; avisar(segun('Tocá la nave para apoyarla en el agua', 'E para apoyarla en el agua', padDe('bajar') + ' para apoyarla en el agua')); } return; }
   if (modo === 'bajando') {
     pasoT += dt; const k = suave(0, bajaT, pasoT); arribaEn(nave.pos, p, apUp);
     if (encimaDelCliente()) { apA.copy(nave.pos).sub(mision.pos).addScaledVector(apUp, -apB.copy(nave.pos).sub(mision.pos).dot(apUp)); if (apA.lengthSq() < 0.01) apA.set(1, 0, 0).applyQuaternion(nave.q); nave.pos.addScaledVector(aplanar(apA, apUp), 13 * dt); arribaEn(nave.pos, p, apUp); }
@@ -2869,8 +2901,9 @@ function pasoPie(dt) {
     return;
   }
   ojo.salto = Math.min(1, ojo.salto + dt / T_SALE); arribaEn(cubo.pos, p, apUp); aplanar(ojo.frente, apUp);
-  const teclas = !ES_TACTIL && !LUCHA.si && LUCHA.rueda <= 0 && LUCHA.muerto <= 0 && ojo.salto >= LIBRE && !DESARME.c, tx = teclas ? (tecla.KeyD || tecla.ArrowRight ? 1 : 0) - (tecla.KeyA || tecla.ArrowLeft ? 1 : 0) : 0, ty = teclas ? (tecla.KeyW || tecla.ArrowUp ? 1 : 0) - (tecla.KeyS || tecla.ArrowDown ? 1 : 0) : 0;
-  if (tx || ty) { cubo.ir = null; cubo.aNave = cubo.aCliente = false; ojo.frente.applyAxisAngle(apUp, -tx * (ty < 0 ? 0.5 : 1.15) * dt); apC.copy(ojo.frente).cross(apUp); pide.dir.copy(ojo.frente).multiplyScalar(ty).addScaledVector(apC, tx).normalize(); pide.v = tecla.ShiftLeft || tecla.ShiftRight ? AJ.pie[1] : 5.2; anotarPaso(p); }
+  const PALO = ES_TACTIL || PAD.usa, teclas = !LUCHA.si && LUCHA.rueda <= 0 && LUCHA.muerto <= 0 && ojo.salto >= LIBRE && !DESARME.c, tx = teclas ? (tecla.KeyD || tecla.ArrowRight ? 1 : 0) - (tecla.KeyA || tecla.ArrowLeft ? 1 : 0) + LUCHA.mx * PALO : 0, ty = teclas ? (tecla.KeyW || tecla.ArrowUp ? 1 : 0) - (tecla.KeyS || tecla.ArrowDown ? 1 : 0) + LUCHA.my * PALO : 0, inc = Math.min(1, Math.hypot(tx, ty));
+  cubo.lanza = PALO && inc > 0.95 ? Math.min(1, (cubo.lanza || 0) + dt / 1.6) : 0;   // con el joystick a fondo un rato, corre
+  if (tx || ty) { cubo.ir = null; cubo.aNave = cubo.aCliente = false; ojo.frente.applyAxisAngle(apUp, -tx * (ty < 0 ? 0.5 : 1.15) * dt); apC.copy(ojo.frente).cross(apUp); pide.dir.copy(ojo.frente).multiplyScalar(ty).addScaledVector(apC, tx).normalize(); pide.v = tecla.ShiftLeft || tecla.ShiftRight ? AJ.pie[1] : PALO ? 1.1 + 4.9 * inc + (AJ.pie[1] - 6) * suave(0.45, 1, cubo.lanza) : 5.2; anotarPaso(p); }
   { const c = cuboM.cuerpo, k = !!(tx || ty); if (c && c.vivo && k !== !!c.teclas && !LUCHA.si) { c.teclas = k; if (k) Object.assign(c.cfg, { acceleration: 18, speedEasing: 0.09, turnSpeed: 480, turnAcceleration: 3200, maxLateralAcceleration: 42, turnSlowdown: 0.2 }); else { cfgCuerpo(c, p.grav || 1, c.hielo); c.cfg.deceleration = 20; c.cfg.speedEasing = 0.1; } } }
   if (cubo.ir && ojo.salto >= LIBRE) {
     // Todo en coordenadas de la nave, que en el suelo es plano de sobra para rodearla; de lejos se va derecho
@@ -3041,7 +3074,7 @@ function abordar(g, dt, k, pie, qPie, nPos, nQ, up, vel) {
 // Polvo: unas pocas manchas suaves que se abren por el suelo
 const polvareda = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); for (const [a, b, q, f] of [[32, 32, 30, 0.5], [24, 28, 17, 0.4], [40, 36, 18, 0.4], [33, 22, 14, 0.3]]) { const g = x.createRadialGradient(a, b, 0, a, b, q); g.addColorStop(0, `rgba(255,255,255,${f})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
-  const map = new THREE.CanvasTexture(c); return Array.from({ length: ES_TACTIL ? 14 : 22 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, opacity: 0 })); s.visible = false; s.v = V3(); s.vida = 0; frente.add(s); return s; });
+  const map = new THREE.CanvasTexture(c); return Array.from({ length: LIVIANO ? 14 : 22 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, opacity: 0 })); s.visible = false; s.v = V3(); s.vida = 0; frente.add(s); return s; });
 })(); let polvoI = 0, polvoT = 0, tocoPiso = false;
 function soplar(p, pos, n, r, fuerza, tam) {
   arribaEn(pos, p, boUp); const dia = suave(-0.12, 0.3, boUp.dot(SOL)), t = p.tierra;
@@ -3051,7 +3084,7 @@ const boColor = new THREE.Color('#e8dccb');
 /* ---- El agua y las naves: estela y salpicaduras ---- */
 // Las gotas vuelan solas en la placa de video: acá solo se anota de dónde sale cada una, para dónde y cuándo
 const MOJA = (() => {
-  const N = ES_TACTIL ? 1500 : 2600, K = 72, A = (n, k) => { const a = new THREE.BufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; }, g = new THREE.BufferGeometry(), de = A(N, 3), v = A(N, 3), d = A(N, 4); d.array.fill(-99); g.setAttribute('position', de); g.setAttribute('v', v); g.setAttribute('d', d);
+  const N = LIVIANO ? 1500 : 2600, K = 72, A = (n, k) => { const a = new THREE.BufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; }, g = new THREE.BufferGeometry(), de = A(N, 3), v = A(N, 3), d = A(N, 4); d.array.fill(-99); g.setAttribute('position', de); g.setAttribute('v', v); g.setAttribute('d', d);
   const uni = { uT: { value: 0 }, uPx: { value: 1 }, uC: { value: new THREE.Color() }, uDia: { value: 1 } };
   const gotas = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, vertexShader: `attribute vec3 v; attribute vec4 d; uniform float uT, uPx; varying float a, q; void main(){ float t = uT - d.x, k = t/d.y; if (k < 0.0 || k > 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
       vec3 u = normalize(position); float f = 1.0/(1.0 + d.w*t*2.2); vec3 p = position + v*t*mix(1.0, f, d.w) - u*(9.5 - 7.0*d.w)*t*t*0.5; float h = dot(p - position, u); a = (1.0 - k)*smoothstep(0.0, 0.08, k)*smoothstep(-0.5, 0.0, h)*mix(0.85, 0.30, d.w); q = d.w; vec4 m = modelViewMatrix*vec4(p, 1.0); gl_Position = projectionMatrix*m; gl_PointSize = min(d.z*(1.0 + d.w*k*3.0)*uPx/max(0.3, -m.z), uPx*0.35); }`,
@@ -3095,7 +3128,7 @@ function pasoAbordo(dt) {
   if (modo === 'pie' && k < 1) { const t = ojo.salto * T_SALE; n.position.addScaledVector(arribaEn(nave.pos, p, boUp), -0.075 * Math.exp(-t * 5) * Math.sin(t * 15)); }   // las patas ceden un poco al apoyar
   // Los motores levantan polvo
   polvoT -= dt; const sopla = p && h < 6 && (modo === 'bajando' || (modo === 'subiendo' && pasoT > T_ENTRA * 0.5)); if (sopla && polvoT <= 0) { polvoT = 0.05; soplar(p, nave.pos, 2, 1.7, 5.5 - h * 0.6, 1.5); }
-  if (modo === 'pie' && k < 0.1 && !tocoPiso) { tocoPiso = true; soplar(p, nave.pos, 7, 1.9, 4.2, 1.7); } else if (modo === 'pie' && k > 0.72 && tocoPiso) { tocoPiso = false; soplar(p, cubo.pos, 4, 0.25, 1.1, 0.42); vibrar(10); if (!bajar.dicho) { bajar.dicho = true; avisar(ES_TACTIL ? 'Tocá adónde querés ir' : 'W A S D para caminar, Shift para correr. Con E volvés a la nave'); } } else if (modo === 'nave') tocoPiso = false;
+  if (modo === 'pie' && k < 0.1 && !tocoPiso) { tocoPiso = true; soplar(p, nave.pos, 7, 1.9, 4.2, 1.7); } else if (modo === 'pie' && k > 0.72 && tocoPiso) { tocoPiso = false; soplar(p, cubo.pos, 4, 0.25, 1.1, 0.42); vibrar(10); if (!bajar.dicho) { bajar.dicho = true; avisar(segun('Caminá con el joystick izquierdo. Para subir, tocá la nave', 'W A S D para caminar, Shift para correr. Con E volvés a la nave', 'Caminá con el stick. ' + padDe('subir') + ' vuelve a la nave')); } } else if (modo === 'nave') tocoPiso = false;
 }
 // La cámara: de atrás de la nave pasa a un costado, mira la cabina, y termina atrás del personaje
 function camaraAbordo(k) {
@@ -3166,7 +3199,7 @@ function nuevaAlerta() {
   mUp.normalize(); m.pos.copy(p.centro).addScaledVector(mUp, p.R); for (let k = 0; k < 400 && orilla(m.pos, p) < 15; k++) { mUp.addScaledVector(mB.randomDirection(), 0.03 + k * 0.001).normalize(); m.pos.copy(p.centro).addScaledVector(mUp, p.R); } m.pos.addScaledVector(mUp, relieve(m.pos, p)); orientar(aplanar(mA.randomDirection(), mUp), mUp, m.q);
   const [h0, h1, cuantos] = AJ.holgura, h = h0 + (h1 - h0) * Math.min(1, n / cuantos), aca = masCerca(nave.pos, 1);
   m.t = m.total = Math.round((tardaria(nave.pos, aca, m.pos, p) + tardaria(m.pos, p, BASE.centro, BASE.p) + 22) * h / 5) * 5; m.fase = 'ida';
-  avisar('Alerta: herido en el ' + p.nombre + (n === 0 ? (ES_TACTIL ? '. Tocá su cartel' : '. F para ir') : '')); vibrar([60, 60, 60]);
+  avisar('Alerta: herido en el ' + p.nombre + (n === 0 ? segun('. Tocá su cartel', '. F para ir', '. ' + padDe('fijar') + ' para ir') : '')); vibrar([60, 60, 60]);
 }
 function dejarMision() { if (fijo && fijo.esObjetivo) fijo = null; if (cubo.aCliente) cubo.ir = null; mision.fase = 'espera'; mision.falta = 3; cubo.aCliente = false; }
 function reiniciarMision() { dejarMision(); mision.hechos = 0; mision.ultimo = -1; ponerBase(); }
@@ -3284,7 +3317,7 @@ function pasoHud(ahora) {
     const idM = q.idM; if (q === PUERTA) { q = interfaces[0]; if (!q) { $(idM).hidden = true; return; } }
     if (q !== fijo && q.R && !q.esInterfaz && q.centro.distanceTo(yo) > 800000 * ESC) { $(idM).hidden = true; return; }   // de los sistemas lejanos alcanza con la estrella
     if (!p && !q.esInterfaz) q = q.sombra;
-    const pista = q === fijo ? (q.esInterfaz ? ' · fijada' : ' · fijado') : q === mirado && !ES_TACTIL ? ' · F fijar' : '';
+    const pista = q === fijo ? (q.esInterfaz ? ' · fijada' : ' · fijado') : q === mirado && !ES_TACTIL ? ' · ' + segun('', 'F', padDe('fijar')) + ' fijar' : '';
     $(idM).classList.toggle('fijado', q === fijo);
     marcar(idM, q.centro, `${q.nombre} ${metros(alturaEn(yo, q) * (q.esSombra ? AJ.escala : 1))}${q === fijo ? llegaEn(alturaEn(yo, q)) : ''}${pista}`, (verMarcas || (ES_TACTIL && q === fijo)) && (q.esInterfaz || q.esSombra || q.capas.includes(capaYo())) && (q === fijo || q === mirado || (q === p ? h > q.R * 1.5 : !(enAire && tapado(yo, q)))));
   });
@@ -4056,7 +4089,7 @@ function mandarChat() {
 }
 function abrirChat(si, sinMira) {
   if (si === chat.abierto || (si && (!jugando || pausado))) return; chat.abierto = si; $('chat').hidden = !si; $('chatBoton').hidden = si; $('chatTira').hidden = si; for (const k in tecla) tecla[k] = false; Object.keys(dedos).forEach(id => soltarDedo(id)); miraNave.x = miraNave.y = 0; gatillo = false;
-  if (si) { chat.sinLeer = 0; $('chatTira').replaceChildren(); if (document.pointerLockElement) { estabaFijado = false; document.exitPointerLock(); } if (modo === 'nave' && !fijo) { nave.gas = 0; nave.frena = true; } verChat(); acomodarChat(); if (!ES_TACTIL) $('chatTexto').focus(); }
+  if (si) { chat.sinLeer = 0; $('chatTira').replaceChildren(); if (document.pointerLockElement) { estabaFijado = false; document.exitPointerLock(); } if (modo === 'nave' && !fijo) { nave.gas = 0; nave.frena = true; } verChat(); acomodarChat(); if (!LIVIANO && !PAD.usa) $('chatTexto').focus(); }
   else { $('chatTexto').blur(); if (!sinMira && modo === 'nave') fijar(); verChat(); }
 }
 function acomodarChat() { const v = window.visualViewport, tapa = v ? Math.max(0, innerHeight - v.height - v.offsetTop) : 0, barra = ES_ANDROID && plena.esta() && (tapa > 120 || document.activeElement === $('chatTexto')) ? 60 : 0; $('chat').style.bottom = v ? tapa + 'px' : ''; $('chat').style.paddingBottom = barra ? barra + 10 + 'px' : ''; $('chat').style.height = barra ? `calc(min(46dvh,400px) + ${barra}px)` : ''; }   // barra: a pantalla completa, Android pone arriba del teclado una tira (llave, tarjeta, ubicación) que el navegador no cuenta
@@ -4084,10 +4117,12 @@ function nivelesMapa() { const d = dondeEstoy(); $('mapaS').hidden = !d.s; $('ma
 // El planeta: una bola que se gira con el dedo. Sale de la misma foto que se ve desde lejos
 const globo = { p: null, foto: null, lo: 0, la: 0, clave: '', c: document.createElement('canvas'), sigue: true }, glA = V3(), glB = V3();
 const lugarGlobo = (pos, p) => { enSuelo(pos, p, glA); return [Math.atan2(glA.z, glA.x), Math.asin(clamp(glA.y, -1, 1))]; };
+// Acostado, el mapa usa todo el alto y los textos van a la izquierda
+const marcoMapa = (W, H) => H < 620 && W > H * 1.2 ? { x: W * 0.67, y: 54 + (H - 62) / 2, w: W * 0.64, h: H - 62 } : { x: W / 2, y: 70 + (H - 230) / 2, w: W, h: H - 230 };
 function dibujarGlobo(W, H) {
   const p = dondeEstoy().p; if (!p) return; const yo = yoMapa(); if (globo.p !== p) { globo.p = p; globo.foto = null; globo.sigue = true; globo.clave = ''; } if (!globo.foto && p.mapa) { globo.foto = new Uint8Array(512 * 256 * 4); render.readRenderTargetPixels(p.mapa, 0, 0, 512, 256, globo.foto); }
   const [lo, la] = lugarGlobo(yo, p); if (globo.sigue) { globo.lo = lo; globo.la = la; } $('mapaCentro').hidden = globo.sigue;
-  const mX = W / 2, mY = 70 + (H - 230) / 2, r = Math.min(W * 0.42, (H - 250) * 0.48) * mapa.zoom, cl = Math.cos(globo.la), sl = Math.sin(globo.la), co = Math.cos(globo.lo), so = Math.sin(globo.lo), F = [cl * co, sl, cl * so], X = [so, 0, -co], Y = [-sl * co, cl, -sl * so]; mapa.radio = r;
+  const { x: mX, y: mY, w: mW, h: mH } = marcoMapa(W, H), r = Math.min(mW * 0.42, (mH - 20) * 0.48) * mapa.zoom, cl = Math.cos(globo.la), sl = Math.sin(globo.la), co = Math.cos(globo.lo), so = Math.sin(globo.lo), F = [cl * co, sl, cl * so], X = [so, 0, -co], Y = [-sl * co, cl, -sl * so]; mapa.radio = r;
   const halo = mx.createRadialGradient(mX, mY, r * 0.97, mX, mY, r * 1.12); halo.addColorStop(0, p.borde + 'aa'); halo.addColorStop(1, p.borde + '00'); mx.fillStyle = halo; mx.beginPath(); mx.arc(mX, mY, r * 1.12, 0, 7); mx.fill();
   if (globo.foto) {
     const x0 = Math.max(0, Math.floor(mX - r)), x1 = Math.min(W, Math.ceil(mX + r)), y0 = Math.max(0, Math.floor(mY - r)), y1 = Math.min(H, Math.ceil(mY + r)), Q = Math.min(1.5, Math.sqrt(150000 / ((x1 - x0) * (y1 - y0)))), w = Math.round((x1 - x0) * Q), h = Math.round((y1 - y0) * Q), clave = [w, h, globo.lo.toFixed(4), globo.la.toFixed(4), r | 0, performance.now() / 1500 | 0].join();
@@ -4132,8 +4167,8 @@ function dibujarMapa() {
   for (const [a, b, c] of estrellitas) { mx.fillStyle = `rgba(244,238,230,${0.08 + c * 0.25})`; mx.fillRect((a + mapa.giro * 0.02 * c + 9) % 1 * W, b * H, 1 + c, 1 + c); }
   if (mapa.vista === 'p') { dibujarGlobo(W, H); return; }
   const l = cosasMapa(), yo = modo === 'nave' ? nave.pos : cubo.pos, foco = mapa.vista === 's' ? solCercano(yo).centro : maV2.copy(miLugar).negate(); let lejos = mapa.vista === 's' ? 60000 : 1500000 * ESC; for (const x of l) lejos = Math.max(lejos, Math.hypot(x.p.x - foco.x, x.p.z - foco.z));
-  if (mapa.vista === 'g') lejos = Math.max(lejos, Math.hypot(yo.x - foco.x, yo.z - foco.z)); const v = mapa.vista, meta = Math.min(W, (H - 230) / 0.75) * 0.45 / lejos; mapa.escala[v] = mapa.escala[v] ? mapa.escala[v] + (meta - mapa.escala[v]) * 0.12 : meta;
-  const e = mapa.escala[v] * mapa.zoom, cg = Math.cos(mapa.giro), sg = Math.sin(mapa.giro), sa = Math.sin(mapa.alto), ca = Math.cos(mapa.alto), mX = W / 2, mY = 70 + (H - 230) / 2; { const m = lejos * 2.8 / Math.max(lejos, Math.hypot(mapa.fx, mapa.fz)); if (m < 1) { mapa.fx *= m; mapa.fz *= m; } }
+  if (mapa.vista === 'g') lejos = Math.max(lejos, Math.hypot(yo.x - foco.x, yo.z - foco.z)); const v = mapa.vista, mM = marcoMapa(W, H), meta = Math.min(mM.w, mM.h / 0.75) * 0.45 / lejos; mapa.escala[v] = mapa.escala[v] ? mapa.escala[v] + (meta - mapa.escala[v]) * 0.12 : meta;
+  const e = mapa.escala[v] * mapa.zoom, cg = Math.cos(mapa.giro), sg = Math.sin(mapa.giro), sa = Math.sin(mapa.alto), ca = Math.cos(mapa.alto), mX = mM.x, mY = mM.y; { const m = lejos * 2.8 / Math.max(lejos, Math.hypot(mapa.fx, mapa.fz)); if (m < 1) { mapa.fx *= m; mapa.fz *= m; } }
   // mi: el punto que queda en el medio de la pantalla. Arranca en Ágora (o en el sol) y al acercarte se va corriendo hacia vos. fx, fz: cuánto lo corriste, en metros
   const ac = mapa.zoom >= 1 ? 1 / mapa.zoom ** 2 : 1 / mapa.zoom, mi = mapa.mi.copy(foco).sub(yo).multiplyScalar(ac).add(yo); mapa.ac = ac; mi.x += mapa.fx + mapa.gx * ac; mi.z += mapa.fz + mapa.gz * ac; const va = (p, piso) => { const x = p.x - mi.x, y = (piso ? foco.y : p.y) - mi.y, z = p.z - mi.z, a = x * cg - z * sg, b = x * sg + z * cg; return [mX + a * e, mY + (b * sa - y * ca) * e, b]; }, [cx, cy] = va(foco, true);
   mapa.e = e; mapa.sa = sa; mapa.rel.copy(yo).sub(mi); $('mapaCentro').hidden = Math.hypot(mapa.fx + mapa.gx * ac, mapa.fz + mapa.gz * ac) * e < 40;
@@ -4169,8 +4204,8 @@ let fichaAbierta = false;
 function verDatos(p) { $('mapaInfo').hidden = !p; $('mapaInfo').textContent = fichaAbierta ? 'Cerrar ficha' : 'Ver ficha'; $('mapaInfo').setAttribute('aria-expanded', fichaAbierta); const d = $('mapaDatos'), abre = !!p && fichaAbierta; d.hidden = !abre; if (!abre) { verDatos.de = null; return; } if (verDatos.de === p) return; verDatos.de = p; const b = document.createElement('b'); b.textContent = p.nombre; d.replaceChildren(b, ...datosDe(p).flatMap(([k, v]) => { const x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = k; y.textContent = v; return [x, y]; })); }
 $('mapaInfo').addEventListener('click', () => { fichaAbierta = !fichaAbierta; fichaMapa(); });
 function fichaMapa() {
-  const don = nivelesMapa(); if (!don) return; if (mapa.vista !== mapa.vistaF) { mapa.vistaF = mapa.vista; fichaAbierta = false; } const pl = mapa.vista === 'p' ? don.p : mapa.vista === 's' && mapa.elegido && mapa.elegido[0] === 'p' && don.s && (don.s.planetas || []).find(q => 'p' + q.i === mapa.elegido) || null; if (verDatos.ult !== pl) { verDatos.ult = pl; fichaAbierta = false; } verDatos(pl); if (mapa.vista === 'p') { $('mapaFicha').hidden = true; $('mapaAyuda').hidden = fichaAbierta; $('mapaAyuda').textContent = don.dice + '\n' + (ES_TACTIL ? 'Girá el planeta con un dedo. Con dos, zoom.' : 'Arrastrá para girar el planeta.'); return; }
-  const x = mapa.elegido && cosasMapa().find(o => o.id === mapa.elegido); $('mapaFicha').hidden = !x; $('mapaAyuda').hidden = !!x; $('mapaAyuda').textContent = don.dice + '\n' + (mapa.vista === 'g' ? 'Tocá una estrella para ir. Las de colores son de personas' + (personas() ? '.' : '; por ahora, solo vos.') + (ES_TACTIL ? ' Con dos dedos movés el mapa.' : ' Con el botón derecho movés el mapa.') : 'Tocá un planeta para ir.'); if (!x) return;
+  const don = nivelesMapa(); if (!don) return; if (mapa.vista !== mapa.vistaF) { mapa.vistaF = mapa.vista; fichaAbierta = false; } const pl = mapa.vista === 'p' ? don.p : mapa.vista === 's' && mapa.elegido && mapa.elegido[0] === 'p' && don.s && (don.s.planetas || []).find(q => 'p' + q.i === mapa.elegido) || null; if (verDatos.ult !== pl) { verDatos.ult = pl; fichaAbierta = false; } verDatos(pl); if (mapa.vista === 'p') { $('mapaFicha').hidden = true; $('mapaAyuda').hidden = fichaAbierta; $('mapaAyuda').textContent = don.dice + '\n' + segun('Girá el planeta con un dedo. Con dos, zoom.', 'Arrastrá para girar el planeta.', 'El stick derecho gira el planeta; los gatillos, zoom.'); return; }
+  const x = mapa.elegido && cosasMapa().find(o => o.id === mapa.elegido); $('mapaFicha').hidden = !x; $('mapaAyuda').hidden = !!x; $('mapaAyuda').textContent = don.dice + '\n' + (mapa.vista === 'g' ? (PAD.usa ? 'Elegí una estrella con la cruz.' : 'Tocá una estrella para ir.') + ' Las de colores son de personas' + (personas() ? '.' : '; por ahora, solo vos.') + segun(' Con dos dedos movés el mapa.', ' Con el botón derecho movés el mapa.', ' El stick derecho gira el mapa; los gatillos, zoom; ' + padBoton(4) + ' y ' + padBoton(5) + ', galaxia o sistema.') : PAD.usa ? 'Elegí un planeta con la cruz.' : 'Tocá un planeta para ir.'); if (!x) return;
   const va = fijo && (x.id === mapa.elegido && x.fijo ? !!fijo.esMundo && fijo.nombre === x.nombre : fijo === x.meta()), aqui = mapa.vista === 'g' && x.d < CERCA_MUNDO; $('mapaNombre').textContent = x.que === 'Planeta' || x.que === 'Estrella' || x.nave ? x.nombre : x.que; $('mapaNombre').style.color = mapa.vista === 'g' || x.nave ? colorClaro(x.color) : '';
   $('mapaDato').textContent = aqui ? 'Estás acá' : 'A ' + metros(x.d) + (x.n ? ' · ' + (x.n >= CUPO ? 'lleno, ' : '') + x.n + ' de ' + CUPO + (x.n === 1 ? ' piloto' : ' pilotos') : ''); const b = $('mapaIr'); b.hidden = aqui; b.disabled = modo !== 'nave'; b.textContent = modo !== 'nave' ? 'Subite a la nave' : va ? 'Dejar de ir' : 'Ir';
 }
@@ -4208,7 +4243,7 @@ function ponerAnillo(p) {
   const x = p.aro = new THREE.Mesh(g, m); x.quaternion.setFromUnitVectors(V3(0, 0, 1), p.eje); x.scale.setScalar(p.R); x.renderOrder = 3; x.frustumCulled = false; p.grupo.add(x);
 }
 /* ---- Rocas del anillo: rodean a la cámara y se repiten, pero cada una es siempre la misma ---- */
-const ROCAS = (() => { const N = ES_TACTIL ? 130 : 220, S = 900, m = new THREE.InstancedMesh(piedra(1, 0.8, 3), new THREE.MeshPhongMaterial({ color: '#8f8172', flatShading: true, shininess: 4, fog: false }), N), l = Array.from({ length: N }, (_, i) => ({ x: n01(i, 1, 0) * S, z: n01(i, 2, 0) * S, y: (n01(i, 3, 0) - 0.5) * 2, s: 0.8 + 11 * n01(i, 4, 0) ** 5 + 3 * n01(i, 6, 0), e: V3(n01(i, 7, 1) - 0.5, n01(i, 8, 1) - 0.5, n01(i, 9, 1) - 0.5).normalize(), v: (n01(i, 5, 0) - 0.5) * 0.9, r: 0 })); m.frustumCulled = false; m.visible = false; amN.add(m); return { m, l, S, e1: V3(), e2: V3() }; })();
+const ROCAS = (() => { const N = LIVIANO ? 130 : 220, S = 900, m = new THREE.InstancedMesh(piedra(1, 0.8, 3), new THREE.MeshPhongMaterial({ color: '#8f8172', flatShading: true, shininess: 4, fog: false }), N), l = Array.from({ length: N }, (_, i) => ({ x: n01(i, 1, 0) * S, z: n01(i, 2, 0) * S, y: (n01(i, 3, 0) - 0.5) * 2, s: 0.8 + 11 * n01(i, 4, 0) ** 5 + 3 * n01(i, 6, 0), e: V3(n01(i, 7, 1) - 0.5, n01(i, 8, 1) - 0.5, n01(i, 9, 1) - 0.5).normalize(), v: (n01(i, 5, 0) - 0.5) * 0.9, r: 0 })); m.frustumCulled = false; m.visible = false; amN.add(m); return { m, l, S, e1: V3(), e2: V3() }; })();
 function pasoRocas(dt) {
   let p = null, cerca = 1e9; for (const q of planetas) if (q.anillo && q.grupo) { const d = q.centro.distanceTo(cam.position); if (d < cerca) { cerca = d; p = q; } } const R = ROCAS; if (!p || nave.capa !== 1) { R.m.visible = false; return; }
   amA.copy(cam.position).sub(p.centro); const alto = amA.dot(p.eje), ra = Math.sqrt(Math.max(0, amA.lengthSq() - alto * alto)) / p.R, borde = 500 / p.R; R.m.visible = Math.abs(alto) < 620 && ra > p.anillo.a - borde && ra < p.anillo.b + borde; if (!R.m.visible) return;
@@ -4248,8 +4283,8 @@ function pasoFugaces(dt, p, dentro) {
 }
 /* ---- El tiempo: lluvia, nieve, arena, ceniza y rayos. Va por zonas que se mueven, iguales para todos ---- */
 const TIEMPO = { i: 0, cual: '', color: new THREE.Color(), rayo: 5, flash: 0, sigue: 0, lejos: 2 }, DATOS_T = { lluvia: [0.82, 750, '#8b97a3', 0], tormenta: [0.93, 520, '#59636f', 0], nieve: [0.86, 280, '#c4d2dc', 1], arena: [0.95, 120, '', 1], ceniza: [0.62, 520, '#4a3d39', 1] };
-const GOTAS = (() => { const N = ES_TACTIL ? 900 : 1500, B = 26, pos = [], fin = []; for (let i = 0; i < N; i++) { const p = [Math.random() * B, Math.random() * B, Math.random() * B]; pos.push(...p, ...p); fin.push(0, 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('fin', new THREE.Float32BufferAttribute(fin, 1)); const m = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uCam: { value: V3() }, uEst: { value: V3() }, uK: { value: 0 }, uC: { value: new THREE.Color() } }, vertexShader: `attribute float fin; uniform vec3 uCam, uEst; varying float a; void main(){ vec3 p = mod(position - uCam, ${B}.0) - ${B / 2}.0; a = smoothstep(${B / 2}.0, 6.0, length(p))*(1.0 - fin*0.7); gl_Position = projectionMatrix*vec4(mat3(viewMatrix)*(p + uEst*fin), 1.0); }`, fragmentShader: 'uniform vec3 uC; uniform float uK; varying float a; void main(){ gl_FragColor = vec4(uC, a*uK); }' })); m.frustumCulled = false; m.visible = false; amN.add(m); return { m, B, mov: V3() }; })();
-const COPOS = (() => { const N = ES_TACTIL ? 380 : 700, B = 30, pos = [], az = []; for (let i = 0; i < N; i++) { pos.push(Math.random() * B, Math.random() * B, Math.random() * B); az.push(Math.random()); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('az', new THREE.Float32BufferAttribute(az, 1)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uCam: { value: V3() }, uK: { value: 0 }, uC: { value: new THREE.Color() }, uTam: { value: 0.1 }, uPx: { value: 1 }, uT: marT, uCuantos: { value: 1 } }, vertexShader: `attribute float az; uniform vec3 uCam; uniform float uTam, uPx, uT, uCuantos; varying float a; void main(){ vec3 d = vec3(sin(uT*0.9 + az*40.0), cos(uT*0.7 + az*70.0), sin(uT*0.8 + az*90.0))*0.5, p = mod(position + d - uCam, ${B}.0) - ${B / 2}.0; float l = length(p); a = smoothstep(${B / 2}.0, 7.0, l)*smoothstep(0.4, 1.6, l)*step(fract(az*7.13), uCuantos); vec4 v = vec4(mat3(viewMatrix)*p, 1.0); gl_Position = projectionMatrix*v; gl_PointSize = clamp(uPx*uTam*(0.5 + az)/max(0.5, l), 1.0, 110.0); }`, fragmentShader: 'uniform vec3 uC; uniform float uK; varying float a; void main(){ float r = length(gl_PointCoord*2.0 - 1.0); gl_FragColor = vec4(uC, a*uK*smoothstep(1.0, 0.3, r)); }' })); m.frustumCulled = false; m.visible = false; amN.add(m); return { m, B, mov: V3() }; })();
+const GOTAS = (() => { const N = LIVIANO ? 900 : 1500, B = 26, pos = [], fin = []; for (let i = 0; i < N; i++) { const p = [Math.random() * B, Math.random() * B, Math.random() * B]; pos.push(...p, ...p); fin.push(0, 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('fin', new THREE.Float32BufferAttribute(fin, 1)); const m = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uCam: { value: V3() }, uEst: { value: V3() }, uK: { value: 0 }, uC: { value: new THREE.Color() } }, vertexShader: `attribute float fin; uniform vec3 uCam, uEst; varying float a; void main(){ vec3 p = mod(position - uCam, ${B}.0) - ${B / 2}.0; a = smoothstep(${B / 2}.0, 6.0, length(p))*(1.0 - fin*0.7); gl_Position = projectionMatrix*vec4(mat3(viewMatrix)*(p + uEst*fin), 1.0); }`, fragmentShader: 'uniform vec3 uC; uniform float uK; varying float a; void main(){ gl_FragColor = vec4(uC, a*uK); }' })); m.frustumCulled = false; m.visible = false; amN.add(m); return { m, B, mov: V3() }; })();
+const COPOS = (() => { const N = LIVIANO ? 380 : 700, B = 30, pos = [], az = []; for (let i = 0; i < N; i++) { pos.push(Math.random() * B, Math.random() * B, Math.random() * B); az.push(Math.random()); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('az', new THREE.Float32BufferAttribute(az, 1)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uCam: { value: V3() }, uK: { value: 0 }, uC: { value: new THREE.Color() }, uTam: { value: 0.1 }, uPx: { value: 1 }, uT: marT, uCuantos: { value: 1 } }, vertexShader: `attribute float az; uniform vec3 uCam; uniform float uTam, uPx, uT, uCuantos; varying float a; void main(){ vec3 d = vec3(sin(uT*0.9 + az*40.0), cos(uT*0.7 + az*70.0), sin(uT*0.8 + az*90.0))*0.5, p = mod(position + d - uCam, ${B}.0) - ${B / 2}.0; float l = length(p); a = smoothstep(${B / 2}.0, 7.0, l)*smoothstep(0.4, 1.6, l)*step(fract(az*7.13), uCuantos); vec4 v = vec4(mat3(viewMatrix)*p, 1.0); gl_Position = projectionMatrix*v; gl_PointSize = clamp(uPx*uTam*(0.5 + az)/max(0.5, l), 1.0, 110.0); }`, fragmentShader: 'uniform vec3 uC; uniform float uK; varying float a; void main(){ float r = length(gl_PointCoord*2.0 - 1.0); gl_FragColor = vec4(uC, a*uK*smoothstep(1.0, 0.3, r)); }' })); m.frustumCulled = false; m.visible = false; amN.add(m); return { m, B, mov: V3() }; })();
 const RELAMPAGO = (() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(15 * 2 * 3), 3)); const ix = []; for (let i = 0; i < 14; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(ix); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#dfeaff', side: THREE.DoubleSide, fog: false, toneMapped: false, transparent: true })); m.frustumCulled = false; m.visible = false; m.renderOrder = 4; amF.add(m); return m; })();
 function tormentaEn(p, l) { const T = horaU() / 420, d = TIEMPO.fuerza; if (d !== undefined) return d; const v = nd(l.x * 1.5 + T + p.i * 7.3, l.y * 1.5 + 3, l.z * 1.5 - T * 0.6); return p.tiempo === 'ceniza' ? 0.45 + 0.55 * paso01(0, 0.3, v) : p.tiempo === 'arena' ? paso01(0.1, 0.3, v) : paso01(-0.02, 0.24, v); }
 function pasoTiempo(dt) {
@@ -4331,7 +4366,7 @@ function pasoChorros(p) {
   while (n < CHORROS.length) CHORROS[n++].visible = false;
 }
 /* ---- Pasto de verdad, alrededor tuyo, que se mueve con el viento ---- */
-const PASTO = (() => { const N = ES_TACTIL ? 800 : 1500, P = [], I = []; for (let q = 0; q < 6; q++) { const a = q * 2.1, r = 0.06 + 0.05 * (q % 3), x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.62 + 0.38 * n01(q, 1, 9), w = 0.055, tx = -Math.sin(a) * w, tz = Math.cos(a) * w, b = P.length / 3; P.push(x - tx, 0, z - tz, x + tx, 0, z + tz, x * 2.1 - tx * 0.6, h * 0.6, z * 2.1 - tz * 0.6, x * 2.1 + tx * 0.6, h * 0.6, z * 2.1 + tz * 0.6, x * 3.6, h, z * 3.6); I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2, b + 2, b + 3, b + 4); } const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const o = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3), s = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); g.setAttribute('o', o); g.setAttribute('s', s); g.instanceCount = N;
+const PASTO = (() => { const N = LIVIANO ? 800 : 1500, P = [], I = []; for (let q = 0; q < 6; q++) { const a = q * 2.1, r = 0.06 + 0.05 * (q % 3), x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.62 + 0.38 * n01(q, 1, 9), w = 0.055, tx = -Math.sin(a) * w, tz = Math.cos(a) * w, b = P.length / 3; P.push(x - tx, 0, z - tz, x + tx, 0, z + tz, x * 2.1 - tx * 0.6, h * 0.6, z * 2.1 - tz * 0.6, x * 2.1 + tx * 0.6, h * 0.6, z * 2.1 + tz * 0.6, x * 3.6, h, z * 3.6); I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2, b + 2, b + 3, b + 4); } const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const o = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3), s = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); g.setAttribute('o', o); g.setAttribute('s', s); g.instanceCount = N;
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...LUZ_AM, uT: marT, uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uViento: { value: 1 }, uTr: trajeU, uCamL: { value: V3() } }, vertexShader: `attribute vec3 o, s; uniform float uT, uViento; uniform vec3 uCamL, uSolW; uniform mat4 uNada; varying float y, d, z; void main(){ vec3 u = normalize(o), a = normalize(cross(u, vec3(0.31, 0.2, 0.93))), b = cross(u, a); float c = cos(s.y), e = sin(s.y); vec3 p = position; p.xz = mat2(c, -e, e, c)*p.xz; float ol = sin(dot(o, vec3(0.31, 0.27, 0.35)) + uT*1.7)*0.6 + sin(dot(o, vec3(1.3, 0.9, 1.7)) + uT*4.1)*0.25; float R = length(o - uCamL), t = s.x*smoothstep(27.0, 19.0, R); p.x += (0.12 + ol*0.26)*uViento*p.y*p.y; p.z += ol*0.1*uViento*p.y; vec3 w = o + (a*p.x + u*p.y + b*p.z)*t; y = position.y; z = s.z; d = R; gl_Position = projectionMatrix*modelViewMatrix*vec4(w, 1.0); }`.replace('uniform mat4 uNada; ', ''),
     fragmentShader: `varying float y, d, z; uniform vec3 uC1, uC2, uLuz, uHaze; uniform float uDiaL, uTr, uFlash, uVis; uniform vec4 uTor; void main(){ vec3 c = mix(uC2*0.45, mix(uC1, uC2, z)*1.9 + vec3(0.03, 0.035, 0.0), y); c *= uLuz*uDiaL*(0.45 + 0.5*y) + mix(vec3(0.008, 0.01, 0.018), uHaze*0.42, uDiaL) + uTr*1.1/(1.0 + d*d*0.028) + uFlash; gl_FragColor = vec4(c, 1.0);
       #include <tonemapping_fragment>
@@ -4452,34 +4487,37 @@ const LUCHA = { si: false, k: 0, mano: false, vidas: 3, inv: 0, rueda: 0, rDir: 
 // Lo que juntás de los bichos. tuvo: una vez que sacaste un colmillo, aguantás un golpe más
 const BOLSA = (() => { const b = { colmillos: 0, escamas: 0, tuvo: 0 }; try { const g = JSON.parse(localStorage.getItem('bolsa') || 'null'), v = JSON.parse(localStorage.getItem('reliquias') || '{}'); if (g) for (const k in b) b[k] = Math.max(0, g[k] | 0); else if (v.gusano > 0) { b.colmillos = v.gusano * 3; b.tuvo = 1; } } catch (e) {} return b; })();
 const guardarBolsa = () => { try { localStorage.setItem('bolsa', JSON.stringify(BOLSA)); } catch (e) {} }, vidasTope = () => 3 + (BOLSA.tuvo ? 1 : 0), T_RUEDA = 0.5;
-const apaisado = () => screen.orientation ? /^landscape/.test(screen.orientation.type) : innerWidth > innerHeight, telefono = () => ES_TACTIL && Math.min(screen.width, screen.height) < 600;
-const quiereLucha = () => jugando && modo === 'pie' && ojo.salto >= 0.84 && nave.capa === 1 && !pelea && !!cubo.planeta && !!cubo.planeta.grupo && (telefono() ? apaisado() : LUCHA.mano);
+const telefono = () => ES_TACTIL && Math.min(screen.width, screen.height) < 600;
+const quiereLucha = () => jugando && modo === 'pie' && ojo.salto >= 0.84 && nave.capa === 1 && !pelea && !!cubo.planeta && !!cubo.planeta.grupo && LUCHA.mano;
 function entrarLucha(si) {
-  if (si === LUCHA.si) return; LUCHA.si = si; soltarTodo(); LUCHA.mx = LUCHA.my = LUCHA.ax = LUCHA.ay = 0; LUCHA.tira = LUCHA.raton.abajo = false; document.body.classList.toggle('lucha', si);
+  if (si === LUCHA.si) return; LUCHA.si = si; LUCHA.ocio = 0; if (!ES_TACTIL || modo !== 'pie') { soltarTodo(); LUCHA.mx = LUCHA.my = LUCHA.ax = LUCHA.ay = 0; LUCHA.tira = LUCHA.raton.abajo = false; } else for (const id of Object.keys(dedos)) if (dedos[id].rol === 'pie') delete dedos[id]; document.body.classList.toggle('lucha', si);
   if (si) { if (!GUS.on && !MANADA.length && (AR.p !== cubo.planeta || Math.hypot(aArena(cubo.pos, LUCHA.yo).x, LUCHA.yo.z) > 200)) ponerArena(cubo.planeta, cubo.pos); cubo.ir = null; cubo.aNave = false; LUCHA.norte.copy(ojo.frente); aplanar(LUCHA.norte, arribaEn(cubo.pos, cubo.planeta, arB)); aArena(cubo.pos, LUCHA.yo); rumboAr(arB.set(0, 0, -1).applyQuaternion(cubo.q), LUCHA.ap); LUCHA.vis = Math.atan2(LUCHA.ap.x, LUCHA.ap.z); LUCHA.lejos = 1; LUCHA.atras = undefined; LUCHA.centro.x = LUCHA.yo.x; LUCHA.centro.z = LUCHA.yo.z; vibrar(25); SONIDO.desenfunda();
-    if (!LUCHA.ayuda) { LUCHA.ayuda = true; avisar(ES_TACTIL ? 'Izquierda: moverte. Derecha: apuntar. Toque corto: rodar' : 'W A S D para moverte, mouse para tirar, Espacio para rodar'); avisoHasta = performance.now() + 4500; } }
-  else { ojo.frente.copy(LUCHA.norte); if (cuboM.cuerpo) cfgCuerpo(cuboM.cuerpo, cubo.planeta && cubo.planeta.grav || 1, false); $('luApunta').hidden = $('libre').hidden = true; }
+    if (!LUCHA.ayuda) { LUCHA.ayuda = true; avisar(segun('Con el derecho apuntás y tirás. Un toque corto: rodar', 'W A S D para moverte, mouse para tirar, Espacio para rodar', 'Un stick camina y el otro apunta. ' + padDe('tira') + ' dispara, ' + padDe('rueda') + ' rueda')); avisoHasta = performance.now() + 4500; } }
+  else { ojo.frente.copy(LUCHA.norte); if (cuboM.cuerpo) cfgCuerpo(cuboM.cuerpo, cubo.planeta && cubo.planeta.grav || 1, false); }
 }
-// El teléfono: en el suelo se destraba el giro. Si el sistema tiene apagada la rotación, lo decide el sensor que dice para dónde queda el piso
-const GIRO = { pide: '', quiere: 'portrait', desde: 0, va: 'portrait' };
-if (ES_TACTIL) addEventListener('devicemotion', e => { const a = e.accelerationIncludingGravity; if (!a || modo !== 'pie' || a.x === null) return; const x = Math.abs(a.x), y = Math.abs(a.y), v = x > 6 && x > y * 1.5 ? 'landscape' : y > 5 && y > x * 1.3 ? 'portrait' : GIRO.va; if (v !== GIRO.va) { GIRO.va = v; GIRO.desde = performance.now(); } else if (GIRO.quiere !== v && performance.now() - GIRO.desde > 260) GIRO.quiere = v; });
+// El teléfono se puede usar parado o acostado en todo momento. A pantalla completa lo decide el sensor que dice para dónde queda el piso, o lo que se eligió en la pausa
+const GIRO = { pide: '', desde: 0 }; GIRO.quiere = GIRO.va = innerWidth > innerHeight ? 'landscape' : 'portrait';
+if (ES_TACTIL) addEventListener('devicemotion', e => { const a = e.accelerationIncludingGravity; if (!a || a.x === null) return; const x = Math.abs(a.x), y = Math.abs(a.y), v = x > 6 && x > y * 1.5 ? 'landscape' : y > 5 && y > x * 1.3 ? 'portrait' : GIRO.va; if (v !== GIRO.va) { GIRO.va = v; GIRO.desde = performance.now(); } else if (GIRO.quiere !== v && performance.now() - GIRO.desde > 260) { GIRO.quiere = v; pasoGiro(); } });
 function pasoGiro() {
-  if (GIRO.modo !== modo) { GIRO.modo = modo; setTimeout(verGiro, modo === 'nave' ? 900 : 30); }
-  if (!telefono() || !jugando) return; if (modo !== 'pie') { GIRO.quiere = GIRO.va = 'portrait'; } const v = modo === 'pie' ? GIRO.quiere : 'portrait'; if (v === GIRO.pide || !plena.esta()) { if (!plena.esta()) GIRO.pide = ''; return; }
+  if (!telefono() || !jugando) return; const v = MANDO.giro === 'sola' ? GIRO.quiere : MANDO.giro; if (!plena.esta()) { GIRO.pide = ''; return; } if (v === GIRO.pide) return;
   GIRO.pide = v; try { const r = screen.orientation && screen.orientation.lock && screen.orientation.lock(v); if (r && r.catch) r.catch(() => {}); } catch (e) {}
 }
-$('luchaBoton').addEventListener('click', e => { e.currentTarget.blur(); if (telefono()) { plena.entrar(); GIRO.quiere = GIRO.va = 'landscape'; GIRO.pide = ''; } else LUCHA.mano = !LUCHA.mano; });
-// Dedos: el que se apoya a la izquierda mueve, el de la derecha apunta
-function luchaAbajo(e) {
-  const izq = e.clientX < innerWidth * 0.45, rol = izq ? 'luM' : 'luA'; if (quien(rol)) return; const d = dedos[e.pointerId] = { x: e.clientX, y: e.clientY, xI: e.clientX, yI: e.clientY, x0: e.clientX, y0: e.clientY, lejos: 0, desde: e.timeStamp, rol }; luchaMueve(d);
+$('luchaBoton').addEventListener('click', e => { e.currentTarget.blur(); LUCHA.mano = !LUCHA.mano; });
+// Dedos: cada joystick es fijo o aparece donde apoyás, según lo que elegiste. El izquierdo camina siempre; el derecho saca el arma, apunta y tira; un toque corto ahí, rueda
+function luchaAbajo(e) {   // devuelve false si no era para los joysticks
+  const x = e.clientX, y = e.clientY, m = puestoM('mover'), a = puestoM('apuntar'), dm = Math.hypot(x - m.x, y - m.y), da = Math.hypot(x - a.x, y - a.y); if (sobreM('rodar', x, y, 1.1)) { rodar(); return true; }
+  const eM = enPalo('mover', x, y), eA = enPalo('apuntar', x, y); let rol = eM && (!eA || dm <= da) ? 'luM' : eA ? 'luA' : ''; if (rol && quien(rol)) return true; if (!rol) { if (!LUCHA.si) return false; rol = 'luT'; }
+  const k = rol === 'luM' ? 'mover' : 'apuntar', d = dedos[e.pointerId] = { x, y, xI: x, yI: y, lejos: 0, desde: e.timeStamp, rol, cerca: da < dm, c: MANDO.c[k].fijo ? null : { x, y } }; luchaMueve(d); if (rol === 'luA') setTimeout(() => { if (dedos[e.pointerId] === d) { d.firme = true; luchaMueve(d); } }, 190); return true;
 }
 function luchaMueve(d) {
-  let x = d.x - d.x0, y = d.y - d.y0; const l = Math.hypot(x, y), m = d.rol === 'luM', T = m ? 46 : 52; if (l > T) { const s = 1 - T / l; d.x0 += x * s; d.y0 += y * s; x -= x * s; y -= y * s; } const e = $(m ? 'libre' : 'luApunta'); e.hidden = !m && d.lejos < 9; e.style.transform = `translate(${d.x0}px,${d.y0}px)`; e.firstElementChild.style.transform = `translate(${x}px,${y}px)`;
-  const n = Math.min(1, l / T), f = n < 0.14 ? 0 : 1 / Math.max(l, 1e-3); if (m) { const v = Math.min(1, (n - 0.14) / 0.6); LUCHA.mx = x * f * v; LUCHA.my = -y * f * v; } else if (d.lejos > 9 && f) { LUCHA.ax = x * f; LUCHA.ay = -y * f; LUCHA.tira = true; d.tiro = true; }
+  if (d.rol === 'luT') return; const m = d.rol === 'luM', q = m ? 'mover' : 'apuntar', c = d.c || puestoM(q), T = radioM(q) * 0.92; let x = d.x - c.x, y = d.y - c.y; const l = Math.hypot(x, y), n = Math.min(1, l / T), v = Math.max(l, 1e-3), e = $(m ? 'luMover' : 'luApunta'); e.dataset.k = '1'; if (d.c) e.style.transform = `translate(${c.x}px,${c.y}px)`; e.firstElementChild.style.transform = `translate(${x / v * n * T}px,${y / v * n * T}px)`;
+  if (m) { const k = clamp((n - 0.14) / 0.6, 0, 1); LUCHA.mx = x / v * k; LUCHA.my = -y / v * k; return; }
+  if (!d.tiro && !d.firme && d.lejos <= 9) return; if (n < 0.24) { if (d.tiro) LUCHA.tira = false; return; }   // todavía puede ser un toque corto
+  LUCHA.ax = x / v; LUCHA.ay = -y / v; LUCHA.tira = d.tiro = true; if (!LUCHA.si && ojo.salto >= 1) LUCHA.mano = true;
 }
 function luchaSuelta(d, toque) {
-  if (d.rol === 'luM') { LUCHA.mx = LUCHA.my = 0; $('libre').hidden = true; if (toque && d.lejos < 14 && LUCHA.ts - d.desde < 260 && tocaNavePie(d.x, d.y)) volverANave(); return; }
-  LUCHA.tira = false; $('luApunta').hidden = true; if (toque && !d.tiro && LUCHA.ts - d.desde < 260) { if (tocaNavePie(d.x, d.y)) volverANave(); else rodar(); } LUCHA.ax = LUCHA.ay = 0;
+  const corto = toque && d.lejos < 14 && LUCHA.ts - d.desde < 260; if (d.rol === 'luM') { LUCHA.mx = LUCHA.my = 0; if (corto && tocaNavePie(d.x, d.y)) volverANave(); return; }
+  if (d.rol === 'luA') { LUCHA.tira = false; LUCHA.ax = LUCHA.ay = 0; if (corto && !d.tiro) rodar(); return; } if (corto) { if (tocaNavePie(d.x, d.y)) volverANave(); else if (d.cerca) rodar(); }
 }
 function tocaNavePie(x, y) { const px = innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360); arA.copy(nave.pos).project(cam); return arA.z < 1 && nave.pos.distanceTo(cubo.pos) < 40 && Math.hypot((arA.x + 1) / 2 * innerWidth - x, (1 - arA.y) / 2 * innerHeight - y) < 2.4 / cam.position.distanceTo(nave.pos) * px; }
 function rodar() { const L = LUCHA; if (modo !== 'pie' || ojo.salto < 1 || !AR.p || L.rueda > 0 || L.espera > 0 || L.muerto > 0) return; const m = L.si && Math.hypot(L.mx, L.my) > 0.15; if (m) palanca(L.mx, L.my, L.rDir); else if (!L.si) rumboAr(pide.v > 0.5 ? pide.dir : luE.set(0, 0, -1).applyQuaternion(cubo.qd || cubo.q), L.rDir); else { L.rDir.x = L.ap.x; L.rDir.z = L.ap.z; } L.rueda = T_RUEDA; cubo.ir = null; cubo.aNave = false; vibrar(12); SONIDO.rueda(); soplar(cubo.planeta, cubo.pos, 3, 0.2, 1.3, 0.45); }
@@ -4495,6 +4533,8 @@ function lastimar(dx, dz, fuerte) {   // te pegaron, y para dónde te tira
 }
 function pasoLucha(dt) {
   const L = LUCHA, p = cubo.planeta; SUELO.combate = L.k >= 1 && modo === 'pie'; pasoGiro(); entrarLucha(quiereLucha()); L.k = clamp(L.k + (L.si ? 1.7 : -2.5) * dt, 0, 1); if (modo === 'nave' || modo === 'bajando') { L.vidas = vidasTope(); L.muerto = 0; L.k = 0; L.inv = 0; }
+  if (L.tira && !L.si && modo === 'pie' && ojo.salto >= 1 && quien('luA')) L.mano = true;
+  if ((ES_TACTIL || PAD.usa) && L.si) { L.ocio = quien('luA') || L.tira || (PAD.usa && Math.hypot(L.ax, L.ay) > 0.2) || GUS.on || MANADA.length || DESARME.c || L.rueda > 0 ? 0 : (L.ocio || 0) + dt; if (L.ocio > 4.5) LUCHA.mano = false; }
   L.tiembla = Math.max(0, L.tiembla - dt * 1.7); L.inv = Math.max(0, L.inv - dt); L.espera = Math.max(0, L.espera - dt); L.cad -= dt; L.fogon = Math.max(0, L.fogon - dt * 9);
   if (modo !== 'pie' || !p || !p.grupo) { cuboM.pelea = null; pasoGusano(dt); dejarDeDesarmar(); BOTIN.length = 0; L.balas.length = 0; pasoChispas(dt); return; }
   if (!AR.p || AR.p !== p) ponerArena(p, cubo.pos); aArena(cubo.pos, L.yo); if (!GUS.on && !MANADA.length && !BOTIN.length && Math.hypot(L.yo.x, L.yo.z) > 260) { L.balas.length = L.chispas.length = 0; ARENAL.limpiar(); ponerArena(p, cubo.pos); aArena(cubo.pos, L.yo); L.centro.x = L.yo.x; L.centro.z = L.yo.z; }
@@ -4503,7 +4543,7 @@ function pasoLucha(dt) {
   else if (L.empuje > 0) { L.empuje -= dt; empujarYo(L.eDir, 11 * dt); pide.v = 0; }
   else if (L.rueda > 0) { const antes = L.rueda; L.rueda -= dt; aMundoV(L.rDir.x, L.rDir.z, pide.dir); pide.v = 9.6; if (c && c.vivo) { ponerRumbo(c, rumboC(c, pide.dir)); c.loco.body.state.facingOffset = 0; c.cad = undefined; c.loco.body.state.speed = 9.6; } if (L.rueda <= 0) { L.espera = 0.08; soplar(p, cubo.pos, 3, 0.2, 1.1, 0.4); } }
   else if (L.si) {
-    if (!ES_TACTIL) { const x = (tecla.KeyD || tecla.ArrowRight ? 1 : 0) - (tecla.KeyA || tecla.ArrowLeft ? 1 : 0), y = (tecla.KeyW || tecla.ArrowUp ? 1 : 0) - (tecla.KeyS || tecla.ArrowDown ? 1 : 0), l = Math.hypot(x, y) || 1; L.mx = x / l; L.my = y / l; L.tira = L.raton.abajo; }
+    if (!ES_TACTIL && !PAD.usa) { const x = (tecla.KeyD || tecla.ArrowRight ? 1 : 0) - (tecla.KeyA || tecla.ArrowLeft ? 1 : 0), y = (tecla.KeyW || tecla.ArrowUp ? 1 : 0) - (tecla.KeyS || tecla.ArrowDown ? 1 : 0), l = Math.hypot(x, y) || 1; L.mx = x / l; L.my = y / l; L.tira = L.raton.abajo; }
     const m = Math.hypot(L.mx, L.my); if (m > 0.08) { cubo.ir = null; cubo.aNave = false; aMundoV(palanca(L.mx, L.my, L.q = L.q || { x: 0, z: 0 }).x, L.q.z, pide.dir); pide.v = (c && c.reversa ? 6 : 6.9) * Math.min(1, m); }
     if (c && c.vivo) { const s = c.loco.body.state; if (m > 0.08) ponerRumbo(c, rumboC(c, pide.dir), s.speed < 1 ? 1 : acerca(30, dt)); if (!cubo.ir) s.speed += (pide.v - s.speed) * acerca(pide.v > s.speed ? 30 : 40, dt); }   // la palanca manda ya: sin esperar a que el cuerpo tome envión
     apuntarPie(dt, m);
@@ -4521,9 +4561,9 @@ function sinAtravesar(p) {   // ni la nave
 }
 function apuntarPie(dt, m) {
   const L = LUCHA, a = L.q3 = L.q3 || { x: 0, z: 0 }; let hay = false; L.blanco = false; if (DESARME.c && !L.tira) return;
-  if (ES_TACTIL) { if (L.tira && Math.hypot(L.ax, L.ay) > 0.1) { palanca(L.ax, L.ay, a); hay = true; } }
+  if (ES_TACTIL || PAD.usa) { if ((L.tira || PAD.usa) && Math.hypot(L.ax, L.ay) > 0.1) { palanca(L.ax, L.ay, a); hay = true; } }
   else { const px = innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360); luE.set((L.raton.x - innerWidth / 2) / px, (innerHeight / 2 - L.raton.y) / px, -1).normalize().applyQuaternion(cam.quaternion); arribaEn(cubo.pos, cubo.planeta, luD); const b = luE.dot(luD); luF.copy(cubo.pos).addScaledVector(luD, 1.1).sub(cam.position); if (b < -0.05) { luE.multiplyScalar(luF.dot(luD) / b).add(cam.position).sub(cubo.pos); if (luE.lengthSq() > 0.5) { rumboAr(luE, a); hay = true; } } }
-  if (hay) { const g = blancoGusano(); if (g) { const gx = g.x - L.yo.x, gz = g.z - L.yo.z, d = Math.hypot(gx, gz) || 1; if ((gx * a.x + gz * a.z) / d > (ES_TACTIL ? 0.94 : 0.985)) { a.x = gx / d; a.z = gz / d; L.blanco = true; } } L.ap.x = a.x; L.ap.z = a.z; }   // si apuntás casi a la boca, apunta a la boca
+  if (hay) { const g = blancoGusano(); if (g) { const gx = g.x - L.yo.x, gz = g.z - L.yo.z, d = Math.hypot(gx, gz) || 1; if ((gx * a.x + gz * a.z) / d > (ES_TACTIL || PAD.usa ? 0.94 : 0.985)) { a.x = gx / d; a.z = gz / d; L.blanco = true; } } L.ap.x = a.x; L.ap.z = a.z; }   // si apuntás casi a la boca, apunta a la boca
   else if (m > 0.15 && !L.tira) { L.ap.x += (L.q.x - L.ap.x) * acerca(9, dt); L.ap.z += (L.q.z - L.ap.z) * acerca(9, dt); const l = Math.hypot(L.ap.x, L.ap.z); if (l > 0.05) { L.ap.x /= l; L.ap.z /= l; } else { L.ap.x = L.q.x; L.ap.z = L.q.z; } }
   if (L.tira && L.cad <= 0 && L.k > 0.15) { L.cad = 0.15; L.fogon = 1; const e = (Math.random() - 0.5) * 0.05, x = L.ap.x + L.ap.z * e, z = L.ap.z - L.ap.x * e, b = { x: L.yo.x + L.ap.x * 0.9, z: L.yo.z + L.ap.z * 0.9, vx: x * 46, vz: z * 46, t: 0.85, mia: true }; L.balas.push(b); brilla(b.x, b.z, 1.25, 0.8, 0.07, COL_TIRO); SONIDO.tiro(); vibrar(6); contarGus(['t', b.x, b.z, b.vx, b.vz].map(v => typeof v === 'number' ? Math.round(v * 100) / 100 : v)); }
 }
@@ -4625,7 +4665,7 @@ function pasoGusano(dt) {
   if (!G.on) {   // caminar por la arena los despierta
     const p = cubo.planeta; if (MANADA.length && modo === 'pie' && LUCHA.muerto <= 0 && AR.p === p) { G.sigue -= dt; if (G.sigue <= 0) { if (duermenG(p, cubo.pos)) MANADA.length = 0; else relevo(p); } return; } if (modo !== 'pie' || !tieneGusano(p) || !p.grupo || !AR.p || (G.muertos.get(claveP(p)) || 0) > performance.now() || LUCHA.muerto > 0) { G.anduvo = Math.min(G.anduvo, 0); return; }
     if (duermenG(p, cubo.pos)) { G.anduvo = Math.min(G.anduvo, 20); if (ojo.salto >= 1 && performance.now() > frioDicho && (cubo.vel || 0) > 1) { frioDicho = performance.now() + 600000; avisar('Hace ' + diceTemp(tempEn(p, cubo.pos)) + '. Con este frío, los gusanos duermen'); avisoHasta = performance.now() + 4200; } return; }
-    G.anduvo += Math.min(12, cubo.vel || 0) * dt + (LUCHA.fogon > 0.9 ? 1.5 : 0); if (G.anduvo > 38 && cubo.pos.distanceTo(nave.pos) > 22 && !(p.mar && orilla(cubo.pos, p) < 70)) { G.anduvo = 0; G.probo = false; despertar(p); hacerManada(2 + (Math.random() * 2 | 0)); } return;
+    G.anduvo += nidoCerca() ? 99 : 0; G.anduvo += Math.min(12, cubo.vel || 0) * dt + (LUCHA.fogon > 0.9 ? 1.5 : 0); if (G.anduvo > 38 && cubo.pos.distanceTo(nave.pos) > 22 && !(p.mar && orilla(cubo.pos, p) < 70)) { G.anduvo = 0; G.probo = false; despertar(p); hacerManada(2 + (Math.random() * 2 | 0)); nidoPelea(); } return;
   }
   if (!G.p || !G.p.grupo || (modo === 'nave' && nave.pos.distanceTo(alMundo(G.x, G.z, 0, arC)) > 900)) { terminarG(); return; }
   if (nave.planeta === G.p) aArena(nave.pos, naveAr); G.t += dt; G.flash = Math.max(0, G.flash - dt * 7); const e = G.est, t = G.t, f = faseG(); G.furia += ((e === 'muere' ? 1 : f * 0.3) - G.furia) * acerca(2, dt); let suelo = 0, abre = 0;
@@ -4633,7 +4673,7 @@ function pasoGusano(dt) {
   if (G.arb && e !== 'muere' && e !== 'huye') { if (blancosG().length) G.nadie = 0; else if ((G.nadie = (G.nadie || 0) + dt) > 3) { cambiarG('huye'); return; } }
   if (G.arb && e === 'ronda' && modo === 'pie' && cubo.planeta === G.p && duermenG(G.p, cubo.pos)) { MANADA.length = 0; cambiarG('huye'); return; }   // se hizo de noche
   if (e === 'aviso') { suelo = 0.25 + 0.5 * suave(0, 3, t); LUCHA.tiembla = Math.max(LUCHA.tiembla, 0.2 + 0.28 * suave(0.3, 3.2, t) * (0.6 + 0.4 * Math.sin(t * 5))); if (unaVez('di') && modo === 'pie') { avisar(tiemblaDicho++ ? 'La arena tiembla otra vez' : 'La arena tiembla…'); avisoHasta = performance.now() + 2400; vibrar([60, 80, 90, 80, 160]); } if (Math.random() < dt * 9 && modo === 'pie') ARENAL.nube(Y.x + (Math.random() - 0.5) * 26, Y.z + (Math.random() - 0.5) * 26, 1, 0.5, 1.2);
-    if (t > 2.6 && unaVez('gira') && modo === 'pie') { if (!LUCHA.si || tiemblaDicho < 2) avisar(LUCHA.si ? 'Gusanos. Tirales a la boca cuando queden afuera' : ES_TACTIL ? telefono() ? 'Algo viene. Girá el teléfono para pelear' : 'Algo viene. Tocá Pelear' : 'Algo viene. F para pelear'); avisoHasta = performance.now() + 4200; SONIDO.rugido(0.5); } if (t > 3.8 && G.arb) cambiarG('ronda', { dura: 3.2 }); }
+    if (t > 2.6 && unaVez('gira') && modo === 'pie') { if (!LUCHA.si || tiemblaDicho < 2) avisar(LUCHA.si ? 'Gusanos. Tirales a la boca cuando queden afuera' : segun('Algo viene. Apuntá con el joystick derecho', 'Algo viene. F para pelear', 'Algo viene. Apuntá con el otro stick y ' + padDe('tira') + ' dispara')); avisoHasta = performance.now() + 4200; SONIDO.rugido(0.5); } if (t > 3.8 && G.arb) cambiarG('ronda', { dura: 3.2 }); }
   else if (e === 'ronda') { suelo = 0.5; const q = seguirCerca(); if (q) { let a = Math.atan2(G.z - q.z, G.x - q.x) + G.giro * 0.75; const R = 15, X = q.x + Math.cos(a) * R, Z = q.z + Math.sin(a) * R; nadar(X, Z, 13 + f * 2, dt); } if (G.arb && t > G.dura) seguirPlan(); }
   else if (e === 'carga') { suelo = 0.8; const av = 0.6 - f * 0.08; if (t < av) { G.dx = G.sx; G.dz = G.sz; if (unaVez('r')) SONIDO.rugido(0.35); } else { const l = (t - av) * 21, on = Math.sin(l * 0.42) * 1.5 * Math.min(1, l / 6); G.x = G.ox + G.sx * l - G.sz * on; G.z = G.oz + G.sz * l + G.sx * on; G.dx = G.sx; G.dz = G.sz; tembla(G.x, G.z, 0.45); if (estaYo(G.x, G.z, 1.75) && unaVez('pego')) { const s = Math.sign((Y.x - G.x) * -G.sz + (Y.z - G.z) * G.sx) || 1; lastimar(-G.sz * s + G.sx * 0.4, G.sx * s + G.sz * 0.4); } if (Math.random() < dt * 60) ARENAL.tira(G.x, G.z, 2, 1.3, 4.5, 3); if (l > G.dura && G.arb) cambiarG('ronda', { dura: [1.5, 1, 0.6][f] }); } }
   else if (e === 'marca') { suelo = 0.9; const q = G.arb && t < G.dura - 0.36 ? seguirG() : null; if (q) { const k = acerca(10, dt), w = 1 / Math.max(dt, 1e-3); if (G.vx === undefined || t < dt * 2) { G.vx = G.vz = 0; G.qx = q.x; G.qz = q.z; } G.vx += (clamp((q.x - G.qx) * w, -8, 8) - G.vx) * acerca(8, dt); G.vz += (clamp((q.z - G.qz) * w, -8, 8) - G.vz) * acerca(8, dt); G.qx = q.x; G.qz = q.z; G.tx += (q.x + G.vx * 0.3 - G.tx) * k; G.tz += (q.z + G.vz * 0.3 - G.tz) * k; }   // se adelanta un poco: corriendo derecho no alcanza, hay que rodar o cambiar de lado tembla(G.tx, G.tz, 0.55); G.x += (G.tx - G.x) * acerca(7, dt); G.z += (G.tz - G.z) * acerca(7, dt); if (Math.random() < dt * 40) { const a = Math.random() * 6.283, r = 2.6 + Math.random(); ARENAL.tira(G.tx + Math.cos(a) * r, G.tz + Math.sin(a) * r, 1, 0.3, 2.6, 0.8); }
@@ -4690,7 +4730,7 @@ function pasoBotin(dt) {
   const Y = LUCHA.yo; if (juntoT > 0 && (juntoT -= dt) <= 0) { const l = []; if (juntoN.escamas) l.push(juntoN.escamas + (juntoN.escamas > 1 ? ' escamas' : ' escama')); if (juntoN.colmillos) l.push(juntoN.colmillos + (juntoN.colmillos > 1 ? ' colmillos' : ' colmillo')); if (l.length) { avisar('+ ' + l.join(' y ')); } juntoN = { colmillos: 0, escamas: 0 }; }
   for (let i = BOTIN.length - 1; i >= 0; i--) { const b = BOTIN[i]; b.t += dt; b.g += b.r * dt; if (b.t < 0.95) { b.vy -= 16 * dt; b.x += b.vx * dt; b.z += b.vz * dt; b.y += b.vy * dt; if (b.y < 0.25) { b.y = 0.25; b.vy *= -0.4; b.vx *= 0.7; b.vz *= 0.7; } continue; } const dx = Y.x - b.x, dz = Y.z - b.z, d = Math.hypot(dx, dz), v = 6 + (b.t - 0.95) * 30, k = Math.min(1, v * dt / Math.max(d, 0.01)); b.x += dx * k; b.z += dz * k; b.y += (1 - b.y) * acerca(8, dt); if (d < 0.9 || b.t > 6) { BOTIN.splice(i, 1); BOLSA[b.tipo]++; juntoN[b.tipo]++; juntoT = 0.5; SONIDO.junta(b.tipo === 'colmillos'); if (b.tipo === 'colmillos' && !BOLSA.tuvo) { BOLSA.tuvo = 1; LUCHA.vidas++; juntoT = 0; juntoN = { colmillos: 0, escamas: 0 }; avisar('Tu primer colmillo: ahora aguantás un golpe más'); avisoHasta = performance.now() + 4500; } guardarBolsa(); } }
 }
-function chocaCadaver() { if (LUCHA.rueda > 0) return; const Y = LUCHA.yo; for (const q of CUERPOS.l) { if (!q.x || q.x[10] >= PARTES_C) continue; const c = q.corte(0); for (let i = 0; i <= ANI; i += 2) { const s = i / ANI * LARGO_G; if (s > c || q.P[i * 3 + 2] < -1.2) continue; const x = Y.x - q.pA[i * 2], z = Y.z - q.pA[i * 2 + 1], r = RAYO(s) * 0.85, d = Math.hypot(x, z); if (d < r) { empujarYo({ x: x / (d || 1), z: z / (d || 1) }, Math.min(0.4, r - d)); aArena(cubo.pos, Y); return; } } } }
+function chocaCadaver() { if (LUCHA.rueda > 0 || cubo.aNave) return; const Y = LUCHA.yo; for (const q of CUERPOS.l) { if (!q.x || q.x[10] >= PARTES_C) continue; const c = q.corte(0); for (let i = 0; i <= ANI; i += 2) { const s = i / ANI * LARGO_G; if (s > c || q.P[i * 3 + 2] < -1.2) continue; const x = Y.x - q.pA[i * 2], z = Y.z - q.pA[i * 2 + 1], r = RAYO(s) * 0.85, d = Math.hypot(x, z); if (d < r) { empujarYo({ x: x / (d || 1), z: z / (d || 1) }, Math.min(0.4, r - d)); aArena(cubo.pos, Y); return; } } } }
 function pasoMuerde(dt, t) {
   const G = GUS, V = G.curvaV, F = G.curva, fin = 0.95 + G.exp;
   if (unaVez('sale')) { ARENAL.estalla(G.x, G.z, 1); tembla(G.x, G.z, 1); SONIDO.rugido(1); SONIDO.revienta(); vibrar(60); }
@@ -4750,6 +4790,7 @@ const matGusano = (tipo, lado = THREE.FrontSide, uni = LUZ_G) => new THREE.Shade
       float an = vK.y, lomo = 0.5 + 0.5*cos(an), fila = sk/0.62, r0 = floor(fila), u = an*2.8647890; vec2 es; float id, largo; { float i1 = r0 - 1.0, o1 = 0.5*mod(i1, 2.0), x1 = fract(u + o1) - 0.5, y1 = fila - i1, t1 = 1.0 + 0.82*sqrt(max(0.0, 1.0 - 4.0*x1*x1)); if (y1 < t1) { es = vec2(x1, y1); id = i1*37.0 + floor(u + o1); largo = t1; } else { float o0 = 0.5*mod(r0, 2.0), x0 = fract(u + o0) - 0.5; es = vec2(x0, fila - r0); id = r0*37.0 + floor(u + o0); largo = 1.0 + 0.82*sqrt(max(0.0, 1.0 - 4.0*x0*x0)); } }
       float punta = clamp(es.y/largo, 0.0, 1.0), tono = h2(vec2(id, 3.0)), quilla = 1.0 - smoothstep(0.02, 0.10, abs(es.x)), filo = smoothstep(0.80, 0.97, punta), fino = n2(vec2(an*26.0, sk*11.0)), sombraE = smoothstep(0.0, 0.34, es.y - 0.82*(1.0 - smoothstep(0.0, 0.5, abs(es.x)))*0.0);
       float anillo = sk/1.45, fa = anillo - floor(anillo), surco = smoothstep(0.0, 0.10, fa)*smoothstep(1.0, 0.93, fa); hueco = mix(0.35, 1.0, sombraE)*mix(0.55, 1.0, surco)*mix(1.0, 0.45, smoothstep(0.985, 1.0, punta));
+      { float lj = smoothstep(0.22, 0.85, fwidth(fila)); punta = mix(punta, 0.5, lj); es.x *= 1.0 - lj; tono = mix(tono, 0.5, lj); fino = mix(fino, 0.5, lj); filo = mix(filo, 0.25, lj); quilla = mix(quilla, 0.15, lj); hueco = mix(hueco, 0.74, lj); }   // de lejos las escamas se funden, así no titilan
       vec3 lad = cross(vT, n); n = normalize(n + vT*(0.50*(punta - 0.45)) + lad*(es.x*1.25) + (fino - 0.5)*0.12);
       c = mix(uB, uA, clamp(0.10 + 0.55*tono + 0.42*punta, 0.0, 1.0)); c = mix(c, uA*1.45, filo*0.55); c = mix(c, c*1.25, quilla*0.5); c *= mix(vec3(1.18, 1.06, 0.95), vec3(0.95, 0.92, 0.90), smoothstep(0.15, 0.6, lomo)); c *= 0.82 + 0.36*fino; lustre = mix(0.35, 0.12, uMuerto);
       brillo = (1.0 - surco)*uFuria*0.30*(0.55 + 0.45*sin(uT*6.0 - sk*0.9))*step(0.02, uFuria) + quema*quema*1.6;
@@ -4785,7 +4826,7 @@ const LUZ_T = (() => { const N = 150, g = new THREE.InstancedBufferGeometry(); g
 const BALAS_P = (() => { const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ fog: false, toneMapped: false }), 170); m.frustumCulled = false; m.count = 0; m.setColorAt(0, COL_TIRO); AR.g.add(m); return m; })();
 /* La arena que vuela: granos y nubes, movidos por la placa de video */
 const ARENAL = (() => {
-  const N = ES_TACTIL ? 1000 : 1800, a = k => { const x = new THREE.BufferAttribute(new Float32Array(N * k), k); x.setUsage(THREE.DynamicDrawUsage); return x; }, g = new THREE.BufferGeometry(), P = a(3), V = a(3), D = a(4); D.array.fill(-99); g.setAttribute('position', P); g.setAttribute('v', V); g.setAttribute('d', D); const u = { uT: { value: 0 }, uPx: { value: 1 }, uC: { value: new THREE.Color('#d8b583') }, uDia: { value: 1 } }; let i = 0, hasta = -1, toco = false;
+  const N = LIVIANO ? 1000 : 1800, a = k => { const x = new THREE.BufferAttribute(new Float32Array(N * k), k); x.setUsage(THREE.DynamicDrawUsage); return x; }, g = new THREE.BufferGeometry(), P = a(3), V = a(3), D = a(4); D.array.fill(-99); g.setAttribute('position', P); g.setAttribute('v', V); g.setAttribute('d', D); const u = { uT: { value: 0 }, uPx: { value: 1 }, uC: { value: new THREE.Color('#d8b583') }, uDia: { value: 1 } }; let i = 0, hasta = -1, toco = false;
   const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: `attribute vec3 v; attribute vec4 d; uniform float uT, uPx; varying float a, q; void main(){ float t = uT - d.x, k = t/d.y; if (k < 0.0 || k > 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; } float f = (1.0 - exp(-t*2.6))/2.6; vec3 p = position + mix(v*t, v*f, d.w); p.y -= mix(6.5, 0.5, d.w)*t*t; p.y = max(p.y, position.y - 0.5); a = mix(1.0 - k*k, (1.0 - k)*(1.0 - k)*smoothstep(0.0, 0.10, k)*0.5, d.w); q = d.w; vec4 w = modelViewMatrix*vec4(p, 1.0); gl_Position = projectionMatrix*w; gl_PointSize = min(d.z*(1.0 + d.w*k*2.2)*uPx/max(0.5, -w.z), uPx*mix(0.016, 0.42, d.w)); }`,
     fragmentShader: `uniform vec3 uC; uniform float uDia; varying float a, q; void main(){ vec2 c = gl_PointCoord*2.0 - 1.0; float r = dot(c, c); if (r > 1.0) discard; float b = mix(1.0, (1.0 - r)*(1.0 - r), q); gl_FragColor = vec4(uC*uDia*mix(0.72, 1.0 - 0.25*c.y, q), a*b);
       #include <colorspace_fragment>
@@ -4794,7 +4835,7 @@ const ARENAL = (() => {
   return { m, u, limpiar() { D.array.fill(-99); toco = true; hasta = -1; },
     tira(x, z, n, r, sube, abre) { for (let j = 0; j < n; j++) { const b = Math.random() * 6.283, c = Math.cos(b), s = Math.sin(b), e = Math.random(); grano(x + c * r * e, z + s * r * e, 0.3, c * abre * (0.4 + Math.random()), sube * (0.5 + Math.random() * 0.8), s * abre * (0.4 + Math.random()), 0.7 + Math.random() * 0.5, 0.10 + Math.random() * 0.16, 0); if (Math.random() < 0.4) grano(x + c * r * e, z + s * r * e, 0.4, c * abre, sube * 0.5, s * abre, 1.1 + Math.random() * 0.8, 1.3 + Math.random() * 1.3, 1); } },
     nube(x, z, n, sube, tam) { for (let j = 0; j < n; j++) grano(x, z, 0.2, (Math.random() - 0.5) * 1.5, sube, (Math.random() - 0.5) * 1.5, 1.2 + Math.random(), tam * (0.7 + Math.random() * 0.6), 1); },
-    estalla(x, z, f) { const n = (ES_TACTIL ? 130 : 230) * f; for (let j = 0; j < n; j++) { const b = Math.random() * 6.283, c = Math.cos(b), s = Math.sin(b), e = Math.random(), r = 1.6 + Math.random() * 1.6; if (j % 5) { const v = 3 + 9 * e * e; grano(x + c * r, z + s * r, 0.2, c * v, 5 + Math.random() * 12 * f, s * v, 0.9 + Math.random() * 0.9, 0.09 + Math.random() ** 2 * 0.42, 0); } else grano(x + c * r, z + s * r, 0.5, c * (5 + 9 * e), 2 + Math.random() * 7, s * (5 + 9 * e), 1.4 + Math.random() * 1.2, 2.2 + Math.random() * 2.6, 1); } },
+    estalla(x, z, f) { const n = (LIVIANO ? 130 : 230) * f; for (let j = 0; j < n; j++) { const b = Math.random() * 6.283, c = Math.cos(b), s = Math.sin(b), e = Math.random(), r = 1.6 + Math.random() * 1.6; if (j % 5) { const v = 3 + 9 * e * e; grano(x + c * r, z + s * r, 0.2, c * v, 5 + Math.random() * 12 * f, s * v, 0.9 + Math.random() * 0.9, 0.09 + Math.random() ** 2 * 0.42, 0); } else grano(x + c * r, z + s * r, 0.5, c * (5 + 9 * e), 2 + Math.random() * 7, s * (5 + 9 * e), 1.4 + Math.random() * 1.2, 2.2 + Math.random() * 2.6, 1); } },
     paso(dt) { u.uT.value += dt; m.visible = u.uT.value < hasta; if (toco) { toco = false; P.needsUpdate = V.needsUpdate = D.needsUpdate = true; } if (m.visible) u.uPx.value = render.domElement.height / 2 / Math.tan(cam.fov * Math.PI / 360); } };
 })();
 // Un aro a los pies, que se ve aunque el gusano te tape
@@ -4829,7 +4870,7 @@ function armarCadaver(q, x, p) {
   enArena({ p, b: q.b, X: q.X, Z: q.Z, h0: q.h0, k: 1 + q.h0 / p.R, alt: new Map() }, () => { const c = curvaDe(puntosCadaver(x[9]).map(([u, a, l]) => [u, l, a])); for (let i = 0; i <= ANI; i++) { enCurva(c, c.largo - i / ANI * LARGO_G, gU); for (let j = 0; j < 3; j++) q.P[i * 3 + j] = gU[j]; dirAr(gU[0], gU[1], arB); arB.toArray(q.dir, i * 3); } armarBicho(q.M, q.P, 1, 0, 0.42, false); });
 }
 function pasoCuerpos(p) {
-  const C = CUERPOS, a = performance.now(), cerca = p && p.grupo && alturaEn(cam.position, p) < 2500; if (a > C.hasta) { C.hasta = a + 700; let l = []; if (cerca) { const k = claveP(p); diQ2.copy(p.grupo.quaternion).invert(); diA.copy(cam.position).sub(p.centro).applyQuaternion(diQ2).normalize(); for (const x of CADAV.values()) if (x[0] === k && x[10] < PARTES_C) { const d = Math.hypot(x[3] - diA.x, x[4] - diA.y, x[5] - diA.z) * p.R; if (d < 1500) l.push([d, x]); } l.sort((u, v) => u[0] - v[0]); l = l.slice(0, ES_TACTIL ? 3 : 5).map(u => u[1]); } for (const q of C.l) if (q.x && (!l.includes(q.x) || q.p !== p)) { if (DESARME.c === q) continue; q.x = null; } for (const x of l) if (!C.l.some(q => q.x === x)) { let q = C.l.find(q => !q.x); if (!q) C.l.push(q = ranuraC()); armarCadaver(q, x, p); } }
+  const C = CUERPOS, a = performance.now(), cerca = p && p.grupo && alturaEn(cam.position, p) < 2500; if (a > C.hasta) { C.hasta = a + 700; let l = []; if (cerca) { const k = claveP(p); diQ2.copy(p.grupo.quaternion).invert(); diA.copy(cam.position).sub(p.centro).applyQuaternion(diQ2).normalize(); for (const x of CADAV.values()) if (x[0] === k && x[10] < PARTES_C) { const d = Math.hypot(x[3] - diA.x, x[4] - diA.y, x[5] - diA.z) * p.R; if (d < 1500) l.push([d, x]); } l.sort((u, v) => u[0] - v[0]); l = l.slice(0, LIVIANO ? 3 : 5).map(u => u[1]); } for (const q of C.l) if (q.x && (!l.includes(q.x) || q.p !== p)) { if (DESARME.c === q) continue; q.x = null; } for (const x of l) if (!C.l.some(q => q.x === x)) { let q = C.l.find(q => !q.x); if (!q) C.l.push(q = ranuraC()); armarCadaver(q, x, p); } }
   for (const q of C.l) { q.g.visible = !!(q.x && cerca); if (!q.g.visible) { continue; } diQ.copy(p.grupo.quaternion); q.g.position.copy(q.b).multiplyScalar(p.R + q.h0).applyQuaternion(diQ).add(p.centro); q.g.quaternion.setFromRotationMatrix(diM.makeBasis(q.X, q.b, q.Z)).premultiply(diQ); const c = q.corte(DESARME.c === q ? DESARME.t : 0); q.uni.uCorte.value = c; q.M.cuerpo.visible = c > 0.05; q.M.gajos.visible = q.M.garganta.visible = c > 0.05; q.M.brasa.visible = false; const n = c > 40 ? 57 : 3 * Math.max(0, Math.floor((Math.min(c, LARGO_G) / LARGO_G * ANI) / 4)); q.M.puas.visible = n > 0; q.M.puas.count = Math.min(57, n);
     diQ2.copy(q.g.quaternion).invert(); q.uni.uSolA.value.copy(SOL).applyQuaternion(diQ2); q.uni.uOjoA.value.copy(cam.position).sub(q.g.position).applyQuaternion(diQ2); if (modo === 'pie') { diA.copy(cubo.pos).sub(q.g.position).applyQuaternion(diQ2); q.uni.uLinterna.value.set(diA.x, diA.y + 2, diA.z, NOCHE.traje * 1.6); } else q.uni.uLinterna.value.w = 0;
     if (AR.p === p) for (let i = 0; i <= ANI; i++) { const k = i * 3, x = q.dir[k], y = q.dir[k + 1], z = q.dir[k + 2]; q.pA[i * 2] = (x * AR.X.x + y * AR.X.y + z * AR.X.z) * p.R; q.pA[i * 2 + 1] = (x * AR.Z.x + y * AR.Z.y + z * AR.Z.z) * p.R; } }
@@ -4851,7 +4892,7 @@ function dibujarLucha(dt) {
     else if (e === 'muerde' || e === 'muere') { const f = e === 'muere' ? 1 - 0.4 * suave(2.5, 3.3, t) : Math.min(suave(0, 0.2, t), 1 - suave(0.6, 1.25, (t - 0.95 - G.exp))); LOMA.aro(G.x, G.z, 1.35 * f, 1.5, 3.3, f); }
     else if (e === 'salto') { const t1 = 0.72 + (G.llega - 33) / 23; if (t < 0.9) LOMA.aro(G.x, G.z, 0.9 * suave(0, 0.3, t) * pi, 1.2, 2.6, 0.6); if (t < t1) LOMA.aro(G.tx, G.tz, 0.5 * suave(0, 0.3, t) * (0.5 + 0.7 * pi), 0.8, 3.3, 0.5); else { const r = 2 + (t - t1) * 12.5; LOMA.aro(G.tx, G.tz, 1.5 * (1 - suave(9, 17, r)), 1.1, r, 0); LOMA.aro(G.tx, G.tz, 1.1, 1.4, 3.1, 1); } } }
   for (const q of CUERPOS.l) if (q.x && q.g.visible && AR.p === q.p) { const i = ANI; let k = 0; while (k < i && q.P[k * 3 + 2] > -0.8) k++; LOMA.aro(q.pA[k * 2], q.pA[k * 2 + 1], 0.8, 1.5, 3.0, 0.55 * (1 - q.x[10] / PARTES_C * 0.6)); }
-  LOMA.pinta();
+  nidosEnArena(); LOMA.pinta();
   if (fuera) {
     armarBicho(GM, gP, G.sx, G.sz, G.abre, expuestoG());
     // La sombra del cuerpo: sin ella no se entiende a qué altura está
@@ -4867,10 +4908,10 @@ function dibujarLucha(dt) {
 function hudLucha() {
   const L = LUCHA, G = GUS, pie = modo === 'pie', hay = G.on || MANADA.length > 0; $('hud').classList.toggle('jefe', hay && pie);
   const v = $('luVidas'), ver = pie && (L.si || L.muerto > 0 || G.on); v.hidden = !ver; if (ver) { const n = vidasTope(), k = n + '|' + L.vidas; if (v.dataset.k !== k) { v.dataset.k = k; v.replaceChildren(...Array.from({ length: n }, (_, i) => { const e = document.createElement('i'); if (i >= L.vidas) e.className = 'no'; return e; })); v.setAttribute('aria-label', L.vidas + ' de ' + n + ' golpes'); } }
-  { const m = $('luMira'), si = pie && L.si && !ES_TACTIL && !pausado; if (m.style.display !== (si ? 'block' : 'none')) m.style.display = si ? 'block' : 'none'; if (si) { m.style.transform = `translate(${L.raton.x}px,${L.raton.y}px) rotate(${(L.blanco ? 45 : 0)}deg) scale(${(0.82 + 0.3 * L.fogon + (L.blanco ? -0.1 : 0)).toFixed(3)})`; m.classList.toggle('blanco', !!L.blanco); m.classList.toggle('dio', (L.dio || 0) > 0.2); } }
+  { const m = $('luMira'), si = pie && L.si && !ES_TACTIL && !PAD.usa && !pausado; if (m.style.display !== (si ? 'block' : 'none')) m.style.display = si ? 'block' : 'none'; if (si) { m.style.transform = `translate(${L.raton.x}px,${L.raton.y}px) rotate(${(L.blanco ? 45 : 0)}deg) scale(${(0.82 + 0.3 * L.fogon + (L.blanco ? -0.1 : 0)).toFixed(3)})`; m.classList.toggle('blanco', !!L.blanco); m.classList.toggle('dio', (L.dio || 0) > 0.2); } }
   const bo = $('luBolsa'); bo.hidden = !pie || !(BOLSA.escamas || BOLSA.colmillos); pone('luEsc', String(BOLSA.escamas)); pone('luCol', String(BOLSA.colmillos));
-  if (tocaTexto || (hudLucha.c && !hudLucha.c.x)) hudLucha.c = cadaverCerca(); const c = pie && !L.muerto && (DESARME.c || hudLucha.c), d = $('luDesarma'); d.hidden = !c; if (c) { pone('luDesarma', DESARME.c ? 'Desarmando…' : ES_TACTIL ? 'Desarmar' : 'R para desarmar'); d.style.setProperty('--a', DESARME.c ? ((DESARME.c.x[10] + DESARME.t) / PARTES_C * 100).toFixed(1) + '%' : (c.x[10] / PARTES_C * 100) + '%'); }
-  const b = $('luchaBoton'), pu = pie && !L.si && ojo.salto >= 1 && !c && (G.on || (!telefono() && tieneGusano(cubo.planeta))); b.hidden = !(pu || (L.si && !telefono() && !c)); pone('luchaBoton', L.si ? 'Guardar el arma' : ES_TACTIL ? 'Pelear' : 'F para pelear'); $('luNegro').style.opacity = L.muerto > 0 ? suave(1.5, 2.5, 2.6 - L.muerto) : L.inv > 1 && L.vidas === vidasTope() ? Math.max(0, L.inv - 1) : 0;
+  if (tocaTexto || (hudLucha.c && !hudLucha.c.x)) hudLucha.c = cadaverCerca(); const c = pie && !L.muerto && (DESARME.c || hudLucha.c), d = $('luDesarma'); d.hidden = !c; if (c) { pone('luDesarma', DESARME.c ? 'Desarmando…' : segun('Desarmar', 'R para desarmar', padDe('desarma') + ' para desarmar')); d.style.setProperty('--a', DESARME.c ? ((DESARME.c.x[10] + DESARME.t) / PARTES_C * 100).toFixed(1) + '%' : (c.x[10] / PARTES_C * 100) + '%'); }
+  pone('banderaBoton', PAD.usa ? padDe('bandera') + ' para poner tu bandera' : 'Poner mi bandera');   document.body.classList.toggle('desarma', !!c); const b = $('luchaBoton'), pu = pie && !L.si && ojo.salto >= 1 && !c && !ES_TACTIL && (G.on || tieneGusano(cubo.planeta)); b.hidden = !(pu || (L.si && !c)); verMandos(); pone('luchaBoton', L.si ? segun('Guardar el arma', 'Guardar el arma', padDe('arma') + ' guarda el arma') : segun('Pelear', 'F para pelear', padDe('tira') + ' para pelear')); $('luNegro').style.opacity = L.muerto > 0 ? suave(1.5, 2.5, 2.6 - L.muerto) : L.inv > 1 && L.vidas === vidasTope() ? Math.max(0, L.inv - 1) : 0;
 }
 for (const e of ['pointerdown', 'mousedown']) $('luDesarma').addEventListener(e, q => q.stopPropagation()); $('luDesarma').addEventListener('click', e => { e.currentTarget.blur(); desarmarBicho(); });
 /* ---- La mochila: lo que juntaste, en la nave o a pie ---- */
@@ -4878,12 +4919,172 @@ const COSAS_B = [['escamas', 'Escamas', 'De los gusanos de Domus Vermium. Duras 
 function verBolsa() { const l = COSAS_B.filter(c => BOLSA[c[0]] > 0), k = l.map(c => BOLSA[c[0]]).join(); if (verBolsa.k === k) return; verBolsa.k = k; $('bolsaLista').replaceChildren(...(l.length ? l.map(([id, n, d, s]) => { const e = document.createElement('li'); e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${s}</svg><div><b>${n}</b><p>${d}</p></div><em>${BOLSA[id]}</em>`; return e; }) : [Object.assign(document.createElement('li'), { className: 'vacia', textContent: 'Todavía no juntaste nada. De día, en Domus Vermium, hay gusanos: al que cae lo desarmás y te quedás con las escamas y los colmillos.' })])); if (!l.length) $('bolsaLista').firstChild.style.display = 'block'; }
 function abrirBolsa(si) { if (si && (!jugando || pausado || mapa.abierto)) return; if (si) { verBolsa.k = null; verBolsa(); if (document.pointerLockElement) { estabaFijado = false; document.exitPointerLock(); } } else if (!$('bolsa').hidden && !ES_TACTIL && modo === 'nave') fijar(); $('bolsa').hidden = !si; $('bolsaBoton').setAttribute('aria-expanded', !!si); }
 $('bolsaBoton').addEventListener('click', e => { e.currentTarget.blur(); abrirBolsa($('bolsa').hidden); }); $('bolsaCerrar').addEventListener('click', () => abrirBolsa(false)); for (const e of ['pointerdown', 'mousedown', 'touchstart']) for (const k of ['bolsa', 'bolsaBoton']) $(k).addEventListener(e, q => q.stopPropagation(), { passive: true });
+/* ---- Los gusanos que andan sueltos: se ven desde la nave ---- */
+// Cada nido está en un lugar fijo del planeta y da vueltas siguiendo el reloj: todos los jugadores ven lo mismo sin tener que contárselo
+const NIDOS = { l: [], sitios: new Map(), hasta: 0, dijo: false }, NID = { paso: 400, vel: 9.5, n: 256 }, niA = V3(), niB = V3(), niQ = Q(), niC = V3();
+function sitioNido(p, i, j, nb) {   // la casilla i, j del planeta: dónde cae el nido, o null si ahí no puede haber
+  const c = claveP(p) + ' ' + i + ' ' + j; let s = NIDOS.sitios.get(c); if (s !== undefined) return s; const a = azarDe('nido ' + c), la = (i + 0.5 + (a() - 0.5) * 0.5) * NID.paso / p.R, lo = (j + 0.5 + (a() - 0.5) * 0.5) / nb * 6.2831853; s = null;
+  if (Math.abs(la) < 1.45) { const b = V3(Math.cos(la) * Math.cos(lo), Math.sin(la), Math.cos(la) * Math.sin(lo)), X = V3(0, 1, 0).cross(b).normalize(), Z = V3().crossVectors(X, b), h0 = relF(b, p), A = { p, b, X, Z, h0, k: 1 + h0 / p.R, alt: new Map() }; let mal = 0;
+    enArena(A, () => { for (let k = 0; k < 12; k++) { const r = k % 2 ? 40 : 22, g = k * 0.5236; mal = Math.max(mal, Math.abs(alturaAr(Math.cos(g) * r, Math.sin(g) * r) - h0)); } });
+    if (mal < 10) { const f = a() * 6.28, d = a() < 0.5 ? -1 : 1, T = new Float32Array(NID.n * 3 + 3); let L = 0, x0 = 0, z0 = 0; for (let k = 0; k <= NID.n; k++) { const t = k / NID.n * 6.2831853, r = 30 + 8 * Math.sin(3 * t + f) + 1.7 * Math.sin(13 * t), x = Math.cos(t * d) * r, z = Math.sin(t * d) * r; if (k) L += Math.hypot(x - x0, z - z0); T[k * 3] = x0 = x; T[k * 3 + 1] = z0 = z; T[k * 3 + 2] = L; }
+      const n = 2 + (a() < 0.6 ? 1 : 0); s = { A, T, L, n, ondas: Math.round(L / 21), c, k: 0, fase: Array.from({ length: n }, (_, q) => (q + 0.25 * a()) / n * L), salta: a() * L }; } }
+  if (NIDOS.sitios.size > 900) NIDOS.sitios.clear(); NIDOS.sitios.set(c, s); return s;
+}
+function puntoNido(s, l, sal) {   // a l metros del camino: el lugar, y cuánto se levanta la arena
+  l = ((l % s.L) + s.L) % s.L; const T = s.T; let a = 0, b = NID.n; while (b - a > 1) { const m = a + b >> 1; if (T[m * 3 + 2] > l) b = m; else a = m; } const t = (l - T[a * 3 + 2]) / Math.max(1e-4, T[b * 3 + 2] - T[a * 3 + 2]);
+  let d = l - s.salta; d -= Math.round(d / s.L) * s.L; sal.x = T[a * 3] + (T[b * 3] - T[a * 3]) * t; sal.z = T[a * 3 + 1] + (T[b * 3 + 1] - T[a * 3 + 1]) * t; sal.h = (0.8 + 0.2 * Math.sin(l / s.L * s.ondas * 6.2831853)) * (1 - aleja(5, 20, Math.abs(d))); return sal;   // una vez por vuelta se hunde del todo y vuelve a asomar
+}
+// Lo que se ve es la arena que se levanta, nunca el gusano: una loma larga que avanza, con el surco que va dejando
+const NI_R = Array.from({ length: 64 }, () => ({ x: 0, z: 0, h: 0 })), niO = { x: 0, z: 0, h: 0 };
+function lomasNido(s, pasa) { const T = horaU() % 1e6; for (let i = 0; i < s.n; i++) { const l0 = T * NID.vel + s.fase[i]; for (let k = 0; k < 64; k++) { puntoNido(s, l0 - k * PASO_R, NI_R[k]); if (pasa) pasa(NI_R[k]); } puntoNido(s, l0 - 6, niO); const alto = 2.9 * s.k * niO.h; if (s.k > 0.03) LOMA.lomo(NI_R, alto, 23, T + i * 2); } }
+// A pie, las que están cerca tuyo van en el mismo mapita que las de la pelea
+function nidosEnArena() { if (!GUS.on && !MANADA.length && !CUERPOS.l.some(q => q.x && q.g.visible)) return; for (const s of NIDOS.l) { if (s.k < 0.03 || s.A.p !== AR.p) continue; const q = s.A, X = V3(), Y = LUCHA.yo; X.copy(q.b); if (Math.hypot(X.dot(AR.X) * AR.p.R - Y.x, X.dot(AR.Z) * AR.p.R - Y.z) > 105) continue; lomasNido(s, o => { const R = AR.p.R, u = o.x / R, v = o.z / R; X.copy(q.b).multiplyScalar(Math.sqrt(Math.max(0, 1 - u * u - v * v))).addScaledVector(q.X, u).addScaledVector(q.Z, v); o.x = X.dot(AR.X) * R; o.z = X.dot(AR.Z) * R; }); } }
+function pasoNidos(dt) {
+  const N = NIDOS, p = nave.planeta, va = !!(p && p.grupo && tieneGusano(p) && nave.capa === 1 && capaYo() === 1), ahora = performance.now(), h = va ? alturaEn(cam.position, p) : 1e9; if (!va || h > 1700) { N.l.length = 0; return; }
+  enSuelo(cam.position, p, niA); const pelean = (GUS.on || MANADA.length > 0) && AR.p === p;
+  if (ahora > N.hasta) { N.hasta = ahora + 400; const la = Math.asin(clamp(niA.y, -1, 1)), lo = (Math.atan2(niA.z, niA.x) + 6.2831853) % 6.2831853, i0 = Math.floor(la * p.R / NID.paso), c = [];
+    for (let i = i0 - 2; i <= i0 + 2; i++) { const nb = Math.max(1, Math.round(6.2831853 * Math.cos(clamp((i + 0.5) * NID.paso / p.R, -1.5, 1.5)) * p.R / NID.paso)), j0 = Math.floor(lo / 6.2831853 * nb); for (let j = j0 - 2; j <= j0 + 2; j++) { const s = sitioNido(p, i, ((j % nb) + nb) % nb, nb); if (s && !c.some(q => q[1] === s)) { const d = niB.copy(s.A.b).sub(niA).length() * p.R; if (d < 800) c.push([d, s]); } } }
+    c.sort((a, b) => a[0] - b[0]); const l = c.slice(0, 4).map(q => q[1]); for (const s of l) { if (!N.l.includes(s)) s.k = 0; alSitio(s, niB); const d = nave.pos.distanceTo(niB), cerca = d < 58 && (modo !== 'nave' || (nave.vel < 4 && alturaEn(nave.pos, p) - s.A.h0 < 12)); s.meta = pelean || cerca || duermenG(p, niB) || (modo === 'pie' && (GUS.muertos.get(claveP(p)) || 0) > ahora) ? 0 : 1; } N.l = l; }
+  let m = null, dm = 560; for (const s of N.l) { s.k = clamp(s.k + (pelean || !s.meta ? -0.9 : 0.55) * dt, 0, 1); if (s.k < 0.03) continue; const d = alSitio(s, niB).distanceTo(cam.position); niB.sub(cam.position).applyQuaternion(niQ.copy(cam.quaternion).invert()); if (niB.z < 45 && d < dm) { dm = d; m = s; }
+    if (d < 700 && niB.z < 45) { s.polvo = (s.polvo || 0) - dt; if (s.polvo <= 0) { s.polvo = 0.22; s.turno = ((s.turno || 0) + 1) % s.n; puntoNido(s, (horaU() % 1e6) * NID.vel + s.fase[s.turno], niO); if (niO.h > 0.25) { enArena(s.A, () => alMundo(niO.x, niO.z, 0, niA)); soplar(p, niA, 1, 1.5, 2.6, d > 150 ? 5.5 : 2.8); } } } }
+  // Volando, o a pie si están lejos: el mapita de relieve se va a la manada más cercana
+  if (m && SUELO.U.uLoU.value.w === 0) enArena(m.A, () => { diCL.copy(cam.position).sub(p.centro).normalize().applyQuaternion(niQ.copy(p.grupo.quaternion).invert()); LOMA.empieza(0, 0); lomasNido(m); LOMA.pinta(); });
+  if (!N.dijo && modo === 'nave' && !frenada() && m && dm < 300 && h < 220 && m.k > 0.9) { N.dijo = true; avisar('Algo se mueve abajo de la arena'); }
+}
+const alSitio = (s, sal) => sal.copy(s.A.b).applyQuaternion(s.A.p.grupo.quaternion).multiplyScalar(s.A.p.R + s.A.h0).add(s.A.p.centro);
+// A pie: acercarse a una loma los despierta, y los que pelean son esos mismos, desde donde estaban
+function bocasNido() { const l = [], T = horaU() % 1e6; for (const s of NIDOS.l) if (s.k > 0.4 && s.A.p === cubo.planeta) for (let i = 0; i < s.n; i++) { puntoNido(s, T * NID.vel + s.fase[i], niO); const b = V3(), r = V3(); enArena(s.A, () => { alMundo(niO.x, niO.z, 0, b); const x = niO.x, z = niO.z; puntoNido(s, T * NID.vel + s.fase[i] - 1, niO); aMundoV(x - niO.x, z - niO.z, r); }); l.push({ b, r, d: b.distanceTo(cubo.pos) }); } return l.sort((a, b) => a.d - b.d); }
+let nidoT = 0, nidoV = false; const nidoCerca = () => { const a = performance.now(); if (a > nidoT) { nidoT = a + 150; const l = NIDOS.l.length ? bocasNido() : []; nidoV = l.length > 0 && l[0].d < 17; } return nidoV; };
+function nidoPelea() { nidoV = false; const l = bocasNido().filter(q => q.d < 75); if (!l.length) return; const pone = (o, q) => { aArena(q.b, o); const r = rumboAr(q.r, {}); o.dx = r.x; o.dz = r.z; }; pone(GUS, l[0]); MANADA.length = Math.max(1, Math.min(3, l.length - 1)); for (let i = 1; i < Math.min(4, l.length); i++) { MANADA[i - 1] = MANADA[i - 1] || { va: 0, giro: 1, lejos: 32, rastro: [], hondo: 0 }; pone(MANADA[i - 1], l[i]); } for (let i = 0; i < MANADA.length; i++) MANADA[i] = MANADA[i] || { x: GUS.x, z: GUS.z, dx: 1, dz: 0, va: 0, giro: 1, lejos: 32, rastro: [], hondo: 0 }; }
+/* ---- Gamepad: todo se puede cambiar en Ajustes ---- */
+const PAD_B = { acelera: 7, baja: 6, turbo: 5, frena: 1, bajar: 0, fijar: 2, marcas: 4, tira: 7, rueda: 1, subir: 0, desarma: 2, arma: 4, mapa: 3, bolsa: 8, pausa: 9, camara: 11, chat: 12, radio: 13, bandera: 14, lejos: 15, persona: 10 };
+const PAD_L = [['Volando', [['acelera', 'Acelerar'], ['baja', 'Bajar la velocidad'], ['turbo', 'Turbo'], ['frena', 'Frenar'], ['bajar', 'Bajarte, o apoyarte en el agua'], ['fijar', 'Ir a lo que estás mirando'], ['marcas', 'Ver planetas y otros mundos'], ['camara', 'Mirar la nave']]], ['A pie', [['tira', 'Disparar'], ['rueda', 'Rodar'], ['subir', 'Subir a la nave'], ['desarma', 'Desarmar'], ['arma', 'Sacar o guardar el arma'], ['bandera', 'Poner la bandera']]], ['Siempre', [['mapa', 'Mapa'], ['bolsa', 'Mochila'], ['pausa', 'Pausa'], ['chat', 'Chat'], ['radio', 'Sondas'], ['lejos', 'Acercar o alejar la cámara'], ['persona', 'Cambiar de personaje']]]];
+const PAD = { usa: false, b: { ...PAD_B }, volar: 'izq', andar: 'izq', rola: 'otro', invV: 0, invC: 0, zona: 0.14, sensi: 1, espera: null, antes: [], rep: 0, dir: '', fuerte: 1, gas0: false };
+try { const g = JSON.parse(localStorage.getItem('gamepad') || 'null'); if (g) { for (const k in PAD_B) if (Number.isInteger(g.b && g.b[k]) && g.b[k] >= 0 && g.b[k] < 32) PAD.b[k] = g.b[k]; for (const k of ['volar', 'andar']) if (g[k] === 'der') PAD[k] = 'der'; for (const k of ['invV', 'invC']) PAD[k] = g[k] ? 1 : 0; if (g.zona >= 0) PAD.zona = clamp(g.zona, 0.02, 0.45); if (g.sensi > 0) PAD.sensi = clamp(g.sensi, 0.4, 2.5); PAD.fuerte = g.fuerte === 0 ? 0 : 1; if (g.rola === 'no') PAD.rola = 'no'; } } catch (e) {}
+const guardarPad = () => { try { const { b, volar, andar, rola, invV, invC, zona, sensi, fuerte } = PAD; localStorage.setItem('gamepad', JSON.stringify({ b, volar, andar, rola, invV, invC, zona, sensi, fuerte })); } catch (e) {} };
+const padActual = () => { try { let m = null; for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g && g.connected && (!m || g.timestamp > m.timestamp)) m = g; return m; } catch (e) { return null; } };
+function padBoton(n) { const g = padActual(), ps = g && /054c|dualshock|dualsense|playstation|^wireless controller/i.test(g.id), N = ps ? ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Create', 'Options', 'L3', 'R3'] : ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'L3', 'R3']; return [...N, '↑', '↓', '←', '→', 'Inicio'][n] || 'Botón ' + (n + 1); }
+const padDe = k => padBoton(PAD.b[k]);
+// Un texto según con qué estás jugando
+function segun(toque, compu, pad) { return PAD.usa ? pad : ES_TACTIL ? toque : compu; }
+function padTiembla(ms) { if (!PAD.fuerte) return; const g = padActual(), v = g && g.vibrationActuator; if (!v || !v.playEffect) return; const l = Array.isArray(ms) ? ms.reduce((a, b) => a + b, 0) : ms; try { const r = v.playEffect('dual-rumble', { duration: Math.min(400, 30 + l * 1.5), strongMagnitude: clamp(l / 90, 0.08, 1), weakMagnitude: clamp(l / 50, 0.12, 1) }); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+function padPalo(g, cual) { const a = g.axes, o = cual === 'izq' ? [0, 1] : g.mapping !== 'standard' && a.length >= 6 ? [2, 5] : [2, 3], x = a[o[0]] || 0, y = a[o[1]] || 0, l = Math.hypot(x, y), z = PAD.zona; if (l < z) return { x: 0, y: 0, n: 0 }; const n = Math.min(1, (l - z) / (0.96 - z)); return { x: x / l * n, y: y / l * n, n }; }
+function usarPad(si) { if (PAD.usa === si) return; PAD.usa = si; document.body.classList.toggle('pad', si); if (!si) { miraTacto = null; rolTacto = 0; tecla.ShiftLeft = tecla.Space = false; LUCHA.mx = LUCHA.my = LUCHA.ax = LUCHA.ay = 0; LUCHA.tira = false; } hudLucha.c = null; }
+addEventListener('pointerdown', e => { if (e.isTrusted) usarPad(false); }, true); addEventListener('keydown', e => { if (e.isTrusted && !(TELE && padActual())) usarPad(false); }, true); addEventListener('mousemove', e => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6) usarPad(false); });
+addEventListener('gamepadconnected', () => { if (jugando) avisar('Gamepad conectado'); verPadA(); }); addEventListener('gamepaddisconnected', () => { if (!padActual()) { usarPad(false); if (jugando && !pausado) { avisar('Se desconectó el gamepad'); pausar(true); } } verPadA(); });
+function pasoPad(dt) {
+  const g = padActual(); if (!g) return; const ab = g.buttons.map(b => b.pressed || b.value > 0.4), an = PAD.antes, toco = n => !!ab[n] && !an[n], I = padPalo(g, 'izq'), D = padPalo(g, 'der'), algo = ab.some((b, i) => b && !an[i]) || I.n > 0.25 || D.n > 0.25; PAD.antes = ab;
+  if (PAD.espera) { const n = ab.findIndex((b, i) => b && !an[i]); if (n >= 0) asignarPad(PAD.espera, n); return; } if (algo) usarPad(true); if (!PAD.usa) return; const B = PAD.b, va = k => !!ab[B[k]], apreta = k => toco(B[k]), val = k => { const b = g.buttons[B[k]]; return b ? Math.max(b.value, b.pressed ? 1 : 0) : 0; };
+  const capa = capaMenu(); if (capa) { padMenu(capa, dt, toco, ab, I, D, g); return; } if (!jugando || chat.abierto) return;
+  if (apreta('pausa')) { pausar(true); return; } if (apreta('mapa')) { abrirMapa(true); return; } if (apreta('bolsa')) { abrirBolsa($('bolsa').hidden); return; } if (toco(1) && !$('bolsa').hidden) { abrirBolsa(false); return; }
+  if (apreta('chat')) { abrirChat(true); return; } if (apreta('radio') && !$('radioBoton').hidden) { abrirRadio(true); return; } if (apreta('persona')) otroPersonaje(); if (apreta('lejos')) cambiarLejos();
+  if (modo === 'nave') {
+    if (apreta('camara')) { camaraLibre(!foto.si); return; } if (foto.si) { girarFoto(D.x * 420 * dt * (PAD.invC ? -1 : 1), D.y * 420 * dt); if (I.n > 0.2) acercarFoto(Math.exp(I.y * dt * 1.5)); if (toco(1)) camaraLibre(false); return; }
+    const P = PAD.volar === 'izq' ? I : D, O = PAD.volar === 'izq' ? D : I, e = v => v * (0.55 + 0.45 * Math.abs(v)); if (!quien('gira')) miraTacto = !P.n ? null : { x: clamp(e(P.x) * PAD.sensi, -1.4, 1.4), y: clamp(e(P.y) * PAD.sensi, -1.4, 1.4) * (PAD.invV ? -1 : 1) }; if (!quien('nave')) rolTacto = PAD.rola === 'no' ? 0 : O.x;
+    const gs = val('acelera') - val('baja'); if (Math.abs(gs) > 0.08) { const a = nave.gas; nave.gas = clamp(nave.gas + gs * 0.75 * dt, 0, 1); if (nave.gas > 0) nave.frena = false; if (a !== nave.gas && (nave.gas === 0 || nave.gas === 1)) vibrar(12); }
+    tecla.ShiftLeft = va('turbo'); tecla.Space = va('marcas'); if (apreta('frena')) { nave.gas = 0; nave.frena = true; vibrar(20); } if (apreta('fijar')) fijarPlaneta(); if (apreta('bajar')) bajar(); return;
+  }
+  if (modo !== 'pie') return; miraTacto = null; rolTacto = 0; tecla.ShiftLeft = tecla.Space = false; const P = PAD.andar === 'izq' ? I : D, O = PAD.andar === 'izq' ? D : I; if (!quien('luM')) { LUCHA.mx = P.x; LUCHA.my = -P.y; } LUCHA.ax = O.x; LUCHA.ay = -O.y; LUCHA.tira = va('tira'); if (LUCHA.tira && !LUCHA.si && ojo.salto >= 1) LUCHA.mano = true;
+  if (!LUCHA.si && O.n) girarOjo(-O.x * 430 * dt * PAD.sensi * (PAD.invC ? -1 : 1), -O.y * 300 * dt * PAD.sensi); if (apreta('rueda')) rodar(); if (apreta('arma')) LUCHA.mano = !LUCHA.mano; if (apreta('desarma')) desarmarBicho(); if (apreta('subir')) volverANave(); if (apreta('bandera') && !$('banderaBoton').hidden) $('banderaBoton').click();
+}
+/* Los menús también se manejan con el gamepad: la cruz o el stick mueven, el botón de abajo elige y el de la derecha vuelve */
+const CAPAS = ['teclado', 'mando', 'ajustes', 'girar', 'pausa', 'mapa', 'radio', 'chat', 'fin', 'sala', 'inicio'], capaMenu = () => { for (const k of CAPAS) { const e = $(k); if (e && !e.hidden && e.getClientRects().length) return e; } return null; };
+const queEnfoca = capa => [...capa.querySelectorAll('button,input,summary,a[href]')].filter(e => !e.disabled && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'), escribe = e => !!e && e.tagName === 'INPUT' && e.type !== 'range';
+const primero = (capa, l) => { const de = { inicio: $('nombre').value.trim() ? 'jugar' : 'nombre', pausa: 'seguir', chat: 'chatTexto', teclado: 'tecListo' }[capa.id]; return l.find(e => e.id === de) || l[0]; }, enfoca = e => { if (!e) return; e.focus({ focusVisible: true, preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); };
+function moverFoco(capa, dx, dy) {
+  const l = queEnfoca(capa), f = document.activeElement; if (!l.includes(f)) { enfoca(primero(capa, l)); return; } if (f.type === 'range' && dx) { f.value = +f.value + dx * (+f.step || 1); f.dispatchEvent(new Event('input', { bubbles: true })); return; }
+  const r = f.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; let m = null, b = 1e9; for (const e of l) { if (e === f) continue; const q = e.getBoundingClientRect(), ex = q.left + q.width / 2 - x, ey = q.top + q.height / 2 - y, a = ex * dx + ey * dy, c = dy ? Math.max(0, Math.abs(ex) - (q.width + r.width) / 2) : Math.abs(ey); if (a < 6 || (dx && c > Math.max(q.height, r.height) * 0.7)) continue; const s = a + c * 2 + (dy ? Math.abs(ex) * 0.12 : 0); if (s < b) { b = s; m = e; } } enfoca(m);
+}
+function elegirFoco(capa) { const l = queEnfoca(capa), f = document.activeElement; if (!l.includes(f)) enfoca(primero(capa, l)); else if (escribe(f)) abrirTeclado(f); else if (f.type !== 'range') f.click(); }
+function volverMenu(capa) { if (PAD.espera) { PAD.espera = null; verPadA(); return; } ({ teclado: () => cerrarTeclado(false), ajustes: () => abrirAjustes(false), mando: () => abrirMando(false), pausa: () => pausar(false), chat: () => abrirChat(false), radio: () => abrirRadio(false), mapa: () => abrirMapa(false), sala: () => $('salaVolver').click() }[capa.id] || (() => {}))(); }
+function flechaMapa(dx, dy) { if (mapa.vista === 'p' || !mapa.puntos.length) return; const q = mapa.puntos.find(u => u.x.id === mapa.elegido) || mapa.puntos.find(u => u.x.id === 'yo' || u.x.id === 'sol'), c = q ? q.a : [innerWidth / 2, innerHeight / 2]; let m = null, b = 1e9; for (const u of mapa.puntos) { if (u.x.solo || u === q) continue; const x = u.a[0] - c[0], y = u.a[1] - c[1], a = x * dx + y * dy, l = Math.abs(x * dy) + Math.abs(y * dx); if (a < 4 || l > a * 1.7 + 6) continue; const s = a + l * 1.7; if (s < b) { b = s; m = u; } } if (m) { mapa.elegido = m.x.id; fichaMapa(); } }
+function vaMapa() { if (!$('mapaFicha').hidden && !$('mapaIr').hidden && !$('mapaIr').disabled) $('mapaIr').click(); else if (!$('mapaInfo').hidden) $('mapaInfo').click(); }
+function cambiarLejos() { if (modo === 'pie') { const l = [4, 7, 11, 16].map(k => clamp(k, AJ.zoom[0], AJ.zoom[1])); ojo.dist = l.find(k => k > ojo.dist + 0.3) || l[0]; return; } const l = [0.7, 1, 1.5, 2.2]; ponerLejos(l.find(k => k > MANDO.lejos + 0.02) || l[0]); guardarMando(); avisar('Cámara al ' + Math.round(MANDO.lejos * 100) + ' %'); }
+function padMenu(capa, dt, toco, ab, I, D, g) {
+  const mx = ab[14] ? -1 : ab[15] ? 1 : Math.abs(I.x) > 0.55 ? Math.sign(I.x) : 0, my = ab[12] ? -1 : ab[13] ? 1 : Math.abs(I.y) > 0.55 ? Math.sign(I.y) : 0, dir = mx || my ? (Math.abs(my) && (!mx || ab[12] || ab[13] || Math.abs(I.y) >= Math.abs(I.x)) ? [0, my] : [mx, 0]) : null, k = dir ? dir.join() : ''; PAD.rep -= dt; let mueve = false; if (k !== PAD.dir) { PAD.dir = k; PAD.rep = 0.36; mueve = !!dir; } else if (dir && PAD.rep <= 0) { PAD.rep = 0.11; mueve = true; }
+  redibujar = true; if (capa.id === 'mapa') { if (D.n) { if (mapa.vista === 'p') { globo.sigue = false; globo.lo -= D.x * 1.6 * dt; globo.la = clamp(globo.la + D.y * 1.3 * dt, -1.4, 1.4); } else girarMapa(D.x * 1.9 * dt, D.y * 1.1 * dt); } const z = (ab[7] ? 1 : 0) - (ab[6] ? 1 : 0); if (z) mapa.zoom = clamp(mapa.zoom * Math.exp(z * 1.6 * dt), 0.4, 30);
+    if (toco(4) || toco(5)) { const l = ['mapaG', 'mapaS', 'mapaP'].filter(x => !$(x).hidden), i = l.indexOf({ g: 'mapaG', s: 'mapaS', p: 'mapaP' }[mapa.vista]); $(l[(i + (toco(5) ? 1 : -1) + l.length) % l.length]).click(); return; } if (mueve) flechaMapa(...dir); if (toco(11)) $('mapaCentro').click(); if (toco(0)) vaMapa(); if (toco(1) || toco(PAD.b.mapa)) abrirMapa(false); return; }
+  if (mueve) moverFoco(capa, ...dir); if (D.n) capa.scrollTop += D.y * 900 * dt; if (toco(0)) elegirFoco(capa); else if (toco(1) || (capa.id === 'pausa' && toco(PAD.b.pausa))) volverMenu(capa); else if (capa.id === 'teclado' && toco(2)) $('tecBorra').click(); else if (capa.id === 'teclado' && toco(9)) cerrarTeclado(true);
+}
+/* Un teclado en la pantalla, para escribir el nombre o el chat sin teclado ni dedo */
+const TEC = { de: null, t: '', may: true }; for (const c of '1234567890qwertyuiopasdfghjklñzxcvbnm,.?') { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c; b.textContent = c; b.addEventListener('click', () => { const m = TEC.de && TEC.de.maxLength > 0 ? TEC.de.maxLength : 140; if (TEC.t.length < m) TEC.t += TEC.may ? c.toUpperCase() : c; if (TEC.t.length === 1) TEC.may = false; verTeclado(); }); $('tecLetras').append(b); }
+function verTeclado() { $('tecTexto').textContent = TEC.t || '\u00a0'; for (const b of $('tecLetras').children) b.textContent = TEC.may ? b.dataset.c.toUpperCase() : b.dataset.c; $('tecMayus').textContent = TEC.may ? 'Minúscula' : 'Mayúscula'; }
+function abrirTeclado(e) { TEC.de = e; TEC.t = e.value; TEC.may = !e.value; $('tecDice').textContent = e.getAttribute('aria-label') || e.placeholder || 'Tu mensaje'; $('teclado').hidden = false; verTeclado(); enfoca($('tecLetras').children[10]); }
+function cerrarTeclado(si) { const e = TEC.de; $('teclado').hidden = true; if (!e) return; TEC.de = null; if (si) { e.value = TEC.t; e.dispatchEvent(new Event('input', { bubbles: true })); } const capa = capaMenu(); if (si && e.form && TEC.t.trim()) { e.form.requestSubmit(); if (capa) enfoca(e); return; } enfoca(si && e.id === 'nombre' ? $('jugar') : si && e.id === 'codigo' ? $('entrar') : e); }
+$('tecMayus').addEventListener('click', () => { TEC.may = !TEC.may; verTeclado(); }); $('tecEsp').addEventListener('click', () => { if (TEC.t) TEC.t += ' '; verTeclado(); }); $('tecBorra').addEventListener('click', () => { TEC.t = TEC.t.slice(0, -1); verTeclado(); }); $('tecListo').addEventListener('click', () => cerrarTeclado(true));
+// En la tele, el control remoto también mueve los menús, y Atrás vuelve en vez de salirse
+if (TELE) {
+  for (const e of document.querySelectorAll('input')) if (escribe(e)) e.inputMode = 'none'; const atras = () => { const c = capaMenu(); if (c && c.id !== 'inicio' && c.id !== 'fin') volverMenu(c); else if (!$('bolsa').hidden) abrirBolsa(false); else if (jugando && !pausado) pausar(true); };
+  addEventListener('keydown', e => { const c = capaMenu(), F = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (['GoBack', 'BrowserBack', 'Escape'].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) atras(); return; } if (!c || !(F || e.key === 'Enter')) return; e.preventDefault(); e.stopImmediatePropagation(); redibujar = true; if (F) c.id === 'mapa' ? flechaMapa(...F) : moverFoco(c, ...F); else if (!e.repeat) c.id === 'mapa' ? vaMapa() : elegirFoco(c); }, true);
+  try { history.pushState({ astragora: 1 }, ''); addEventListener('popstate', () => { history.pushState({ astragora: 1 }, ''); atras(); }); } catch (e) {}
+}
+/* Ajustes del gamepad: tocás una acción y apretás el botón que querés */
+function asignarPad(k, n) { const grupo = q => PAD_L.find(g => g[1].some(a => a[0] === q))[0], a = grupo(k), otro = Object.keys(PAD.b).find(q => q !== k && PAD.b[q] === n && (grupo(q) === a || grupo(q) === 'Siempre' || a === 'Siempre')); if (otro) PAD.b[otro] = PAD.b[k]; PAD.b[k] = n; PAD.espera = null; guardarPad(); verPadA(); const e = document.querySelector(`[data-pad=${k}]`); if (e) e.focus(); }
+function verPadA() {
+  const g = padActual(); $('padDice').textContent = g ? 'Conectado. Tocá una acción y apretá el botón que querés usar.' : 'Conectá uno por cable o Bluetooth y apretá cualquier botón.'; const op = (k, t, l) => [k, t, l];
+  const O = [op('volar', 'Dirigir la nave', { izq: 'stick izquierdo', der: 'stick derecho' }), op('andar', 'Caminar', { izq: 'stick izquierdo', der: 'stick derecho' }), op('rola', 'El otro stick, volando', { otro: 'rola la nave', no: 'nada' }), op('invV', 'Arriba y abajo al volar', { 0: 'normal', 1: 'invertido' }), op('invC', 'Girar la cámara', { 0: 'normal', 1: 'invertido' }), op('fuerte', 'Vibración', { 1: 'sí', 0: 'no' })];
+  const fila = (t, v, id, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fp'; b.dataset.pad = id; const s = document.createElement('span'), e = document.createElement('b'); s.textContent = t; e.textContent = v; b.append(s, e); b.addEventListener('click', f); return b; }, tit = t => { const h = document.createElement('h4'); h.textContent = t; return h; }, caja = $('padLista'), foco = document.activeElement && document.activeElement.dataset.pad; caja.replaceChildren();
+  caja.append(tit('Sticks'), ...O.map(([k, t, l]) => fila(t, l[PAD[k]], k, () => { const q = Object.keys(l), n = q[(q.indexOf(String(PAD[k])) + 1) % q.length]; PAD[k] = /^\d$/.test(n) ? +n : n; guardarPad(); verPadA(); })));
+  for (const [t, l] of PAD_L) caja.append(tit(t), ...l.map(([k, n]) => fila(n, PAD.espera === k ? 'Apretá un botón…' : padDe(k), k, () => { PAD.espera = PAD.espera === k ? null : k; verPadA(); }))); $('padSensi').value = Math.round(PAD.sensi * 100); $('padSensiN').textContent = Math.round(PAD.sensi * 100) + ' %'; $('padZona').value = Math.round(PAD.zona * 100); $('padZonaN').textContent = Math.round(PAD.zona * 100) + ' %'; if (foco) { const e = caja.querySelector(`[data-pad=${foco}]`); if (e) e.focus(); }
+}
+$('padSensi').addEventListener('input', e => { PAD.sensi = e.target.value / 100; $('padSensiN').textContent = e.target.value + ' %'; guardarPad(); }); $('padZona').addEventListener('input', e => { PAD.zona = e.target.value / 100; $('padZonaN').textContent = e.target.value + ' %'; guardarPad(); });
+$('padBase').addEventListener('click', () => { Object.assign(PAD, { b: { ...PAD_B }, volar: 'izq', andar: 'izq', rola: 'otro', invV: 0, invC: 0, zona: 0.14, sensi: 1, fuerte: 1, espera: null }); guardarPad(); verPadA(); });
+/* ---- Los controles de la pantalla: cada uno donde quieras, del tamaño que quieras, fijo o donde apoyes el dedo ---- */
+// Cada lugar se guarda como parte del ancho y del alto, y por separado para parado (v) y acostado (h)
+const MANDO = { p: {}, c: { mover: { fijo: 1, tam: 1 }, apuntar: { fijo: 1, tam: 1 }, rodar: { ver: 0, tam: 1 }, boton: { tam: 1 }, dirigir: { fijo: 0, tam: 1 }, gas: { ver: 1, tam: 1 }, turbo: { ver: 1, tam: 1 } }, alfa: 0.62, giro: 'landscape', lejos: 1, abierto: false, de: 'pie', sel: null,
+  base: { v: { mover: [0.235, 0.82], apuntar: [0.765, 0.82], rodar: [0.5, 0.79], boton: [0.5, 0.67], dirigir: [0.25, 0.82], gas: [0.9, 0.6], turbo: [0.74, 0.84] }, h: { mover: [0.14, 0.71], apuntar: [0.86, 0.71], rodar: [0.7, 0.86], boton: [0.5, 0.9], dirigir: [0.14, 0.71], gas: [0.93, 0.5], turbo: [0.83, 0.79] } } };
+const M_DE = { pie: ['mover', 'apuntar', 'rodar', 'boton'], nave: ['dirigir', 'gas', 'turbo'] }, M_DICE = { mover: 'Caminar', apuntar: 'Apuntar', rodar: 'Rodar', boton: 'Desarmar', dirigir: 'Dirigir', gas: 'Velocidad', turbo: 'Turbo' };
+try { const g = JSON.parse(localStorage.getItem('mandos') || 'null'); if (g) { for (const o of ['v', 'h']) for (const k in MANDO.base[o]) { const q = g.p && g.p[o] && g.p[o][k]; if (Array.isArray(q) && q.length === 2 && q.every(n => n >= 0 && n <= 1)) (MANDO.p[o] = MANDO.p[o] || {})[k] = q; } for (const k in MANDO.c) for (const j in MANDO.c[k]) { const n = g.c && g.c[k] && g.c[k][j]; if (Number.isFinite(n)) MANDO.c[k][j] = j === 'tam' ? clamp(n, 0.7, 1.6) : n ? 1 : 0; } if (g.alfa > 0) MANDO.alfa = clamp(g.alfa, 0.15, 1); if (g.lejos > 0) MANDO.lejos = clamp(g.lejos, 0.6, 2.5); if (/^(sola|portrait|landscape)$/.test(g.giro)) MANDO.giro = g.giro; } } catch (e) {}
+const C_BASE = JSON.stringify({ mover: { fijo: 1, tam: 1 }, apuntar: { fijo: 1, tam: 1 }, rodar: { ver: 0, tam: 1 }, boton: { tam: 1 }, dirigir: { fijo: 0, tam: 1 }, gas: { ver: 1, tam: 1 }, turbo: { ver: 1, tam: 1 } });
+const guardarMando = () => { try { localStorage.setItem('mandos', JSON.stringify({ p: MANDO.p, c: MANDO.c, alfa: MANDO.alfa, lejos: MANDO.lejos, giro: MANDO.giro })); } catch (e) {} };
+const ladoM = () => innerWidth > innerHeight ? 'h' : 'v', tamM = k => MANDO.c[k].tam, radioM = k => (k === 'rodar' || k === 'turbo' ? 34 : 54) * tamM(k), mediaM = k => k === 'boton' ? [92 * tamM(k), 27 * tamM(k)] : k === 'gas' ? [34 * tamM(k), 84 * tamM(k)] : [radioM(k), radioM(k)];
+function puestoM(k) { const o = ladoM(), f = (MANDO.p[o] && MANDO.p[o][k]) || MANDO.base[o][k], [a, b] = mediaM(k); return { x: clamp(f[0] * innerWidth, a + 6, innerWidth - a - 6), y: clamp(f[1] * innerHeight, b + 50, innerHeight - b - 6) }; }
+const M_ID = { mover: 'luMover', apuntar: 'luApunta', rodar: 'palRod', dirigir: 'libre', gas: 'palGas', turbo: 'palTur' };
+function ponerMandos() {   // acomoda todo: al arrancar, al girar la pantalla y al cambiar algo
+  for (const k in M_ID) { const q = puestoM(k), e = $(M_ID[k]); e.style.setProperty('--t', tamM(k)); e.style.transform = `translate(${q.x}px,${q.y}px)`; e.style.opacity = ''; } document.documentElement.style.setProperty('--alfa', MANDO.alfa);
+  if (ES_TACTIL) for (const id of ['luDesarma', 'luchaBoton']) { const q = puestoM('boton'), e = $(id); e.style.left = q.x + 'px'; e.style.top = q.y + 'px'; e.style.bottom = 'auto'; e.style.transform = `translate(-50%,-50%) scale(${tamM('boton')})`; } if (MANDO.abierto) verMando();
+}
+const sobreM = (k, x, y, mas = 1.25) => { if (!ES_TACTIL || MANDO.c[k].ver === 0) return false; const q = puestoM(k), [a, b] = mediaM(k); return k === 'gas' ? Math.abs(x - q.x) < a + 12 && Math.abs(y - q.y) < b + 16 : Math.hypot(x - q.x, y - q.y) < a * mas + 6; };
+const enPalo = (k, x, y) => { const q = puestoM(k); if (MANDO.c[k].fijo) return Math.hypot(x - q.x, y - q.y) < radioM(k) * 1.6; return (x < innerWidth / 2) === (q.x < innerWidth / 2) && y > innerHeight * 0.36; };   // libre: en su mitad de la pantalla, menos la franja de arriba, que mueve la cámara
+function verMandos() {   // qué se muestra en cada momento
+  if (!ES_TACTIL) return; const no = foto.si || PAD.usa, pie = modo === 'pie' && ojo.salto >= 0.84 && !no && LUCHA.muerto <= 0, na = modo === 'nave' && !no && !pelea;
+  for (const [k, si, rol] of [['mover', pie, 'luM'], ['apuntar', pie, 'luA'], ['dirigir', na, 'gira']]) { const d = quien(rol), c = MANDO.c[k], e = $(M_ID[k]), ve = si && (!!c.fijo || !!d); if (e.hidden === ve) e.hidden = !ve; e.classList.toggle('usa', !!d); if (!d && ve && e.dataset.k !== '0') { e.dataset.k = '0'; const q = puestoM(k); e.style.transform = `translate(${q.x}px,${q.y}px)`; e.firstElementChild.style.transform = ''; } if (d) e.dataset.k = '1'; }
+  for (const [k, si] of [['rodar', pie], ['gas', na], ['turbo', na]]) { const ve = si && !!MANDO.c[k].ver, e = $(M_ID[k]); if (e.hidden === ve) e.hidden = !ve; }
+  $('palRod').classList.toggle('usa', LUCHA.rueda > 0); $('palTur').classList.toggle('usa', turboTacto); const g = $('palGas'), k = Math.round(nave.gas * 100); if (g.dataset.k !== String(k)) { g.dataset.k = k; g.style.setProperty('--g', nave.gas.toFixed(3)); } const d = quien('nave'); g.classList.toggle('usa', !!(d && d.enPal));
+}
+/* Acomodarlos: se arrastran sobre el juego en pausa; al tocar uno aparecen sus opciones */
+function abrirMando(si) { MANDO.abierto = si; $('mando').hidden = !si; $('ajustes').hidden = si; if (si) { MANDO.sel = null; MANDO.de = modo === 'nave' ? 'nave' : 'pie'; decirMando(''); verMando(); } }
+const decirMando = t => { $('mandoDice').textContent = t || 'Arrastrá cada control. Tocalo para cambiarlo'; };
+function verMando() {
+  for (const e of document.querySelectorAll('#mando [data-m]')) { const k = e.dataset.m; e.hidden = !M_DE[MANDO.de].includes(k); const q = puestoM(k), [a, b] = mediaM(k); e.style.width = a * 2 + 'px'; e.style.height = b * 2 + 'px'; e.style.transform = `translate(${q.x - a}px,${q.y - b}px)`; e.classList.toggle('no', MANDO.c[k].fijo === 0 || MANDO.c[k].ver === 0); e.classList.toggle('sel', MANDO.sel === k); }
+  const k = MANDO.sel, c = k && MANDO.c[k]; $('mandoDe').textContent = MANDO.de === 'nave' ? 'Ver los de a pie' : 'Ver los de volar'; $('mandoN').textContent = k ? M_DICE[k] : 'Todos'; const b = $('mandoFijo'); b.hidden = !c || (c.fijo === undefined && c.ver === undefined); if (c) b.textContent = c.fijo !== undefined ? c.fijo ? 'Fijo' : 'Donde apoyo el dedo' : c.ver ? 'Se ve' : 'Oculto'; $('mandoTamN').textContent = k ? 'Tamaño' : 'Opacidad'; const r = $('mandoTam'); r.min = k ? 70 : 15; r.max = k ? 160 : 100; r.value = Math.round((k ? c.tam : MANDO.alfa) * 100);
+}
+const pisaM = k => { const q = puestoM(k), a = mediaM(k); return M_DE[MANDO.de].some(o => { if (o === k || MANDO.c[o].ver === 0 || MANDO.c[o].fijo === 0) return false; const w = puestoM(o), b = mediaM(o); return Math.abs(q.x - w.x) < (a[0] + b[0]) * 0.86 && Math.abs(q.y - w.y) < (a[1] + b[1]) * 0.86; }); };
+for (const e of document.querySelectorAll('#mando [data-m]')) { const k = e.dataset.m; let d = null; e.textContent = M_DICE[k];
+  const suelta = () => { if (!d) return; const o = ladoM(); if (d.movio) { if (pisaM(k)) { if (d.antes) MANDO.p[o][k] = d.antes; else delete MANDO.p[o][k]; decirMando('Ahí se pisa con otro control'); vibrar(30); } else { if (MANDO.c[k].fijo === 0) MANDO.c[k].fijo = 1; decirMando(''); } } d = null; e.classList.remove('mal', 'on'); ponerMandos(); guardarMando(); };
+  e.addEventListener('pointerdown', q => { q.preventDefault(); const c = puestoM(k), g = MANDO.p[ladoM()]; d = { dx: c.x - q.clientX, dy: c.y - q.clientY, xI: q.clientX, yI: q.clientY, antes: g && g[k], movio: false }; MANDO.sel = k; e.classList.add('on'); verMando(); try { e.setPointerCapture(q.pointerId); } catch (x) {} });
+  e.addEventListener('pointermove', q => { if (!d || (!d.movio && Math.hypot(q.clientX - d.xI, q.clientY - d.yI) < 6)) return; d.movio = true; const o = ladoM(); (MANDO.p[o] = MANDO.p[o] || {})[k] = [clamp((q.clientX + d.dx) / innerWidth, 0, 1), clamp((q.clientY + d.dy) / innerHeight, 0, 1)]; ponerMandos(); e.classList.toggle('mal', pisaM(k)); }); for (const n of ['pointerup', 'pointercancel']) e.addEventListener(n, suelta); }
+$('mando').addEventListener('pointerdown', e => { if (e.target === $('mando')) { MANDO.sel = null; verMando(); } });
+$('mandosBoton').hidden = !ES_TACTIL; $('mandosBoton').addEventListener('click', () => abrirMando(true)); $('mandoListo').addEventListener('click', () => abrirMando(false)); $('mandoDe').addEventListener('click', () => { MANDO.de = MANDO.de === 'nave' ? 'pie' : 'nave'; MANDO.sel = null; verMando(); });
+$('mandoFijo').addEventListener('click', () => { const c = MANDO.c[MANDO.sel]; if (!c) return; if (c.fijo !== undefined) c.fijo = c.fijo ? 0 : 1; else c.ver = c.ver ? 0 : 1; ponerMandos(); guardarMando(); });
+$('mandoBase').addEventListener('click', () => { delete MANDO.p[ladoM()]; MANDO.c = JSON.parse(C_BASE); MANDO.alfa = 0.62; MANDO.sel = null; decirMando('Quedaron como venían'); ponerMandos(); guardarMando(); });
+$('mandoTam').addEventListener('input', e => { const v = e.target.value / 100; if (MANDO.sel) MANDO.c[MANDO.sel].tam = v; else MANDO.alfa = v; ponerMandos(); guardarMando(); });
+const verGiroB = () => { $('giroBoton').textContent = 'Pantalla: ' + { sola: 'gira sola', portrait: 'vertical', landscape: 'horizontal' }[MANDO.giro]; }; $('giroBoton').hidden = !telefono(); $('giroBoton').addEventListener('click', () => { const l = ['landscape', 'sola', 'portrait']; ponerGiro(l[(l.indexOf(MANDO.giro) + 1) % 3]); }); verGiroB();
+function ponerGiro(v) { MANDO.giro = v; verGiroB(); guardarMando(); GIRO.pide = ''; plena.entrar(); pasoGiro(); verGiro(); }
+// Por ahora se juega acostado: si el navegador no deja girar la pantalla, se pide
+let giroPauso = false, giroVa = 0; function verGiro() { clearTimeout(giroVa); giroVa = setTimeout(() => { const mal = telefono() && jugando && MANDO.giro === 'landscape' && ladoM() === 'v'; if (mal === !$('girar').hidden) return; $('girar').hidden = !mal; if (mal) { giroPauso = !pausado; pausar(true); } else if (giroPauso) { giroPauso = false; pausar(false); } }, 450); }
+$('girarNo').addEventListener('click', () => ponerGiro('sola')); addEventListener('orientationchange', verGiro);
+addEventListener('resize', () => { ponerMandos(); verGiro(); }); ponerMandos();
+/* ---- Ajustes ---- */
+const LEJOS = () => MANDO.lejos; function ponerLejos(v) { MANDO.lejos = clamp(v || 1, 0.6, 2.5); $('lejos').value = Math.round(MANDO.lejos * 100); $('lejosN').textContent = Math.round(MANDO.lejos * 100) + ' %'; } ponerLejos(MANDO.lejos); $('lejos').addEventListener('input', e => { ponerLejos(e.target.value / 100); guardarMando(); });
+function abrirAjustes(si) { $('ajustes').hidden = !si; if (si) { verPadA(); $('ajustes').scrollTop = 0; } else { PAD.espera = null; if (pausado) $('ajustesBoton').focus(); } }
+for (const id of ['ajustesBoton', 'ajustesIni']) $(id).addEventListener('click', () => abrirAjustes(true)); $('ajustesListo').addEventListener('click', () => abrirAjustes(false));
 /* ---- Todo junto ---- */
 function pasoAmbiente(dt) { pasoRocaSuelta(dt); pasoBandera(); pasoSondas(); }
 function dibujarAmbiente() {
   const dt = cuadroDt, c = capaYo() === 1, p = masCerca(cam.position, 1), h = p ? alturaEn(cam.position, p) : 1e9, dentro = !!p && h < p.R * p.aire; amF.visible = amN.visible = c; if (!c) return; LUZ_AM.uDiaL.value = p ? p.sinAire ? suave(-0.02, 0.05, arribaEn(cam.position, p, amU).dot(SOL)) : suave(-0.12, 0.2, arribaEn(cam.position, p, amU).dot(SOL)) * (1 - 0.75 * NOCHE.tor) : 1; if (p) LUZ_AM.uHaze.value.setStyle(p.sinAire ? '#1c1d20' : p.borde, THREE.LinearSRGBColorSpace);
   for (const q of planetas) if (q.anillo && q.grupo) { if (!q.aro) ponerAnillo(q); q.aro.visible = capaYo() === 1; q.aro.material.uniforms.uSolL.value.copy(q.astro.centro).sub(q.centro).normalize().applyQuaternion(amQ.copy(q.grupo.quaternion).multiply(q.aro.quaternion).invert()); q.aro.material.uniforms.uVer.value = q === p && dentro && !q.sinAire ? 1 - 0.62 * (1 - NOCHE.k) : 1; }
-  pasoRocas(dt); dibujarCometa(); dibujarAurora(p); pasoFugaces(dt, p, dentro); dibujarTiempo(dt); pasoCosas(p); pasoChorros(p); pasoPasto(p); dibujarLucha(dt);
+  pasoRocas(dt); dibujarCometa(); dibujarAurora(p); pasoFugaces(dt, p, dentro); dibujarTiempo(dt); pasoCosas(p); pasoChorros(p); pasoPasto(p); dibujarLucha(dt); pasoNidos(dt);
   // La nebulosa de fondo toma el color del sol del sistema, y en cada uno está en otro lado
   const m = solCercano(cam.position); if (m && NEB.de !== m) { NEB.de = m; const a = azarDe('nebulosa ' + (m.propio ? miNombre : m.nombre)); amQ.setFromEuler(new THREE.Euler(a() * 6.28, a() * 6.28, a() * 6.28)); galaxiaU.uGira.value.setFromMatrix4(amM.makeRotationFromQuaternion(amQ)); NEB.meta.copy(m.astro.color).lerp(amCol.setHSL(a(), 0.8, 0.5), 0.45); } if (m) { NEB.c.lerp(NEB.meta, acerca(0.8, dt)); const k = aleja(300000, 900000, m.centro.distanceTo(cam.position)); galaxiaU.uNeb.value.set(NEB.c.r * k, NEB.c.g * k, NEB.c.b * k); }
 }
@@ -4916,9 +5117,9 @@ function cuadro(ahora) {
   requestAnimationFrame(cuadro);
   const real = ahora - antes;
   // Hasta 90 cuadros por segundo, para no calentar el equipo (en una pantalla de 120 quedan 60); y si estás en otra ventana, 20
-  const mirando = ES_TACTIL ? !document.hidden : document.hasFocus();
+  const mirando = LIVIANO ? !document.hidden : document.hasFocus();
   if (real < (mirando ? 10 : 48)) return;
-  antes = ahora;
+  antes = ahora; pasoPad(Math.min(real / 1000, 0.1));
   const quieto = pausado && !red && !gente.size;   // con amigos la pausa no detiene el mundo
   if (quieto && !redibujar) return;
   redibujar = false;
@@ -4995,7 +5196,7 @@ if (caliente && caliente.ready) caliente.ready(d => {
   nave.pos.fromArray(d.n).add(planetas[0].centro); nave.q.fromArray(d.q); nave.gas = d.g; nave.planeta = masCerca(nave.pos, 1); vista.q.copy(nave.q); fijo = planetas[d.fijo] || null;
 });
 
-window.juego = { PASE, tempDe, tempEn, abrirBolsa, girarMapa, sistemaMano: () => hacerSistema('', V3(), ''), LAN, olaEn, aTierra, navegable, LUCHA, GUS, AR, GM, BOLSA, BOTIN, CADAV, CUERPOS, MANADA, DESARME, desarmar: desarmarBicho, cadaverCerca, anotarCadaver, hacerManada, LOMA, SUELTO, GIRO, ARENAL, ARMA, rodar, despertar, tieneGusano, cambiarG, expuestoG, gP, recibeG, lastimar, llegaGusano, aArena, alMundo, quiereLucha, IMP, tunel, ESC, cuerpoDe, plantar, zancadaC, andar, posar, empezarC, alturaC, cfgCuerpo, AS, pide, eclipse: () => eclipse, CAJA, fotos, SONDAS, RADIO, abrirRadio, anotarSonda, planetaRadio, CHORROS, TIEMPO, COSAS, SONIDO, DESC, COMETA, AURORA, lugarCometa, chocaCosa, pasoCosas, ROCAS, NOCHE, AMB, sobreHielo, datosDe, foto, camaraLibre, girarFoto, acercarFoto, MOJA, globo, dondeEstoy, cuboM, hacerMuneco, vestir, teñirRopa, animar, frente, sistemaDe, V3, costo, calidad: () => [calidad, escalaPix], ponerCalidad, medirTodo, SUELO, fijarRes: v => { pixFija = true; escalaPix = v; medir(); }, res: () => escalaPix, sueloEn, relieve, relF, FIJOS, traer, normalEn, acomodarChat, orilla, marF, rastro, avisoTexto: () => $('aviso').textContent, chat, mapa, abrirMapa, abrirChat, polvo: polvareda, usarSkin, leeSkin, render, solCercano, RSOL, SOL, SOLN, moverPlanetas, uni, galaxia: () => galaxia, cielo, llegaFicha, seVaFicha, mundos, gente, mio, nombre: () => miNombre, miLugar: () => miLugar, lugarDe, obra, publico: () => publico, elegirPersonaje, personaje: () => personaje, mision, objetivo, irAlCliente, CLIENTE, BASE, nuevaAlerta, modo: () => modo, cubo, ojo, bajar, volverANave, tocarPie, cortaNave, BX, BZ, red: () => red, pelea: () => pelea, rivales, balas, arrancar, fijarA: p => fijarPlaneta(p), fijoObj: () => fijo, recibir, gatillo: v => { gatillo = v; }, pausado: () => pausado, sensi: () => sensi, tacto: () => ({ mira: miraTacto, turbo: turboTacto, rol: rolTacto }), lugarPunto, nave, vista, planetas, interfaces, SOL, ancla, afuera, adentro, tiro, guia: () => guia, abrir: dispararInterfaz, cerrar: cerrarInterfaz, vacio, capaCam: () => capaCam, cruzar, AJ, cam, miraNave, tecla, simular, fijo: () => fijo && fijo.nombre, info: () => render.info.render };
+window.juego = { NIDOS, bocasNido, pasoNidos, PAD, puntoNido, pasoPad, alSitio, sitioNido, MANDO, puestoM, abrirMando, abrirAjustes, dedos, quien, PASE, tempDe, tempEn, abrirBolsa, girarMapa, sistemaMano: () => hacerSistema('', V3(), ''), LAN, olaEn, aTierra, navegable, LUCHA, GUS, AR, GM, BOLSA, BOTIN, CADAV, CUERPOS, MANADA, DESARME, desarmar: desarmarBicho, cadaverCerca, anotarCadaver, hacerManada, LOMA, SUELTO, GIRO, ARENAL, ARMA, rodar, despertar, tieneGusano, cambiarG, expuestoG, gP, recibeG, lastimar, llegaGusano, aArena, alMundo, quiereLucha, IMP, tunel, ESC, cuerpoDe, plantar, zancadaC, andar, posar, empezarC, alturaC, cfgCuerpo, AS, pide, eclipse: () => eclipse, CAJA, fotos, SONDAS, RADIO, abrirRadio, anotarSonda, planetaRadio, CHORROS, TIEMPO, COSAS, SONIDO, DESC, COMETA, AURORA, lugarCometa, chocaCosa, pasoCosas, ROCAS, NOCHE, AMB, sobreHielo, datosDe, foto, camaraLibre, girarFoto, acercarFoto, MOJA, globo, dondeEstoy, cuboM, hacerMuneco, vestir, teñirRopa, animar, frente, sistemaDe, V3, costo, calidad: () => [calidad, escalaPix], ponerCalidad, medirTodo, SUELO, fijarRes: v => { pixFija = true; escalaPix = v; medir(); }, res: () => escalaPix, sueloEn, relieve, relF, FIJOS, traer, normalEn, acomodarChat, orilla, marF, rastro, avisoTexto: () => $('aviso').textContent, chat, mapa, abrirMapa, abrirChat, polvo: polvareda, usarSkin, leeSkin, render, solCercano, RSOL, SOL, SOLN, moverPlanetas, uni, galaxia: () => galaxia, cielo, llegaFicha, seVaFicha, mundos, gente, mio, nombre: () => miNombre, miLugar: () => miLugar, lugarDe, obra, publico: () => publico, elegirPersonaje, personaje: () => personaje, mision, objetivo, irAlCliente, CLIENTE, BASE, nuevaAlerta, modo: () => modo, cubo, ojo, bajar, volverANave, tocarPie, cortaNave, BX, BZ, red: () => red, pelea: () => pelea, rivales, balas, arrancar, fijarA: p => fijarPlaneta(p), fijoObj: () => fijo, recibir, gatillo: v => { gatillo = v; }, pausado: () => pausado, sensi: () => sensi, tacto: () => ({ mira: miraTacto, turbo: turboTacto, rol: rolTacto }), lugarPunto, nave, vista, planetas, interfaces, SOL, ancla, afuera, adentro, tiro, guia: () => guia, abrir: dispararInterfaz, cerrar: cerrarInterfaz, vacio, capaCam: () => capaCam, cruzar, AJ, cam, miraNave, tecla, simular, fijo: () => fijo && fijo.nombre, info: () => render.info.render };
 }
 </script>
 </body>
